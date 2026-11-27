@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Frozen launcher for C.5.1.1's first stage: BAS-O21 and BAS-M31.
+"""Frozen launcher for C.5.1.1's game reads: BAS-O21, BAS-M31 and BAS-O22.
 
-The contract is analysis/c511_residual_2026-11-27.md, §4 to §6, and the two
-registrations, docs/experiments/BAS-O21.md and BAS-M31.md. Every read is
+The contract is analysis/c511_residual_2026-11-27.md, §4 to §6 and
+Amendment 1, and the registrations, docs/experiments/BAS-O21.md, BAS-M31.md
+and BAS-O22.md. Every read is
 3,000 games on UHO `UHO_Lichess_4852_v1.epd` in random order, paired
 colour-reversed openings, 1T, Hash 64, margin 20 ms, concurrency 14, no
 adjudication, no tablebases, every binary pinned by SHA-256.
@@ -26,13 +27,21 @@ adjudication, no tablebases, every binary pinned by SHA-256.
             ratio of nodes a second. The wrapper gives only the second arm a
             clock of its own, so the odds shorten Stockfish's.
 
-  all: e0, e0n, frontier, odds. A finished read is skipped; the first
-  failure stops the run.
+  m127n, m7n, m8n, m48n, m64n
+            BAS-O22, the second stage: e0n's pair, seed, openings and node
+            clock with one `EvalAblationMask` on both arms, so one family
+            cluster is off in both evaluations. 127 is all seven families,
+            7 space, mobility and threats, 8 the king, 48 pawn structure
+            and passers, 64 the piece terms.
+
+  all: e0, e0n, frontier, odds. stage2: m127n, m7n, m8n, m48n, m64n. A
+  finished read is skipped; the first failure stops the run.
 
 Before a read: every binary's hash and manifest. For the oracle, the
 evaluation switch must move its `bench 16 1 8 default depth`; for e0n, two
 searches of one position on a clock must count the same nodes with
-`nodestime` and stay under the node clock. After a dry run the launcher
+`nodestime` and stay under the node clock; for a masked read, the mask must
+move that bench under both evaluations. After a dry run the launcher
 refuses a launch record in which an arm does not carry exactly its options.
 
 A finished read (result.json) is never extended or replaced. An interrupted
@@ -44,6 +53,7 @@ node clock only.
 
 Usage:
   python tools/run_c511_reads.py --read <e0|e0n|frontier|odds|all> [--dry-run | --smoke]
+  python tools/run_c511_reads.py --read <m127n|m7n|m8n|m48n|m64n|stage2> [--dry-run | --smoke]
 """
 
 from __future__ import annotations
@@ -101,6 +111,12 @@ CLOCK = (3000, 30)
 
 ORACLE_ARMS = [("Oracle 9587 eval", "false"), ("Oracle head eval", "true")]
 ORDER = ["e0", "e0n", "frontier", "odds"]
+# The second stage: the family clusters switched off on both arms, on e0n's
+# node clock. The read that says most comes first.
+MASKS = {"m127n": 127, "m7n": 7, "m8n": 8, "m48n": 48, "m64n": 64}
+STAGE2 = ["m127n", "m7n", "m8n", "m48n", "m64n"]
+NODE_CLOCK_READS = {"e0n", *MASKS}
+ORACLE_READS = {"e0", *NODE_CLOCK_READS}
 
 
 def run_dir(read: str, smoke: bool) -> pathlib.Path:
@@ -112,8 +128,8 @@ def label(name: str, smoke: bool) -> str:
 
 
 def oracle_options(read: str, hce: str) -> dict[str, str]:
-    options = {HCE_OPTION: hce, MASK_OPTION: "0"}
-    if read == "e0n":
+    options = {HCE_OPTION: hce, MASK_OPTION: str(MASKS.get(read, 0))}
+    if read in NODE_CLOCK_READS:
         options[NODESTIME_OPTION] = str(NODES_PER_MS)
     return options
 
@@ -155,13 +171,23 @@ def oracle_session(commands: list[str], until: str) -> str:
     return "".join(seen)
 
 
-def oracle_bench(hce: str) -> int:
-    text = oracle_session([f"setoption name {HCE_OPTION} value {hce}", f"setoption name {MASK_OPTION} value 0",
+def oracle_bench(hce: str, mask: int = 0) -> int:
+    text = oracle_session([f"setoption name {HCE_OPTION} value {hce}", f"setoption name {MASK_OPTION} value {mask}",
                            WIRE_BENCH], "Nodes/second")
     match = re.search(r"Nodes searched\s*:\s*(\d+)", text)
     if not match:
-        raise Refused(f"ORACLE REFUSED - no bench node count with {HCE_OPTION}={hce}.")
+        raise Refused(f"ORACLE REFUSED - no bench node count with {HCE_OPTION}={hce}, {MASK_OPTION}={mask}.")
     return int(match.group(1))
+
+
+def check_mask(mask: int, stock: dict[str, int]) -> None:
+    """The mask's wire: both evaluations must search differently with the cluster off."""
+    for _, hce in ORACLE_ARMS:
+        masked = oracle_bench(hce, mask)
+        if masked == stock[hce]:
+            raise Refused(f"DEAD WIRE - {MASK_OPTION}={mask} does not move the oracle's {WIRE_BENCH} with "
+                          f"{HCE_OPTION}={hce} ({masked} nodes both ways).")
+        print(f"Mask live: {HCE_OPTION}={hce}, {stock[hce]} nodes at mask 0, {masked} at mask {mask}.")
 
 
 def clock_search_nodes(hce: str, nodestime: int) -> int:
@@ -197,7 +223,7 @@ def check_node_clock() -> None:
 
 
 def check_oracle(read: str) -> None:
-    """The oracle: its hash, a manifest naming REVISION's src/, a live evaluation switch and, for e0n, a live node clock."""
+    """The oracle: its hash and manifest, and every wire the read uses: the switch, the node clock, the mask."""
     check_binary(ORACLE["path"], ORACLE["sha"])
     fields = manifest_fields(ORACLE["path"])
     if f"({REVISION})" not in fields.get("basilisk_src", "") or "byte-identical" not in fields.get("basilisk_src", ""):
@@ -209,12 +235,14 @@ def check_oracle(read: str) -> None:
     if donor == head:
         raise Refused(f"DEAD WIRE - {HCE_OPTION} does not move the oracle's {WIRE_BENCH} ({donor} nodes both ways).")
     print(f"Oracle: hash and manifest pinned; {WIRE_BENCH}: {donor} nodes with {HCE_OPTION}=false, {head} with true.")
-    if read == "e0n":
+    if read in NODE_CLOCK_READS:
         check_node_clock()
+    if read in MASKS:
+        check_mask(MASKS[read], {"false": donor, "true": head})
 
 
 def check_read(read: str) -> None:
-    if read in ("e0", "e0n"):
+    if read in ORACLE_READS:
         check_oracle(read)
     else:
         check_head()
@@ -225,8 +253,8 @@ def check_read(read: str) -> None:
 def params(read: str, smoke: bool) -> dict:
     common = {"Hash": 64, "Threads": 1, "MarginMs": 20, "Dir": str(run_dir(read, smoke)),
               "Concurrency": 4 if smoke else 14}
-    if read in ("e0", "e0n"):
-        base, increment = NODE_CLOCK if read == "e0n" else CLOCK
+    if read in ORACLE_READS:
+        base, increment = NODE_CLOCK if read in NODE_CLOCK_READS else CLOCK
         engines = [(label(name, smoke), str(ORACLE["path"]), ORACLE["sha"], 1500, "Threads",
                     [f"{option}={value}" for option, value in oracle_options(read, hce).items()])
                    for name, hce in ORACLE_ARMS]
@@ -234,7 +262,7 @@ def params(read: str, smoke: bool) -> dict:
         out = {**common, "Mode": "gauntlet", "BaseMs": base, "IncrementMs": increment, "Seed": METER_SEED,
                "OpponentFaultRatePercent": 0, "ExpectBench": [-1, -1], "ExpectSha256": [e[2] for e in engines],
                "ThreadOptionNames": [e[4] for e in engines], "ExtraArgs": extra}
-        if read == "e0n":
+        if read in NODE_CLOCK_READS:
             out["RunFile"] = str(NODE_CLOCK_RUN_FILE)
         return out
     out = {**common, "Mode": "match", "Games": 2 * SMOKE_CYCLES if smoke else GAMES, "BaseMs": CLOCK[0],
@@ -289,7 +317,7 @@ def check_launch_record(read: str, smoke: bool) -> None:
     """The oracle's arms must carry exactly their options, and every clock in the record must be the read's."""
     path = latest_dry_run(read, smoke)
     resolved = json.loads(path.read_text(encoding="utf-8-sig"))["resolved_configuration"]
-    if read in ("e0", "e0n"):
+    if read in ORACLE_READS:
         want = {label(name, smoke): {**oracle_options(read, hce), "Hash": "64", "Threads": "1"}
                 for name, hce in ORACLE_ARMS}
         got = {name: {k: v.lower() for k, v in options.items()} for name, options in launched_arms(resolved).items()}
@@ -301,7 +329,7 @@ def check_launch_record(read: str, smoke: bool) -> None:
         expected = {"engine_a_time_control": CLOCK, "engine_b_time_control": ODDS_CLOCK}
         wrong = clocks != expected
     else:
-        expected = NODE_CLOCK if read == "e0n" else CLOCK
+        expected = NODE_CLOCK if read in NODE_CLOCK_READS else CLOCK
         wrong = not clocks or any(clock != expected for clock in clocks.values())
     if wrong:
         raise Refused(f"LAUNCH RECORD - {path.name} resolves the clocks {clocks}, not {expected}.")
@@ -323,15 +351,15 @@ def play(read: str, dry_run: bool, smoke: bool) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--read", required=True, choices=ORDER + ["all"])
+    parser.add_argument("--read", required=True, choices=ORDER + ["all"] + STAGE2 + ["stage2"])
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--dry-run", action="store_true")
     mode.add_argument("--smoke", action="store_true")
     args = parser.parse_args()
-    reads = ORDER if args.read == "all" else [args.read]
+    reads = {"all": ORDER, "stage2": STAGE2}.get(args.read, [args.read])
     try:
         for read in reads:
-            if args.read == "all" and not args.dry_run and (run_dir(read, args.smoke) / "result.json").exists():
+            if len(reads) > 1 and not args.dry_run and (run_dir(read, args.smoke) / "result.json").exists():
                 print(f"{read}: finished; skipped.")
                 continue
             print(f"== {read}{' (smoke)' if args.smoke else ''}")

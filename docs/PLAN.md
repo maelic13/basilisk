@@ -2895,6 +2895,24 @@ has lost games in both engines (BAS-X02).
           - Recommendation, for the close: the speed research (C.5.3)
             before C.4 and before any new evaluation cluster, and the
             time allocation by phase to Phase D with its own read.
+          **Second stage registered 2026-11-27** (the packet's Amendment
+          1, §14; BAS-O22). The leaf stays open for the maintainer's
+          run.
+          - Five reads of 3,000 games on the node clock, BAS-O21's
+            equal-node meter with one mask on both arms: all seven
+            families (127), then space, mobility and threats (7), the
+            king (8), pawns and passers (48), the piece terms (64).
+          - Since C.3 both evaluations have one form, so a meter
+            compares values, not forms. A named cluster is a candidate
+            and a values question first; none is opened by the meters
+            alone.
+          - If no cluster is named and the seven together explain
+            nothing, the lead sits in what no mask removes, and no
+            family cluster opens.
+          - **The family screen is withdrawn** (§14.7): its family map
+            is the retired evaluation's (57 of 120 slot groups
+            unmapped), and with one form its question is the fit's own.
+            Retry: a cluster named by the meters, read in the fit tools.
     - [ ] **C.5.2** `[V]` Refit cycles
       It was C.8 until 2026-11-18.
       Refit cycles (archived 8.9): regenerate data with the accepted
@@ -3319,7 +3337,7 @@ leaf's tag. Later phases carry only a class until they open.
 | C.4.5 | RESEARCH | I2 | Not started |
 | C.4.6 | RESEARCH | R2 | Not started |
 | C.4.7 | RESEARCH | V | Not started |
-| C.5.1.1 | RESEARCH | R3 | First stage read: speed leads (BAS-M31), and rule 2 opens the second stage (BAS-O21); the second stage is to be registered |
+| C.5.1.1 | RESEARCH | R3 | First stage read: speed leads (BAS-M31). Second stage registered and dry-run (BAS-O22); its five reads are the maintainer's to play |
 | C.5.2 | RESEARCH | V | Not started |
 | C.5.3 | RESEARCH | R3 | Not started |
 | C.5.4 | RESEARCH | I2 | Not started |

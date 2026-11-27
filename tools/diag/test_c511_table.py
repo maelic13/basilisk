@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for c511_table.py: the rescored draws, the node flag, the differences and the refusals."""
+"""Tests for c511_table.py: the rescored draws, the flags, the differences, the meters and the refusals."""
 
 from __future__ import annotations
 
@@ -81,6 +81,35 @@ class Reads(unittest.TestCase):
         self.assertNotIn("e0 less e0n", built["differences"])
         self.assertEqual(built["rows"]["odds"]["lost_on_time"], {"A": 0, "B": 2})
         self.assertIn("| B 2 |", text)
+
+    def test_a_masked_read_gets_its_meter_as_played_and_rescored(self) -> None:
+        # e0n: A scores 2.5 of 4. m8n: all four drawn, but B drew one game with K+R against A's lone king.
+        masked = [game(1, 1, "A", "B", "1/2-1/2", DRAW), game(2, 1, "B", "A", "1/2-1/2", DRAW),
+                  game(3, 2, "A", "B", "1/2-1/2", DRAW),
+                  game(4, 2, "B", "A", "1/2-1/2", "1. Kd2 {s=0 d=5 t=10ms h=0ms n=500} 1/2-1/2", fen=KRK)]
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(c210_table, "GAMES", 4):
+            run(pathlib.Path(tmp), "e0n", four_games(), [1, 3, 0])
+            run(pathlib.Path(tmp), "m8n", masked, [0, 4, 0])
+            built, refused = table.build(pathlib.Path(tmp))
+            text = table.markdown(built)
+        self.assertEqual(refused, [])
+        meter = built["meters"]["m8n"]
+        self.assertEqual(meter["mask"], 8)
+        self.assertAlmostEqual(meter["played"]["elo"], built["rows"]["e0n"]["elo"])  # m8n reads 0 as played
+        self.assertGreater(meter["rescored"]["elo"], meter["played"]["elo"])         # and below 0 rescored
+        self.assertNotIn("m7n", built["meters"])
+        self.assertIn("M(8), e0n less m8n", text)
+
+    def test_an_arm_outside_twenty_to_eighty_percent_is_flagged(self) -> None:
+        won = [game(1, 1, "A", "B", "1-0", WIN), game(2, 1, "B", "A", "0-1", WIN.replace("1-0", "0-1")),
+               game(3, 2, "A", "B", "1-0", WIN), game(4, 2, "B", "A", "1/2-1/2", DRAW)]
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(c210_table, "GAMES", 4):
+            run(pathlib.Path(tmp), "m127n", won, [3, 1, 0])
+            built, refused = table.build(pathlib.Path(tmp))
+            text = table.markdown(built)
+        self.assertEqual(refused, [])
+        self.assertTrue(built["rows"]["m127n"]["saturated"])
+        self.assertIn("saturated", text)
 
     def test_a_record_without_time_losses_is_refused(self) -> None:
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(c210_table, "GAMES", 4):

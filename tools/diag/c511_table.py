@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""C.5.1.1's results table from the first stage's reads (BAS-O21, BAS-M31).
+"""C.5.1.1's results table from its game reads (BAS-O21, BAS-M31, BAS-O22).
 
 For each finished read under tools/results/c511-<read>/ it recounts the PGN
 and refuses the read when the recount disagrees with the run's own record or
@@ -12,18 +12,23 @@ second and nodes a move, and:
   the Elo with those draws rescored as wins for that arm (the oracle clamps
   Basilisk's known-win scores, so its search does not finish them);
 - the games lost on time, from the run's own record;
-- one flag, for the two reads that equalise nodes: the arms' nodes a move
+- two flags: for the reads that equalise nodes, the arms' nodes a move
   further apart than the registered tolerance (3% on the node clock, 7% at
-  the time odds).
+  the time odds); and an arm outside 20% to 80% of the points.
 
   e0        BAS-O21: the donor's evaluation minus the head's, equal time
   e0n       BAS-O21: the same on a node clock
   frontier  BAS-M31: the head minus Stockfish 16 HCE, equal time
   odds      BAS-M31: the same with Stockfish's clock divided by 1.388
+  m127n, m7n, m8n, m48n, m64n
+            BAS-O22: e0n with one family cluster off in both evaluations
 
 Two differences follow, each with its reads' half-widths added in
 quadrature: e0 less e0n, and odds less frontier with its share of the
-frontier deficit. The registered rules are applied in the packet
+frontier deficit. Then, for each masked read, the meter M = e0n less the
+read, as played and with the clamped draws rescored: the part of e0n's lead
+that goes when the cluster is off on both sides. The registered rules are
+applied in the packet
 (analysis/c511_residual_2026-11-27.md), not here.
 
 Writes c511-table.json and c511-table.md under the results directory. Exit 1
@@ -53,10 +58,12 @@ except ImportError:  # pragma: no cover
     sys.exit("python-chess is required: pip install chess")
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
-ORDER = ["e0", "e0n", "frontier", "odds"]
-ENTRY = {"e0": "BAS-O21", "e0n": "BAS-O21", "frontier": "BAS-M31", "odds": "BAS-M31"}
+MASKS = {"m127n": 127, "m7n": 7, "m8n": 8, "m48n": 48, "m64n": 64}
+ORDER = ["e0", "e0n", "frontier", "odds", *MASKS]
+ENTRY = {"e0": "BAS-O21", "e0n": "BAS-O21", "frontier": "BAS-M31", "odds": "BAS-M31",
+         **{read: "BAS-O22" for read in MASKS}}
 # The registered tolerance on the arms' nodes a move, where a read equalises them.
-NODE_TOLERANCE = {"e0n": 1.03, "odds": 1.07}
+NODE_TOLERANCE = {"e0n": 1.03, "odds": 1.07, **{read: 1.03 for read in MASKS}}
 DIFFERENCES = [("e0 less e0n", "e0", "e0n"), ("odds less frontier", "odds", "frontier")]
 
 
@@ -106,6 +113,7 @@ def read_one(directory: pathlib.Path, read: str) -> dict:
     row["node_ratio"] = max(per_move) / min(per_move) if len(per_move) == 2 else None
     row["nodes_apart"] = bool(read in NODE_TOLERANCE and row["node_ratio"]
                               and row["node_ratio"] > NODE_TOLERANCE[read])
+    row["saturated"] = not 0.2 <= row["score"] <= 0.8
     return row
 
 
@@ -132,7 +140,13 @@ def build(results: pathlib.Path) -> tuple[dict, list[str]]:
     if "odds less frontier" in differences and rows["frontier"]["elo"] < 0:
         differences["odds less frontier"]["share_of_deficit"] = (differences["odds less frontier"]["elo"]
                                                                  / -rows["frontier"]["elo"])
-    return {"schema": "basilisk-c511-table-v1", "rows": rows, "differences": differences,
+    meters = {}
+    if "e0n" in rows:
+        for read, mask in MASKS.items():
+            if read in rows:
+                meters[read] = {"mask": mask, "played": difference(rows["e0n"], rows[read]),
+                                "rescored": difference(rows["e0n"]["rescored"], rows[read]["rescored"])}
+    return {"schema": "basilisk-c511-table-v2", "rows": rows, "differences": differences, "meters": meters,
             "missing": missing, "refused": refused}, refused
 
 
@@ -152,7 +166,8 @@ def markdown(table: dict) -> str:
             per_move += f" (ratio {row['node_ratio']:.3f})"
         clamped = "; ".join(f"{arm} {n}" for arm, n in row["clamped_draws"].items()) or "0"
         on_time = "; ".join(f"{arm} {n}" for arm, n in row["lost_on_time"].items() if n) or "0"
-        flags = "nodes a move apart" if row["nodes_apart"] else "-"
+        flags = ", ".join(flag for flag, on in (("nodes a move apart", row["nodes_apart"]),
+                                                ("saturated", row["saturated"])) if on) or "-"
         lines.append(f"| {read} | {row['entry']} | {row['first_arm']} | "
                      f"{row['elo']:+.1f} [{row['low']:+.1f}, {row['high']:+.1f}] | "
                      f"{again['elo']:+.1f} [{again['low']:+.1f}, {again['high']:+.1f}] | {row['pentanomial']} | "
@@ -160,6 +175,10 @@ def markdown(table: dict) -> str:
     for name, value in table["differences"].items():
         share = f"; {value['share_of_deficit']:.2f} of the frontier deficit" if "share_of_deficit" in value else ""
         lines.append(f"\n{name}: {value['elo']:+.1f} ± {value['error']:.1f}{share}")
+    for read, meter in table["meters"].items():
+        played, again = meter["played"], meter["rescored"]
+        lines.append(f"\nM({meter['mask']}), e0n less {read}: {played['elo']:+.1f} ± {played['error']:.1f}; "
+                     f"rescored {again['elo']:+.1f} ± {again['error']:.1f}")
     if table["missing"]:
         lines.append(f"\nNot yet played: {', '.join(table['missing'])}.")
     for refusal in table["refused"]:
