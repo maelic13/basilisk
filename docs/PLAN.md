@@ -54,7 +54,9 @@ stages (maintainer decision 2026-09-28: Rarog's targets):
      - The meter is the gap to it, read head to head and in the field. At
        B.11.1's head that gap is 202, and −193 head to head.
        After C.2.8's refit it is −120.0 head to head (BAS-M24); after
-       C.3.5's rebuild flip it is −39.8 head to head (BAS-M27).
+       C.3.5's rebuild flip it is −39.8 head to head (BAS-M27); after
+       C.3.6's refit it is −28.4 (BAS-M31), and +33.2 when both engines
+       search the same nodes a move.
 2. **NNUE stage.** Train networks on Basilisk's own data only, then reach the
    **CCRL top 100**, and later the top 50.
 
@@ -2866,6 +2868,33 @@ has lost games in both engines (BAS-X02).
           - Owed beside the games' return, without games: the phase read
             on the new runs, depth and nodes by phase, the family screen
             both ways on the head, and BAS-O10 restated.
+          **First stage read 2026-11-27** (BAS-O21, BAS-M31; the packet's
+          §11 and §12; `python tools/diag/c511_table.py`). Four reads of
+          3,000 games: no fault, no time loss, no flag, no falsifier.
+          - **The frontier deficit is throughput.** The head is −28.4
+            [−36.5, −20.4] behind Stockfish 16 HCE at equal time and
+            **+33.2 [+25.3, +41.2] ahead when both search the same nodes
+            a move**: +61.7 ± 11.3 for 1.39 times the nodes, about 129
+            Elo a doubling. Rule 1 reads "speed leads".
+          - **In one search** the donor's evaluation leads the head's by
+            +51.0 [+43.0, +59.0] at equal time and +28.0 [+19.9, +36.1]
+            at equal nodes, +20.5 [+12.3, +28.8] with the oracle's
+            clamped draws rescored. The head's evaluation costs 23.0 ±
+            11.4 by being 12% slower than the donor's for the same forms.
+          - **What is left of evaluation quality is on the full board.**
+            At equal nodes the donor gains 0.040 of a point a game at
+            phase 18–24, and the head's evaluation is level or ahead
+            from phase 17 down.
+          - **Stockfish also spends its clock there**: 48% of its
+            thinking time at phase 18–24 against the head's 43%. With
+            1.45 times the nodes a second it searches 1.66 times the
+            nodes a move there, and 2.1 plies deeper.
+          - Rule 2 opens the second stage, by 2.3 Elo: a matched ablation
+            by cluster on the node clock, registered before its games.
+            The family screen is read with it.
+          - Recommendation, for the close: the speed research (C.5.3)
+            before C.4 and before any new evaluation cluster, and the
+            time allocation by phase to Phase D with its own read.
     - [ ] **C.5.2** `[V]` Refit cycles
       It was C.8 until 2026-11-18.
       Refit cycles (archived 8.9): regenerate data with the accepted
@@ -2931,6 +2960,17 @@ has lost games in both engines (BAS-X02).
         older than the donor's forms and is not theirs alone. The
         rebuild cost −3.88% [−4.65%, −3.10%] pooled on `bench 13`
         (BAS-E65), beside C.1's −0.71%.
+      - **What the gap is worth** (C.5.1.1, 2026-11-27;
+        `analysis/c511_residual_2026-11-27.md` §11 and §12):
+        - With Stockfish's clock divided by 1.388 the head leads it by
+          +33.2, which is 61.7 ± 11.3 above the equal-time read: about
+          129 Elo a doubling of nodes (BAS-M31).
+        - In one search the head's evaluation costs 23.0 ± 11.4 against
+          the donor's by speed alone: 2.43M nodes a second against 2.76M
+          for the same forms (BAS-O21).
+        - Both gaps are widest at phase 18–24, where the games are
+          decided: 0.87 of the donor's nodes a second in one search, and
+          Stockfish at 1.45 times the head's.
       - **Identity.** Every change in the pass keeps every score and
         the `bench 13` fingerprint of the head it starts from.
       - A lever that changes a score is not built in the pass. This
@@ -3279,7 +3319,7 @@ leaf's tag. Later phases carry only a class until they open.
 | C.4.5 | RESEARCH | I2 | Not started |
 | C.4.6 | RESEARCH | R2 | Not started |
 | C.4.7 | RESEARCH | V | Not started |
-| C.5.1.1 | RESEARCH | R3 | First stage registered and dry-run (BAS-O21, BAS-M31); the four reads are the maintainer's to play |
+| C.5.1.1 | RESEARCH | R3 | First stage read: speed leads (BAS-M31), and rule 2 opens the second stage (BAS-O21); the second stage is to be registered |
 | C.5.2 | RESEARCH | V | Not started |
 | C.5.3 | RESEARCH | R3 | Not started |
 | C.5.4 | RESEARCH | I2 | Not started |

@@ -63,6 +63,53 @@ Elo, the donor's evaluation over the head's, with an 80% band:
 - Flags: `e0n` with the arms' nodes a move more than 3% apart, or with
   time losses above the wrapper's ceiling, decides nothing alone.
 
-#### RESULT — append after exposure
+#### RESULT — appended 2026-11-27
 
-#### PREDICTION CALIBRATION — preserve the original prediction above
+- Run by the maintainer on 2026-11-27. Both reads complete at 3,000
+  games (`tools/results/c511-e0/`, `tools/results/c511-e0n/`): no fault,
+  no time loss, and the recount agrees. Table:
+  `python tools/diag/c511_table.py` (`tools/results/c511-table.md`).
+- **`e0`, equal time: +51.0 Elo [+43.0, +59.0]**, 1099-1239-662,
+  pentanomial [32, 232, 619, 501, 116].
+  - The donor's arm 2.76M nodes a second and 179,658 nodes a move; the
+    head's 2.43M and 162,065: 1.136 and 1.109 times.
+  - Clamped bare-king draws: 30, all by the head's arm. Rescored as
+    wins: +47.4 [+39.4, +55.5].
+- **`e0n`, equal nodes: +28.0 Elo [+19.9, +36.1]**, 970-1301-729,
+  pentanomial [49, 285, 639, 430, 97].
+  - Nodes a move 176,992 and 178,277, 0.7% apart: not flagged.
+  - Clamped draws: 67 by the head's arm and 3 by the donor's. Rescored:
+    **+20.5 [+12.3, +28.8]**.
+- **`e0` less `e0n`: +23.0 ± 11.4.** The arms' nodes a move went from
+  1.109 to 0.993, 0.16 of a doubling: about 145 Elo a doubling,
+  PROCESS's figure.
+- No falsifier fired and no flag is set.
+- By phase, from the games (exploratory; the packet's §11.3):
+  - At equal nodes the donor's lead is all at phase 18–24: +0.040
+    [+0.032, +0.048] of a point a game. The head's evaluation leads at
+    phase 10–17, −0.009 [−0.014, −0.004], and with the clamped draws
+    rescored at phase 0–9, −0.010 [−0.017, −0.003].
+  - The head's arm runs 0.871 of the donor's nodes a second at phase
+    18–24, 0.878 at 10–17 and 0.907 at 0–9.
+- Disposition: COMPLETE, a measurement. The packet's rule 2 opens the
+  second stage: the rescored lower bound is +12.3 against +10.
+
+#### PREDICTION CALIBRATION — the original prediction is above
+
+- `e0` +40 (band +25 to +55): held, 11 above the point. `e0n` +24 (+8
+  to +40): held. The difference +16 (+6 to +28): held, 7 above.
+- Nodes a move within 3% (0.9): held. Rule 2 opens the second stage
+  (0.6): held, by 2.3 Elo.
+- What the model had wrong:
+  - It took the two fits since the seed as about +5 carried into the
+    donor's search. E(0) reads 8.6 above BAS-O16's, on another seed and
+    inside the two reads' error. By phase the full board's credit rose
+    from 0.035 to 0.059 a game and the endings' fell from 0.016 to
+    0.007: in this search the fits moved the deficit, they did not
+    shrink it.
+  - It put the speed conversion between the textbook rule and
+    PROCESS's. The read sits on PROCESS's.
+- Not explained: the head's arm draws 67 bare-king wins on the node
+  clock against 30 at equal time. Rule 5's rescoring covers it.
+- Objective retry trigger: the next same-search read, at the phase's
+  close (C.8), on both clocks.
