@@ -64,6 +64,45 @@ Elo, the arm over the head, with an 80% band:
 - Flag: an arm more than 3% from the head in nodes a second decides
   nothing alone.
 
-#### RESULT — append after exposure
+#### RESULT — appended 2026-11-28
 
-#### PREDICTION CALIBRATION — preserve the original prediction above
+- Run by the maintainer on 2026-11-28. All three reads complete at 3,000
+  games (`tools/results/c511-tkp/`, `c511-tp/`, `c511-tk/`): no fault,
+  no time loss, and the recount agrees. Table:
+  `python tools/diag/c511_table.py`.
+- The arm over the head:
+
+  | Read | Families at seed | Elo [95%] | W-D-L | Pentanomial |
+  |---|---|---|---|---|
+  | `tkp` | king, passers | **−5.2 [−12.8, +2.4]** | 826-1303-871 | [53, 379, 675, 346, 47] |
+  | `tp` | passers | **−5.1 [−12.2, +2.0]** | 751-1454-795 | [37, 375, 708, 355, 25] |
+  | `tk` | king | **−4.9 [−12.5, +2.8]** | 813-1332-855 | [53, 383, 661, 359, 44] |
+
+- No flag: every arm is within 1.0% of the head in nodes a second
+  (1.94M to 1.96M against 1.95M to 1.97M).
+- `tkp` less `tp` is −0.1 ± 10.4 and `tkp` less `tk` −0.3 ± 10.8.
+- **The falsifier fired:** `tkp`'s interval includes zero.
+- Disposition: COMPLETE. No arm confirms its family (the packet's rule
+  2). In Basilisk's own search the fitted king and passer values are as
+  good as the seed's, and the three point estimates are all slightly
+  below zero. Both candidates close.
+
+#### PREDICTION CALIBRATION — the original prediction is above
+
+- `tkp` +45 (band +15 to +75): missed, 20 below the band. `tp` +35 (+10
+  to +60): missed, 15 below. `tk` +15 (−5 to +35): held, at its edge.
+- "The interval lies above zero" (0.9, 0.85, 0.6): none did.
+- The causal model was wrong. It read a meter in the donor's search as a
+  fact about the values. It is a fact about the values in that search.
+  The same values that are worth 30 and 67 less there are worth nothing
+  less here.
+- The datum it under-weighted was in this search already: BAS-E64 read
+  the whole first fit −9.6 against the seed, and BAS-E66 then added
+  +14.3. The head was level with the seed or ahead before these reads,
+  and by family it is too.
+- Conditional lesson: once two evaluations share a form, a matched
+  ablation in a foreign search does not rank what the engine would gain.
+  A candidate from it is read in the engine's own search before anything
+  is planned on it.
+- Objective retry trigger: C.6's tune of the king-danger knobs in games,
+  which reads the same question with values of Basilisk's own.

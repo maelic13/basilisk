@@ -2955,6 +2955,24 @@ has lost games in both engines (BAS-X02).
             arms, never shipped. An arm above zero confirms its family
             in Basilisk's own search, and the close then proposes that
             family's values tuned in games.
+          **Own-search read and the proposed close, 2026-11-28**
+          (BAS-E68; the packet's §19 and §20). The leaf stays open for
+          the maintainer's decision on the order.
+          - **The seed's values gain nothing in Basilisk's own search:**
+            the king and the passers together −5.2 [−12.8, +2.4], the
+            passers −5.1 [−12.2, +2.0], the king −4.9 [−12.5, +2.8]. The
+            registered falsifier fired, and both candidates close.
+          - **So the meters are true of the donor's search only.** The
+            20 Elo of evaluation quality at equal nodes is how well each
+            evaluation suits its own search, not better values the
+            engine could take. Retry: C.6's knob tune in games; C.7
+            inherits the hypothesis.
+          - **Proposed: no cluster opens and the family work closes.**
+            The speed research (C.5.3) is taken next, before C.4; C.4
+            keeps its truth repairs; time allocation by phase goes to
+            Phase D. The Rarog note's candidates C and D and the concept
+            residual screen go to Phase H.
+          - The order needs a renumber or an `(ANY TIME)` tick (§20.3).
     - [ ] **C.5.2** `[V]` Refit cycles
       It was C.8 until 2026-11-18.
       Refit cycles (archived 8.9): regenerate data with the accepted
@@ -3379,7 +3397,7 @@ leaf's tag. Later phases carry only a class until they open.
 | C.4.5 | RESEARCH | I2 | Not started |
 | C.4.6 | RESEARCH | R2 | Not started |
 | C.4.7 | RESEARCH | V | Not started |
-| C.5.1.1 | RESEARCH | R3 | Speed leads (BAS-M31); the king and the passers are named (BAS-O22, BAS-O23). The own-search read of their seed values (BAS-E68) is registered and the maintainer's to play |
+| C.5.1.1 | RESEARCH | R3 | Every read is in: speed leads (BAS-M31), and no evaluation cluster is supported in Basilisk's own search (BAS-E68). The close is proposed and waits for the maintainer's decision on the order |
 | C.5.2 | RESEARCH | V | Not started |
 | C.5.3 | RESEARCH | R3 | Not started |
 | C.5.4 | RESEARCH | I2 | Not started |
