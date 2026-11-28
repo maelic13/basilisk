@@ -1,0 +1,345 @@
+# C.4.2 — Speed research: the gap to the donors, split (2026-11-28)
+
+- State / class: `READY_FOR_IMPLEMENTATION` for C.4.3 / `R3`
+- Owner / date: research, 2026-11-28, on the head `f549ebe` (`bench 13`
+  3,525,148). No engine code changed in this leaf, and no timed read was
+  taken: the evidence is kept runs, kept profiles and the source.
+- Decision needed from the maintainer: one profile read on an idle host
+  (§6.1), which opens C.4.3, and the pass's size (§9).
+
+**Recommendation.** Run a short pass on the evaluation's own overhead:
+keep material and the tables in the board, and put everything that
+depends on material alone behind one cached entry. Expect +2% to +6%
+nodes a second, 3 to 9 Elo against the frontier. Do not expect the pass to
+close the gap to Stockfish 16: about three quarters of it is the search's
+own work a node, which B.7 and B.8 took to where reads stopped paying.
+
+Labels: **evidence** is measured, **inference** interprets it,
+**hypothesis** is prospective, **decision** is the current action.
+
+## 1. Questions
+
+PLAN's five:
+
+1. Are Stockfish's node count and Basilisk's the same count?
+2. How does the gap split between the evaluation and the rest of a node?
+3. What do the donors do that Basilisk does not?
+4. Which calculations are made twice across a seam?
+5. Is there an idea no donor uses that the evidence supports?
+
+## 2. Evidence
+
+### 2.1 The counts are the same count
+
+- Classical Stockfish counts a node in its make (`position.cpp:692` at the
+  `oracle/hybrid` tag, `thisThread->nodes.fetch_add` inside `do_move`).
+  Basilisk counts a move made (`analysis/b88_speed_packet_2026-11-15.md`
+  §1.2; B.8.7 put it on Stockfish's definition).
+- So the nodes a second of the two engines compare, and so do the nodes
+  a move BAS-M31's odds equalised.
+
+### 2.2 The gap, split with the oracle (kept games, no new read)
+
+Nodes a second from games at `3+0.03`, fourteen at once on one host:
+
+| Engine | Search | Evaluation | Nodes a second | Time a node |
+|---|---|---|---:|---:|
+| The head (BAS-M31) | Basilisk's | the head's | 1.96M | 510 ns |
+| The oracle (BAS-O21) | `9587eeeb`'s | the head's, through the bridge | 2.43M | 412 ns |
+| The oracle (BAS-O21) | `9587eeeb`'s | `9587eeeb`'s | 2.76M | 362 ns |
+| Stockfish 16 HCE (BAS-M31) | its own | its own | 2.72M | 368 ns |
+
+- **Evidence.** In one search the head's evaluation costs 50 ns a node
+  more than the donor's, of which the bridge is 7 (BAS-O07, 2.07%). The
+  forms are the same, so about 43 ns a node is implementation.
+- **Evidence.** With one evaluation, Basilisk's node costs 98 ns more than
+  the oracle's, whose search is not even built with PGO.
+- **Inference.** Of the 142 ns between the head and Stockfish 16, about
+  a third is the evaluation's implementation and two thirds the rest of
+  the node.
+- Limits: the four figures come from different games; the two searches
+  call the evaluation at different rates; the oracle is not a PGO build.
+  This ranks the two parts. It does not size an item.
+
+### 2.3 Where a game's node goes (kept profile, read again)
+
+`tools/results/b89-profile-games`, the game cohort on B.8.9's head. The
+search and the board have not changed since; the evaluation has.
+
+| Region | Share then |
+|---|---:|
+| ordering (picker, histories) | 23.4% |
+| board | 23.3% |
+| search | 15.8% |
+| evaluation | 15.3% |
+| table | 13.7% |
+| attacks | 5.8% |
+
+- **Inference.** The rebuild cost −3.88% pooled (BAS-E65) and C.1 −0.71%,
+  so the evaluation is about 19% of a game's node now, near 95 ns of the
+  510. No profile of the rebuilt evaluation exists; §6.1 takes one.
+- **Evidence, DESIGN §5.** The board is level with classical Stockfish's
+  on Basilisk's call mix: 60.7 ns a node against 61.9 (BAS-P32). The
+  board is not where the gap is.
+- **Evidence, B.8.8 to B.8.10.** Ordering and the table are waits on
+  memory. Their pass kept the build flags, two code items and the
+  predicted-key prefetch (+6.05% and +1.32%), and every other item read
+  flat or lost. Its closed list stands (§8).
+
+### 2.4 What the evaluation does on every call that the donor does not
+
+Read at `f549ebe`, against `9587eeeb`'s source at the `oracle/hybrid` tag.
+
+| Basilisk, every call | The donor |
+|---|---|
+| `material()` walks every piece: a mailbox load, a table load and two adds each (`eval_rb_material.h`) | `pos.psq_score()`, kept by the make (`evaluate.cpp:841`) |
+| The ten piece counts are counted to key the imbalance cache; non-pawn material is counted again for the phase, again for the lazy thresholds, again in `winnable` and up to four times in `general_scale_factor`; `piece_count_phase` counts six more (`eval_rb_material.h`, `eval_rb.h`) | One `Material::Entry` by a key the make keeps: the imbalance, the phase, the scaling and the specialised-evaluation functions (`material.h`) |
+| `winnable`, the general scale factor, the mate drive and the endgame layer run on the lazy path and the full one | The entry says whether a specialised evaluation or scale exists at all |
+| `slider_blockers` for both kings on every full evaluation (`eval_rb.h:200`) | The position's own, set in its make |
+| A draw-verdict query is a second whole evaluation (`eval.cpp`, `draw_verdict`; asked at `search_worker.h:478` when a raw score is 0) | No such query |
+| A pawn table of 16,384 entries | 131,072 (`pawns.h:66`) |
+
+- The first three rows are work whose result is a function of the board's
+  material and squares alone, recomputed where the donor reads a kept
+  value. They are instructions, not waits: every bitboard read is in the
+  first-level cache.
+- B.8.8 closed "material and PST incremental" as the evaluation's and
+  Phase C's, and found the verdict query on a table hit at 1.5% of
+  evaluations and called it Phase C's as well. Both are this leaf's.
+
+### 2.5 The same value computed twice across a seam
+
+- **The pins, between the picker and the board.** `gen_legal_impl`
+  (`board.cpp:1094`) builds the check mask and the pinned set on every
+  call. A node that generates captures and then quiets builds them twice.
+  Quiets are generated at 0.237 of nodes (B.8.8 §1.2).
+- **The blockers, between the generator and the evaluation.** The
+  generator finds the side to move's pinned pieces; the evaluation finds
+  both kings' blockers again. Keeping check information in the board per
+  node was refused twice (BAS-P04, BAS-P31 at −0.49%), so this is not
+  proposed again here.
+- **Non-pawn material**, inside the evaluation: §2.4's second row.
+
+### 2.6 An idea no donor uses
+
+None that the kept evidence supports at an identical tree. The one lever
+outside the donors' designs that this phase measured is not speed: the
+time a move by phase, which went to D.1.
+
+## 3. Hypotheses
+
+- **H1 (leading).** The evaluation's overhead is instructions, not waits.
+  An item that removes it gains on `bench` and on the game cohort alike,
+  and the two reads agree to within the quarter B.8.8's Amendment 1 found
+  for code items.
+- **H2.** The rest of the gap is the search's design a node: a Stockfish
+  of today's shape carries more history and correction tables than
+  `9587eeeb`'s and waits on them. Nothing at an identical tree recovers
+  it. A lighter search is a behaviour change and belongs to C.8 or Phase
+  H, not to this pass.
+- **H3 (against H1).** Work added to the make costs more than the loop it
+  removes: the make runs once a node and the evaluation half as often.
+  B.7.5 found that every board change which only moved work lost. E1's
+  read decides it.
+
+## 4. The items, ranked
+
+By the work at stake a node, then by the prior. Shares are bounds from
+§2 until the profile of §6.1 replaces them.
+
+| # | Item | At stake | Prior | Verdict |
+|---|---|---|---|---|
+| E1 | Material and the tables kept by the board | the piece walk of every evaluation, up to 32 loads; 0.5 evaluations a node | the donor's form; B.7.5: removing a whole path gained | **kept, first** |
+| E2 | One cached entry for what depends on material alone | about fifty counts and the branches on them, every evaluation | the donor's form | **kept, second** |
+| E3 | The draw verdict without a second evaluation | 1.5% to 2.3% of evaluations (B.8.8), about 0.4% of a node | exact only if the verdict does not read the score | **kept if exact, under D-17** |
+| D1 | The check mask and pins built once a node | one pin search at 0.24 of nodes | B.7.5: skipping slider lookups never gained | **only if the profile holds it at 0.5% or more** |
+| M1 | A larger pawn table | the pawn family's recomputation on a miss | the donor's size is eight times ours; a memory item | **only if the counted hit rate is under 98%** |
+| X | A hot line inside a family | unknown until §6.1 | none | **only at 1% of cohort samples or more, and returned to research first** |
+
+## 5. Interactions and invariants
+
+- **The board is copied per searcher and restored by snapshot.** Any
+  state E1 adds is part of `PositionSnapshot`, of the undo path, and of
+  `assert_ok`'s recompute-and-compare. `set_fen` and `restore_position`
+  rebuild it.
+- **The tables can be rebaked.** `init_eval_tables` runs again after a
+  parameter load in Tune builds and in the Texel tuner. A sum kept by a
+  board is valid only for the tables it was built on. The evaluation
+  must never serve a stale sum: the board's sum carries the tables'
+  generation, or is rebuilt when they change.
+- **The Texel trace needs every coefficient.** A `TEXEL_TRACE` build
+  keeps the piece walk; the tuner's `--verify` and played hash are the
+  proof that it and the release path agree.
+- **The oracle builds a board without `set_fen`.** Its bridge writes the
+  board's fields directly (`tools/oracle/bridge-board-access.patch`). New
+  board state that the evaluation reads must be set by the bridge too,
+  or every oracle score is silently wrong. The oracle is rebuilt and its
+  conformance test held to 0 mismatches as part of E1's proof.
+- **Both evaluation paths.** The endgame layer, `winnable` and the scale
+  factor run on the lazy path as well as the full one (DESIGN §3). An
+  entry of E2 serves both.
+- **Cache purity (C-105).** An entry of E2 holds functions of its key
+  alone, under the tables' generation, as the imbalance cache does now.
+- **Per-node rules** (`agents/implementation.md`): no allocation, no
+  lock, no large copy; `tests/test_allocation_guard.cpp` and
+  `tools/diag/hot_path_calls.py` hold.
+- **PGO trains on `bench 13`**, which the pooled read also measures. The
+  cohort read is the held-out workload.
+- **C.1's watch.** The cost of C.1's restructure tracked the instruction
+  count of `Evaluator::evaluate_full` in the PGO build. Report that count
+  for every kept item.
+
+## 6. Method
+
+### 6.1 Step 0, before any item
+
+- **The profile, on an idle host (the maintainer's word first).** The
+  Profile build of the head is ready:
+  `tools/test_engines/basilisk-c42-prof-pext-profile-pgo.exe`, `f549ebe`,
+  `bench 13` 3,525,148. Two profiles, as B.8.5's: the game cohort at
+  150,000 nodes a position, and `bench 13`.
+- **Read by line** inside the evaluation region, as B.8.8 read the
+  search (`tools/results/b88/prof_lines.py` and `prof_view.py` are its
+  scratch tools): the piece walk, the counts, the tail (winnable, scale
+  factor, layer), `slider_blockers`, the pawn probe, each family.
+- **The counts, deterministic, from a Diag build:** evaluations a node,
+  each lazy exit's share, pawn probes and hits, verdict queries. Read
+  with the committed tools.
+- **The base's identities:** `bench 13`, the cohort fingerprint
+  (`python tools/cohort_read.py fingerprint`), the tuner's `--verify` and
+  played hash on corpus C's validation rows (fb1ed67763bb0dac at C.3.6's
+  close), the oracle's bench (967,578).
+
+### 6.2 What the profile decides, frozen
+
+- An item whose lines hold under 0.5% of the cohort's samples is not
+  built (H.4's rule). E1 and E2 are held to it as well.
+- A line of the evaluation at 1% or more that no item covers is reported
+  to research before anything is built on it (item X).
+- The profile ranks; it does not accept. Pooled reads accept.
+
+### 6.3 Exactness, for every item
+
+- `bench 13` 3,525,148 on the Release, Tune, Diag and Ablate builds.
+- The cohort fingerprint of the base.
+- The tuner's `--verify` exact and the played hash unchanged.
+- CTest whole, with `assert_ok` extended to any new board state, the
+  allocation guard and `hot_path_calls.py`.
+- For an item that touches the board: the oracle rebuilt, conformance at
+  0 mismatches, its bench unchanged.
+
+### 6.4 The reads, by kind of item
+
+- **A code item (E1, E2, E3, D1):** PROCESS *NPS*, the pooled `bench`
+  read, four final-PGO builds an arm: accepted at +0.9% in two cycles, or
+  at +0.5% with a lower bound above 0 in six.
+- **An item that adds work to the make (E1):** the one-engine cohort read
+  beside it (`cohort_read.py --engines 1`), no resolved loss: an estimate
+  above −0.5% with an upper bound at 0 or above. The make runs where no
+  evaluation follows, and `bench` alone cannot price that.
+- **An item that only removes work and adds no state (E3, D1):** B.8.8's
+  D-17 rule: kept under the bar at −0.1% or above alone, if the kept
+  sub-bar items together read +0.5% with a lower bound above 0.
+- **A memory item (M1):** PROCESS *NPS*'s memory rule, decided on the
+  loaded cohort read.
+- Each read is registered as a `BAS-P` entry before it runs, with this
+  packet's prediction for its item.
+
+### 6.5 Order and stop rule
+
+- Order: step 0; E1; E2 on E1's head; then E3, D1, M1 only as §4 and §6.2
+  allow, each alone on the kept head.
+- The pass stops when two consecutive items fail their reads, or when the
+  list is done.
+- A reverted item is recorded with its figure.
+
+## 7. Predictions, frozen
+
+Pooled `bench` read, with an 80% band:
+
+| Item | Point | 80% band | Accepted |
+|---|---:|---|---:|
+| E1 | +2.0% | +0.6% to +3.5% | 0.75 |
+| E2, on E1's head | +1.0% | +0.2% to +2.2% | 0.55 |
+| E3 | +0.3% | 0.0% to +0.7% | 0.3 |
+| D1 | +0.2% | −0.2% to +0.6% | 0.2 |
+| The pass | +3.5% | +1.5% to +6.0% | |
+
+- The one-engine cohort read gives about three quarters of the `bench`
+  figure for each code item (B.8.8, Am1.8).
+- At BAS-M31's rate, about 1.5 Elo a percent against the frontier, the
+  pass is worth 3 to 9 Elo there.
+
+Falsifiers:
+- **E1 under +0.5% on `bench`.** H3 holds over H1: the make's added work
+  costs what the walk saved. E2 is then read once on the base, and the
+  pass stops if it fails as well.
+- **A code item that gains on `bench` and shows a resolved loss on the
+  one-engine cohort.** The model of §2.4 as instructions is wrong for it.
+
+## 8. Not proposed, and why
+
+| Candidate | Why not | Retry |
+|---|---|---|
+| Any item of B.8.8's closed list | Its negatives stand (TB-16); the search and the board are unchanged since | that packet's triggers |
+| Check information kept per node, for the generator and the evaluation | BAS-P04 and BAS-P31, the last at −0.49% | B.8.8's |
+| Pseudo-legal generation with late legality, the donor's form | A change of the board's contract, not a pass item; DESIGN §5 holds the board level with the donor's | a board step of its own |
+| A lighter search: fewer history or correction tables | A behaviour change | C.8, Phase H |
+| The lazy thresholds | They change scores | C.7 |
+| The evaluation's safe-check loop | Rebuilt in the donor's form since B.8.8 named it | item X, if the profile shows it |
+| An evaluation cache | The table already holds the static score; no donor has one | — |
+
+## 9. Handoff to C.4.3
+
+Frozen semantics. Each item is one commit; nothing here changes a score.
+
+**E1 — material and the tables kept by the board.**
+- The board holds the two sums `material()` returns now: over every
+  piece, the middlegame and endgame entries of the baked piece-square
+  table, in the form's units.
+- They change in the primitives that put, remove and move a piece, and
+  are restored on unmake. `set_fen` and `restore_position` rebuild them.
+- The baked table is read by the board and written by
+  `init_eval_tables`. A rebake invalidates every kept sum (§5).
+- The evaluation reads the kept sums; a `TEXEL_TRACE` build still walks
+  the pieces.
+- `assert_ok` recomputes and compares. The oracle's bridge patch sets the
+  state, and the oracle is rebuilt and checked (§6.3).
+- Reads: pooled `bench` and the one-engine cohort guard (§6.4).
+
+**E2 — one cached entry for what depends on material alone.**
+- The imbalance cache's entry, keyed as now by the ten counts under the
+  tables' generation, also holds every quantity the evaluation derives
+  from those counts alone: at least each side's non-pawn material, the
+  game phase, the piece-count phase and what `winnable` and the general
+  scale factor read from the counts.
+- Whether the endgame layer can be skipped from the entry is decided by
+  proof, not by sampling: only for a material configuration on which its
+  dispatch returns silent for every position. Without that proof the
+  layer is called as now.
+- Whether the key itself is kept by the board is the implementer's call
+  after E1's read; it adds board state and is then read as E1 is.
+- A unit test compares every field of an entry with its direct
+  computation over a corpus of positions.
+
+**E3 — the draw verdict without a second evaluation.**
+- Only if the verdict is a function of the position and not of the score
+  the layer is given. Then a verdict-only path runs what it reads. If it
+  reads the score, the item closes as not exact.
+
+**D1, M1, X** as §4 and §6.2 condition them.
+
+**False premises.** If the board's primitives cannot carry E1 without
+touching the make's fast path in a way B.7's contract forbids, or the
+profile contradicts §2.4, the leaf returns to this packet with the
+evidence, and research amends it.
+
+## 10. Findings outside the leaf
+
+- **The gap to Stockfish 16 is not closable at an identical tree.** On
+  this evidence a pass recovers a tenth of it. The frontier pair after the
+  pass (C.4.4) will still show most of the 39%.
+- **The evaluation items do not carry into the network releases.** They
+  serve 1.12.0 and 1.13.0. That is part of why the pass is kept short.
+- **The pawn table is an eighth of the donor's.** Counted, not timed,
+  here; M1 reads it only if the hit rate says so.

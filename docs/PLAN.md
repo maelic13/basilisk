@@ -2742,9 +2742,10 @@ has lost games in both engines (BAS-X02).
         the Rarog note's candidates C and D and the concept residual
         screen to H.1's triage; the retry for king-danger values to
         C.7's knob tune.
-    - [ ] **C.4.2** `[R3]` Speed research: the gap to the donors, split
-      It was C.5.3 until 2026-11-28, C.9 until 2026-11-26 and C.12 until 2026-11-25 (evaluation
-      throughput, bit-exact; archived 8.12).
+    - [x] **C.4.2** `[R3]` Speed research: the gap to the donors, split
+      It was C.5.3 until 2026-11-28, C.9 until 2026-11-26 and C.12
+      until 2026-11-25 (evaluation throughput, bit-exact; archived
+      8.12).
       Widened and moved 2026-11-26 (maintainer): a speed pass over the
       whole engine, not the evaluation's hot paths alone, because
       Basilisk is much slower than its donors. It runs as research,
@@ -2843,6 +2844,36 @@ has lost games in both engines (BAS-X02).
       and the read that keeps or reverts it. An item under 0.5% of
       samples is not built (H.4's rule). The guard for each kind of
       item is registered here, before C.4.3 builds one.
+      **Closed 2026-11-28** (`analysis/c42_speed_research_2026-11-28.md`),
+      `READY_FOR_IMPLEMENTATION` for C.4.3. No engine change and no timed
+      read: kept runs, kept profiles and the source.
+      - **The two counts are the same count**: both engines count a move
+        made.
+      - **The gap splits one third to two thirds.** At `3+0.03` a node
+        costs the head 510 ns and Stockfish 16 HCE 368. In the oracle's
+        search the head's evaluation costs 43 ns a node more than the
+        donor's for the same forms; with one evaluation Basilisk's node
+        costs 98 ns more than the oracle's.
+      - **The two thirds are not this pass's.** The board is level with
+        classical Stockfish's (BAS-P32), and ordering and the table are
+        waits on memory that B.8.8 to B.8.10 already read. A lighter
+        search is a behaviour change (C.8, Phase H).
+      - **The third is the evaluation's own overhead.** On every call it
+        walks every piece for material and the tables and counts the
+        pieces about fifty times; the donor reads sums its make keeps
+        and one cached material entry.
+      - **The items:** E1, material and the tables kept by the board; E2,
+        one cached entry for what depends on material alone; E3, the
+        draw verdict without a second evaluation, if exact; D1 (the pins
+        built once a node), M1 (a larger pawn table) and any hot line
+        only as a profile and the counts allow.
+      - **Predicted:** +3.5% nodes a second for the pass, 80% band +1.5%
+        to +6.0%, which is 3 to 9 Elo against the frontier. The gap to
+        Stockfish 16 stays mostly open, and these items do not carry
+        into the network releases, so the pass is kept short.
+      - **Owed first, on an idle host:** one profile of the rebuilt
+        evaluation (the packet's §6.1). None exists; the Profile build
+        of the head is ready.
     - [ ] **C.4.3** `[I2]` Speed pass: the implementation
       Added 2026-11-26 (maintainer); C.5.4 until 2026-11-28. C.4.2's
       items in its order, one
@@ -2853,6 +2884,26 @@ has lost games in both engines (BAS-X02).
       - Each item is kept or reverted on C.4.2's registered read, and a
         reverted item is recorded with its figure.
       - A false premise returns the leaf to C.4.2's packet.
+      Handoff, 2026-11-28 (`analysis/c42_speed_research_2026-11-28.md`
+      §5 to §9, frozen):
+      - **Step 0:** the profile by line inside the evaluation on the game
+        cohort and `bench 13`, the deterministic counts from a Diag
+        build, and the base's identities. An item under 0.5% of cohort
+        samples is not built; a line at 1% or more that no item covers
+        goes back to research.
+      - **Order:** E1, E2 on E1's head, then E3, D1 and M1 only as the
+        packet conditions them. The pass stops at two consecutive failed
+        reads.
+      - **Identity for every item:** `bench 13` 3,525,148 on four
+        flavours, the cohort fingerprint, the tuner's `--verify` and
+        played hash, CTest with `assert_ok` over any new board state,
+        and for a board item the oracle rebuilt at 0 conformance
+        mismatches (its bridge writes the board's fields directly).
+      - **Reads:** the pooled `bench` read for a code item; the
+        one-engine cohort read beside it as a guard for an item that
+        adds work to the make; B.8.8's D-17 rule for an item that only
+        removes work; PROCESS's memory rule for M1. Each is a `BAS-P`
+        entry registered before it runs.
     - [ ] **C.4.4** `[V]` Speed pass: pooled read, gate and close
       Added 2026-11-26 (maintainer); C.5.5 until 2026-11-28.
       - Gate with interleaved pooled NPS and a natural-termination SPRT,
@@ -3418,8 +3469,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.4.2 | RESEARCH | R3 | Next: the speed research (maintainer, 2026-11-28) |
-| C.4.3 | RESEARCH | I2 | Not started |
+| C.4.3 | READY_FOR_IMPLEMENTATION | I2 | Handoff frozen in C.4.2's packet; step 0's profile needs an idle host |
 | C.4.4 | RESEARCH | V | Not started |
 | C.5.2 | RESEARCH | R3 | Not started |
 | C.5.3 | RESEARCH | I2 | Not started |
