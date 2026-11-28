@@ -2913,6 +2913,29 @@ has lost games in both engines (BAS-X02).
             is the retired evaluation's (57 of 120 slot groups
             unmapped), and with one form its question is the fit's own.
             Retry: a cluster named by the meters, read in the fit tools.
+          **Second stage read 2026-11-28** (BAS-O22; the packet's §15
+          and Amendment 2). Five reads of 3,000 games: no fault, no time
+          loss, no flag. Two of nine predictions held.
+          - **The lead at equal nodes is inside the seven families.**
+            With all of them off the evaluations are level, −6.0
+            [−16.3, +4.3].
+          - **Named: the king, +30.1 ± 12.1, and pawns and passers,
+            +38.5 ± 12.0.** Below zero: space, mobility and threats,
+            −26.6 ± 11.9, and the piece terms, −34.7 ± 11.9.
+          - **The signs are C.2.10's**, at about half the size, though
+            the forms are now the donor's on both sides. What the two
+            reads share is the fit. The leading reading: a static fit
+            prices king safety and passers below what they are worth in
+            a search, and the other two clusters above the donor's.
+          - Not excluded: the oracle serves the head's evaluation a
+            quarter larger than the donor's scale, which could punish
+            the two families with the largest swings.
+          - Registered: the pawn cluster's singles (BAS-O23), the
+            maintainer's to play.
+          - Proposed for sign-off (§16.2): the head with the king's, and
+            with the pawn family's, slots at their seed values against
+            the head in Basilisk's own search. It separates the two
+            readings and says whether any of this is Elo for the engine.
     - [ ] **C.5.2** `[V]` Refit cycles
       It was C.8 until 2026-11-18.
       Refit cycles (archived 8.9): regenerate data with the accepted
@@ -3337,7 +3360,7 @@ leaf's tag. Later phases carry only a class until they open.
 | C.4.5 | RESEARCH | I2 | Not started |
 | C.4.6 | RESEARCH | R2 | Not started |
 | C.4.7 | RESEARCH | V | Not started |
-| C.5.1.1 | RESEARCH | R3 | First stage read: speed leads (BAS-M31). Second stage registered and dry-run (BAS-O22); its five reads are the maintainer's to play |
+| C.5.1.1 | RESEARCH | R3 | Speed leads (BAS-M31); the king and the pawn cluster are named (BAS-O22). The singles (BAS-O23) are the maintainer's to play; an own-search read of seed values is proposed |
 | C.5.2 | RESEARCH | V | Not started |
 | C.5.3 | RESEARCH | R3 | Not started |
 | C.5.4 | RESEARCH | I2 | Not started |

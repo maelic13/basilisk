@@ -72,6 +72,53 @@ Meters in Elo with the clamped draws rescored, with an 80% band:
 - Flags: a read whose arms' nodes a move are more than 3% apart, or
   with an arm outside 20% to 80% of the points, names nothing.
 
-#### RESULT — append after exposure
+#### RESULT — appended 2026-11-28
 
-#### PREDICTION CALIBRATION — preserve the original prediction above
+- Run by the maintainer overnight, 2026-11-27 to 28. All five reads
+  complete at 3,000 games (`tools/results/c511-m127n/` and its
+  siblings): no fault, no time loss, the recount agrees. Table:
+  `python tools/diag/c511_table.py` (`tools/results/c511-table.md`).
+- No flag: the arms' nodes a move are within 1.3% in every read, and
+  every arm is inside 20% to 80%.
+- E_n(mask), the donor's evaluation over the head's, as played and with
+  clamped draws rescored; M is rescored, against `e0n`'s +20.5:
+
+  | Read | Off on both sides | E_n as played | E_n rescored | M(mask) |
+  |---|---|---|---|---|
+  | `e0n` | nothing | +28.0 [+19.9, +36.1] | +20.5 [+12.3, +28.8] | |
+  | `m127n` | all seven | +1.5 [−8.6, +11.6] | −6.0 [−16.3, +4.3] | **+26.5 ± 13.2** |
+  | `m7n` | space, mobility, threats | +52.9 [+44.4, +61.4] | +47.1 [+38.5, +55.7] | **−26.6 ± 11.9** |
+  | `m8n` | the king | −2.5 [−11.3, +6.2] | −9.6 [−18.5, −0.8] | **+30.1 ± 12.1** |
+  | `m48n` | pawns and passers | −9.2 [−17.7, −0.6] | −18.0 [−26.6, −9.3] | **+38.5 ± 12.0** |
+  | `m64n` | the piece terms | +61.1 [+52.6, +69.6] | +55.2 [+46.7, +63.8] | **−34.7 ± 11.9** |
+
+- W-D-L: `m127n` 1114-785-1101, `m7n` 1142-1169-689, `m8n`
+  883-1212-905, `m48n` 870-1181-949, `m64n` 1167-1188-645. Clamped draws
+  by the head's arm: 67, 53, 63, 77 and 50.
+- The four cluster meters sum to +7.4 against M(127)'s +26.5: 19 apart,
+  under the falsifier's 40.
+- Disposition: COMPLETE, a measurement. By the packet's rule 1 the king
+  and the pawn cluster are named, neither marginal (lower bounds +18.0
+  and +26.5). Rule 2: the pawn cluster's singles are BAS-O23.
+
+#### PREDICTION CALIBRATION — the original prediction is above
+
+- M(127) +12 (band −16 to +40): held. Nodes a move within 3% (0.9):
+  held.
+- M(7) +6, M(8) +4, M(48) +2 and M(64) 0: all four missed, by 15 to 20
+  beyond their bands, two above and two below.
+- "No cluster is named" (0.65): missed, two are. "M(127) above zero"
+  (0.35): it is. "The lead sits in what no mask removes" (0.45): missed.
+- What the model had wrong: it reasoned that one form and a fit at its
+  static optimum leave small meters. The optimum is on the results of
+  quiet positions, and the meters are play. By family the fitted values
+  and the donor's differ by 27 to 38 Elo in this search, in both
+  directions.
+- The prior it should have used: C.2.10's meters on the old evaluation
+  (−52.0, +43.1, +94.9, −37.7). Every sign repeats at about half the
+  size. The packet cited that read for its non-additivity only.
+- Conditional lesson: a matched ablation between two evaluations of one
+  form measures their values, and a static fit's values can differ from
+  values tuned in games by tens of Elo a family.
+- Objective retry trigger: the same five reads after a change to the
+  king's or the passers' values.

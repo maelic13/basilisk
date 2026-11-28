@@ -98,6 +98,8 @@ class Reads(unittest.TestCase):
         self.assertAlmostEqual(meter["played"]["elo"], built["rows"]["e0n"]["elo"])  # m8n reads 0 as played
         self.assertGreater(meter["rescored"]["elo"], meter["played"]["elo"])         # and below 0 rescored
         self.assertNotIn("m7n", built["meters"])
+        self.assertEqual(built["rows"]["m8n"]["entry"], "BAS-O22")
+        self.assertEqual(table.ENTRY["m32n"], "BAS-O23")
         self.assertIn("M(8), e0n less m8n", text)
 
     def test_an_arm_outside_twenty_to_eighty_percent_is_flagged(self) -> None:

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Frozen launcher for C.5.1.1's game reads: BAS-O21, BAS-M31 and BAS-O22.
+"""Frozen launcher for C.5.1.1's game reads: BAS-O21, BAS-M31, BAS-O22 and BAS-O23.
 
 The contract is analysis/c511_residual_2026-11-27.md, §4 to §6 and
-Amendment 1, and the registrations, docs/experiments/BAS-O21.md, BAS-M31.md
-and BAS-O22.md. Every read is
+Amendments 1 and 2, and the registrations, docs/experiments/BAS-O21.md,
+BAS-M31.md, BAS-O22.md and BAS-O23.md. Every read is
 3,000 games on UHO `UHO_Lichess_4852_v1.epd` in random order, paired
 colour-reversed openings, 1T, Hash 64, margin 20 ms, concurrency 14, no
 adjudication, no tablebases, every binary pinned by SHA-256.
@@ -34,8 +34,13 @@ adjudication, no tablebases, every binary pinned by SHA-256.
             7 space, mobility and threats, 8 the king, 48 pawn structure
             and passers, 64 the piece terms.
 
-  all: e0, e0n, frontier, odds. stage2: m127n, m7n, m8n, m48n, m64n. A
-  finished read is skipped; the first failure stops the run.
+  m32n, m16n
+            BAS-O23, the singles of cluster 48: the same with the passers
+            alone (32) and pawn structure alone (16) off.
+
+  all: e0, e0n, frontier, odds. stage2: m127n, m7n, m8n, m48n, m64n.
+  singles: m32n, m16n. A finished read is skipped; the first failure stops
+  the run.
 
 Before a read: every binary's hash and manifest. For the oracle, the
 evaluation switch must move its `bench 16 1 8 default depth`; for e0n, two
@@ -54,6 +59,7 @@ node clock only.
 Usage:
   python tools/run_c511_reads.py --read <e0|e0n|frontier|odds|all> [--dry-run | --smoke]
   python tools/run_c511_reads.py --read <m127n|m7n|m8n|m48n|m64n|stage2> [--dry-run | --smoke]
+  python tools/run_c511_reads.py --read <m32n|m16n|singles> [--dry-run | --smoke]
 """
 
 from __future__ import annotations
@@ -113,8 +119,10 @@ ORACLE_ARMS = [("Oracle 9587 eval", "false"), ("Oracle head eval", "true")]
 ORDER = ["e0", "e0n", "frontier", "odds"]
 # The second stage: the family clusters switched off on both arms, on e0n's
 # node clock. The read that says most comes first.
-MASKS = {"m127n": 127, "m7n": 7, "m8n": 8, "m48n": 48, "m64n": 64}
+MASKS = {"m127n": 127, "m7n": 7, "m8n": 8, "m48n": 48, "m64n": 64, "m32n": 32, "m16n": 16}
 STAGE2 = ["m127n", "m7n", "m8n", "m48n", "m64n"]
+# The single families of the pawn cluster, which the second stage named.
+SINGLES = ["m32n", "m16n"]
 NODE_CLOCK_READS = {"e0n", *MASKS}
 ORACLE_READS = {"e0", *NODE_CLOCK_READS}
 
@@ -351,12 +359,13 @@ def play(read: str, dry_run: bool, smoke: bool) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--read", required=True, choices=ORDER + ["all"] + STAGE2 + ["stage2"])
+    parser.add_argument("--read", required=True,
+                        choices=ORDER + ["all"] + STAGE2 + ["stage2"] + SINGLES + ["singles"])
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--dry-run", action="store_true")
     mode.add_argument("--smoke", action="store_true")
     args = parser.parse_args()
-    reads = {"all": ORDER, "stage2": STAGE2}.get(args.read, [args.read])
+    reads = {"all": ORDER, "stage2": STAGE2, "singles": SINGLES}.get(args.read, [args.read])
     try:
         for read in reads:
             if len(reads) > 1 and not args.dry_run and (run_dir(read, args.smoke) / "result.json").exists():

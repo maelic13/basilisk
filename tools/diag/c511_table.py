@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""C.5.1.1's results table from its game reads (BAS-O21, BAS-M31, BAS-O22).
+"""C.5.1.1's results table from its game reads (BAS-O21, BAS-M31, BAS-O22, BAS-O23).
 
 For each finished read under tools/results/c511-<read>/ it recounts the PGN
 and refuses the read when the recount disagrees with the run's own record or
@@ -22,6 +22,8 @@ second and nodes a move, and:
   odds      BAS-M31: the same with Stockfish's clock divided by 1.388
   m127n, m7n, m8n, m48n, m64n
             BAS-O22: e0n with one family cluster off in both evaluations
+  m32n, m16n
+            BAS-O23: the same with the passers alone and pawn structure alone
 
 Two differences follow, each with its reads' half-widths added in
 quadrature: e0 less e0n, and odds less frontier with its share of the
@@ -58,10 +60,12 @@ except ImportError:  # pragma: no cover
     sys.exit("python-chess is required: pip install chess")
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
-MASKS = {"m127n": 127, "m7n": 7, "m8n": 8, "m48n": 48, "m64n": 64}
+CLUSTERS = {"m127n": 127, "m7n": 7, "m8n": 8, "m48n": 48, "m64n": 64}
+SINGLES = {"m32n": 32, "m16n": 16}
+MASKS = {**CLUSTERS, **SINGLES}
 ORDER = ["e0", "e0n", "frontier", "odds", *MASKS]
 ENTRY = {"e0": "BAS-O21", "e0n": "BAS-O21", "frontier": "BAS-M31", "odds": "BAS-M31",
-         **{read: "BAS-O22" for read in MASKS}}
+         **{read: "BAS-O22" for read in CLUSTERS}, **{read: "BAS-O23" for read in SINGLES}}
 # The registered tolerance on the arms' nodes a move, where a read equalises them.
 NODE_TOLERANCE = {"e0n": 1.03, "odds": 1.07, **{read: 1.03 for read in MASKS}}
 DIFFERENCES = [("e0 less e0n", "e0", "e0n"), ("odds less frontier", "odds", "frontier")]
