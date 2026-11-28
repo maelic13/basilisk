@@ -2936,6 +2936,25 @@ has lost games in both engines (BAS-X02).
             with the pawn family's, slots at their seed values against
             the head in Basilisk's own search. It separates the two
             readings and says whether any of this is Elo for the engine.
+          **Singles read and the own-search read registered 2026-11-28**
+          (BAS-O23, BAS-E68; the packet's §17 and Amendment 3).
+          - **The pawn cluster's lead is the passers:** +66.8 ± 12.3,
+            with pawn structure at −23.8 ± 11.8. With the passers off on
+            both sides the head's evaluation leads the donor's by 46.
+          - **What the fit did** (the head's values against the seed's,
+            `7d68e25`): the passers' middlegame path bonus at 0.49, the
+            minor and rook attackers' weights at about half, the safe
+            checks at 0.64, the blockers' term at nothing. The donor's
+            lead is all at phase 18–24.
+          - Corrected: the king-danger knobs are not the donor's values.
+            C.3.4's knob stage moved them and the first refit cycle
+            froze them there.
+          - **Registered (BAS-E68):** the head with the king's and the
+            passers' slots at the seed's values, together and each
+            alone, against the head at `3+0.03`, 3,000 games each. Test
+            arms, never shipped. An arm above zero confirms its family
+            in Basilisk's own search, and the close then proposes that
+            family's values tuned in games.
     - [ ] **C.5.2** `[V]` Refit cycles
       It was C.8 until 2026-11-18.
       Refit cycles (archived 8.9): regenerate data with the accepted
@@ -3360,7 +3379,7 @@ leaf's tag. Later phases carry only a class until they open.
 | C.4.5 | RESEARCH | I2 | Not started |
 | C.4.6 | RESEARCH | R2 | Not started |
 | C.4.7 | RESEARCH | V | Not started |
-| C.5.1.1 | RESEARCH | R3 | Speed leads (BAS-M31); the king and the pawn cluster are named (BAS-O22). The singles (BAS-O23) are the maintainer's to play; an own-search read of seed values is proposed |
+| C.5.1.1 | RESEARCH | R3 | Speed leads (BAS-M31); the king and the passers are named (BAS-O22, BAS-O23). The own-search read of their seed values (BAS-E68) is registered and the maintainer's to play |
 | C.5.2 | RESEARCH | V | Not started |
 | C.5.3 | RESEARCH | R3 | Not started |
 | C.5.4 | RESEARCH | I2 | Not started |

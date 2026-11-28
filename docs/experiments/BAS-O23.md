@@ -40,6 +40,31 @@ Rescored meters in Elo, with an 80% band:
   named. If neither is, the candidate stays the two together.
 - Flags: as BAS-O22's.
 
-#### RESULT — append after exposure
+#### RESULT — appended 2026-11-28
 
-#### PREDICTION CALIBRATION — preserve the original prediction above
+- Run by the maintainer on 2026-11-28. Both reads complete at 3,000
+  games (`tools/results/c511-m32n/`, `tools/results/c511-m16n/`): no
+  fault, no time loss, no flag, and the recount agrees. The arms' nodes
+  a move are 0.1% and 0.9% apart.
+- **`m32n`, the passers off:** E_n −37.0 [−46.0, −28.0] as played,
+  −46.2 [−55.4, −37.2] rescored; 763-1156-1081.
+  **M(32) = +66.8 ± 12.3.**
+- **`m16n`, pawn structure off:** E_n +50.3 [+42.0, +58.6] as played,
+  +44.4 [+36.0, +52.8] rescored; 1091-1249-660.
+  **M(16) = −23.8 ± 11.8.**
+- The two sum to +43.0 against the cluster's +38.5.
+- With the passers off on both sides the head's evaluation leads the
+  donor's by 46.
+- Disposition: COMPLETE, a measurement. By the rule the candidate from
+  the pawn cluster is the passers.
+
+#### PREDICTION CALIBRATION — the original prediction is above
+
+- M(32) +40 (band +18 to +62): missed, 4.8 above the band. M(16) −5
+  (−25 to +15): held.
+- The passers named (0.85), pawn structure not named (0.9), M(32) above
+  M(16) (0.85): all held.
+- What the model had wrong: it halved C.2.10's meters, as the clusters
+  had. The passers kept 0.53 of theirs and pawn structure 0.72.
+- Objective retry trigger: the same read after a change to the passers'
+  values.

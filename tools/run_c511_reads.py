@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Frozen launcher for C.5.1.1's game reads: BAS-O21, BAS-M31, BAS-O22 and BAS-O23.
+"""Frozen launcher for C.5.1.1's game reads: BAS-O21, BAS-M31, BAS-O22, BAS-O23 and BAS-E68.
 
 The contract is analysis/c511_residual_2026-11-27.md, §4 to §6 and
-Amendments 1 and 2, and the registrations, docs/experiments/BAS-O21.md,
-BAS-M31.md, BAS-O22.md and BAS-O23.md. Every read is
+Amendments 1 to 3, and the registrations, docs/experiments/BAS-O21.md,
+BAS-M31.md, BAS-O22.md, BAS-O23.md and BAS-E68.md. Every read is
 3,000 games on UHO `UHO_Lichess_4852_v1.epd` in random order, paired
 colour-reversed openings, 1T, Hash 64, margin 20 ms, concurrency 14, no
 adjudication, no tablebases, every binary pinned by SHA-256.
@@ -38,15 +38,26 @@ adjudication, no tablebases, every binary pinned by SHA-256.
             BAS-O23, the singles of cluster 48: the same with the passers
             alone (32) and pawn structure alone (16) off.
 
+  tkp, tp, tk
+            BAS-E68, seed 511003, `3+0.03`, in Basilisk's own search: the
+            head with whole families of its parameter header at the
+            reference's seed values (the king and the passers, the
+            passers, the king) against the head. A two-engine gauntlet
+            of 1,500 cycles, the head fixed at 1500. Diagnostic arms,
+            never shipped.
+
   all: e0, e0n, frontier, odds. stage2: m127n, m7n, m8n, m48n, m64n.
-  singles: m32n, m16n. A finished read is skipped; the first failure stops
-  the run.
+  singles: m32n, m16n. arms: tkp, tp, tk. A finished read is skipped; the
+  first failure stops the run.
 
 Before a read: every binary's hash and manifest. For the oracle, the
 evaluation switch must move its `bench 16 1 8 default depth`; for e0n, two
 searches of one position on a clock must count the same nodes with
 `nodestime` and stay under the node clock; for a masked read, the mask must
-move that bench under both evaluations. After a dry run the launcher
+move that bench under both evaluations; for an arm read, each binary's
+manifest must name a clean tree, the Release flavour, its bench and one
+compiler, and the arm's bench must differ from the head's. After a dry run
+the launcher
 refuses a launch record in which an arm does not carry exactly its options.
 
 A finished read (result.json) is never extended or replaced. An interrupted
@@ -60,6 +71,7 @@ Usage:
   python tools/run_c511_reads.py --read <e0|e0n|frontier|odds|all> [--dry-run | --smoke]
   python tools/run_c511_reads.py --read <m127n|m7n|m8n|m48n|m64n|stage2> [--dry-run | --smoke]
   python tools/run_c511_reads.py --read <m32n|m16n|singles> [--dry-run | --smoke]
+  python tools/run_c511_reads.py --read <tkp|tp|tk|arms> [--dry-run | --smoke]
 """
 
 from __future__ import annotations
@@ -101,8 +113,24 @@ ORACLE = {"path": ENGINES / "oracle-c511-b5b8817-rebuild.exe",
 SF16 = {"path": pathlib.Path(r"D:\chess\engines\stockfish-16-x64-bmi2-classical-pgo.exe"),
         "sha": "041396A4B14EC25BAE0B57F90E917A17E7FCEB1FBBAB80859EE2EC3774D25442"}
 
+# The own-search arms: the head's source with whole families of
+# src/eval_rb_params.h at the reference's seed values
+# (tools/diag/seed_transplant.py --from-rev 7d68e25, then tools/texel/bake.py),
+# each a clean build of a throwaway commit. Their patches are kept in
+# tools/results/c511-arms/.
+ARMS = {
+    "tkp": {"name": "Basilisk king and passers at seed", "path": ENGINES / "basilisk-c511-arm-kp-pext-pgo.exe",
+            "sha": "E34F919913142C41CEDB937172D03B7C3747F1CAF699ED7EACEA287EECD16211", "bench": 4034480},
+    "tp": {"name": "Basilisk passers at seed", "path": ENGINES / "basilisk-c511-arm-p-pext-pgo.exe",
+           "sha": "D7DB222C7E6569F99D9050FBC59BE1845C1D278FC640FE4D6C24EE5E5F7B30F8", "bench": 3491780},
+    "tk": {"name": "Basilisk king at seed", "path": ENGINES / "basilisk-c511-arm-k-pext-pgo.exe",
+           "sha": "4EE49F0B5E63F1B93F11E4B1BFC987D701DC42337590B6A9F288D04922BB53DF", "bench": 4059858},
+}
+ARM_ORDER = ["tkp", "tp", "tk"]
+
 METER_SEED = 511001
 FRONTIER_SEED = 511002
+ARM_SEED = 511003
 # e0n: nodes a millisecond of the oracle's node clock, and the clock that
 # makes its budget 8,000,000 nodes and 80,000 a move. The slower arm's
 # slowest stretch in BAS-O16's 3,000 games ran 1,050 nodes a millisecond, so
@@ -142,16 +170,40 @@ def oracle_options(read: str, hce: str) -> dict[str, str]:
     return options
 
 
-def check_head() -> None:
-    """The head: its hash, and a manifest naming the commit, a clean tree, the Release flavour and its bench."""
-    check_binary(HEAD["path"], HEAD["sha"])
-    fields = manifest_fields(HEAD["path"])
-    want = {"revision": REVISION, "dirty_diff": "clean", "bench": str(HEAD["bench"]),
-            "binary_sha256": HEAD["sha"], "flavor": "pext-pgo-release", "arm_option": "none"}
+def check_build(build: dict, revision: str | None) -> str:
+    """A Basilisk build: its hash, and a manifest naming a clean tree, the Release flavour and its bench.
+
+    Returns its compiler. `revision` is checked when given: the head's is master's; an arm's is a
+    throwaway commit, which its hash and bench pin instead.
+    """
+    check_binary(build["path"], build["sha"])
+    fields = manifest_fields(build["path"])
+    want = {"dirty_diff": "clean", "bench": str(build["bench"]), "binary_sha256": build["sha"],
+            "flavor": "pext-pgo-release", "arm_option": "none"}
+    if revision is not None:
+        want["revision"] = revision
     for key, value in want.items():
         if fields.get(key, "").upper() != value.upper():
-            raise Refused(f"PROVENANCE MISMATCH - {HEAD['path'].with_suffix('.manifest.txt').name} records "
+            raise Refused(f"PROVENANCE MISMATCH - {build['path'].with_suffix('.manifest.txt').name} records "
                           f"{key} {fields.get(key)!r}, not {value!r}.")
+    if not fields.get("compiler"):
+        raise Refused(f"PROVENANCE MISMATCH - {build['path'].with_suffix('.manifest.txt').name} records no compiler.")
+    return fields["compiler"]
+
+
+def check_head() -> str:
+    return check_build(HEAD, REVISION)
+
+
+def check_arm(read: str) -> None:
+    """An arm read: both builds pinned, one compiler, and an arm that searches differently from the head."""
+    arm = ARMS[read]
+    compilers = {check_head(), check_build(arm, None)}
+    if len(compilers) != 1:
+        raise Refused(f"COMPILER MISMATCH - the head and the arm were built with {sorted(compilers)}.")
+    if arm["bench"] == HEAD["bench"]:
+        raise Refused(f"DEAD ARM - {arm['path'].name} has the head's bench, {HEAD['bench']}.")
+    print(f"Arm: hashes and manifests pinned; bench {arm['bench']} against the head's {HEAD['bench']}, one compiler.")
 
 
 def oracle_session(commands: list[str], until: str) -> str:
@@ -252,6 +304,8 @@ def check_oracle(read: str) -> None:
 def check_read(read: str) -> None:
     if read in ORACLE_READS:
         check_oracle(read)
+    elif read in ARMS:
+        check_arm(read)
     else:
         check_head()
         check_binary(SF16["path"], SF16["sha"])
@@ -273,6 +327,15 @@ def params(read: str, smoke: bool) -> dict:
         if read in NODE_CLOCK_READS:
             out["RunFile"] = str(NODE_CLOCK_RUN_FILE)
         return out
+    if read in ARMS:
+        arm = ARMS[read]
+        engines = [(label(arm["name"], smoke), str(arm["path"]), arm["sha"], 1500, "Threads", []),
+                   (label("Basilisk head", smoke), str(HEAD["path"]), HEAD["sha"], 1500, "Threads", [])]
+        extra = gauntlet_args(engines, SMOKE_CYCLES if smoke else CYCLES) + ["--max-engine-faults", "0"]
+        return {**common, "Mode": "gauntlet", "BaseMs": CLOCK[0], "IncrementMs": CLOCK[1], "Seed": ARM_SEED,
+                "OpponentFaultRatePercent": 0, "ExpectBench": [arm["bench"], HEAD["bench"]],
+                "ExpectSha256": [arm["sha"], HEAD["sha"]], "ThreadOptionNames": ["Threads", "Threads"],
+                "ExtraArgs": extra}
     out = {**common, "Mode": "match", "Games": 2 * SMOKE_CYCLES if smoke else GAMES, "BaseMs": CLOCK[0],
            "IncrementMs": CLOCK[1], "Seed": FRONTIER_SEED, "ExpectRevision": REVISION,
            "EngineA": str(HEAD["path"]), "NameA": label("Basilisk head", smoke),
@@ -332,6 +395,12 @@ def check_launch_record(read: str, smoke: bool) -> None:
         want = {name: {k: v.lower() for k, v in options.items()} for name, options in want.items()}
         if got != want:
             raise Refused(f"LAUNCH RECORD - {path.name} gives the arms {got}, not {want}.")
+    if read in ARMS:
+        want = {label(name, smoke): {"hash": "64", "threads": "1"} for name in (ARMS[read]["name"], "Basilisk head")}
+        got = {name: {k.lower(): v.lower() for k, v in options.items()}
+               for name, options in launched_arms(resolved).items()}
+        if got != want:
+            raise Refused(f"LAUNCH RECORD - {path.name} gives the arms {got}, not {want}.")
     clocks = clocks_in(resolved)
     if read == "odds":
         expected = {"engine_a_time_control": CLOCK, "engine_b_time_control": ODDS_CLOCK}
@@ -359,13 +428,13 @@ def play(read: str, dry_run: bool, smoke: bool) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--read", required=True,
-                        choices=ORDER + ["all"] + STAGE2 + ["stage2"] + SINGLES + ["singles"])
+    parser.add_argument("--read", required=True, choices=ORDER + ["all"] + STAGE2 + ["stage2"]
+                        + SINGLES + ["singles"] + ARM_ORDER + ["arms"])
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--dry-run", action="store_true")
     mode.add_argument("--smoke", action="store_true")
     args = parser.parse_args()
-    reads = {"all": ORDER, "stage2": STAGE2, "singles": SINGLES}.get(args.read, [args.read])
+    reads = {"all": ORDER, "stage2": STAGE2, "singles": SINGLES, "arms": ARM_ORDER}.get(args.read, [args.read])
     try:
         for read in reads:
             if len(reads) > 1 and not args.dry_run and (run_dir(read, args.smoke) / "result.json").exists():
