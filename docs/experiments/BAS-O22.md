@@ -105,7 +105,7 @@ Meters in Elo with the clamped draws rescored, with an 80% band:
 
 - M(127) +12 (band −16 to +40): held. Nodes a move within 3% (0.9):
   held.
-- M(7) +6, M(8) +4, M(48) +2 and M(64) 0: all four missed, by 15 to 20
+- M(7) +6, M(8) +4, M(48) +2 and M(64) 0: all four missed, by 9 to 20
   beyond their bands, two above and two below.
 - "No cluster is named" (0.65): missed, two are. "M(127) above zero"
   (0.35): it is. "The lead sits in what no mask removes" (0.45): missed.
