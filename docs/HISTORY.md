@@ -6,11 +6,13 @@
 ## Numbering, and how to resolve an old reference
 
 The current roadmap uses lettered phases (`A.2.1`, `B.3`); no retired number
-is reused, with three declared exceptions: Phase A's 2026-10-24 leaves were
+is reused, with four declared exceptions: Phase A's 2026-10-24 leaves were
 renumbered the same day to run in order; on 2026-10-27 fail-soft
-quiescence moved from A.11.10 to A.11.11; and on 2026-11-05 the open steps
-of Phases B to D were renumbered in the order they run. The *Number map*
-below resolves the earlier numbering of all three. On 2026-11-11 open
+quiescence moved from A.11.10 to A.11.11; on 2026-11-05 the open steps
+of Phases B to D were renumbered in the order they run; and on
+2026-11-28 Phase C's open steps were renumbered so that the speed pass
+runs before the endgame cluster. The *Number map*
+below resolves the earlier numbering of all four. On 2026-11-11 open
 leaves of B.6, B.9, B.11, C.2, C.7 and F moved to new numbers, none of
 them reused; the map resolves those too, and the moves of C.9, C.5.1
 and C.10.2 on 2026-11-26. Retired identifiers stay valid in `EXPERIMENTS.md`,
@@ -570,6 +572,25 @@ names nothing now. For one commit that day the pass was C.9.1 to C.9.3.
 | C.9 | C.5.3–C.5.5 | the speed pass: research, implementation, gate |
 | C.5.1 | C.5.1.1 | the residual investigation; C.5.1 is now its parent, and the clusters it opens take C.5.1.2 on, ahead of the refit cycles |
 | C.10.2 | C.10.5 | the 1.12.0 cut |
+
+Renumbered in Phase C on 2026-11-28 (the residual investigation's close;
+`analysis/c511_residual_2026-11-27.md` §20 and §21, the maintainer's
+decision): the frontier deficit is throughput, so the speed pass runs
+before the endgame cluster, and the investigation closed without opening
+a cluster. C.4 to C.9 now name different work, and C.9, vacant since
+2026-11-26, is used again. A reference dated before this uses the earlier
+numbering: the investigation's own records and packet, BAS-O21 to
+BAS-O23, BAS-M31 and BAS-E68 included.
+
+| Was | Now | Note |
+|---|---|---|
+| C.5.1, C.5.1.1 | C.4.1 | the residual investigation, closed 2026-11-28; the parent that held numbers for its clusters is gone, since none opened |
+| C.5.3, C.5.4, C.5.5 | C.4.2, C.4.3, C.4.4 | the speed pass: research, implementation, gate |
+| C.4, C.4.2–C.4.7 | C.5, C.5.2–C.5.7 | endgame handling and winnability |
+| C.5.2 | C.6 | the refit cycles |
+| C.6 | C.7 | nonlinear HCE SPSA |
+| C.7, C.7.1–C.7.2 | C.8, C.8.1–C.8.2 | joint re-fit on the new evaluation |
+| C.8 | C.9 | freeze the classical evaluation |
 
 ## Completed current-roadmap work (dated records; PLAN owns IDs)
 

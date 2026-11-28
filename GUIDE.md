@@ -36,7 +36,7 @@ not measured rankings.
 
 <!-- BEGIN GENERATED FROM docs/PLAN.md by `python tools/diag/check_roadmap.py --write-guide`; edit PLAN, not this block -->
 
-**Next step:** **C.4.2** `[R3]` Occurrence, classification and ranking — Claude Fable
+**Next step:** **C.4.2** `[R3]` Speed research: the gap to the donors, split — Claude Fable
 
 ### Phase A — Reset: documents, harness, instruments, baselines (EXTENDED)
 
@@ -96,25 +96,24 @@ the six-stage gating shape), are in
         - [x] **C.3.6.3** `[R2]` Independent review
         - [x] **C.3.6.4** `[V]` The screens and the first refit
         - [x] **C.3.6.5** `[V]` The refit's read, the cluster read and close
-- [ ] **C.4** Endgame handling and winnability
-    - [ ] **C.4.2** `[R3]` Occurrence, classification and ranking
-    - [ ] **C.4.3** `[I2]` Generic winnability and scaling
-    - [ ] **C.4.4** `[R3]` Won-rook-ending only-move precision (BAS-E53)
-    - [ ] **C.4.5** `[I2]` Group B families by measured kind
-    - [ ] **C.4.6** `[R2]` Lower-yield remainder
-    - [ ] **C.4.7** `[V]` Endgame gate and closure
-- [ ] **C.5** Residual, refit cycles and the speed pass
-    - [ ] **C.5.1** Residual investigation and its clusters
-        - [ ] **C.5.1.1** `[R3]` Residual investigation
-    - [ ] **C.5.2** `[V]` Refit cycles
-    - [ ] **C.5.3** `[R3]` Speed research: the gap to the donors, split
-    - [ ] **C.5.4** `[I2]` Speed pass: the implementation
-    - [ ] **C.5.5** `[V]` Speed pass: pooled read, gate and close
-- [ ] **C.6** `[V]` Nonlinear HCE SPSA or a written skip
-- [ ] **C.7** Joint re-fit on the new evaluation
-    - [ ] **C.7.1** `[R2]` Joint-fit investigation and registration
-    - [ ] **C.7.2** `[V]` The joint fit, PGO and gate
-- [ ] **C.8** `[V]` Freeze the classical evaluation
+- [ ] **C.4** Residual investigation and the speed pass
+    - [x] **C.4.1** `[R3]` Residual investigation
+    - [ ] **C.4.2** `[R3]` Speed research: the gap to the donors, split
+    - [ ] **C.4.3** `[I2]` Speed pass: the implementation
+    - [ ] **C.4.4** `[V]` Speed pass: pooled read, gate and close
+- [ ] **C.5** Endgame handling and winnability
+    - [ ] **C.5.2** `[R3]` Occurrence, classification and ranking
+    - [ ] **C.5.3** `[I2]` Generic winnability and scaling
+    - [ ] **C.5.4** `[R3]` Won-rook-ending only-move precision (BAS-E53)
+    - [ ] **C.5.5** `[I2]` Group B families by measured kind
+    - [ ] **C.5.6** `[R2]` Lower-yield remainder
+    - [ ] **C.5.7** `[V]` Endgame gate and closure
+- [ ] **C.6** `[V]` Refit cycles
+- [ ] **C.7** `[V]` Nonlinear HCE SPSA or a written skip
+- [ ] **C.8** Joint re-fit on the new evaluation
+    - [ ] **C.8.1** `[R2]` Joint-fit investigation and registration
+    - [ ] **C.8.2** `[V]` The joint fit, PGO and gate
+- [ ] **C.9** `[V]` Freeze the classical evaluation
 - [ ] **C.10** Interim release after the evaluation programme
     - [ ] **C.10.1** `[I1]` Reported score and WDL in Stockfish's form
     - [ ] **C.10.3** `[R2]` Remote inventory and the ruling
