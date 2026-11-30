@@ -62,3 +62,16 @@ are more than 1% off, and three disturbed cycles in one arm repeat the read
 +1.07% [+0.30%, +1.83%]. E1 was ahead in every cycle: +0.95%, +0.63%, +1.38%,
 +2.40%, +0.98% and +1.57%. Attempt 3 reads from a fresh directory and runs
 `-Extend` straight after step 1, so the two steps are not split by a pause.
+
+**Attempt 3, 2026-11-30, the verdict** (`tools/results/p62-e1-bench-r3/`). Clean:
+host load 1.2% and 1.1% with no other process busy, and each arm's two cycles
+agree within 0.5%. Every run reproduced 3,525,148.
+
+- `c43-base` 2.4133M, `c43-e1` 2.4423M a second (means of build medians). Every
+  E1 build is faster than every base build.
+- **E1: +1.20%, 95% interval [+0.61%, +1.80%]: ACCEPT at step 1** (+0.9% or more).
+  Step 1 decided, so the read does not extend.
+- Calibration: inside the frozen band [+0.6%, +3.5%], under its point +2.0%.
+  The two voided attempts' record-only estimates, +0.86% and +1.07%, agree.
+- **Keep rule met:** this read accepts and BAS-P63's guard held, so E1 is kept.
+  The falsifier did not fire.
