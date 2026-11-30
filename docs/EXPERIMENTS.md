@@ -753,6 +753,7 @@ not accept any new feature, vector or label policy by themselves.
 | [BAS-P58](experiments/BAS-P58.md) | X0 at one engine, Hash 1 and Hash 256: the model's falsifier (B.8.10). | COMPLETE: −1.02% at Hash 1, +1.13% at Hash 256; the falsifier did not fire |
 | [BAS-P59](experiments/BAS-P59.md) | The universal binary with full LTO, against the pext asset (B.8 delivery). | COMPLETE: +0.30% [+0.19, +0.42], PASS; the universal binary keeps B.8's gain |
 | [BAS-P60](experiments/BAS-P60.md) | B.11.1 pooled-PGO NPS: the head against 1.10.1, both on clang 23.1.5. | COMPLETE: −37.36% [−38.02, −36.71] (2.521M against 4.024M); prediction missed, build verified |
+| [BAS-P61](experiments/BAS-P61.md) | chess-library's board beside Basilisk's on contract v3, a screen at the maintainer's question. | REGISTERED: preflight passes; read pending (maintainer-run) |
 
 ## 7. Correctness and protocol lessons
 
