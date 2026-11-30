@@ -36,11 +36,13 @@ inline int imbalance_polynomial(const int ours[6], const int theirs[6], const Ev
     return bonus;
 }
 
-// The imbalance, added to both halves. A function of the ten piece counts
-// and the parameters alone, so the caller's table caches it under those
-// counts and the parameters' generation.
-inline int imbalance(const Board& b, ImbalanceEntry (&table)[1 << IMBALANCE_TABLE_BITS],
-                     int& generation, int tables_generation) {
+// The entry for b's material: the imbalance, added to both halves, and what
+// else the evaluation reads from the ten piece counts (ImbalanceEntry). All
+// are functions of the counts and the parameters alone, so the caller's table
+// caches them under those counts and the parameters' generation.
+inline const ImbalanceEntry& material_entry(const Board& b,
+                                            ImbalanceEntry (&table)[1 << IMBALANCE_TABLE_BITS],
+                                            int& generation, int tables_generation) {
     int counts[NCOLORS][6];
     for (int c = 0; c < NCOLORS; c++) {
         counts[c][0] = count(b, Color(c), BISHOP) > 1;
@@ -64,9 +66,34 @@ inline int imbalance(const Board& b, ImbalanceEntry (&table)[1 << IMBALANCE_TABL
         const EvalParams& p = g_eval_params;
         entry.value = (imbalance_polynomial(counts[WHITE], counts[BLACK], p)
                      - imbalance_polynomial(counts[BLACK], counts[WHITE], p)) / 16;
+        // counts[c]: the bishop pair, pawns, knights, bishops, rooks, queens.
+        int npm[NCOLORS], phase24 = 0;
+        for (int c = 0; c < NCOLORS; c++) {
+            npm[c] = counts[c][2] * NPM_KNIGHT + counts[c][3] * NPM_BISHOP
+                   + counts[c][4] * NPM_ROOK + counts[c][5] * NPM_QUEEN;
+            phase24 += counts[c][2] * PHASE_W[KNIGHT] + counts[c][3] * PHASE_W[BISHOP]
+                     + counts[c][4] * PHASE_W[ROOK] + counts[c][5] * PHASE_W[QUEEN];
+            entry.pawns[c] = int8_t(counts[c][1]);
+        }
+        entry.npm = npm[WHITE] + npm[BLACK];
+        const int clamped = std::clamp(entry.npm, ENDGAME_LIMIT, MIDGAME_LIMIT);
+        entry.phase = int16_t((clamped - ENDGAME_LIMIT) * PHASE_MIDGAME / (MIDGAME_LIMIT - ENDGAME_LIMIT));
+        entry.piece_phase = int8_t(std::min(phase24, TOTAL_PHASE));
+        if (counts[WHITE][5] + counts[BLACK][5] == 1) {
+            const int minors = counts[WHITE][5] == 1 ? BLACK : WHITE;
+            entry.queen_sf = int8_t(37 + 3 * (counts[minors][3] + counts[minors][2]));
+        } else {
+            entry.queen_sf = -1;
+        }
+        entry.one_bishop_each = counts[WHITE][3] == 1 && counts[BLACK][3] == 1;
+        entry.bishop_each_only = npm[WHITE] == NPM_BISHOP && npm[BLACK] == NPM_BISHOP;
+        entry.rook_each_only = npm[WHITE] == NPM_ROOK && npm[BLACK] == NPM_ROOK;
+        entry.layer_silent = counts[WHITE][1] && counts[BLACK][1]
+                          && counts[WHITE][2] + counts[WHITE][3] + counts[WHITE][5]
+                           + counts[BLACK][2] + counts[BLACK][3] + counts[BLACK][5] > 0;
     }
     RB_REST(IMBALANCE, entry.value, entry.value);
-    return entry.value;
+    return entry;
 }
 
 // Material and the tables: the board's kept sums when they were built on the

@@ -155,8 +155,8 @@ Score passer_terms(const Board& b, const PawnEntry& e, const Maps& m) {
 }
 
 template<Color Us>
-Score space_terms(const Board& b, const PawnEntry& e, const Maps& m) {
-    if (non_pawn_material(b) < SPACE_THRESHOLD)
+Score space_terms(const Board& b, const PawnEntry& e, const Maps& m, int npm) {
+    if (npm < SPACE_THRESHOLD)
         return {};
     constexpr Color Them = Us == WHITE ? BLACK : WHITE;
     constexpr Bitboard SPACE_MASK = Us == WHITE ? CENTER_FILES & (rank_bb(1) | rank_bb(2) | rank_bb(3))
