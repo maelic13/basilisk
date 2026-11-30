@@ -48,4 +48,43 @@
 
 #### RESULT
 
-Pending the maintainer's read.
+Maintainer-run, 2026-11-30, 17:40 to 17:47 UTC, CPU 2, five alternating
+rounds (`tools/results/p61-micro/`, `manifest.json`): host 1.9% busy before
+and 4.1% after, no competing process. Microsoft Defender's real-time scan
+ran during the read (the maintainer saw it at about 3% CPU and 15 MB/s of
+disk). The two deciding arms' round-to-round spreads stay at 0.3% to 2.2%
+on every comparable column. Only `sf-classical`'s last round reads high
+(`legal_gen` 92.4, `board_perft` 5.43), and the medians absorb it.
+
+Medians, ns per operation:
+
+| Column | Basilisk | chess-library | ratio | Stockfish classical |
+|---|---:|---:|---:|---:|
+| `legal_gen` | 47.07 | 60.55 | 1.286 | 89.15 |
+| `make_unmake` | 16.12 | 17.40 | 1.079 | 35.17 |
+| `gives_check` | 6.43 | 7.22 | 1.121 | 3.23 |
+| `board_perft` | 3.39 | 3.81 | 1.123 | 5.10 |
+| `capture_gen` † | 17.02 | 20.23 | | 14.11 |
+| `quiet_gen` † | 46.18 | 57.22 | | 30.33 |
+
+† Not comparable for chess-library (871 of 927 tactical moves; 13,085 of
+13,029 quiets) or for Stockfish (pseudo-legal), as at preflight.
+
+- **The bridge holds.** Stockfish classical reads within 1% of BAS-P32's
+  figures on `legal_gen`, `make_unmake`, `gives_check` and `board_perft`.
+  Basilisk reads within 4% of them (`legal_gen` 47.07 against 48.79). The
+  host reproduces BAS-P32.
+- **Calibration against the frozen predictions:**
+  1. `legal_gen` 60.55: slower, as predicted, just past the band's 60.
+  2. `make_unmake` 17.40: wrong. chess-library's make is 8% slower than
+     Basilisk's although it keeps one key where Basilisk keeps five and the
+     checkers.
+  3. `gives_check` 7.22: slower than Basilisk's, as predicted, but under
+     the band's 8.
+  4. `board_perft` 3.81: inside ±20% (+12%).
+  5. Held: chess-library leads Basilisk on no column, so no technique of
+     its board is a candidate.
+- **Decision.** NO_CHANGE. chess-library is slower than Basilisk's board
+  on every comparable column, by 8% to 29%, and nothing of it enters the
+  speed pass. Retry trigger: a later chess-library release that claims a
+  new generation or make technique.
