@@ -147,3 +147,4 @@ c6ff7fc	external	Rarog: the live head (branch d7-kernel) read for the 2026-11-21
 68e1e9b3	external	Stockfish: the sf_16 release tag, the classical evaluation donor and C.2.5's PST seed
 a8c116e	external	Rarog: the live head (branch d9) read on 2026-11-25 for RAR-O13 and its E.4.0 packet, under the maintainer-asked exception
 e6ef6b7a	external	chess-library (Disservin): the v0.9.12 commit read and benchmarked for BAS-P61
+b7c06c0	external	Rarog: the live head (branch d12) read for the 2026-11-30 import under the maintainer-asked exception
