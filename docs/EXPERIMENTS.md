@@ -756,7 +756,7 @@ not accept any new feature, vector or label policy by themselves.
 | [BAS-P61](experiments/BAS-P61.md) | chess-library's board beside Basilisk's on contract v3, a screen at the maintainer's question. | COMPLETE, NO_CHANGE: chess-library slower on every comparable column (`legal_gen` +28.6%, `make_unmake` +7.9%, `gives_check` +12.1%, `board_perft` +12.3%) |
 | [BAS-P62](experiments/BAS-P62.md) | C.4.3 E1, material and the tables kept by the board: the pooled `bench` read. | COMPLETE: ACCEPT, +1.20% [+0.61, +1.80] at attempt 3 (two disturbed attempts voided); E1 kept |
 | [BAS-P63](experiments/BAS-P63.md) | C.4.3 E1 at one engine on the game cohort: the guard. | COMPLETE: GUARD_HELD, +0.74% [−0.39, +1.87] |
-| [BAS-P64](experiments/BAS-P64.md) | C.4.3 E2, the material entry holds what the counts decide: the pooled `bench` read. | REGISTERED |
+| [BAS-P64](experiments/BAS-P64.md) | C.4.3 E2, the material entry holds what the counts decide: the pooled `bench` read. | COMPLETE: ACCEPT, +2.34% [+1.87, +2.82]; E2 kept |
 
 ## 7. Correctness and protocol lessons
 

@@ -58,3 +58,20 @@
 - **Keep rule.** E2 is kept when this read accepts it. A failure is the pass's
   first failed item since E1 was kept. Two consecutive failures stop the pass
   (packet §6.5).
+
+#### RESULT
+
+Agent-run, 2026-11-30 (`tools/results/p64-e2-bench-r2/`). A first start in
+`p64-e2-bench/` was stopped before any timed cycle. It waited 18 minutes for a
+quiet host while another session compiled a Rust benchmark, and holds only
+warm-ups. The read ran once that session was done. It was clean: host load
+1.9% and 2.2% with no other process busy, each arm's two cycles agree within
+0.8%, and every run reproduced 3,525,148.
+
+- `c43-e1` 2.3832M, `c43-e2` 2.4389M a second (means of build medians). Every
+  E2 build is faster than every E1 build.
+- **E2: +2.34%, 95% interval [+1.87%, +2.82%]: ACCEPT at step 1.** E2 is kept.
+- Calibration: above the frozen band [+0.2%, +2.2%] and its point +1.0%. The
+  layer and the drive skipped on most positions were not priced in the
+  packet's estimate, which counted only the count-derived work (about 0.8% of
+  samples). The evaluation's PGO code shrank by 269 instructions.
