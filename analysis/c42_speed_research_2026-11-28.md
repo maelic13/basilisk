@@ -343,3 +343,123 @@ evidence, and research amends it.
   serve 1.12.0 and 1.13.0. That is part of why the pass is kept short.
 - **The pawn table is an eighth of the donor's.** Counted, not timed,
   here; M1 reads it only if the hit rate says so.
+
+## Amendment 1 — M1's contract, and what step 0 returned (research, 2026-11-30)
+
+Asked by implementation after E1 and E2 were kept (BAS-P62, BAS-P64):
+§4's condition for M1 is met, and the packet fixed neither its size nor
+its prediction. No engine code and no timed read here: the counts are
+implementation's (`tools/results/c43-m1/`), and the profile is step 0's
+game cohort (`tools/results/c42-profile-games`, 63,042 samples, the base
+before E1), read again by line (`tools/results/c42-amend1/`).
+
+### Am1.1 Evidence
+
+- **The table misses about one probe in twenty.** 95.21% of probes hit
+  on a position's first search and 96.01% on its second; per position
+  the median is 97.56% and the tenth percentile 91.28%.
+- **What a miss costs, in samples.** `pawn_structure` and everything
+  under it hold 0.53% of the cohort's samples; all of that is on a miss.
+- **A miss also empties the entry's king cache** (`pawn_probe` sets both
+  king squares to none), so both kings' shelters are computed again.
+  `king_pawns` and everything under it hold 1.34%, the shelter 0.86% of
+  it. That work also runs when a king moves over unchanged pawns, which
+  no table size changes.
+- **The probe itself waits.** The entry's first load,
+  `eval_rb_pawns.h:124`, holds 0.45% at 1.8 MB. A larger table can only
+  lengthen it.
+- **Inference.** With f the share of misses a size removes and g the
+  share of king-pawn recomputations that follow a pawn miss, the most a
+  larger table can save is f × (0.53% + g × 1.34%) of a node. Neither f
+  nor g is known. The saving is instructions; the cost is a wait, and
+  waits grow under the gates' load (B.8.8, Amendment 1).
+
+### Am1.2 A count gates it (the request's third question: yes)
+
+Deterministic, from a Diag scratch build, before any pool is built:
+
+- **f, by size.** The first-search hit rate of `pawn_warm.py`'s protocol
+  at 32,768, 65,536 and 131,072 entries, beside the 16,384 already
+  counted. m(S) is the misses a probe.
+- **g.** Two counters in the same build: `king_pawns` calls that miss
+  their cache, and those of them whose entry this probe has just
+  computed.
+- **The ceiling.** ceiling(S) = (1 − m(S) / m(16,384)) × (0.53% + g ×
+  1.34%).
+- **The rule.** M1 is built at S*, the smallest of the three sizes whose
+  ceiling is 0.5% or more (§6.2's bar). If none reaches it, M1 closes
+  `NO_CHANGE` on the counts, with no read.
+- **A wire check with it.** Count how often a pawn table is constructed
+  or cleared in one `bench 13` run and by one cohort engine. If it is
+  more than once a run, report it before any read: the clear of a larger
+  table would be charged to the read, and a game pays it once.
+
+### Am1.3 M1's semantics, if the gate passes
+
+- `PAWN_TABLE_SIZE` becomes S*. Nothing else changes: one entry a slot,
+  the index `key & (size − 1)`, the entry and its king cache as they
+  are, one table an evaluator.
+- No second size, no bucket, no prefetch and no repacking of the entry.
+  Each is another item and returns to research.
+- Exactness is §6.3's: a cache's size cannot change a score.
+- The record states the table's bytes a thread at S*.
+
+### Am1.4 Reads and the keep rule
+
+PROCESS *NPS*'s memory rule, unchanged, each read a `BAS-P` entry
+registered before it runs:
+
+1. **The pooled `bench` read first.** M1 is kept if it accepts.
+2. **Otherwise the cohort reads decide**, if the pooled estimate is
+   above −1.0%: kept when the loaded read, fourteen engines, is +1.0% or
+   more with its lower bound above 0 and the one-engine read shows no
+   resolved loss.
+3. **One economy.** The loaded read is taken only when ceiling(S*) is
+   1.0% or more. Below that the decider cannot be met by a saving of
+   instructions, and M1 stands or falls on the pooled read alone.
+
+### Am1.5 Predictions, frozen
+
+| Quantity | Point | 80% band |
+|---|---:|---|
+| g | 0.5 | 0.3 to 0.7 |
+| m(131,072) / m(16,384) | 0.55 | 0.35 to 0.80 |
+| ceiling(131,072) | 0.5% | 0.2% to 0.9% |
+| Pooled `bench`, if built | +0.2% | −0.3% to +0.7% |
+| One-engine cohort, if built | +0.3% | −0.3% to +0.8% |
+| Loaded cohort, if read | +0.1% | −0.8% to +0.9% |
+
+- The gate passes at some size: 0.45. M1 is kept, given it is built:
+  0.25. M1 is kept: about 0.1.
+- Falsifier of Am1.1's model: a built M1 that reads above ceiling(S*) on
+  the one-engine cohort by more than its interval. A miss then costs
+  more than its samples show, and the item returns here.
+
+### Am1.6 E2 above its band
+
+- BAS-P64 read +2.34% [+1.87, +2.82] for a predicted +1.0% (+0.2% to
+  +2.2%). The miss is this packet's: §7 priced the counts, and §9 left
+  the skip of the endgame layer and the mate drive to a proof without
+  pricing it. The proof was found, and the tail it skips was the larger
+  part.
+- It is inside the contract (§9, E2's second bullet) and changes no
+  rule. E3 and D1 stay unbuilt on step 0's shares. M1 is independent of
+  the tail.
+- Calibration: a skip of whole calls was priced as zero because it was
+  conditional. A conditional item still needs a prediction for the case
+  where its condition holds.
+
+### Am1.7 Item X: nothing is built
+
+- **The `Score` add, 1.24% over about ten sites.** No site holds more
+  than 0.17%, so none reaches §6.2's bar. One packed word for both
+  halves, the donor's form, would touch every family's arithmetic, and
+  `eval_rb_common.h` gives the reason the pair is two ints: the packed
+  halves would wrap. Closed.
+- **Line 0 inside `piece_terms`, 1.19%.** Code the compiler attributes
+  to no source line. It names nothing to change. Closed.
+
+### Am1.8 After M1
+
+The pass ends when M1 is decided: the list is then done (§6.5), and the
+next leaf is the pass's pooled read, gate and close.
