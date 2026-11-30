@@ -577,3 +577,57 @@ in `tools/results/` under the paths named.
   `king_pawns` holds 1.34% of the cohort's samples.
   Whether a different king cache can save a share of it at 0.5% or more
   is research's question; nothing here measures it.
+
+## Amendment 2 — the king cache: judged, not opened (research, 2026-11-30)
+
+The implementation record's finding outside the leaf, sent to research:
+`king_pawns` misses its cache 41.1 million times against 75.9 million
+pawn probes, and 84% of those misses are on a pawn entry that hit. No
+engine code and no read here; the shares are step 0's game-cohort
+profile by line (`tools/results/c42-amend1/`).
+
+### Am2.1 What is at stake
+
+- `king_pawns` holds 1.34% of the cohort's samples: the shelter 0.86%,
+  and 0.48% of its own. About 0.27% of that is the cache test and the
+  rights it reads, paid on every call whether it hits or not.
+- So a miss costs about 1.07% of a node in all, and the 84% that follow
+  a king move or a change of rights over unchanged pawns cost about
+  0.90%.
+- **Inference.** A cache that caught a share h of those would save
+  0.90% × h, less what a larger entry and a second test cost. To reach
+  §6.2's bar of 0.5% it needs h at 0.6 or more after that cost.
+- The donor keeps the same single king square a colour. This would be an
+  idea no donor uses, with no prior.
+
+### Am2.2 Decision: not opened
+
+- **The ceiling is at the bar, not over it.** Even at h = 0.7 the saving
+  is 0.6% of a node before its cost, under 1 Elo at this phase's rate.
+- **It adds state to an entry every evaluation loads.** The entry
+  already spans two cache lines, and its first load is 0.45% of samples
+  (Am1.1). A second slot a colour makes it larger for every probe to
+  pay for.
+- **It falls where the head already leads.** Kings move over unchanged
+  pawns mostly in the endings, and the head leads from phase 17 down
+  against the frontier (`analysis/c511_residual_2026-11-27.md` §11.3).
+- **It leaves with the classical evaluation.** The network releases do
+  not call it.
+- C.4.3 stays closed and the pass's list stays done.
+
+### Am2.3 What would change this
+
+The cheapest test is a count, not a read: in the scratch build that
+counted g, simulate a second king slot a colour and count the misses it
+would have caught. The item is worth a read only if that h is 0.6 or
+more **and** the classical evaluation is still the one shipped when a
+speed step is next taken. Until then it is closed.
+
+### Am2.4 Calibration of Amendment 1
+
+Am1.5 predicted g at 0.5, the miss ratio at 131,072 entries at 0.55 and
+a ceiling of 0.5%. The counts read 0.164, 0.93 and 0.052%: all three
+outside their bands, on the side of "no item". The model took the
+misses for capacity misses, as the donor's larger table suggests. They
+are first visits to a structure, which no size removes. The gate cost a
+few minutes of counting and no read, which is what it was for.
