@@ -51,3 +51,14 @@ under the 10% ceiling, but `c43-e1`'s two cycles read 2.280M and 2.320M, 1.75%
 apart, against step 1's 1% agreement rule. Both are disturbed, so the rule
 repeats step 1. For the record only: +0.86% [−0.65%, +2.38%]. The repeat
 reads again from a fresh output directory; attempt 1 is not pooled into it.
+
+**Attempt 2, 2026-11-30, no verdict** (`tools/results/p62-e1-bench-r2/`). Step 1
+was clean (host load under 1%, no cycle disturbed) and read +0.79% [+0.43%,
++1.16%], so the read extended (EXTEND). The extension, started about three
+minutes later, ran both arms about 2.5% slower than step 1 did. Against
+the six-cycle median, `c43-base` cycles 1, 2 and 4 and `c43-e1` cycles 1 and 2
+are more than 1% off, and three disturbed cycles in one arm repeat the read
+(REPEAT_READ). Host load stayed under 2% throughout. For the record only:
++1.07% [+0.30%, +1.83%]. E1 was ahead in every cycle: +0.95%, +0.63%, +1.38%,
++2.40%, +0.98% and +1.57%. Attempt 3 reads from a fresh directory and runs
+`-Extend` straight after step 1, so the two steps are not split by a pause.
