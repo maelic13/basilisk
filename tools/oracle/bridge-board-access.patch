@@ -38,7 +38,7 @@ index 468c8bf..32e6e51 100644
  namespace BasiliskBridge {
  namespace {
  
-@@ -78,46 +107,52 @@ std::int32_t evaluate(const std::uint64_t* pieces,
+@@ -78,46 +107,55 @@ std::int32_t evaluate(const std::uint64_t* pieces,
      // plausible-looking values that could mask a mistake. evaluate_fen() below
      // is the reference that holds this claim to account.
  
@@ -100,7 +100,10 @@ index 468c8bf..32e6e51 100644
 +    b.*get(SideToMove{}) = static_cast<Color>(stm);
 +    b.*get(Castling{})   = static_cast<int>(castling);
 +    b.*get(Rule50{})     = static_cast<int>(rule50);
- 
++    // The board keeps its table sums; the fields above were written behind
++    // its back, so the sums are built here, as set_fen builds them.
++    b.rebuild_psq();
+
      return tls_evaluator.evaluate(b);
  }
 diff --git a/hybrid/conformance_test.cpp b/hybrid/conformance_test.cpp
