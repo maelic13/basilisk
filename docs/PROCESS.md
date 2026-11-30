@@ -882,6 +882,16 @@ builds the bundle as a workflow artifact and creates no tag or release.
 
 ## Common commands
 
+The Python tools run from the repository's `.venv` on Python 3.15, with
+`pyproject.toml`'s `tools` group, never from the system Python. A `.ps1`
+tool calls a bare `python`, so activate the venv in its shell first.
+
+```powershell
+py -3.15 -m venv .venv
+.venv\Scripts\python.exe -m pip install --group tools
+.venv\Scripts\Activate.ps1
+```
+
 ```powershell
 cmake --preset release -DCOMP=clang
 cmake --build --preset release --target all

@@ -443,12 +443,13 @@ jobs:
           clang++ --version
 
       # The image's Python is externally managed, so the tests' packages go in a
-      # virtual environment; python-chess is pinned, since the row contract's
-      # rules endings read its draw predicates.
+      # virtual environment, from pyproject.toml's pinned group (pip 25.1 or
+      # later reads dependency groups).
       - name: Python packages
         run: |
           python3 -m venv "$RUNNER_TEMP/texel-venv"
-          "$RUNNER_TEMP/texel-venv/bin/pip" install -q chess==1.11.2 numpy
+          "$RUNNER_TEMP/texel-venv/bin/python" -m pip install -q --upgrade pip
+          "$RUNNER_TEMP/texel-venv/bin/python" -m pip install -q --group tools
 
       - name: Build the traced tuner
         run: |
