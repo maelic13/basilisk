@@ -38,6 +38,10 @@ not measured rankings.
 
 **Next step:** **C.4.4** `[V]` Speed pass: pooled read, gate and close — Claude Sonnet
 
+**Held `(ANY TIME)` steps**, done between steps when asked:
+
+- **C.10.6** `[V]` The clock under `movestogo`: time-loss read (ANY TIME) — Claude Sonnet
+
 ### Phase A — Reset: documents, harness, instruments, baselines (EXTENDED)
 
 A.1–A.7 closed between 2026-09-28 and 2026-10-06; their text is in
@@ -101,6 +105,7 @@ the six-stage gating shape), are in
     - [x] **C.4.2** `[R3]` Speed research: the gap to the donors, split
     - [x] **C.4.3** `[I2]` Speed pass: the implementation
     - [ ] **C.4.4** `[V]` Speed pass: pooled read, gate and close
+    - [ ] **C.4.5** `[R3]` The rest of the node beside Stockfish 16's
 - [ ] **C.5** Endgame handling and winnability
     - [ ] **C.5.2** `[R3]` Occurrence, classification and ranking
     - [ ] **C.5.3** `[I2]` Generic winnability and scaling
@@ -119,6 +124,7 @@ the six-stage gating shape), are in
     - [ ] **C.10.3** `[R2]` Remote inventory and the ruling
     - [ ] **C.10.4** `[M]` The remote clean-up
     - [ ] **C.10.5** `[M]` The 1.12.0 cut
+    - [ ] **C.10.6** `[V]` The clock under `movestogo`: time-loss read (ANY TIME)
 
 ### Phase D — Clock, threads, tablebases
 

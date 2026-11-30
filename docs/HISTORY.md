@@ -592,6 +592,13 @@ BAS-O23, BAS-M31 and BAS-E68 included.
 | C.7, C.7.1–C.7.2 | C.8, C.8.1–C.8.2 | joint re-fit on the new evaluation |
 | C.8 | C.9 | freeze the classical evaluation |
 
+Added in Phase C on 2026-11-30 (the Rarog import of that day,
+`analysis/rarog_import_2026-11-30.md`; the maintainer's decision): C.4.5,
+the rest of the node beside Stockfish 16's, and C.10.6, the clock under
+`movestogo`, marked `(ANY TIME)`. C.4.5 is the number the table above
+moved to C.5.5, so a record dated before 2026-11-28 that says C.4.5 means
+C.5.5. C.10.2 stays retired.
+
 ## Completed current-roadmap work (dated records; PLAN owns IDs)
 
 - **2026-09-28 — PLAN A.1 CLOSED: document reset.** The roadmap was rewritten

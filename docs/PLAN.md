@@ -2558,6 +2558,9 @@ has lost games in both engines (BAS-X02).
   ends on its meters (maintainer, 2026-11-18, after C.0). The
   investigation found the frontier deficit to be throughput, so the speed
   pass follows it at once.
+  C.4.5 was added on 2026-11-30 (maintainer, on the Rarog import of that
+  day): the two thirds of the node gap the pass does not reach are split
+  beside Stockfish 16's before the endgame cluster.
     - [x] **C.4.1** `[R3]` Residual investigation
       After the family clusters, and since 2026-11-27 (maintainer)
       before the endgame cluster. It was C.5.1.1 until 2026-11-28 and
@@ -2940,6 +2943,61 @@ has lost games in both engines (BAS-X02).
         against BAS-M27's.
       - The close states what share of C.4.2's gap is recovered and
         what is left, with its owner (H.4 on the network head).
+    - [ ] **C.4.5** `[R3]` The rest of the node beside Stockfish 16's
+      Added 2026-11-30 (maintainer; `analysis/rarog_import_2026-11-30.md`
+      §3.1 to §3.3 and §5 A, after Rarog's D.16.3.1). The number was the
+      endgame cluster's until 2026-11-28: a record dated before then that
+      says C.4.5 means C.5.5 (HISTORY).
+      Zero games and no engine change: a packet in `analysis/`, one
+      profile session on an idle host, and a list.
+      - **Why.** C.4.2 split the gap to Stockfish 16 HCE one third to
+        two thirds and closed the two thirds, 98 ns a node, on its H2:
+        the search's design, which nothing at an identical tree
+        recovers. H2 was inferred from Basilisk's own profiles and never
+        measured against `sf_16`, so the 98 ns have no split and no
+        owner before Phase H. Speed is the one lever with a measured
+        price (BAS-M31, about 1.5 Elo a percent), and the pass reached
+        about a fifth of what catching up needs.
+      - **The prior** is Rarog's like split of its own node: three
+        quarters of its gap on the search side, of it 54 ns in
+        mechanisms Stockfish 16 lacks and 22 ns in the tree's shape,
+        the table and the board level.
+      - **The question.** How the 98 ns split between the tree's shape,
+        mechanisms Stockfish 16 lacks, and the remainder, on the head
+        C.4.4 gates.
+      - **The instrument.**
+        - That head as a Profile build and `sf_16` built with debug
+          information from the local checkout, both on the game cohort
+          at 150,000 nodes a position.
+        - Both charged function by function under one written rule into
+          search side, evaluation, table and board; the rated binary's
+          rate applied to the debug build's shares.
+        - Quiescence nodes counted at the same point in both trees,
+          since a node is not one unit of work across engines; quiets
+          scored a node and the time a quiet in both.
+        - The oracle's hybrids stay the check on the evaluation's block.
+      - **Counts on Basilisk,** by throwaway counters in a scratch build
+        that reproduces `bench 13` and the cohort fingerprint, as B.8.8
+        §1.2 took its own: for each quiet stage what ends it (a cutoff,
+        the count rule, the list) and at which quiet; the delivered
+        quiets pruned before the make, by rule.
+      - **It ends with** the split and a list in three kinds:
+        - exact items at 0.5% of cohort samples or more (H.4's rule),
+          built only if the maintainer reopens the pass;
+        - waste that changes play, which is H.2's unless its ceiling is
+          3% of the node or more;
+        - trades, a mechanism priced against its time, which are
+          C.8.1's input.
+      - **Registered before the profile:** the attribution rule, the
+        prediction and the stop rule. The import's prior: search side
+        60 to 80 of the 98 ns, mechanisms Stockfish 16 lacks 25 to 45,
+        the tree's shape 10 to 25.
+      - **Falsifier of H2:** the search side holds under half of the
+        98 ns.
+      - **Stop rule:** with mechanisms and waste together under 3% of
+        the node, the list goes to H.1 and C.8 gains no leaf.
+      - Rarog's figures are priors and none of its source is read; the
+        rule and the tools are written here, in Python.
 - [ ] **C.5** Endgame handling and winnability
   It was C.4 until 2026-11-28 and C.7 until 2026-11-25. A record
   dated before 2026-11-28 that routes work "to C.4" means this step.
@@ -3486,6 +3544,48 @@ has lost games in both engines (BAS-X02).
       exclude a loss, the 4T check sibling-free. Cut through A.8.6's
       tag-driven flow, after B.11.3's scans are repeated on the candidate
       (PLAN §5).
+    - [ ] **C.10.6** `[V]` The clock under `movestogo`: time-loss read (ANY TIME)
+      Added 2026-11-30 (maintainer; `analysis/rarog_import_2026-11-30.md`
+      §3.6, §3.7 and §5 B, after Rarog's D.20 and D.22). Out of turn: it
+      depends on no step before it, and its deadline is C.10.5's cut.
+      C.10.2 is a retired number (HISTORY), so the leaf takes the next
+      free one and the mark.
+      - **Why.** CCRL's 40/15 is a cyclic control and sends `movestogo`.
+        Basilisk has never played one: the ledger holds no such read,
+        and the option has one parse test.
+      - **The budget, read in source** (`compute_time_limit`,
+        `src/search_worker.cpp`): Stockfish's cyclic branch with its
+        constants, under Basilisk's reserve of two overheads. On a
+        period's last move it may spend 0.88 of the clock, capped at the
+        clock less 20 ms.
+      - **Inferred, not played:** the clock at a period's end is small,
+        and a host stall there forfeits. Rarog's twelve time losses at
+        `40/10` were an uninstall running on the host, and its two
+        repairs of the budget bought nothing.
+      - **The read.** Self-play of one build on fastchess, since
+        Colosseum CLI has no moves-per-period control: 400 games at
+        `40/1`, then a longer one at `40/10`. A `BAS-R` entry registered
+        before any game. Read: time losses, the clock left at each
+        period's last move (median and least), and the share of moves
+        past three shares. Sides are taken from the board, never from
+        ply parity (Rarog's scripts mixed the arms in 593 of 1,363
+        games).
+      - **The build:** master's head as BAS-M31 rated it,
+        `tools/test_engines/basilisk-c511-head-pext-pgo.exe`, unless the
+        maintainer names another. Its clock files are the head's.
+      - **Host.** Idle, updates paused, nothing installing. The run is
+        the maintainer's.
+      - **Rule.** A time loss on a host shown idle is a defect, repaired
+        before the cut in the cyclic branch only, so that sudden death
+        and `bench 13` stay exact. With none, the control is recorded as
+        read, and the small clock at a period's end as a known property
+        for D.1.
+      - **Then** the build's name and SHA-256 go to the maintainer for
+        the joint test Rarog registers (its D.22): one field at `3+0.03`
+        and at a cyclic control of like length, each engine's rating
+        compared between the two. Its result is an input to D.1.
+      - New tooling is Python: a launcher and a reader of fastchess's
+        move comments.
 
 ### Active workflow register
 
@@ -3496,6 +3596,7 @@ leaf's tag. Later phases carry only a class until they open.
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
 | C.4.4 | GAME_GATE | V | Next: the pass, E1 and E2 (C.4.3), against the head it started from |
+| C.4.5 | RESEARCH | R3 | Not started; after C.4.4, on the head it gates |
 | C.5.2 | RESEARCH | R3 | Not started |
 | C.5.3 | RESEARCH | I2 | Not started |
 | C.5.4 | RESEARCH | R3 | Not started |
@@ -3511,6 +3612,7 @@ leaf's tag. Later phases carry only a class until they open.
 | C.10.3 | RESEARCH | R2 | Not started |
 | C.10.4 | RESEARCH | M | Not started |
 | C.10.5 | RESEARCH | M | Not started |
+| C.10.6 | RESEARCH | V | Not started; out of turn, before C.10.5's cut |
 
 ## Phase D — Clock, threads, tablebases
 
