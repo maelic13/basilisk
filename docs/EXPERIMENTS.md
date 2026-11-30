@@ -754,8 +754,8 @@ not accept any new feature, vector or label policy by themselves.
 | [BAS-P59](experiments/BAS-P59.md) | The universal binary with full LTO, against the pext asset (B.8 delivery). | COMPLETE: +0.30% [+0.19, +0.42], PASS; the universal binary keeps B.8's gain |
 | [BAS-P60](experiments/BAS-P60.md) | B.11.1 pooled-PGO NPS: the head against 1.10.1, both on clang 23.1.5. | COMPLETE: −37.36% [−38.02, −36.71] (2.521M against 4.024M); prediction missed, build verified |
 | [BAS-P61](experiments/BAS-P61.md) | chess-library's board beside Basilisk's on contract v3, a screen at the maintainer's question. | COMPLETE, NO_CHANGE: chess-library slower on every comparable column (`legal_gen` +28.6%, `make_unmake` +7.9%, `gives_check` +12.1%, `board_perft` +12.3%) |
-| [BAS-P62](experiments/BAS-P62.md) | C.4.3 E1, material and the tables kept by the board: the pooled `bench` read. | REGISTERED: exactness holds; read pending (maintainer-run) |
-| [BAS-P63](experiments/BAS-P63.md) | C.4.3 E1 at one engine on the game cohort: the guard. | REGISTERED: read pending (maintainer-run) |
+| [BAS-P62](experiments/BAS-P62.md) | C.4.3 E1, material and the tables kept by the board: the pooled `bench` read. | REGISTERED: attempt 1 disturbed (REPEAT_STEP_1); repeat pending |
+| [BAS-P63](experiments/BAS-P63.md) | C.4.3 E1 at one engine on the game cohort: the guard. | COMPLETE: GUARD_HELD, +0.74% [−0.39, +1.87] |
 
 ## 7. Correctness and protocol lessons
 

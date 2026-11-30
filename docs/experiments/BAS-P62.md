@@ -45,4 +45,9 @@
 
 #### RESULT
 
-Pending.
+**Attempt 1, 2026-11-30, no verdict** (`tools/results/p62-e1-bench/`). The
+maintainer reports the host was not fully idle. The recorded load was about 2%,
+under the 10% ceiling, but `c43-e1`'s two cycles read 2.280M and 2.320M, 1.75%
+apart, against step 1's 1% agreement rule. Both are disturbed, so the rule
+repeats step 1. For the record only: +0.86% [−0.65%, +2.38%]. The repeat
+reads again from a fresh output directory; attempt 1 is not pooled into it.

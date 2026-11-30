@@ -18,4 +18,11 @@
 
 #### RESULT
 
-Pending.
+Maintainer-run, 2026-11-30 (`tools/results/p63-e1-cohort1/`). The maintainer
+reports the host was not fully idle; the reader's quiet waits passed, and one
+cycle of each arm was disturbed by the 1% rule, which six cycles absorb.
+
+- `c43-base` 2.2443M, `c43-e1` 2.2609M a second (means of build medians).
+- **E1: +0.74%, 95% interval [−0.39%, +1.87%]: GUARD_HELD.** No resolved loss
+  on the game workload.
+- Calibration: inside the frozen band [+0.4%, +2.6%], under its point +1.5%.
