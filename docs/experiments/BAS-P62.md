@@ -1,0 +1,48 @@
+# BAS-P62
+
+**BAS-P62 — C.4.3 E1, material and the tables kept by the board: the pooled `bench` read**
+
+- **Registration.** 2026-11-30, C.4.3, after the arms' pools and before any timed
+  read; BAS-P62 and BAS-P63 are registered together. Maintainer-run on an idle host.
+- **Arms.** Two pools of four final-PGO builds (`tools/nps_pool.ps1`, PEXT, clang
+  23.1.5):
+  - `c43-base` at `18b78cc`, whose engine source is `f549ebe`'s, the C.4.2 head;
+  - `c43-e1` at `bc77d79`, E1 alone on it.
+- **The item** (`analysis/c42_speed_research_2026-11-28.md` §9). The board keeps
+  the two sums `material()` walked every evaluation for. The keyed piece
+  helpers update them, unmake restores them from the undo record, and `set_fen`,
+  `restore_position` and `rebuild_psq` build them under the tables' generation.
+  `material()` reads them only when that generation is current, and otherwise
+  walks as before. A `TEXEL_TRACE` build always walks.
+- **Exactness before the read** (packet §6.3; `tools/results/c43-e1/`):
+  - `bench 13` 3,525,148 on Release, Tune, Diag and Ablate;
+  - the cohort fingerprint 22,674,178 01b26df21d9f5031, the base's;
+  - the tuner's `--verify` exact on C's 197,304 validation rows, played hash
+    fb1ed67763bb0dac unchanged;
+  - CTest 59/59 with the allocation guard. Two tests were added and each was
+    shown to fail on a planted fault: `test_invariants` seeds the table so
+    that `assert_ok` compares real sums, and `test_eval`'s rebake test serves a
+    board built before a rebake;
+  - `hot_path_calls.py`: 14 hits, 0 unknown, on E1's Profile build and the
+    base's. The tool's evaluation root had named `evaluate_full`, which the
+    PGO build inlines into `evaluate`, so the check exited 2 on both builds
+    until its root was widened (a tooling commit of its own);
+  - the oracle rebuilt at `bc77d79` with the updated bridge patch and BAS-O21's
+    four patches: conformance 471,519 positions, 0 mismatches; oracle bench
+    967,578, unchanged;
+  - the evaluation's PGO code (`rb::Evaluation<false, true>::value`, which
+    holds `evaluate_full` inlined): 7,233 instructions on the base, 7,210 with
+    E1 (34,304 and 34,272 bytes).
+- **Read.** `tools/nps_read.ps1 -Base c43-base -Cand c43-e1`, gain form, PROCESS
+  *NPS*: accepted at +0.9% or more in two cycles, or at +0.5% or more with the
+  lower bound above 0 in six.
+- **Prediction (packet §7, frozen).** +2.0%, 80% band [+0.6%, +3.5%];
+  P(accepted) 0.75.
+- **Keep rule (packet §6.4).** E1 is kept when this read accepts it and BAS-P63's
+  guard shows no resolved loss. Falsifier: under +0.5% here means the make's
+  added work costs what the walk saved (H3 over H1). E2 is then read once on the
+  base, and the pass stops if it fails too.
+
+#### RESULT
+
+Pending.
