@@ -1,13 +1,14 @@
 # Rarog import, 2026-11-30: the node's cost, the cyclic clock and the joint test
 
-- State / class: delivered; proposals only, no PLAN change made, `R3`
+- State / class: delivered; the source of the PLAN changes of 2026-11-30, `R3`
 - Owner / date: agent, 2026-11-30, at the maintainer's request, from a note
   the maintainer supplied in the session and from Rarog's live repository
   at `b7c06c0` (branch `d12`), under the exception in `agents/research.md`
   (an import the maintainer asks for). Records only: no Rarog source was
   read, and its uncommitted board changes were left alone.
-- Decision needed from the maintainer: §5's four proposals and their order.
-  Nothing is adopted here, and every Rarog figure is a prior.
+- Decision taken: maintainer, 2026-11-30: §5's four proposals are written
+  into PLAN, with two reads added to C.4.4 (§7). No Rarog result is
+  adopted: every figure of its is a prior.
 
 **Recommendation.** Add one zero-game leaf after C.4.4 that profiles
 Basilisk's node beside Stockfish 16's under one rule, and take the
@@ -254,8 +255,8 @@ it without a time loss.
 
 ## 5. Proposed steps
 
-None is written into PLAN. Each needs the maintainer's word, and B and A
-each need an idle host.
+Written into PLAN on 2026-11-30, as §7 lists. B and A each need an idle
+host.
 
 **B. The clock under `movestogo`: a time-loss read — `[V]`, out of turn.**
 
@@ -344,3 +345,51 @@ evaluation work"); C and D at C.8, if A's list supports them.
 - Whether fastchess's margin and Colosseum's treat an overrun alike.
 - Whether Trinity's quiet-stage record describes a search near enough to
   Basilisk's to be a prior at all. It was not read here.
+
+## 7. Addendum, 2026-11-30: what was decided, and the levers
+
+**Decided by the maintainer, the same day:**
+
+| Proposal | In PLAN |
+|---|---|
+| B, the `movestogo` time-loss read | C.10.6 `[V]`, marked `(ANY TIME)`, before C.10.5's cut |
+| A, the profile beside Stockfish 16 | C.4.5 `[R3]`, after C.4.4 |
+| C, mechanisms priced both ways | an input to C.8.1 |
+| D, the quiet stage's unread work | an input to H.2 |
+| The cyclic clock's priors and the joint test | inputs to D.1 |
+| Two reads beside C.4.4's frontier pair | the pair at `10+0.1`, and time by phase on its games |
+
+**Why the two reads.** The maintainer asked whether the import gives the
+levers to pass Stockfish 16 HCE. It does not: C.10.6 is a check and C.4.5
+an instrument. The figures are Basilisk's own:
+
+- The gap is −28.4 [−36.5, −20.4] at equal time and +33.2 when both
+  engines search the same nodes a move (BAS-M31). The deficit is
+  throughput, and closing it on speed alone needs about 17% more nodes a
+  second at 129 Elo a doubling.
+- The pass kept E1 at +1.20% and E2 at +2.34% on `bench` (BAS-P62,
+  BAS-P64): about a fifth of that, and not yet read in games (C.4.4).
+- Closing the rest on speed would take about 60 of the 98 ns. Rarog found
+  almost none of its own search-side gap removable at an identical tree.
+
+| Lever | Step | Size |
+|---|---|---|
+| The speed pass | C.4.4 | 4 to 5 Elo at BAS-M31's price; built, not yet gated |
+| The 98 ns: waste and trades | C.4.5, then C.8 or H.2 | unknown; the profile decides |
+| King danger and the structure constants fitted in games | C.7 | unsized: the king-danger knobs sit where a static fit left them, and no game has priced them |
+| The search refitted on the new evaluation | C.8 | unsized; the last joint fit was attributed +28.2 in self-play (`analysis/b111_checkpoint_2026-11-18.md`) |
+| Time by phase | D.1 | unsized; the head spends 43% of its time at phase 18–24, where the whole deficit is realised, and Stockfish 48%; Rarog's whole-form clock read +30.0 ± 8.8 |
+| The endgame cluster and the refit cycles | C.5, C.6 | about zero against the frontier |
+
+- **Inference.** C.7, C.8 and D.1 may hold more than the 23 Elo left
+  between them. None is priced on Basilisk, and BAS-E68 shows how such
+  priors fail: the donor's king and passer values were worth 30 and 67
+  in the donor's search and −5 in Basilisk's.
+- **Why the pair at `10+0.1`.** Every frontier read is `3+0.03`, one
+  thread, one host. On other hosts the same field read −13.9 [−36.1,
+  +8.2] (BAS-M29) and −2.6 [−24.8, +19.5] (BAS-M30), observations both.
+  A deficit that is throughput moves with the hardware and, by
+  hypothesis, with the clock.
+- **Why the census.** It is free on games C.4.4 plays anyway, and it
+  sizes in time the one unpriced lever aimed at the phase where the
+  deficit is realised. It is not Elo evidence.

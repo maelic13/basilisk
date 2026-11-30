@@ -2941,8 +2941,27 @@ has lost games in both engines (BAS-X02).
       - Then the frontier pair, as after every accepted gate (the
         cluster shape's stage 7): its speed and depth figures are read
         against BAS-M27's.
+      - Since 2026-11-30 (maintainer; `analysis/rarog_import_2026-11-30.md`
+        §7), two reads beside that pair, each registered before it
+        runs:
+        - **The pair at `10+0.1`.** The same two binaries, book and
+          conditions at the longer clock, one fixed match sized at its
+          registration. Every frontier read so far is `3+0.03`, one
+          thread, on one host, and the deficit is throughput, which a
+          longer clock may price lower. It says whether §1's meter is a
+          short-clock figure. It accepts nothing and moves no step.
+        - **Time by phase, zero games.** On the pair's games at
+          `3+0.03` and at `10+0.1`, from the move comments, by a
+          committed tool: each engine's share of its thinking time, its
+          time a move, nodes a move and depth at phases 18–24, 10–17
+          and 0–9. C.4.1 read it once, exploratory (the residual
+          packet's §11.4: 43% of the head's time at phase 18–24 against
+          Stockfish's 48%). It sizes D.1's candidate in time, not in
+          Elo. Its first reader is the maintainer's decision on D.1's
+          place; D.1 takes it again on its own entry head.
       - The close states what share of C.4.2's gap is recovered and
-        what is left, with its owner (H.4 on the network head).
+        what is left, with its owner (C.4.5 for the split, H.4 on the
+        network head).
     - [ ] **C.4.5** `[R3]` The rest of the node beside Stockfish 16's
       Added 2026-11-30 (maintainer; `analysis/rarog_import_2026-11-30.md`
       §3.1 to §3.3 and §5 A, after Rarog's D.16.3.1). The number was the
@@ -3356,6 +3375,30 @@ has lost games in both engines (BAS-X02).
         restart as a higher gain by another name, with no unlock (its
         §4 and §7): an input here, not a ruling;
       - the gate's bracket and cap for a fit of this size.
+      Rarog import input (2026-11-30,
+      `analysis/rarog_import_2026-11-30.md` §3.4 and §5 C, after Rarog's
+      E.5), read only if C.4.5's list holds trades:
+      - **Mechanisms priced both ways before the surface is chosen.**
+        Each cluster of Phase B passed its gate whole, and no table,
+        term or slot was priced alone. Each candidate C.4.5 lists gets
+        a switch that removes it alone, its consumers left consistent:
+        a continuation table of the quiet score, the pawn history in
+        ordering, the low-ply history, the check bonus's exchange test,
+        a correction slot.
+      - Its price is its tree value at equal nodes beside its cost in
+        nodes a second by the pooled read, at the price of node rate
+        read on this leaf's head (BAS-M31 read about 1.5 Elo a
+        percent).
+      - The mechanisms whose cost exceeds their value leave together
+        before the fit, which refits what they fed. With none above by
+        2 Elo, nothing is removed. The price chooses what leaves; the
+        fit's gate accepts it.
+      - If any is to be priced, C.8 gains a switch leaf and a pricing
+        leaf ahead of the fit, by the maintainer's decision at C.4.5's
+        close.
+      - These verdicts are the classical line's. Under the network the
+        node is dearer and the same tables a smaller share of it, so
+        Phase F prices them again.
     - [ ] **C.8.2** `[V]` The joint fit, PGO and gate
       Runs C.8.1's registration, then the fitted-constant analysis, the
       bake, PGO and the SPRT.
@@ -3787,6 +3830,25 @@ leaf's tag. Later phases carry only a class until they open.
     the port. The guards are the reserve under `Move Overhead`, the
     proved-mate stop, the first-iteration guard, the tablebase box, the
     single-move rule and the `go` semantics.
+  Rarog import inputs (2026-11-30, `analysis/rarog_import_2026-11-30.md`
+  §3.6, §3.7 and §7; Rarog's D.20 and D.22):
+  - **The cyclic branch** (`movestogo`) is Stockfish's with its
+    constants, under Basilisk's reserve. The donor's cut when behind on
+    the clock is absent beside it. C.10.6 reads the branch for time
+    losses before the 1.12.0 cut; its result, and the joint test's (one
+    field at `3+0.03` and at a cyclic control of like length), are read
+    here first.
+  - **Negative priors.** Rarog's cap on long thinks under `movestogo`
+    read −32 nElo at `40/10` and −279 at `40/1`, a second repair read
+    level, and its old budget stayed. A budget that ends a period with
+    little clock forfeits on a host stall, not by itself.
+  - **Time by phase, sized.** C.4.4 takes the first paragraph's census
+    as a registered read on the pass's frontier pair, at `3+0.03` and at
+    `10+0.1`. That is the candidate's size in time. The arms here price
+    it, on this leaf's entry head, where the census is taken again.
+  - **Its place among the levers.** After the speed pass no measured
+    lever closes the gap to Stockfish 16 HCE. This candidate is one of
+    three unpriced ones, with C.7's fit in games and C.8's.
 - [ ] **D.2** `[R2]` Lazy SMP quality
   Self-relative scaling before any design: each engine against itself at
   4T against 1T, and against twice its time at 1T, so that four threads
@@ -4384,6 +4446,22 @@ already repairing or a form it must choose anyway, and says so.
       skip it did not.
     - First a zero-game count of the same on Basilisk; then, if it fires,
       the skip that keeps direct checks, as one item.
+  Rarog import input (2026-11-30, `analysis/rarog_import_2026-11-30.md`
+  §3.3 and §5 D, after Rarog's D.21):
+  - **The quiet stage's unread work.** On the cohort a quiet stage scores
+    18.93 quiets and delivers 5.21, and 54% of stages deliver at most two
+    (B.8.8 §1.2). B.8.8 §7 closed "scoring fewer quiets": the best is
+    unknown until all are scored, so no exact form exists and the item is
+    a playing change.
+    - Only the count rule ends the stage here, and a stage entered after
+      it scores nothing. Rarog's futility drops every quiet left, so its
+      lead is larger than Basilisk's can be.
+    - C.4.5 counts what ends a stage and at which quiet. At a ceiling of
+      3% of the node or more the item joins C.8's cluster as one gated
+      change; under it, it waits here.
+    - The prior Rarog carries is Trinity's record of a like change, 18%
+      faster on game positions and +18.6 ± 3.9 Elo. It is unverified
+      here.
   Triumviratus review inputs (2026-11-03,
   `analysis/triumviratus_review_2026-11-03.md`; IDs are its items):
   - Causal reduction: quiet siblings that touch none of a sibling's
