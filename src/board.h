@@ -6,6 +6,7 @@
 #include "attacks.h"
 #include "zobrist.h"
 #include "constants.h"
+#include "psq_table.h"
 #include <memory>
 #include <vector>
 #include <expected>
@@ -24,6 +25,7 @@ struct UndoInfo {
     int      halfmove;
     int      plies_from_null;
     Piece    captured;
+    PieceSquareValue psq;
 };
 
 // Stack-allocated move list (256 slots — more than any legal position needs)
@@ -68,6 +70,12 @@ private:
 
     Square king_sq[NCOLORS];
     Bitboard checkers;  // pieces giving check to side_to_move (updated by make_move/set_fen)
+
+    // The sums of PIECE_SQUARE over every piece, kept by the keyed piece
+    // helpers and restored on unmake, and the table generation they were
+    // built on. set_fen, restore_position and rebuild_psq build them anew.
+    PieceSquareValue psq;
+    int              psq_gen;
 
 public:
     static constexpr size_t HISTORY_RESERVE = 2048;
@@ -149,6 +157,13 @@ public:
     [[nodiscard]] Square king_square(int c) const noexcept { return king_sq[c]; }
     [[nodiscard]] const Square (&king_squares() const noexcept)[NCOLORS] { return king_sq; }
     [[nodiscard]] Bitboard checking_pieces() const noexcept { return checkers; }
+    // The kept table sums, valid only while psq_generation() equals
+    // g_eval_tables_generation; a reader that finds them stale walks the pieces.
+    [[nodiscard]] PieceSquareValue psq_sums() const noexcept { return psq; }
+    [[nodiscard]] int psq_generation() const noexcept { return psq_gen; }
+    // Recompute the sums from the mailbox under the current tables. For a
+    // caller that wrote the board's fields directly (the oracle's bridge).
+    void rebuild_psq() noexcept;
     [[nodiscard]] size_t history_size() const noexcept { return history.size(); }
     [[nodiscard]] bool history_empty() const noexcept { return history.empty(); }
     [[nodiscard]] size_t history_capacity() const noexcept { return history.capacity(); }

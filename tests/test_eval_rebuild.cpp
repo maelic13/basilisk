@@ -679,6 +679,41 @@ void test_eval_ablation_mask() {
 
 } // namespace
 
+// The board keeps its table sums under the generation it built them on. A
+// board built before a rebake must be served the walk over the new tables,
+// never its stale sums, and must read what a board built after it reads.
+void test_kept_sums_rebake(Evaluator& ev) {
+    begin_section("kept table sums are never served across a rebake");
+    const std::vector<std::string> sample = purity_sample();
+    std::vector<Board> before;
+    std::vector<int> base;
+    for (const std::string& fen : sample) {
+        before.push_back(board_of(fen));
+        base.push_back(ev.evaluate_undamped(before.back()));
+    }
+    const EvalParams saved = g_eval_params;
+    for (int sq = 0; sq < SQUARE_NB; ++sq) {
+        g_eval_params.pst_mg[KNIGHT - 1][sq] += 30;
+        g_eval_params.pst_eg[ROOK - 1][sq] -= 20;
+    }
+    init_eval_tables(g_eval_params);
+    ev.clear_pawn_table();
+    int moved = 0;
+    for (size_t i = 0; i < sample.size(); ++i) {
+        const Board after = board_of(sample[i]);
+        EXPECT(before[i].psq_generation() != after.psq_generation());
+        const int stale = ev.evaluate_undamped(before[i]);
+        EXPECT_EQ(stale, ev.evaluate_undamped(after));
+        moved += stale != base[i];
+    }
+    // The rebake must move some values, or the check above proves nothing.
+    EXPECT(moved > 0);
+    g_eval_params = saved;
+    init_eval_tables(g_eval_params);
+    ev.clear_pawn_table();
+    end_section();
+}
+
 int main(int argc, char** argv) {
     init_bitboards();
     init_attacks();
@@ -714,6 +749,7 @@ int main(int argc, char** argv) {
 
     std::printf("\nCarried from the accepted evaluation's suite\n");
     test_cache_purity();
+    test_kept_sums_rebake(*ev);
     test_lazy_exits(rows);
 #ifdef BASILISK_ABLATION
     test_eval_ablation_mask();

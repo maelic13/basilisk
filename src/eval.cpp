@@ -62,8 +62,8 @@ uint32_t eval_ablation_mask() { return g_eval_ablation_mask; }
 // tapered score exceeds this, the expensive positional block is skipped. Tuned
 // under a lazy-on-vs-off SPRT; conservative start.
 
-// Counts init_eval_tables() calls: the parameters a cached value was computed on.
-static int g_eval_tables_generation = 0;
+// g_eval_tables_generation (psq_table.h, defined with the board) counts
+// init_eval_tables() calls: the parameters a cached value was computed on.
 
 void init_eval_tables(const EvalParams& p) {
     ++g_eval_tables_generation;

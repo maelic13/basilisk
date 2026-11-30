@@ -152,7 +152,7 @@ int Evaluation<Rec, Exits>::value(bool& verdict) {
     const EvalParams& p = g_eval_params;
 
     // ---- The start: material, tables and imbalance -----------------------------
-    const Score psq = material(b);
+    const Score psq = material(b, tables_generation_);
     const int imb = imbalance(b, imbalance_table_, imbalance_generation_, tables_generation_);
     Score score = psq + Score{imb, imb};
     const int ph = game_phase(b);

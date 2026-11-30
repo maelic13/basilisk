@@ -19,14 +19,21 @@
 #define BT(name) name
 #endif
 
+// The table the board's sums are kept over; init_eval_tables() bakes it.
+PieceSquareValue PIECE_SQUARE[PIECE_NB][SQUARE_NB];
+int g_eval_tables_generation = 0;
+
 // ---- Internal helpers -------------------------------------------------------
 
 void Board::put_piece(Color c, PieceType pt, Square sq) {
     Bitboard bb = sq_bb(sq);
+    const Piece p = make_piece(c, pt);
     pieces[c][pt]  |= bb;
     occupancy[c]   |= bb;
     all_occ        |= bb;
-    board_sq[sq]    = make_piece(c, pt);
+    board_sq[sq]    = p;
+    psq.mg         += PIECE_SQUARE[p][sq].mg;
+    psq.eg         += PIECE_SQUARE[p][sq].eg;
     hash           ^= Zobrist::PieceKeys[c][pt][sq];
     if (pt == PAWN) pawn_key ^= Zobrist::PieceKeys[c][PAWN][sq];
     if (pt == KNIGHT || pt == BISHOP) minor_key ^= Zobrist::PieceKeys[c][pt][sq];
@@ -44,6 +51,8 @@ void Board::remove_piece(Square sq) {
     occupancy[c]   &= ~bb;
     all_occ        &= ~bb;
     board_sq[sq]    = NO_PIECE;
+    psq.mg         -= PIECE_SQUARE[p][sq].mg;
+    psq.eg         -= PIECE_SQUARE[p][sq].eg;
     hash           ^= Zobrist::PieceKeys[c][pt][sq];
     if (pt == PAWN) pawn_key ^= Zobrist::PieceKeys[c][PAWN][sq];
     if (pt == KNIGHT || pt == BISHOP) minor_key ^= Zobrist::PieceKeys[c][pt][sq];
@@ -94,6 +103,8 @@ void Board::move_piece(Square from, Square to) {
     all_occ        ^= mask;
     board_sq[from]  = NO_PIECE;
     board_sq[to]    = p;
+    psq.mg         += PIECE_SQUARE[p][to].mg - PIECE_SQUARE[p][from].mg;
+    psq.eg         += PIECE_SQUARE[p][to].eg - PIECE_SQUARE[p][from].eg;
     hash           ^= Zobrist::PieceKeys[c][pt][from]
                     ^ Zobrist::PieceKeys[c][pt][to];
     if (pt == PAWN)
@@ -220,6 +231,18 @@ bool Board::assert_ok() const {
     if (npk[WHITE] != nonpawn_key[WHITE] || npk[BLACK] != nonpawn_key[BLACK])
         return fail("incremental nonpawn_key stale");
 
+    // ---- Kept table sums vs from-scratch ---------------------------------
+    // Sums built under older tables are never read, so only current ones are held.
+    if (psq_gen == g_eval_tables_generation) {
+        PieceSquareValue s;
+        for (int sq = 0; sq < SQUARE_NB; ++sq)
+            if (board_sq[sq] != NO_PIECE) {
+                s.mg += PIECE_SQUARE[board_sq[sq]][sq].mg;
+                s.eg += PIECE_SQUARE[board_sq[sq]][sq].eg;
+            }
+        if (s.mg != psq.mg || s.eg != psq.eg) return fail("kept table sums stale");
+    }
+
     // ---- Clock -----------------------------------------------------------
     if (halfmove_clock < 0) return fail("negative halfmove clock");
     return true;
@@ -289,6 +312,8 @@ Board& Board::operator=(const Board& other) {
     halfmove_clock = other.halfmove_clock;
     plies_from_null = other.plies_from_null;
     checkers = other.checkers;
+    psq = other.psq;
+    psq_gen = other.psq_gen;
 
     // Reserve the search line's headroom first: copy-assignment keeps a
     // sufficient capacity, so a search on this copy never grows it.
@@ -327,8 +352,20 @@ Board::PositionSnapshot Board::snapshot_position() const noexcept {
 
 void Board::restore_position(const PositionSnapshot& snapshot) noexcept {
     restore_fields(snapshot);
+    // A snapshot may outlive a rebake of the tables, so its sums are built anew.
+    rebuild_psq();
     history.clear();
     reset_diag_counters();
+}
+
+void Board::rebuild_psq() noexcept {
+    psq = PieceSquareValue{};
+    for (int sq = 0; sq < SQUARE_NB; ++sq)
+        if (board_sq[sq] != NO_PIECE) {
+            psq.mg += PIECE_SQUARE[board_sq[sq]][sq].mg;
+            psq.eg += PIECE_SQUARE[board_sq[sq]][sq].eg;
+        }
+    psq_gen = g_eval_tables_generation;
 }
 
 void Board::restore_fields(const PositionSnapshot& snapshot) noexcept {
@@ -614,6 +651,7 @@ Board::try_set_fen(const std::string& fen, bool validate_legal_position) {
     halfmove_clock = parsed_halfmove;
     plies_from_null = 0;
     checkers = attackers_to_local(king_sq[side_to_move], ~side_to_move);
+    rebuild_psq();
     history.clear();
 
     // The FEN's EP token is only structural; keep the square (and its hash
@@ -689,6 +727,7 @@ void Board::BT(make_move)(Move m) {
     ui.halfmove = halfmove_clock;
     ui.plies_from_null = plies_from_null;
     ui.captured = NO_PIECE;
+    ui.psq      = psq;
     history.push_back(ui);
 
     Square from = from_sq(m);
@@ -790,8 +829,8 @@ void Board::BT(unmake_move)(Move m) {
     const Square to   = to_sq(m);
     const MoveType mt = move_type(m);
 
-    // Every key is restored from the undo record below, so the pieces are
-    // put back with the board-only helpers, which touch no key.
+    // Every key and the table sums are restored from the undo record below,
+    // so the pieces are put back with the board-only helpers, which touch none.
     if (mt == EN_PASSANT) {
         move_piece_board(to, from);
         put_piece_board(them, PAWN, make_square(file_of(to), rank_of(from)));
@@ -823,6 +862,7 @@ void Board::BT(unmake_move)(Move m) {
     nonpawn_key[WHITE] = ui.nonpawn_key[WHITE];
     nonpawn_key[BLACK] = ui.nonpawn_key[BLACK];
     checkers = ui.checkers;
+    psq      = ui.psq;
 }
 
 void Board::BT(make_null_move)() {
@@ -838,6 +878,7 @@ void Board::BT(make_null_move)() {
     ui.halfmove = halfmove_clock;
     ui.plies_from_null = plies_from_null;
     ui.captured = NO_PIECE;
+    ui.psq      = psq;
     history.push_back(ui);
 
     hash ^= Zobrist::SideKey;

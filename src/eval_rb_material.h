@@ -7,13 +7,9 @@
 
 #include "eval_rb_common.h"
 
-// Material plus piece-square value by piece and square, from White's side: a
-// black piece's entry is negative, so a position's sum needs no sign. Baked
-// from g_eval_params by init_eval_tables().
-struct PieceSquareValue {
-    int mg, eg;
-};
-static PieceSquareValue PIECE_SQUARE[PIECE_NB][SQUARE_NB];
+// Material plus piece-square value by piece and square is PIECE_SQUARE
+// (psq_table.h), baked from g_eval_params by init_eval_tables(); the board
+// keeps each position's sums of it.
 
 namespace rb {
 
@@ -73,8 +69,18 @@ inline int imbalance(const Board& b, ImbalanceEntry (&table)[1 << IMBALANCE_TABL
     return entry.value;
 }
 
-// Material and the tables.
-inline Score material(const Board& b) {
+// Material and the tables: the board's kept sums when they were built on the
+// current tables, else the walk over every piece. A trace build always walks,
+// since the tuner needs each piece's coefficients.
+inline Score material(const Board& b, int tables_generation) {
+#ifndef TEXEL_TRACE
+    if (b.psq_generation() == tables_generation) {
+        const PieceSquareValue v = b.psq_sums();
+        return {v.mg, v.eg};
+    }
+#else
+    (void)tables_generation;
+#endif
     Score s;
     for (Bitboard bb = b.all_pieces(); bb; ) {
         const int sq = pop_lsb(bb);
