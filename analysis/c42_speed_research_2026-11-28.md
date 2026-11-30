@@ -463,3 +463,117 @@ registered before it runs:
 
 The pass ends when M1 is decided: the list is then done (§6.5), and the
 next leaf is the pass's pooled read, gate and close.
+
+## Implementation record (C.4.3, 2026-11-30)
+
+Branch `c43-speed-pass`. Each kept item is one engine commit. Raw runs are
+in `tools/results/` under the paths named.
+
+### Step 0
+
+- **The profile** (maintainer-run on the Profile build of the C.4.2 head;
+  `c42-profile-games`, 63,042 samples; `c42-profile-bench`, 7,660):
+  - the evaluation holds 17.7% of the cohort's samples and 22.0% of
+    `bench`'s;
+  - E1's piece walk: 0.91% and 1.34%;
+  - E2's count work about 0.8% of the cohort: the imbalance counts and key
+    0.30%, non-pawn material 0.41%, the phase 0.07%;
+  - E3's verdict path 0.01%, so it is not built;
+  - D1: the check-mask and pin prologue is 1.09%, of which the duplicate
+    is about 0.3% by B.7's mix, so it is not built;
+  - item X: two lines at 1% or more that no item covers, returned and
+    closed (Am1.7).
+- **The counts** (Diag, cohort at depth 10, Hash 16; `c43-base/diag-cohort`):
+  0.472 evaluations a node; the pawn table hits 94.45% of probes from a
+  cold table a position.
+- **The base's identities** (`c43-base/`):
+  - `bench 13` 3,525,148 on four flavours;
+  - the fingerprint 22,674,178 01b26df21d9f5031;
+  - the played hash fb1ed67763bb0dac with `--verify` exact;
+  - the oracle's bench 967,578.
+- No finding contradicted §2.4.
+
+### The items
+
+| Item | Commit | Read | Result | Decision |
+|---|---|---|---|---|
+| E1 | `bc77d79` | BAS-P62, BAS-P63 | +1.20% [+0.61, +1.80]; guard +0.74% [−0.39, +1.87] | kept |
+| E2 | `8a4f5f6` | BAS-P64 | +2.34% [+1.87, +2.82] | kept |
+| E3 | — | — | 0.01% of samples | not built |
+| D1 | — | — | about 0.3% of samples | not built |
+| M1 | — | the count gate (Am1.2) | ceiling 0.052% at 131,072 | `NO_CHANGE` |
+
+- **Together** the kept items are about +3.6% on `bench`, the product of
+  the two reads, near §7's +3.5%. C.4.4's pooled read of the pass against
+  its base decides the figure.
+- **E1 needed three attempts.** Two were voided by the disturbance rules,
+  the first on a busy host and the second by a level shift between step 1
+  and its extension. Both are recorded in BAS-P62.
+- **E2's layer skip is the proof §9 asked for.** Where both sides have a
+  pawn and a knight, bishop or queen is on the board, the endgame layer is
+  silent and the mate drive is 0 on every position. `test_eval` runs the
+  layer and the drive on every such position of its corpus, and a planted
+  widening of the condition fails it.
+- **The evaluation's PGO code** (`rb::Evaluation<false, true>::value`, which
+  holds `evaluate_full`): 7,233 instructions on the base, 7,210 with E1,
+  6,941 with E2.
+- **A tooling fix on the way.** `tools/diag/hot_path_calls.py` named
+  `evaluate_full` as the evaluation's root, which the PGO build inlines into
+  `evaluate`, so the check exited 2 on every build. Its root now accepts
+  either (`078d4d1`).
+
+### M1's count gate (Am1.2)
+
+- **Recipe.** A local clone at `c433e12` with the scratch patch
+  `tools/results/c43-m1/m1_scratch.patch` (content hash 037e03529ba38e17).
+  It adds a compile-time table size, two `king_pawns` counters, a count of
+  table clears, and turns off the Diag audit's second evaluation, which
+  would fill the king cache itself.
+- **The run.** Four Diag builds, one a size. `pawn_warm_m1.py` runs one
+  process each: Hash 64, one `ucinewgame`, the 1,000 cohort positions at
+  150,000 nodes, first search then again.
+- **Faithful.** Every size reads `bench` 3,525,148, and every size made the
+  same 75,896,150 first-search probes. At 16,384 the probes and hits match
+  the unpatched count exactly.
+
+| Entries | First-search hits | m(S) | f | ceiling |
+|---:|---:|---:|---:|---:|
+| 16,384 | 95.205% | 0.04795 | — | — |
+| 32,768 | 95.383% | 0.04617 | 0.037 | 0.028% |
+| 65,536 | 95.478% | 0.04522 | 0.057 | 0.043% |
+| 131,072 | 95.537% | 0.04463 | 0.069 | 0.052% |
+
+- **g = 0.164** (6,755,086 of 41,142,126 `king_pawns` cache misses follow
+  a pawn miss). Over five in six of the king terms' recomputations
+  follow a king move or a change of castling rights over a structure
+  already in the table.
+- **Decision.** No size reaches 0.5%, so M1 closes `NO_CHANGE` on the
+  counts, with no read. The misses are first sightings of a structure:
+  eight times the table removes 7% of them.
+- **Calibration against Am1.5:**
+  - g 0.16, under its band 0.3 to 0.7;
+  - m(131,072)/m(16,384) 0.93, over its band 0.35 to 0.80;
+  - ceiling(131,072) 0.052%, under its band 0.2% to 0.9%;
+  - the gate passing was given 0.45.
+
+  Am1.1's model was right that a miss's cost is bounded by its samples,
+  and wrong about the mix: compulsory misses, not capacity, and king moves,
+  not pawn misses.
+- **The wire check.**
+  - A cohort engine clears its table once.
+  - `bench 13` clears two: the engine's own searcher at start-up and the
+    bench's own pool.
+  - Both are at construction, outside bench's clock, which times the
+    searches alone. Neither reached a read.
+
+### Findings outside the leaf, reported, not built
+
+- **The king cache misses on most evaluations.** In the first searches
+  `king_pawns` missed its cache 41.1 million times against 75.9 million
+  pawn probes, and 84% of those misses were on a pawn entry that hit. The
+  entry keeps one king square and castling state a colour. Positions that
+  share a pawn structure but not a king's square or rights overwrite each
+  other's term, and the search moves between such positions all the time.
+  `king_pawns` holds 1.34% of the cohort's samples.
+  Whether a different king cache can save a share of it at 0.5% or more
+  is research's question; nothing here measures it.

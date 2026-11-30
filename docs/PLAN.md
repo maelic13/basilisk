@@ -2874,7 +2874,7 @@ has lost games in both engines (BAS-X02).
       - **Owed first, on an idle host:** one profile of the rebuilt
         evaluation (the packet's §6.1). None exists; the Profile build
         of the head is ready.
-    - [ ] **C.4.3** `[I2]` Speed pass: the implementation
+    - [x] **C.4.3** `[I2]` Speed pass: the implementation
       Added 2026-11-26 (maintainer); C.5.4 until 2026-11-28. C.4.2's
       items in its order, one
       commit each.
@@ -2904,6 +2904,32 @@ has lost games in both engines (BAS-X02).
         adds work to the make; B.8.8's D-17 rule for an item that only
         removes work; PROCESS's memory rule for M1. Each is a `BAS-P`
         entry registered before it runs.
+      **Closed 2026-11-30**, two items kept, the board and the
+      evaluation's own overhead (the packet's implementation record):
+      - **E1 kept** (`bc77d79`): the board keeps the material and
+        piece-square sums. +1.20% [+0.61, +1.80] on `bench` (BAS-P62,
+        at its third attempt); the one-engine cohort guard held at
+        +0.74% (BAS-P63).
+      - **E2 kept** (`8a4f5f6`): the material entry holds what the
+        evaluation derives from the piece counts, and the endgame layer
+        and the mate drive are skipped where they are proved silent.
+        +2.34% [+1.87, +2.82] (BAS-P64).
+      - **The rest is not built.** E3 and D1 are under 0.5% of samples.
+        M1 closed `NO_CHANGE` on Amendment 1's count gate: eight times
+        the pawn table removes 7% of its misses, a ceiling of 0.052%.
+        Item X's two lines were closed by research.
+      - **Identity held for every kept item:**
+        - `bench 13` 3,525,148 on four flavours, the cohort fingerprint,
+          and the tuner's `--verify` and played hash fb1ed67763bb0dac;
+        - CTest 59/59, with new tests for the kept sums and the material
+          entry, each failed by a planted fault;
+        - the oracle at 0 mismatches for E1.
+      - **Together** about +3.6% on `bench`, near the packet's +3.5%.
+        The evaluation's PGO code fell from 7,233 to 6,941 instructions.
+      - **Reported, not built:** the pawn entry's king cache misses on
+        most evaluations, mostly over a structure already in the table.
+        `king_pawns` holds 1.34% of samples; whether a different king
+        cache saves 0.5% is research's question.
     - [ ] **C.4.4** `[V]` Speed pass: pooled read, gate and close
       Added 2026-11-26 (maintainer); C.5.5 until 2026-11-28.
       - Gate with interleaved pooled NPS and a natural-termination SPRT,
@@ -3469,8 +3495,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.4.3 | READY_FOR_IMPLEMENTATION | I2 | Handoff frozen in C.4.2's packet; step 0's profile needs an idle host |
-| C.4.4 | RESEARCH | V | Not started |
+| C.4.4 | GAME_GATE | V | Next: the pass, E1 and E2 (C.4.3), against the head it started from |
 | C.5.2 | RESEARCH | R3 | Not started |
 | C.5.3 | RESEARCH | I2 | Not started |
 | C.5.4 | RESEARCH | R3 | Not started |

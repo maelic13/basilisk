@@ -36,7 +36,7 @@ not measured rankings.
 
 <!-- BEGIN GENERATED FROM docs/PLAN.md by `python tools/diag/check_roadmap.py --write-guide`; edit PLAN, not this block -->
 
-**Next step:** **C.4.3** `[I2]` Speed pass: the implementation — Claude Opus
+**Next step:** **C.4.4** `[V]` Speed pass: pooled read, gate and close — Claude Sonnet
 
 ### Phase A — Reset: documents, harness, instruments, baselines (EXTENDED)
 
@@ -99,7 +99,7 @@ the six-stage gating shape), are in
 - [ ] **C.4** Residual investigation and the speed pass
     - [x] **C.4.1** `[R3]` Residual investigation
     - [x] **C.4.2** `[R3]` Speed research: the gap to the donors, split
-    - [ ] **C.4.3** `[I2]` Speed pass: the implementation
+    - [x] **C.4.3** `[I2]` Speed pass: the implementation
     - [ ] **C.4.4** `[V]` Speed pass: pooled read, gate and close
 - [ ] **C.5** Endgame handling and winnability
     - [ ] **C.5.2** `[R3]` Occurrence, classification and ranking
