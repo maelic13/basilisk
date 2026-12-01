@@ -3638,7 +3638,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.4.4 | GAME_GATE | V | Prepared: BAS-P65 to BAS-P68 and BAS-M32 to BAS-M34 registered; next the speed reads on an idle host, then the SPRT (`run_c44_reads.py`) |
+| C.4.4 | GAME_GATE | V | Speed reads done: `bench` +3.71% ACCEPT (BAS-P65), cohort +2.79% loaded and +2.78% at one engine; next the SPRT, BAS-P68 (`run_c44_reads.py --run sprt`) |
 | C.4.5 | RESEARCH | R3 | Not started; after C.4.4, on the head it gates |
 | C.5.2 | RESEARCH | R3 | Not started |
 | C.5.3 | RESEARCH | I2 | Not started |

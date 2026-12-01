@@ -15,7 +15,8 @@
   head before it (BAS-P62 +1.20%, BAS-P64 +2.34%). Their product, +3.57%,
   is not a measurement: the two reads ran on different days with one
   shared pool. PLAN C.4.4 gates the pass with one interleaved read.
-- **Read.** `tools/nps_read.ps1 -Base c43-base -Cand c43-e2`, gain form,
+- **Read.** `tools/nps_read.ps1 -Base c43-base -Cand c43-e2` (the pools by
+  their files, `tools/test_engines/<name>.pool.json`), gain form,
   PROCESS *NPS*: accepted at +0.9% or more in two cycles, or at +0.5% or more
   with the lower bound above 0 in six.
 - **Prediction (frozen).** +3.6%, 80% band [+2.6%, +4.6%]; accepted at step
@@ -25,3 +26,20 @@
 - **What it decides.** With BAS-P68 it is C.4.4's gate: the pass is
   delivered when this read accepts and the SPRT reaches H1. Its estimate is
   the figure the CHANGELOG cites.
+
+#### RESULT
+
+Agent-run, 2026-12-01, on the idle host (load 2%, no engine, harness or build
+process before the start); `tools/results/p65-pass-bench/`. A first launch
+named the pools without their paths and stopped before any timing.
+
+| Arm | Mean of build medians | Build medians | Cycle levels |
+|---|---:|---|---|
+| `c43-base` | 2.4118M | 2.404M, 2.417M, 2.409M, 2.418M | 2.411M, 2.413M |
+| `c43-e2` | 2.5012M | 2.506M, 2.501M, 2.500M, 2.497M | 2.502M, 2.500M |
+
+- **The pass: +3.71%, 95% interval [+3.29%, +4.13%], ACCEPT at step 1.**
+  No cycle disturbed; the host at 0.6% and 1.1% during the two cycles.
+- Calibration: inside the frozen band [+2.6%, +4.6%], 0.11 above the point;
+  the item reads' product, +3.57%, composes. The falsifier (under +2.0%) did
+  not fire.

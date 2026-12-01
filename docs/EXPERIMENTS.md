@@ -760,9 +760,9 @@ not accept any new feature, vector or label policy by themselves.
 | [BAS-P62](experiments/BAS-P62.md) | C.4.3 E1, material and the tables kept by the board: the pooled `bench` read. | COMPLETE: ACCEPT, +1.20% [+0.61, +1.80] at attempt 3 (two disturbed attempts voided); E1 kept |
 | [BAS-P63](experiments/BAS-P63.md) | C.4.3 E1 at one engine on the game cohort: the guard. | COMPLETE: GUARD_HELD, +0.74% [−0.39, +1.87] |
 | [BAS-P64](experiments/BAS-P64.md) | C.4.3 E2, the material entry holds what the counts decide: the pooled `bench` read. | COMPLETE: ACCEPT, +2.34% [+1.87, +2.82]; E2 kept |
-| [BAS-P65](experiments/BAS-P65.md) | C.4.4: the speed pass whole against the head it started from, the pooled `bench` read. | registered |
-| [BAS-P66](experiments/BAS-P66.md) | C.4.4: the speed pass under load on the game cohort. | registered |
-| [BAS-P67](experiments/BAS-P67.md) | C.4.4: the speed pass at one engine on the game cohort. | registered |
+| [BAS-P65](experiments/BAS-P65.md) | C.4.4: the speed pass whole against the head it started from, the pooled `bench` read. | COMPLETE: ACCEPT, +3.71% [+3.29, +4.13] |
+| [BAS-P66](experiments/BAS-P66.md) | C.4.4: the speed pass under load on the game cohort. | COMPLETE: +2.79% [+2.59, +2.98], reported |
+| [BAS-P67](experiments/BAS-P67.md) | C.4.4: the speed pass at one engine on the game cohort. | COMPLETE: +2.78% [+2.60, +2.95], reported |
 | [BAS-P68](experiments/BAS-P68.md) | C.4.4: the speed pass's gate against the head it started from, SPRT `[0,3]`. | registered |
 
 ## 7. Correctness and protocol lessons
