@@ -154,6 +154,9 @@ X is good/bad”. If conditions or artifacts are unknown, say so.
 | [BAS-M29](experiments/BAS-M29.md) | "Frontier HCE" on the MacBook Air M4 at `3+0.03`: the head after C.3's rebuild with Rarog's head, Stockfish 16 HCE and Stockfish 11, all native arm64, a 4-engine round robin. | OBSERVATION, complete at 2,400 games: head 3534, 2nd of 4, 11 below Stockfish 16 HCE (−13.9 [−36.1, +8.2] head to head), +43.7 against Stockfish 11 and +75.0 against Rarog's head; BAS-M28 reproduces; no forfeits |
 | [BAS-M30](experiments/BAS-M30.md) | "Frontier HCE" on the Snapdragon X Plus at `3+0.03`: the head after C.3's rebuild with Rarog's head, Stockfish 16 HCE and Stockfish 11, all native Windows ARM64, a 4-engine round robin on `SuperGM_4mvs.pgn`. | OBSERVATION, complete at 2,400 games: head 3534, 2nd of 4, 2 below Stockfish 16 HCE (−2.6 [−24.8, +19.5] head to head), +63.2 against Stockfish 11 and +64.1 against Rarog's head; same order as BAS-M28 and BAS-M29, but another book; no forfeits |
 | [BAS-M31](experiments/BAS-M31.md) | C.5.1.1 frontier pair on the head against Stockfish 16 HCE: 3,000 games at `3+0.03` and 3,000 with Stockfish's clock divided by 1.388. | COMPLETE 2026-11-27: −28.4 [−36.5, −20.4] at equal time and +33.2 [+25.3, +41.2] at equal nodes a move; the gain +61.7 ± 11.3, about 129 Elo a doubling; 0 faults; the frontier deficit is throughput |
+| [BAS-M32](experiments/BAS-M32.md) | C.4.4 frontier pair after the speed pass: the pass against Stockfish 16 HCE, 3,000 games at `3+0.03`. | registered |
+| [BAS-M33](experiments/BAS-M33.md) | C.4.4: the same pair at `10+0.1`, 3,000 games. | registered |
+| [BAS-M34](experiments/BAS-M34.md) | C.4.4: time by phase on the frontier pair's games at both clocks, zero games. | registered |
 | [BAS-M24](experiments/BAS-M24.md) | C.2.10 frontier pair baseline: the refitted head against Stockfish 16 HCE, a fixed match of 3,000 games at `3+0.03`. | COMPLETE 2026-11-25: the head trails by 120.0 [111.0, 129.2] over 3,000 games, inside the predicted band; BAS-M18 read 193 on 1.11.0 |
 | [BAS-D24](experiments/BAS-D24.md) | C.2.8.3, Amendment 2: the KQ-K and KR-K conversion grid on the top-tier repair, 40k to 120k nodes, head and A2 baked over it. | COMPLETE: 24/24 for both families at every budget on both builds; identical ply lists; bench 4,392,040 |
 | [BAS-D23](experiments/BAS-D23.md) | C.2.7.3: deployed nodes per search at the gate's conditions (3+0.03, 15 games at once), and the three endgame veto budgets they set. | COMPLETE (run 2; run 1 discarded, busy host): median 121,819 nodes a search, 63,876 with 3–6 men; bracket 21,000, 64,000, 190,000; no forfeits |
@@ -757,6 +760,10 @@ not accept any new feature, vector or label policy by themselves.
 | [BAS-P62](experiments/BAS-P62.md) | C.4.3 E1, material and the tables kept by the board: the pooled `bench` read. | COMPLETE: ACCEPT, +1.20% [+0.61, +1.80] at attempt 3 (two disturbed attempts voided); E1 kept |
 | [BAS-P63](experiments/BAS-P63.md) | C.4.3 E1 at one engine on the game cohort: the guard. | COMPLETE: GUARD_HELD, +0.74% [−0.39, +1.87] |
 | [BAS-P64](experiments/BAS-P64.md) | C.4.3 E2, the material entry holds what the counts decide: the pooled `bench` read. | COMPLETE: ACCEPT, +2.34% [+1.87, +2.82]; E2 kept |
+| [BAS-P65](experiments/BAS-P65.md) | C.4.4: the speed pass whole against the head it started from, the pooled `bench` read. | registered |
+| [BAS-P66](experiments/BAS-P66.md) | C.4.4: the speed pass under load on the game cohort. | registered |
+| [BAS-P67](experiments/BAS-P67.md) | C.4.4: the speed pass at one engine on the game cohort. | registered |
+| [BAS-P68](experiments/BAS-P68.md) | C.4.4: the speed pass's gate against the head it started from, SPRT `[0,3]`. | registered |
 
 ## 7. Correctness and protocol lessons
 
