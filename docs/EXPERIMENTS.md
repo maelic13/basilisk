@@ -670,6 +670,7 @@ bench 967,078 as the unpatched oracle) and the official Stockfish 19
 | [BAS-R08](experiments/BAS-R08.md) | Wall-clock overhead read against Stockfish 19 at Threads 1 and 4. | Observation: 1T passes (gaps ≤ +0.77 ms); 4T movetime overshoot +1.08 to +1.14 ms over the line, a repair finding |
 | [BAS-R09](experiments/BAS-R09.md) | Helpers read the stop flag at every node (4T stop latency). | Retained: cap 3,000 games at 4T, −2.2 ± 7.1 Elo, LLR −0.96; 4T stop latency −0.25 ms |
 | [BAS-R10](experiments/BAS-R10.md) | B.5.3: M1, the fail-high stop's firing read, on the arm. | Closed: 2× against 1× (1× ends 23.42% of searches), played before B.5.4's fit as BAS-S55 (c), which read H1 (+9.3 ± 4.4 Elo), so the arm's stop is at 2×; the hole 6.28%, a D.1 research card |
+| [BAS-R11](experiments/BAS-R11.md) | C.10.6: the clock under `movestogo`, 400 games at `40/1` and 1,000 at `40/10` on fastchess. | registered |
 
 ## 5. Evaluation and data experiments
 
