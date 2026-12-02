@@ -2933,7 +2933,7 @@ has lost games in both engines (BAS-X02).
         most evaluations, mostly over a structure already in the table.
         `king_pawns` holds 1.34% of samples; whether a different king
         cache saves 0.5% is research's question.
-    - [ ] **C.4.4** `[V]` Speed pass: pooled read, gate and close
+    - [x] **C.4.4** `[V]` Speed pass: pooled read, gate and close
       Added 2026-11-26 (maintainer); C.5.5 until 2026-11-28.
       - Gate with interleaved pooled NPS and a natural-termination SPRT,
         the pass against the head it started from.
@@ -2962,6 +2962,26 @@ has lost games in both engines (BAS-X02).
       - The close states what share of C.4.2's gap is recovered and
         what is left, with its owner (C.4.5 for the split, H.4 on the
         network head).
+      **Closed 2026-12-02**, the pass accepted (BAS-P65 to BAS-P68,
+      BAS-M32 to BAS-M34). No move changed: `bench 13` 3,525,148.
+      - **The gate.** `bench` +3.71% ACCEPT (BAS-P65); the game cohort
+        +2.79% loaded and +2.78% at one engine; the SPRT H1 at 4,894
+        pairs, +6.9 ± 3.5 Elo against the head (BAS-P68).
+      - **The frontier pair.** −12.9 ± 7.9 Elo at `3+0.03`, from −28.4
+        (BAS-M32), and −18.9 ± 7.2 at `10+0.1` (BAS-M33). Stockfish
+        searches 1.34 and 1.35 times the pass's nodes a second: the
+        deficit is throughput at both clocks, and the longer clock does
+        not price it lower.
+      - **Time by phase** (BAS-M34). At both clocks the pass spends 43%
+        of its thinking time at phase 18–24 against Stockfish's 47–49%,
+        and is two plies behind there. D.1 prices it.
+      - **The gap recovered.** In the games the pass gained 3.6% in nodes
+        a second against Stockfish: of C.4.2's 142 ns a node about 18, an
+        eighth of the gap and about 40% of the evaluation's 43 ns.
+      - **What is left, and its owner.** About 25 ns of the evaluation's
+        overhead: E3, D1 and a different king cache, each under half a
+        percent of samples, wait for Phase H, and on the network head (H.4) the
+        evaluation is replaced. The search's 98 ns are C.4.5's.
     - [ ] **C.4.5** `[R3]` The rest of the node beside Stockfish 16's
       Added 2026-11-30 (maintainer; `analysis/rarog_import_2026-11-30.md`
       §3.1 to §3.3 and §5 A, after Rarog's D.16.3.1). The number was the
@@ -3638,8 +3658,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.4.4 | GAME_GATE | V | Speed reads done: `bench` +3.71% ACCEPT (BAS-P65), cohort +2.79% loaded and +2.78% at one engine; SPRT H1 at 4,894 pairs, +6.9 ± 3.5 Elo (BAS-P68); next the frontier pair, BAS-M32 and BAS-M33 (`run_c44_reads.py --run frontier`, then `--run frontier10`) |
-| C.4.5 | RESEARCH | R3 | Not started; after C.4.4, on the head it gates |
+| C.4.5 | RESEARCH | R3 | Not started; on the speed pass's head, which C.4.4 accepted |
 | C.5.2 | RESEARCH | R3 | Not started |
 | C.5.3 | RESEARCH | I2 | Not started |
 | C.5.4 | RESEARCH | R3 | Not started |
