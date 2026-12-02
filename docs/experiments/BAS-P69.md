@@ -53,4 +53,14 @@
   non-evaluation gap.
 - **Stop rule.** Mechanisms and the waste ceilings together under 3% of
   Basilisk's node: the list goes to H.1 and C.8 gains no leaf.
+- **Counts (2026-12-02, after registration).** Both counting builds over
+  the cohort, the packet's section 9. A node, Basilisk against Stockfish
+  16: interior entries 0.689 against 0.627, quiescence entries 0.404
+  against 0.459, quiet generations 0.243 against 0.124, quiets scored 4.62
+  against 3.16. Both leave about 72% of scored quiets undelivered.
+  Basilisk's interior quiet stages end at the list in 21%, at the count
+  rule in 44% and at a cutoff in 35%, 79% of those on the first quiet
+  delivered; 54% of delivered quiets are pruned before the make, 44% by
+  futility. Three of the four count predictions held; Stockfish's
+  interior share was above its band.
 - **Result.** Pending the session.
