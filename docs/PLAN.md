@@ -3917,6 +3917,14 @@ leaf's tag. Later phases carry only a class until they open.
     losses before the 1.12.0 cut; its result, and the joint test's (one
     field at `3+0.03` and at a cyclic control of like length), are read
     here first.
+    **Read 2026-12-02, kept** (C.10.6, C.10.7, BAS-X42): no time loss in
+    1,400 self-play games at `40/1` and `40/10` (BAS-R11) or in 8,000
+    against a field of five (RAR-R40); the even share lost −10.1 ± 4.7 at
+    `40/3` (BAS-R13); against the field Basilisk rated Δ +14.7
+    [+4.1, +25.2] higher at `40/3` than at `3+0.03`, most of it against
+    Berserk. The branch reopens only on a time loss under `movestogo` on
+    an idle host, or a longer cyclic read with Δ below about −10 and its
+    interval clear of zero.
   - **Negative priors.** Rarog's cap on long thinks under `movestogo`
     read −32 nElo at `40/10` and −279 at `40/1`, a second repair read
     level, and its old budget stayed. A budget that ends a period with
