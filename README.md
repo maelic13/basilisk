@@ -304,7 +304,7 @@ it come from other people's published work:
   Basilisk's own games (`src/eval_rb_params.h`); the remaining fixed
   structure constants copied from that form are tracked in
   [tools/diag/rb_structure_constants.tsv](tools/diag/rb_structure_constants.tsv)
-  until C.6 replaces them.
+  until C.7 replaces them.
 - **PeSTO** (Ronald Friederich, published on the Chess Programming Wiki under
   CC BY-SA 3.0). Releases up to 1.11.0 used piece-square tables derived
   from PeSTO's; later versions no longer do.

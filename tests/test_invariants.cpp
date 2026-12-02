@@ -80,7 +80,20 @@ static bool boards_bit_equal(const Board& a, const Board& b) {
         && a.nonpawn_key_value(BLACK) == b.nonpawn_key_value(BLACK)
         && a.king_square(WHITE) == b.king_square(WHITE)
         && a.king_square(BLACK) == b.king_square(BLACK)
-        && a.checking_pieces() == b.checking_pieces();
+        && a.checking_pieces() == b.checking_pieces()
+        && a.psq_sums().mg == b.psq_sums().mg
+        && a.psq_sums().eg == b.psq_sums().eg;
+}
+
+// This test links the board without the evaluation, so nothing bakes the
+// table the board keeps sums over: fill it with distinct values here, so
+// that assert_ok's recompute-and-compare of the kept sums tests something.
+static void seed_piece_square_table() {
+    std::mt19937_64 rng(0x5153'0001ULL);
+    for (int p = 0; p < PIECE_NB; ++p)
+        for (int sq = 0; sq < SQUARE_NB; ++sq)
+            PIECE_SQUARE[p][sq] = {int(rng() % 2001) - 1000, int(rng() % 2001) - 1000};
+    ++g_eval_tables_generation;
 }
 
 // ---------------------------------------------------------------------------
@@ -404,6 +417,7 @@ int main() {
     init_bitboards();
     init_attacks();
     Zobrist::init();
+    seed_piece_square_table();
 
     std::printf("Invariant / property / differential / fuzz tests\n");
     std::printf("================================================\n");

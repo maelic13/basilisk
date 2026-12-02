@@ -25,12 +25,28 @@ struct PawnEntry {
 
 static constexpr int PAWN_TABLE_SIZE = 16384;
 
-// The material imbalance depends on the ten piece counts alone. A search meets few
-// such sets, so a small table holds them. The key is the counts themselves, six
-// bits each, so an entry can never answer for another position's material.
+// The material imbalance, and everything else the evaluation derives from the
+// ten piece counts alone, depend on those counts only. A search meets few such
+// sets, so a small table holds them. The key is the counts themselves, six bits
+// each, so an entry can never answer for another position's material.
 struct ImbalanceEntry {
     uint64_t key;
-    int      value;
+    int      value;            // the imbalance, added to both halves
+    int      npm;              // both sides' non-pawn material
+    int16_t  phase;            // the taper's phase, 0 to PHASE_MIDGAME
+    int8_t   piece_phase;      // the piece-count phase, 0 to TOTAL_PHASE
+    int8_t   pawns[NCOLORS];   // each side's pawns
+    int8_t   queen_sf;         // the general factor with one queen on the board, else -1
+    bool     one_bishop_each;  // each side has one bishop: opposite bishops are possible
+    bool     bishop_each_only; // each side's non-pawn material is one bishop
+    bool     rook_each_only;   // each side's non-pawn material is one rook
+    // Both sides have a pawn and a knight, bishop or queen is on the board. The
+    // endgame layer is then silent on every position: its known-endgame block
+    // needs a lone king or a pawnless side, its rook-ending step a board
+    // without knights, bishops and queens, and the opposite-bishop step is off
+    // in the rebuilt evaluation. The mate drive is 0, since it needs a pawnless
+    // losing side.
+    bool     layer_silent;
 };
 
 static constexpr int IMBALANCE_TABLE_BITS = 10;
@@ -107,6 +123,12 @@ public:
     // Evaluates b and fills `out` with the rebuilt evaluation's intermediates;
     // returns the value evaluate_undamped(b) serves.
     int rebuild_record(const Board& b, EvalRebuildRecord& out);
+    // The test of the material entry: probes b's entry in this evaluator's
+    // table and compares each field with its direct computation from b. Where
+    // the entry calls the endgame layer silent, the layer and the mate drive
+    // are run on a spread of scores and must leave each untouched. Returns
+    // nullptr when everything agrees, else the first field that does not.
+    const char* material_entry_mismatch(const Board& b);
 
     // ---- Lazy dual-eval audit (Tune and Diag builds) ------------------------
     // When diag_lazy is set, a lazy-margin skip ALSO runs the full positional

@@ -62,8 +62,8 @@ uint32_t eval_ablation_mask() { return g_eval_ablation_mask; }
 // tapered score exceeds this, the expensive positional block is skipped. Tuned
 // under a lazy-on-vs-off SPRT; conservative start.
 
-// Counts init_eval_tables() calls: the parameters a cached value was computed on.
-static int g_eval_tables_generation = 0;
+// g_eval_tables_generation (psq_table.h, defined with the board) counts
+// init_eval_tables() calls: the parameters a cached value was computed on.
 
 void init_eval_tables(const EvalParams& p) {
     ++g_eval_tables_generation;
@@ -160,6 +160,66 @@ int Evaluator::rebuild_record(const Board& b, EvalRebuildRecord& out) {
     return rb::Evaluation<true>(b, pawn_table_->entries, imbalance_table_, imbalance_generation_,
                                 g_eval_tables_generation, {rebuild_clamps, pawn_probes, pawn_hits},
                                 &out).value(verdict);
+}
+
+const char* Evaluator::material_entry_mismatch(const Board& b) {
+    using namespace rb;
+    const ImbalanceEntry& me = material_entry(b, imbalance_table_, imbalance_generation_,
+                                              g_eval_tables_generation);
+    int counts[NCOLORS][6];
+    for (int c = 0; c < NCOLORS; c++) {
+        counts[c][0] = count(b, Color(c), BISHOP) > 1;
+        for (int pt = PAWN; pt <= QUEEN; pt++)
+            counts[c][pt] = count(b, Color(c), PieceType(pt));
+    }
+    const EvalParams& p = g_eval_params;
+    if (me.value != (imbalance_polynomial(counts[WHITE], counts[BLACK], p)
+                   - imbalance_polynomial(counts[BLACK], counts[WHITE], p)) / 16)
+        return "value";
+    if (me.npm != non_pawn_material(b))
+        return "npm";
+    if (me.phase != game_phase(b))
+        return "phase";
+    if (me.piece_phase != piece_count_phase(b))
+        return "piece_phase";
+    for (int c = 0; c < NCOLORS; c++)
+        if (me.pawns[c] != count(b, Color(c), PAWN))
+            return "pawns";
+    const int queens = popcount(pieces(b, QUEEN));
+    if (queens == 1) {
+        const Color minors = count(b, WHITE, QUEEN) == 1 ? BLACK : WHITE;
+        if (me.queen_sf != 37 + 3 * (count(b, minors, BISHOP) + count(b, minors, KNIGHT)))
+            return "queen_sf";
+    } else if (me.queen_sf != -1) {
+        return "queen_sf";
+    }
+    if (me.one_bishop_each != (count(b, WHITE, BISHOP) == 1 && count(b, BLACK, BISHOP) == 1))
+        return "one_bishop_each";
+    if (!me.one_bishop_each && is_opposite_coloured_bishops(b))
+        return "one_bishop_each";
+    if (me.bishop_each_only != (non_pawn_material(b, WHITE) == NPM_BISHOP
+                                && non_pawn_material(b, BLACK) == NPM_BISHOP))
+        return "bishop_each_only";
+    if (me.rook_each_only != (non_pawn_material(b, WHITE) == NPM_ROOK
+                              && non_pawn_material(b, BLACK) == NPM_ROOK))
+        return "rook_each_only";
+    const bool silent = counts[WHITE][PAWN] && counts[BLACK][PAWN]
+                     && (pieces(b, KNIGHT) | pieces(b, BISHOP) | pieces(b, QUEEN));
+    if (me.layer_silent != silent)
+        return "layer_silent";
+    if (me.layer_silent) {
+        static constexpr int scores[] = {-30000, -2000, -201, -200, -1, 0, 1, 200, 201, 2000, 30000};
+        for (const int s : scores) {
+            bool verdict = false;
+            int kind = -1;
+            if (endgame_layer<false, false>(b, s, verdict, kind) != s || kind != LAYER_SILENT || verdict)
+                return "layer_silent: the layer acted";
+            for (int phase24 = 0; phase24 <= TOTAL_PHASE; phase24++)
+                if (mate_drive_eg(b, s, phase24) != 0)
+                    return "layer_silent: the drive acted";
+        }
+    }
+    return nullptr;
 }
 
 // ---- Tune-only: eval file loader and dumper --------------------------------

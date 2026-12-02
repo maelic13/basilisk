@@ -31,17 +31,17 @@ LAZY_THRESHOLD_1	lazy	src/eval_rb.h	inline constexpr int LAZY_THRESHOLD_1 = 1400
 LAZY_THRESHOLD_2	lazy	src/eval_rb.h	inline constexpr int LAZY_THRESHOLD_2 = 1300;	1300	Second lazy-eval base threshold (L2)
 LAZY_NPM_DIV	lazy	src/eval_rb.h	return std::abs(s.mg + s.eg) / 2 > threshold + npm / 64;	2,64	Lazy checkpoint half-sum divisor (2) and NPM margin divisor (64)
 WINNABLE_PASSED_W	complexity	src/eval_rb.h	const int complexity = 9 * popcount(e.passed[WHITE] | e.passed[BLACK])	9	Complexity passed-pawn count weight
-WINNABLE_PAWNS_W	complexity	src/eval_rb.h	+ 12 * popcount(pawns)	12	Complexity total-pawn count weight
+WINNABLE_PAWNS_W	complexity	src/eval_rb.h	+ 12 * (me.pawns[WHITE] + me.pawns[BLACK])	12	Complexity total-pawn count weight
 WINNABLE_OUTFLANKING_W	complexity	src/eval_rb.h	+ 9 * outflanking	9	Complexity king-outflanking weight
 WINNABLE_BOTH_FLANKS_W	complexity	src/eval_rb.h	+ 21 * both_flanks	21	Complexity pawns-on-both-flanks weight
 WINNABLE_INFILTRATION_W	complexity	src/eval_rb.h	+ 24 * infiltration	24	Complexity king-infiltration weight
-WINNABLE_PAWNLESS_W	complexity	src/eval_rb.h	+ 51 * !non_pawn_material(b)	51	Complexity pawnless-endgame bonus
+WINNABLE_PAWNLESS_W	complexity	src/eval_rb.h	+ 51 * !me.npm	51	Complexity pawnless-endgame bonus
 WINNABLE_ALMOST_UNWINNABLE_W	complexity	src/eval_rb.h	- 43 * almost_unwinnable	43	Complexity almost-unwinnable penalty magnitude
 WINNABLE_OFFSET	complexity	src/eval_rb.h	- 110;	110	Complexity base offset magnitude (-110)
 WINNABLE_MG_OFFSET	complexity	src/eval_rb.h	const int u = sign(score.mg) * std::clamp(complexity + 50, -std::abs(score.mg), 0);	50	Middlegame complexity adjustment offset
 GENERAL_SF_OCB_BISHOPS	scale	src/eval_rb.h	return 18 + 4 * popcount(e.passed[strong]);	18,4	OCB-only scale base (18) and strong-passer weight (4) of 64
 GENERAL_SF_OCB_OTHER	scale	src/eval_rb.h	return 22 + 3 * popcount(b.occupancy_bb(strong));	22,3	OCB+pieces scale base (22) and strong-piece weight (3) of 64
 GENERAL_SF_ROOKS_SINGULAR	scale	src/eval_rb.h	return 36;	36	Rooks-only same-flank pawn-protected scale of 64
-GENERAL_SF_ONE_QUEEN	scale	src/eval_rb.h	return 37 + 3 * (count(b, minors, BISHOP) + count(b, minors, KNIGHT));	37,3	Single-queen scale base (37) and minor-count weight (3) of 64
-GENERAL_SF_DEFAULT	scale	src/eval_rb.h	return std::min(64, 36 + 7 * count(b, strong, PAWN));	64,36,7	Normal max scale (64), base (36), and strong-pawn weight (7)
+GENERAL_SF_ONE_QUEEN	scale	src/eval_rb_material.h	entry.queen_sf = int8_t(37 + 3 * (counts[minors][3] + counts[minors][2]));	37,3	Single-queen scale base (37) and minor-count weight (3) of 64
+GENERAL_SF_DEFAULT	scale	src/eval_rb.h	return std::min(64, 36 + 7 * me.pawns[strong]);	64,36,7	Normal max scale (64), base (36), and strong-pawn weight (7)
 TAPER_SF_DEN	scale	src/eval_rb.h	return (s.mg * ph + s.eg * (PHASE_MIDGAME - ph) * sf / 64) / PHASE_MIDGAME;	64	Endgame scale-factor denominator in taper

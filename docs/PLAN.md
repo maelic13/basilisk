@@ -54,7 +54,9 @@ stages (maintainer decision 2026-09-28: Rarog's targets):
      - The meter is the gap to it, read head to head and in the field. At
        B.11.1's head that gap is 202, and −193 head to head.
        After C.2.8's refit it is −120.0 head to head (BAS-M24); after
-       C.3.5's rebuild flip it is −39.8 head to head (BAS-M27).
+       C.3.5's rebuild flip it is −39.8 head to head (BAS-M27); after
+       C.3.6's refit it is −28.4 (BAS-M31), and +33.2 when both engines
+       search the same nodes a move.
 2. **NNUE stage.** Train networks on Basilisk's own data only, then reach the
    **CCRL top 100**, and later the top 50.
 
@@ -146,7 +148,7 @@ miss and this table is corrected rather than defended.
   the order is re-decided from games (C.2.10), each donor form is checked
   against a donor fixture, Basilisk's own terms stay where they add
   information, and the residual is investigated before the closing fits
-  (C.5.1).
+  (C.4.1).
 
 ## 2. Operating rules
 
@@ -435,7 +437,7 @@ their leaves or are carried below; B.9.4 read each one before the release.
 | Owner | Defects |
 |---|---|
 | C.3 | C-10 outpost ranks; C-11 a rear doubled passer scored as a passer; C-12 "opposed" read over the whole file; C-13 own-colour king blockers only |
-| C.4 | B.9.3's V3 KRP-KR's draw rules, V4 the KRPP-KRP table, V6 the pawnless scales 4 and 14 (C.4.5); V5 KBN-K's known win, kept with a retry trigger (C.4.6); decided 2026-11-16, known limitations for 1.11.0 |
+| C.5 | B.9.3's V3 KRP-KR's draw rules, V4 the KRPP-KRP table, V6 the pawnless scales 4 and 14 (C.5.5); V5 KBN-K's known win, kept with a retry trigger (C.5.6); decided 2026-11-16, known limitations for 1.11.0 |
 | D.1 | A-47 the fail-high stop's hole: a window that never returns is never checked (`analysis/b5_failhigh_stop_2026-10-25.md` §2.3); A-46 reserve arithmetic; A-45 no sub-second horizon (both kept by B.9.4) |
 | D.3 | A-59 the tablebase root's DTZ ranking; A-57 cold root reads on the clock, a known limitation (both kept by B.9.4) |
 | D.2 | BAS-C05 the TT key and payload published separately; A-46's join before `bestmove` and DRIVER-15, a join behind a table read, a known limitation (kept by B.9.4) |
@@ -595,7 +597,7 @@ How the phase is built for it:
   remainder.
 - **The phase ends on its meters, not on its list.** The frontier pair is
   read after every accepted cluster, and the residual is investigated
-  before the closing fits (C.5.1).
+  before the closing fits (C.4.1).
 
 The expectation is lower than the goal and is stated in §1's budget: 80
 to 140 from the listed clusters, against about 195 needed, and about 120
@@ -2547,351 +2549,221 @@ has lost games in both engines (BAS-X02).
           - The tracked surface manifest's seeds were still C.3.4's after
             R's bake, which failed `test_surface`; `f0ccd19` rebuilt them
             (the seed column alone, 1,185 slots).
-- [ ] **C.4** Endgame handling and winnability
-  It was C.7 until 2026-11-25.
-  The goal is measured conversion and correct draw recognition where games
-  actually go, not coverage of a function list.
-  After the families it builds on (C.5 until 2026-11-05): the scalers and
-  recognisers act on the pawn and material evaluation, so the endgame
-  cluster follows the rebuild, which builds both (C.3 since
-  2026-11-25). C.0 orders the clusters by expected value within this
-  constraint, and the order is discussed again when reached.
-  Its instruments leaf, C.4.1, moved to C.2.7 on 2026-11-11, so the
-  cluster starts at C.4.2.
-  From C.2.8.4 (2026-11-23, the registration's §8):
-  - Both whole-surface refits, A2 and B2, convert 2 to 9 fewer of the
-    truth cohort's 480 than the head at 21,000 and 64,000 nodes, closing
-    by 190,000. The losses fall in the same three families: KBPP-KB,
-    KNN-KP and KRP-KR.
-  - The bracket veto's two-of-three rule fires 3 to 6 times between two
-    fits of equal quality, so its floor between different evaluations is
-    several positions, not the 0 to 1 two heads give.
-  Since 2026-11-18 (maintainer, after C.0): the endings hold 16% of the
-  same-search deficit and the full board 68 to 69%. When C.3 closes, its
-  frontier pair and screen are read against that. If the full board still
-  leads the residual, C.5.1's investigation is taken before this cluster,
-  on the maintainer's decision. The truth repairs routed here (V3, V4,
-  V6) are defects and keep their place in the phase either way.
-    - [ ] **C.4.2** `[R3]` Occurrence, classification and ranking
-      Occurrence, classification and ranking (archived 6.7.a–d).
-      - Board and tree occurrence with per-root concentration.
-      - Each family classified as exact recognizer, scale, move-quality or
-        conversion work, with its deciding instrument.
-      - Every dispatcher's promotion and material-shed closure.
-      - A re-rank by local defect × occurrence × deployment budget.
-      Rarog audit inputs (2026-10-24, `analysis/rarog_audit_2026-10-24.md`;
-      IDs are its items):
-      - A game-level ending audit from gate PGNs (C-134); per-root
-        concentration (C-138); promotion-closure accounting (C-140); the
-        recogniser rule and kinds (C-135, C-136, C-127); missing value
-        functions (C-132); a material-signature table (C-106); A.11.9's
-        boundary research feeds here.
-      - Code audit 2026-10-27 (§6.3 E7), measured and switched in C.7
-        (2026-11-05), where the search surface is refit; B.14 already took
-        the draw verdicts' half. The original finding: correction history
-        overrides exact recogniser scores — the drawn KPK, KNNK and
-        wrong-bishop 0 and the scaled endings are corrected through pawn-,
-        minor- and
-        non-pawn-keyed tables (`search_kernel_core.cpp:195`, `:508`;
-        `search_history_core.cpp:158-174`) whose keys won and drawn
-        positions share, so a dead draw can stand at ±X.
-      A Rarog prior, 2026-11-26 (maintainer-supplied, Rarog's RAR-E75;
-      `analysis/rarog_import_2026-11-26.md` §2), an idea researched here
-      and kept or dropped on Basilisk's own read:
-      - Finding 1: on Rarog's corpus `sf_16`'s evaluation is under-scaled
-        in light endings (the slope in pawn endings is 1.75 times the
-        overall slope, with pure opposite bishops 1.68) and over-scaled
-        with heavy material (0.63), mostly one slope by phase. The read is
-        the same ratio per ending class on the accepted head and corpus
-        A's held-out half: minutes, no games. It ranks the classes for
-        C.4.3's candidate A. A phase slope the fit has not absorbed is a
-        fit question before it is a term.
-      An early read on corpus C, 2026-11-27 (research's review of C.3.6;
-      `analysis/c36_own_forms_2026-11-26.md`, Amendment 2). It is an
-      input, not this leaf's read:
-      - The scale left after K by phase differs by ending class at the
-        same phase. As the ratio of a class's own K to the fit's:
-        pawns only 1.10, one minor 0.95, opposite bishops 0.88, other
-        minor against minor 0.82, a rook or two minors against pawns
-        0.72, rook against rook 0.93. Finding 1's pawn endings agree in
-        sign, and its opposite bishops do not.
-      - The refit R gained in the drawish classes and lost in the
-        decisive ones (pawns only, one minor, the uneven phase-2
-        class), which share the endgame values. BAS-E66's bracket is
-        read against that.
-      - The scale-factor and complexity numbers are still the donor's
-        (`GENERAL_SF_*`, `WINNABLE_*`). This leaf decides whether C.4.3
-        fits them by class on quiet rows, where a class's own K is a
-        direct statistic, or leaves them to C.6's games.
-    - [ ] **C.4.3** `[I2]` Generic winnability and scaling
-      Narrowed 2026-11-25 (`analysis/c31_rebuild_2026-11-25.md` §6.8 and §13): the
-      donor's winnable step and general scale heuristics arrive with
-      the rebuild (C.3). What stays here is the endgame layer's scales
-      against those heuristics, and the donor's scaling functions the
-      rebuild did not port.
-      Held-out tooling first (moved from C.2.7, 2026-11-23; audit D24):
-      - halves assigned by FEN hash;
-      - a write-once registration naming the deciding half and a runner-up;
-      - McNemar on discordant positions;
-      - plateaus reported as plateaus;
-      - a cohort that chose a winner is spent for selection and stays
-        valid as a veto.
-      Generic winnability and scaling in the donor's form: pawn-count scaling,
-      opposite-bishop scaling, rule-50 inside the scale and a complexity term;
-      floored so a misfire discounts rather than throws a win.
-      Rarog audit inputs (2026-10-24, `analysis/rarog_audit_2026-10-24.md`;
-      IDs are its items):
-      - OCB: neutral from four pawns, no passer term, fires with other
-        material (C-4; Rarog's `1 + 2 pawns + 10 passers` read +12.7 nElo);
-        OCB below seven men (C-125); every scale floored (C-126); rule-50
-        damping against the drive weights (C-128); initiative's unfitted
-        `win_*` weights (C-47; A.16 removed the term and its slots, so C.4.3
-        builds the donor's from nothing). The tuner has no winnable
-        instrument, so the complexity term needs one before its first fit.
-      - Code audit 2026-10-27 (§6.3 E3): the OCB (`eval.cpp:869`),
-        pawnless (`:841`) and rook-ending (`:860`) scalers multiply the
-        whole tapered score where the donor scales eg only, so with
-        queens and opposite bishops at three pawns or fewer the
-        middlegame half, king danger included, is cut to 32/48–44/48;
-        the donor's order is winnable on mg and eg, scale on eg, taper,
-        side to move, tempo, rule 50. Absent donor scalers: the
-        one-flank rook ending (36/64) and the lone queen against minors
-        (37 + 3 per minor). Firing share of the scalers at phase > 0 and
-        a Syzygy residual on those cohorts first. A.13.2 repairs the
-        pawnless classifier's units before this leaf and leaves its
-        truth-table test for this leaf to keep.
-      A Rarog prior, 2026-11-26 (`analysis/rarog_import_2026-11-26.md`
-      §3), candidate A, researched here on C.4.2's read and implemented
-      and tested or dropped:
-      - One multiplier on the final score per class, chosen by non-pawn
-        material alone: no pieces; one bishop each on opposite colours
-        and nothing else; rooks only, if the fit still wants it. Applied
-        after the endgame layer and the scale factors, never to mate,
-        tablebase or recognised-draw scores.
-      - Beside a phase slope, `sf_16`'s residuals were ×1.12, ×1.14 and
-        ×0.95 (−0.020% held-out cross-entropy); Basilisk's are read on
-        its own evaluation first.
-      - The opposite-bishop class waits for C.3.6's read of Basilisk's
-        own opposite-bishop scale, which measures the same thing. The
-        inputs that pick the class also key the correction-history
-        tables (C.4.2's E7).
-      - Kill rule: on tablebase positions from Basilisk's own games, the
-        scaled evaluation raises drawn-position overclaims by more than
-        won positions gain. Then gate.
-    - [ ] **C.4.4** `[R3]` Won-rook-ending only-move precision (BAS-E53)
-      Won-rook-ending only-move precision (archived 6.8.a; BAS-E53): all 68
-      one-winning-move nodes studied with a held-out split; search, evaluation
-      and knowledge explanations compared; a mechanism or a justified
-      no-change. More depth is already refuted.
-    - [ ] **C.4.5** `[I2]` Group B families by measured kind
-      Group B families by measured kind (archived 6.8.b–e).
-      The families: KR-KP, KQ-KRP and KR-KB; bishop-pawn fortresses and
-      promotion races, with the KBP-K deficit treated as bishop-pawn
-      technique. Deterministic theory, truth and closure cases come before
-      fitting, each shown to fail on its defect. The covariant local cluster
-      is fitted on training and validation data only.
-      Rarog audit inputs (2026-10-24, `analysis/rarog_audit_2026-10-24.md`;
-      IDs are its items):
-      - KR-KN and KR-KB at a flat 4/64, and KRP-KB unscaled (C-129).
-      B.9.3's verdicts over its 0.5% line, routed here 2026-11-16
-      (`analysis/b93_hard_verdicts_2026-11-16.md` §2, §5, §6):
-      - V3: KRP-KR's draw rules 1, 4 and 5 and its other scales under the
-        floor call 1.9% to 6.9% of wins drawn. V4: the KRPP-KRP table,
-        5.5%. Each rule is narrowed within its own terms until the
-        instrument's exhaustive KRP-KR read (KRPP-KRP: the seeded 2M
-        sample) puts it at or under 0.5%, or it is dropped.
-      - V6: the pawnless scales 4 and 14, one number per class, which
-        the tables contradict in 0.8% (KRP-KR) to 41% (KQ-KRN) of
-        positions. KBB-KB's scale 4 joined them after V1 (B.9.5): its
-        same-coloured draws left the site for the dead rule, and the
-        exhaustive read gives 0.507%. KR-KN is worst for the search: it resolves only 80%
-        of the sampled misses. A position-dependent rule per class (KR-KN,
-        KR-KB, KQ-KR with minors) is read with the same instrument.
-      The 2026-11-17 read of V3, V4 and V6
-      (`analysis/c75_routed_verdicts_lab_2026-11-17.md`, the instrument's
-      `--dump`; nothing shipped):
-      - V3 and V4 are discounts floored at 24/64, not verdicts, and a
-        depth-8 search resolves 98% to 100% of their errors. V3 is exact
-        with the defender to move. With the attacker to move its errors are
-        mostly rook skewers: excluding the skewer gives rule 1 0.55%, rule
-        5 0.70%, the floor region 0.88%, and every further cut tried gives
-        up ten to forty correct draws per error removed.
-      - V4 stays at 3.8% without skewers: the table is indexed by the
-        leading pawn's rank alone and its errors are positional, so it
-        wants a fitted table.
-      - V6, exhaustive: KR-KN's scale 4 is wrong in 18.9%, KR-KB's in 6.0%.
-        The wins follow the minor's distance from its king, the defending
-        king on the edge and the side to move (classical Stockfish's KRKN
-        features). The repair is a fitted, position-graded evaluator per
-        class; narrowing the one number cannot be exact.
-      - Acceptance for a floored site is its search-resolved residual or a
-        gate, not B.9.3's 0.5% share of positions the scale touches.
-      A Rarog prior, 2026-11-26 (`analysis/rarog_import_2026-11-26.md`
-      §4), candidate B, researched with the promotion races and
-      implemented and tested or dropped there:
-      - A pawn-race term in pawn endings only: the difference, in ranks,
-        between each side's nearest unstoppable passer's plies to queen
-        (a clear path, and the enemy king outside the square counting
-        the move, or its own king guarding the rest of the path), times
-        one weight. Neither donor has it.
-      - On `sf_16`: −0.087% held-out cross-entropy alone, −0.034% beside
-        the pawn-ending scale (about +83 cp a rank), active on 1.1% of
-        rows. Fitted beside C.4.3's A, never before. It reads both kings
-        and the side to move, so it cannot live in the pawn entry as
-        keyed now.
-      - Kill rule: on pawn endings of seven men or fewer from Basilisk's
-        games, its sign does not agree with Syzygy clearly more often
-        than the evaluation without it.
-    - [ ] **C.4.6** `[R2]` Lower-yield remainder
-      Lower-yield remainder (archived 6.10.a–d): KPs-K and KP-KP first; KQ-KP
-      and KQ-KR reconciled across budgets; KR-KN, KNN-KP and KNN-K theory and
-      rule 50; implement only what has a measured defect, occurrence and a
-      valid closure.
-      Rarog audit inputs (2026-10-24, `analysis/rarog_audit_2026-10-24.md`;
-      IDs are its items):
-      - KNN-KP: an additive drive plus a blockade term, never a replacement
-        score (C-130); the KXK corner-to-king ratio (C-39); the KBN-K drive's
-        speed and a distance-to-mate table option (C-144).
-      - B.9.3's V5, kept 2026-11-16: KBN-K's known win is wrong in 0.69%
-        of positions, where the bare king forks a minor. Depth 8 resolves
-        79% of them. Retry trigger: a KBN-K game lost to a fork or trap in
-        any gate's conversion read.
-      - A prior for KQ-KP (2026-11-11, `analysis/rarog_import_2026-11-11.md`;
-        Rarog's D.6.24): Rarog's fortress rule zeroed 172,256 positions with
-        the pawn on the seventh, and 26.7% of the quiet ones are wins for
-        the queen, most with her king three or four squares from the
-        queening square. A rule here discounts, never zeroes, and is read
-        by B.9.3's enumeration before it lands.
-    - [ ] **C.4.7** `[V]` Endgame gate and closure
-      Endgame gate and closure (archived 6.9, 6.10.e, 6.11).
-      - Gates are tiered by occurrence: a normal STC gate for common
-        families, endgame-start cohorts for medium ones, and truth plus a
-        loss-permitting SPRT for tails.
-      - No correctness veto may be traded for aggregate gain.
-      - Cohorts, budgets and floors are frozen, and every reject, gap and
-        retry trigger is recorded.
-      - KRPPKRP's seven-man truth gap is recorded as an explicit exclusion
-        unless independent truth appears.
-      Rarog audit inputs (2026-10-24, `analysis/rarog_audit_2026-10-24.md`;
-      IDs are its items):
-      - KRPPKRP has truth: the 7-man tables are installed, so this leaf's
-        wording is stale (C-24); gates without tablebases expose static
-        small-endgame scores (C-147).
-- [ ] **C.5** Residual, refit cycles and the speed pass
-  It was C.8 until 2026-11-25.
-  Since 2026-11-26 (maintainer) the speed pass closes this step (C.5.3
-  to C.5.5), after the forms are final and before the fits that read
-  the evaluation's cost.
-  Reworked 2026-11-18 (maintainer, after C.0): the phase ends on its
-  meters, so the residual is investigated before the closing fits.
-    - [ ] **C.5.1** Residual investigation and its clusters
-      Opened 2026-11-26 (maintainer) so that the clusters the
-      investigation opens have numbers that run before the refit
-      cycles (C.5.2). The investigation is C.5.1.1. Each cluster it
-      opens takes the next numbers from C.5.1.2 on, one leaf for each
-      stage of the cluster shape that is its own leaf (research,
-      implementation, review, fit, gate), as C.3 did. Opening them is
-      a plan change, signed by the maintainer with the handoff. Nothing
-      after C.5.1 is renumbered.
-        - [ ] **C.5.1.1** `[R3]` Residual investigation
-          After the family and endgame clusters. It was C.5.1 until
-          2026-11-26. It re-reads the same-search meter on a fresh oracle
-          build, the matched ablation by family, the family screen both
-          ways and the frontier pair, and reads C.2.2's H-distribution
-          result beside them. Its questions:
-          - how much of 217.3 is left, and in which family and phase;
-          - whether what is left is evaluation at all: speed (C.5.3),
-            the search's margins on the new evaluation (C.7), or
-            positions a search visits and a game does not (the corpus);
-          - which donor forms were screened out and are worth a
-            game-level read now, threats first: they have no static case
-            and were never measured in play;
-          - what information of Basilisk's own a concept residual screen
-            (TE-1) can still name.
-          It ends by opening further clusters as leaves of C.5.1, from
-          C.5.1.2 on and ahead of the refit cycles, each with its
-          handoff, or by closing the family work. Stop rule: two
-          consecutive units under +5 at their gates, or a frontier pair
-          whose interval includes zero. A unit expected under 5 Elo goes
-          to Phase H.
-          Rarog priors, 2026-11-26 (`analysis/rarog_import_2026-11-26.md`
-          §5 to §7), ideas this investigation researches and then opens
-          as clusters, routes or drops:
-          - Candidate D: a bonus to the attacker for each of a side's
-            pieces attacked by a lesser piece beyond the first, since one
-            move saves one piece. Unmeasured; 0.3% of quiet rows cannot
-            judge it. Its read is the search's own leaves: how often two
-            or more occur where the static evaluation decides a node, and
-            that evaluation's error against a deeper search there, with
-            and without the term. Dropped on negligible activation or an
-            error that does not fall.
-          - Candidate C: an endgame-only bonus for a rook on its seventh
-            while an enemy pawn is on that rank or the enemy king on its
-            back rank. On `sf_16` −0.015% held-out cross-entropy, the
-            condition unresolved against a plain rook on the seventh.
-            Small: the note reads it inside a sweep.
-          - Screened without gain on Rarog's instrument, and not
-            re-proposed without a new reason: rook mobility counted
-            through pieces, an offset per uneven piece configuration, a
-            multiplier for each of 52 piece configurations.
-    - [ ] **C.5.2** `[V]` Refit cycles
-      It was C.8 until 2026-11-18.
-      Refit cycles (archived 8.9): regenerate data with the accepted
-      head, refit the whole surface with a new untouched test split, and
-      gate each cycle; repeat while a cycle accepts; stop at the first
-      that does not.
-      The first cycle was pulled forward into C.3.6 on 2026-11-26
-      (maintainer): corpus C, BAS-O19 and BAS-E66. This leaf starts
-      from its result: it begins with the second cycle if BAS-E66 kept
-      the refit, and it stops at once if BAS-E66 read H0.
-      BAS-E66 kept the refit on 2026-11-27: H1, +14.3 Elo [+8.8, +19.8]
-      (a first-crossing estimate). So this leaf begins with the second
-      cycle, from R (`bench 13` 3,525,148) on corpus C.
-      Rarog audit inputs (2026-10-24, `analysis/rarog_audit_2026-10-24.md`;
-      IDs are its items):
-      - Refit cycles diminish (+11.0, then +6.7 in Rarog), so size from
-        earlier cycles' games (C-123); priors (C-68); scores re-dumped
-        after each refit (C-69).
-      From the first cycle, 2026-11-27 (research's review;
-      `analysis/c36_own_forms_2026-11-26.md`, Amendment 2):
-      - **What is left for a plain cycle.** A second pass on corpus C
-        from R moved 0 of 1,244 slots (BAS-O20's null). Corpus A to C
-        was a change of evaluation form, and K moved +5% and +15%; the
-        next corpus differs by a few units a slot. So the second cycle
-        follows C.4 and C.5.1's form changes, as this order already
-        has it, and is not run on unchanged forms.
-      - **The knob stage, before the second cycle's method is
-        registered.** The first cycle froze its 59 knobs (the packet's
-        R8).
-        - The 22 king-danger knobs and `SpaceWeight` are C.6's.
-        - The 36 imbalance knobs are pinned at C.3.4's values. Their
-          retry trigger is the stage on the whole training set
-          (`--ks-positions 0`), from small first steps, with a bootstrap
-          interval on its validation gain and a null pass that does not
-          move. The maintainer rules on the pin here.
-      - **A pre-game check.** The refit's loss against the base by
-        phase and by ending class, paired, with a bootstrap over games,
-        before any game. R read −2.60e-4 [−4.13e-4, −1.08e-4] at phases
-        0 and 1. A class that loses with its interval below 0 is
-        reported to research before the SPRT. The review's scripts
-        (`tools/results/c36/review/`) are the recipe; this leaf makes
-        them a tool.
-      - A loss delta does not size a cycle's Elo: R moved the loss by
-        0.13% and `bench 13` by 9%.
-    - [ ] **C.5.3** `[R3]` Speed research: the gap to the donors, split
-      It was C.9 until 2026-11-26 and C.12 until 2026-11-25 (evaluation
-      throughput, bit-exact; archived 8.12).
+- [ ] **C.4** Residual investigation and the speed pass
+  Formed 2026-11-28 (maintainer, at C.4.1's close) from the residual
+  investigation and the speed pass, which were C.5.1.1 and C.5.3 to
+  C.5.5 and now run before the endgame cluster. The number was the
+  endgame cluster's until then; HISTORY has the map.
+  The residual is investigated before the closing fits because the phase
+  ends on its meters (maintainer, 2026-11-18, after C.0). The
+  investigation found the frontier deficit to be throughput, so the speed
+  pass follows it at once.
+  C.4.5 was added on 2026-11-30 (maintainer, on the Rarog import of that
+  day): the two thirds of the node gap the pass does not reach are split
+  beside Stockfish 16's before the endgame cluster.
+    - [x] **C.4.1** `[R3]` Residual investigation
+      After the family clusters, and since 2026-11-27 (maintainer)
+      before the endgame cluster. It was C.5.1.1 until 2026-11-28 and
+      C.5.1 until 2026-11-26. Its records below are dated and keep the
+      numbering of their day: there C.5.1.1 is this leaf, C.5.3 the
+      speed research (now C.4.2), C.4 the endgame cluster (now C.5), C.6
+      the SPSA step (now C.7) and C.7 the joint refit (now C.8).
+      It re-reads the same-search meter on a fresh
+      oracle build, the matched ablation by family, the family screen both
+      ways and the frontier pair, and reads C.2.2's H-distribution
+      result beside them. Its questions:
+      - how much of 217.3 is left, and in which family and phase;
+      - whether what is left is evaluation at all: speed (C.5.3),
+        the search's margins on the new evaluation (C.7), or
+        positions a search visits and a game does not (the corpus);
+      - which donor forms were screened out and are worth a
+        game-level read now, threats first: they have no static case
+        and were never measured in play;
+      - what information of Basilisk's own a concept residual screen
+        (TE-1) can still name.
+      It ends by opening further clusters as leaves of C.5.1, from
+      C.5.1.2 on and ahead of the refit cycles, each with its
+      handoff, or by closing the family work. Stop rule: two
+      consecutive units under +5 at their gates, or a frontier pair
+      whose interval includes zero. A unit expected under 5 Elo goes
+      to Phase H.
+      Rarog priors, 2026-11-26 (`analysis/rarog_import_2026-11-26.md`
+      §5 to §7), ideas this investigation researches and then opens
+      as clusters, routes or drops:
+      - Candidate D: a bonus to the attacker for each of a side's
+        pieces attacked by a lesser piece beyond the first, since one
+        move saves one piece. Unmeasured; 0.3% of quiet rows cannot
+        judge it. Its read is the search's own leaves: how often two
+        or more occur where the static evaluation decides a node, and
+        that evaluation's error against a deeper search there, with
+        and without the term. Dropped on negligible activation or an
+        error that does not fall.
+      - Candidate C: an endgame-only bonus for a rook on its seventh
+        while an enemy pawn is on that rank or the enemy king on its
+        back rank. On `sf_16` −0.015% held-out cross-entropy, the
+        condition unresolved against a plain rook on the seventh.
+        Small: the note reads it inside a sweep.
+      - Screened without gain on Rarog's instrument, and not
+        re-proposed without a new reason: rook mobility counted
+        through pieces, an offset per uneven piece configuration, a
+        multiplier for each of 52 piece configurations.
+      **First stage prepared 2026-11-27**
+      (`analysis/c511_residual_2026-11-27.md`; BAS-O21, BAS-M31;
+      `tools/run_c511_reads.py`). The leaf stays open for the
+      maintainer's runs.
+      - The second question is read first, because it prices the
+        others. By PROCESS's conversion the frontier pair's 1.388
+        times the nodes a second is 28 to 69 Elo of a 39.8 deficit,
+        and the oracle's 1.129 is 10 to 25 of BAS-O16's +42.4. A
+        reason to measure, not a result.
+      - Four reads of 3,000 games on a fresh oracle and head build of
+        `b5b8817`: the same-search meter at equal time and on a node
+        clock (`nodestime`), and the frontier pair at equal time and
+        with Stockfish's clock divided by 1.388.
+      - Frozen rules: speed leads when the odds recover two thirds of
+        the frontier deficit, and the recommendation is then C.5.3
+        ahead of any new evaluation cluster. A matched ablation by
+        cluster, on the node clock, is registered only if the
+        equal-node meter's lower bound clears +10.
+      - Owed beside the games' return, without games: the phase read
+        on the new runs, depth and nodes by phase, the family screen
+        both ways on the head, and BAS-O10 restated.
+      **First stage read 2026-11-27** (BAS-O21, BAS-M31; the packet's
+      §11 and §12; `python tools/diag/c511_table.py`). Four reads of
+      3,000 games: no fault, no time loss, no flag, no falsifier.
+      - **The frontier deficit is throughput.** The head is −28.4
+        [−36.5, −20.4] behind Stockfish 16 HCE at equal time and
+        **+33.2 [+25.3, +41.2] ahead when both search the same nodes
+        a move**: +61.7 ± 11.3 for 1.39 times the nodes, about 129
+        Elo a doubling. Rule 1 reads "speed leads".
+      - **In one search** the donor's evaluation leads the head's by
+        +51.0 [+43.0, +59.0] at equal time and +28.0 [+19.9, +36.1]
+        at equal nodes, +20.5 [+12.3, +28.8] with the oracle's
+        clamped draws rescored. The head's evaluation costs 23.0 ±
+        11.4 by being 12% slower than the donor's for the same forms.
+      - **What is left of evaluation quality is on the full board.**
+        At equal nodes the donor gains 0.040 of a point a game at
+        phase 18–24, and the head's evaluation is level or ahead
+        from phase 17 down.
+      - **Stockfish also spends its clock there**: 48% of its
+        thinking time at phase 18–24 against the head's 43%. With
+        1.45 times the nodes a second it searches 1.66 times the
+        nodes a move there, and 2.1 plies deeper.
+      - Rule 2 opens the second stage, by 2.3 Elo: a matched ablation
+        by cluster on the node clock, registered before its games.
+        The family screen is read with it.
+      - Recommendation, for the close: the speed research (C.5.3)
+        before C.4 and before any new evaluation cluster, and the
+        time allocation by phase to Phase D with its own read.
+      **Second stage registered 2026-11-27** (the packet's Amendment
+      1, §14; BAS-O22). The leaf stays open for the maintainer's
+      run.
+      - Five reads of 3,000 games on the node clock, BAS-O21's
+        equal-node meter with one mask on both arms: all seven
+        families (127), then space, mobility and threats (7), the
+        king (8), pawns and passers (48), the piece terms (64).
+      - Since C.3 both evaluations have one form, so a meter
+        compares values, not forms. A named cluster is a candidate
+        and a values question first; none is opened by the meters
+        alone.
+      - If no cluster is named and the seven together explain
+        nothing, the lead sits in what no mask removes, and no
+        family cluster opens.
+      - **The family screen is withdrawn** (§14.7): its family map
+        is the retired evaluation's (57 of 120 slot groups
+        unmapped), and with one form its question is the fit's own.
+        Retry: a cluster named by the meters, read in the fit tools.
+      **Second stage read 2026-11-28** (BAS-O22; the packet's §15
+      and Amendment 2). Five reads of 3,000 games: no fault, no time
+      loss, no flag. Two of nine predictions held.
+      - **The lead at equal nodes is inside the seven families.**
+        With all of them off the evaluations are level, −6.0
+        [−16.3, +4.3].
+      - **Named: the king, +30.1 ± 12.1, and pawns and passers,
+        +38.5 ± 12.0.** Below zero: space, mobility and threats,
+        −26.6 ± 11.9, and the piece terms, −34.7 ± 11.9.
+      - **The signs are C.2.10's**, at about half the size, though
+        the forms are now the donor's on both sides. What the two
+        reads share is the fit. The leading reading: a static fit
+        prices king safety and passers below what they are worth in
+        a search, and the other two clusters above the donor's.
+      - Not excluded: the oracle serves the head's evaluation a
+        quarter larger than the donor's scale, which could punish
+        the two families with the largest swings.
+      - Registered: the pawn cluster's singles (BAS-O23), the
+        maintainer's to play.
+      - Proposed for sign-off (§16.2): the head with the king's, and
+        with the pawn family's, slots at their seed values against
+        the head in Basilisk's own search. It separates the two
+        readings and says whether any of this is Elo for the engine.
+      **Singles read and the own-search read registered 2026-11-28**
+      (BAS-O23, BAS-E68; the packet's §17 and Amendment 3).
+      - **The pawn cluster's lead is the passers:** +66.8 ± 12.3,
+        with pawn structure at −23.8 ± 11.8. With the passers off on
+        both sides the head's evaluation leads the donor's by 46.
+      - **What the fit did** (the head's values against the seed's,
+        `7d68e25`): the passers' middlegame path bonus at 0.49, the
+        minor and rook attackers' weights at about half, the safe
+        checks at 0.64, the blockers' term at nothing. The donor's
+        lead is all at phase 18–24.
+      - Corrected: the king-danger knobs are not the donor's values.
+        C.3.4's knob stage moved them and the first refit cycle
+        froze them there.
+      - **Registered (BAS-E68):** the head with the king's and the
+        passers' slots at the seed's values, together and each
+        alone, against the head at `3+0.03`, 3,000 games each. Test
+        arms, never shipped. An arm above zero confirms its family
+        in Basilisk's own search, and the close then proposes that
+        family's values tuned in games.
+      **Own-search read and the proposed close, 2026-11-28**
+      (BAS-E68; the packet's §19 and §20). The leaf stays open for
+      the maintainer's decision on the order.
+      - **The seed's values gain nothing in Basilisk's own search:**
+        the king and the passers together −5.2 [−12.8, +2.4], the
+        passers −5.1 [−12.2, +2.0], the king −4.9 [−12.5, +2.8]. The
+        registered falsifier fired, and both candidates close.
+      - **So the meters are true of the donor's search only.** The
+        20 Elo of evaluation quality at equal nodes is how well each
+        evaluation suits its own search, not better values the
+        engine could take. Retry: C.6's knob tune in games; C.7
+        inherits the hypothesis.
+      - **Proposed: no cluster opens and the family work closes.**
+        The speed research (C.5.3) is taken next, before C.4; C.4
+        keeps its truth repairs; time allocation by phase goes to
+        Phase D. The Rarog note's candidates C and D and the concept
+        residual screen go to Phase H.
+      - The order needs a renumber or an `(ANY TIME)` tick (§20.3).
+      **Closed 2026-11-28** (maintainer; the packet's §20 and §21;
+      BAS-O21 to BAS-O23, BAS-M31, BAS-E68).
+      - **No cluster opens, and the family work closes.** No measured
+        defect in Basilisk's own search supports one.
+      - **The speed pass is next** (C.4.2 to C.4.4), ahead of the
+        endgame cluster (C.5), on the maintainer's decision. The open
+        steps were renumbered for it the same day; HISTORY has the map.
+      - Routed: the time allocation by phase to D.1; the hypothesis that
+        search and evaluation must be fitted to each other to C.8.1;
+        the Rarog note's candidates C and D and the concept residual
+        screen to H.1's triage; the retry for king-danger values to
+        C.7's knob tune.
+    - [x] **C.4.2** `[R3]` Speed research: the gap to the donors, split
+      It was C.5.3 until 2026-11-28, C.9 until 2026-11-26 and C.12
+      until 2026-11-25 (evaluation throughput, bit-exact; archived
+      8.12).
       Widened and moved 2026-11-26 (maintainer): a speed pass over the
       whole engine, not the evaluation's hot paths alone, because
       Basilisk is much slower than its donors. It runs as research,
-      implementation and a gate (C.5.3 to C.5.5), as B.8's pass did
+      implementation and a gate (C.4.2 to C.4.4), as B.8's pass did
       (B.8.8, B.8.9).
-      - **Why here.** The forms are final after C.5.2, and the fits
-        after it read the evaluation's cost: C.6 fits the two lazy
-        thresholds, which trade accuracy for the time a skipped
-        evaluation saves, and C.7 refits the search on the result.
-        C.8's reads at a clock (the frontier field, D.1's gauntlet,
-        C.10.1's scores) are then taken at the release's speed.
+      - **Why here.** Since 2026-11-28 (maintainer, on C.4.1's read)
+        the pass runs before the endgame cluster and the refit cycles:
+        the frontier deficit is throughput, and each percent of nodes is
+        worth about 1.5 Elo against the target. The pass keeps every
+        score, so the endgame cluster's later form changes do not undo
+        it. The fits that read the evaluation's cost still follow it:
+        C.7 fits the two lazy thresholds, which trade accuracy for the
+        time a skipped evaluation saves, and C.8 refits the search on
+        the result. C.9's reads at a clock (the frontier field, D.1's
+        gauntlet, C.10.1's scores) are taken at the release's speed.
       - **The measured gap.** In the frontier pair Stockfish 16 HCE
         searches 2.79M nodes a second and 192,355 nodes a move against
         the head's 2.01M and 137,013 (BAS-M27): 39% more. Before the
@@ -2899,10 +2771,21 @@ has lost games in both engines (BAS-X02).
         older than the donor's forms and is not theirs alone. The
         rebuild cost −3.88% [−4.65%, −3.10%] pooled on `bench 13`
         (BAS-E65), beside C.1's −0.71%.
+      - **What the gap is worth** (C.4.1, 2026-11-27;
+        `analysis/c511_residual_2026-11-27.md` §11 and §12):
+        - With Stockfish's clock divided by 1.388 the head leads it by
+          +33.2, which is 61.7 ± 11.3 above the equal-time read: about
+          129 Elo a doubling of nodes (BAS-M31).
+        - In one search the head's evaluation costs 23.0 ± 11.4 against
+          the donor's by speed alone: 2.43M nodes a second against 2.76M
+          for the same forms (BAS-O21).
+        - Both gaps are widest at phase 18–24, where the games are
+          decided: 0.87 of the donor's nodes a second in one search, and
+          Stockfish at 1.45 times the head's.
       - **Identity.** Every change in the pass keeps every score and
         the `bench 13` fingerprint of the head it starts from.
       - A lever that changes a score is not built in the pass. This
-        leaf reports it: one on the lazy exits is C.6's input, and any
+        leaf reports it: one on the lazy exits is C.7's input, and any
         other goes to H.1's triage.
       This leaf is a packet in `analysis/` and a ranked handoff, with no
       engine change. Its questions:
@@ -2958,36 +2841,497 @@ has lost games in both engines (BAS-X02).
         So the open item is an incremental material, table and count
         state, kept by make and unmake. It is behaviour-neutral when
         every score stays identical. The audit's E8, the lazy cut, is
-        C.6's (C.7's note).
+        C.7's (C.8's note).
       It ends with a ranked list. Each item carries its mechanism, its
       share of the profile, its predicted gain, its proof of identity
       and the read that keeps or reverts it. An item under 0.5% of
       samples is not built (H.4's rule). The guard for each kind of
-      item is registered here, before C.5.4 builds one.
-    - [ ] **C.5.4** `[I2]` Speed pass: the implementation
-      Added 2026-11-26 (maintainer). C.5.3's items in its order, one
+      item is registered here, before C.4.3 builds one.
+      **Closed 2026-11-28** (`analysis/c42_speed_research_2026-11-28.md`),
+      `READY_FOR_IMPLEMENTATION` for C.4.3. No engine change and no timed
+      read: kept runs, kept profiles and the source.
+      - **The two counts are the same count**: both engines count a move
+        made.
+      - **The gap splits one third to two thirds.** At `3+0.03` a node
+        costs the head 510 ns and Stockfish 16 HCE 368. In the oracle's
+        search the head's evaluation costs 43 ns a node more than the
+        donor's for the same forms; with one evaluation Basilisk's node
+        costs 98 ns more than the oracle's.
+      - **The two thirds are not this pass's.** The board is level with
+        classical Stockfish's (BAS-P32), and ordering and the table are
+        waits on memory that B.8.8 to B.8.10 already read. A lighter
+        search is a behaviour change (C.8, Phase H).
+      - **The third is the evaluation's own overhead.** On every call it
+        walks every piece for material and the tables and counts the
+        pieces about fifty times; the donor reads sums its make keeps
+        and one cached material entry.
+      - **The items:** E1, material and the tables kept by the board; E2,
+        one cached entry for what depends on material alone; E3, the
+        draw verdict without a second evaluation, if exact; D1 (the pins
+        built once a node), M1 (a larger pawn table) and any hot line
+        only as a profile and the counts allow.
+      - **Predicted:** +3.5% nodes a second for the pass, 80% band +1.5%
+        to +6.0%, which is 3 to 9 Elo against the frontier. The gap to
+        Stockfish 16 stays mostly open, and these items do not carry
+        into the network releases, so the pass is kept short.
+      - **Owed first, on an idle host:** one profile of the rebuilt
+        evaluation (the packet's §6.1). None exists; the Profile build
+        of the head is ready.
+    - [x] **C.4.3** `[I2]` Speed pass: the implementation
+      Added 2026-11-26 (maintainer); C.5.4 until 2026-11-28. C.4.2's
+      items in its order, one
       commit each.
       - Optimize only measured hot paths, with exact bench plus direct
         score-corpus identity: the played and the full scores dumped
         and compared (C-89).
-      - Each item is kept or reverted on C.5.3's registered read, and a
+      - Each item is kept or reverted on C.4.2's registered read, and a
         reverted item is recorded with its figure.
-      - A false premise returns the leaf to C.5.3's packet.
-    - [ ] **C.5.5** `[V]` Speed pass: pooled read, gate and close
-      Added 2026-11-26 (maintainer).
+      - A false premise returns the leaf to C.4.2's packet.
+      Handoff, 2026-11-28 (`analysis/c42_speed_research_2026-11-28.md`
+      §5 to §9, frozen):
+      - **Step 0:** the profile by line inside the evaluation on the game
+        cohort and `bench 13`, the deterministic counts from a Diag
+        build, and the base's identities. An item under 0.5% of cohort
+        samples is not built; a line at 1% or more that no item covers
+        goes back to research.
+      - **Order:** E1, E2 on E1's head, then E3, D1 and M1 only as the
+        packet conditions them. The pass stops at two consecutive failed
+        reads.
+      - **Identity for every item:** `bench 13` 3,525,148 on four
+        flavours, the cohort fingerprint, the tuner's `--verify` and
+        played hash, CTest with `assert_ok` over any new board state,
+        and for a board item the oracle rebuilt at 0 conformance
+        mismatches (its bridge writes the board's fields directly).
+      - **Reads:** the pooled `bench` read for a code item; the
+        one-engine cohort read beside it as a guard for an item that
+        adds work to the make; B.8.8's D-17 rule for an item that only
+        removes work; PROCESS's memory rule for M1. Each is a `BAS-P`
+        entry registered before it runs.
+      **Closed 2026-11-30**, two items kept, the board and the
+      evaluation's own overhead (the packet's implementation record):
+      - **E1 kept** (`bc77d79`): the board keeps the material and
+        piece-square sums. +1.20% [+0.61, +1.80] on `bench` (BAS-P62,
+        at its third attempt); the one-engine cohort guard held at
+        +0.74% (BAS-P63).
+      - **E2 kept** (`8a4f5f6`): the material entry holds what the
+        evaluation derives from the piece counts, and the endgame layer
+        and the mate drive are skipped where they are proved silent.
+        +2.34% [+1.87, +2.82] (BAS-P64).
+      - **The rest is not built.** E3 and D1 are under 0.5% of samples.
+        M1 closed `NO_CHANGE` on Amendment 1's count gate: eight times
+        the pawn table removes 7% of its misses, a ceiling of 0.052%.
+        Item X's two lines were closed by research.
+      - **Identity held for every kept item:**
+        - `bench 13` 3,525,148 on four flavours, the cohort fingerprint,
+          and the tuner's `--verify` and played hash fb1ed67763bb0dac;
+        - CTest 59/59, with new tests for the kept sums and the material
+          entry, each failed by a planted fault;
+        - the oracle at 0 mismatches for E1.
+      - **Together** about +3.6% on `bench`, near the packet's +3.5%.
+        The evaluation's PGO code fell from 7,233 to 6,941 instructions.
+      - **Reported, not built:** the pawn entry's king cache misses on
+        most evaluations, mostly over a structure already in the table.
+        `king_pawns` holds 1.34% of samples; whether a different king
+        cache saves 0.5% is research's question.
+    - [x] **C.4.4** `[V]` Speed pass: pooled read, gate and close
+      Added 2026-11-26 (maintainer); C.5.5 until 2026-11-28.
       - Gate with interleaved pooled NPS and a natural-termination SPRT,
         the pass against the head it started from.
       - The game-cohort read beside it, loaded and at one engine.
       - Then the frontier pair, as after every accepted gate (the
         cluster shape's stage 7): its speed and depth figures are read
         against BAS-M27's.
-      - The close states what share of C.5.3's gap is recovered and
-        what is left, with its owner (H.4 on the network head).
-- [ ] **C.6** `[V]` Nonlinear HCE SPSA or a written skip
+      - Since 2026-11-30 (maintainer; `analysis/rarog_import_2026-11-30.md`
+        §7), two reads beside that pair, each registered before it
+        runs:
+        - **The pair at `10+0.1`.** The same two binaries, book and
+          conditions at the longer clock, one fixed match sized at its
+          registration. Every frontier read so far is `3+0.03`, one
+          thread, on one host, and the deficit is throughput, which a
+          longer clock may price lower. It says whether §1's meter is a
+          short-clock figure. It accepts nothing and moves no step.
+        - **Time by phase, zero games.** On the pair's games at
+          `3+0.03` and at `10+0.1`, from the move comments, by a
+          committed tool: each engine's share of its thinking time, its
+          time a move, nodes a move and depth at phases 18–24, 10–17
+          and 0–9. C.4.1 read it once, exploratory (the residual
+          packet's §11.4: 43% of the head's time at phase 18–24 against
+          Stockfish's 48%). It sizes D.1's candidate in time, not in
+          Elo. Its first reader is the maintainer's decision on D.1's
+          place; D.1 takes it again on its own entry head.
+      - The close states what share of C.4.2's gap is recovered and
+        what is left, with its owner (C.4.5 for the split, H.4 on the
+        network head).
+      **Closed 2026-12-02**, the pass accepted (BAS-P65 to BAS-P68,
+      BAS-M32 to BAS-M34). No move changed: `bench 13` 3,525,148.
+      - **The gate.** `bench` +3.71% ACCEPT (BAS-P65); the game cohort
+        +2.79% loaded and +2.78% at one engine; the SPRT H1 at 4,894
+        pairs, +6.9 ± 3.5 Elo against the head (BAS-P68).
+      - **The frontier pair.** −12.9 ± 7.9 Elo at `3+0.03`, from −28.4
+        (BAS-M32), and −18.9 ± 7.2 at `10+0.1` (BAS-M33). Stockfish
+        searches 1.34 and 1.35 times the pass's nodes a second: the
+        deficit is throughput at both clocks, and the longer clock does
+        not price it lower.
+      - **Time by phase** (BAS-M34). At both clocks the pass spends 43%
+        of its thinking time at phase 18–24 against Stockfish's 47–49%,
+        and is two plies behind there. D.1 prices it.
+      - **The gap recovered.** In the games the pass gained 3.6% in nodes
+        a second against Stockfish: of C.4.2's 142 ns a node about 18, an
+        eighth of the gap and about 40% of the evaluation's 43 ns.
+      - **What is left, and its owner.** About 25 ns of the evaluation's
+        overhead: E3, D1 and a different king cache, each under half a
+        percent of samples, wait for Phase H, and on the network head (H.4) the
+        evaluation is replaced. The search's 98 ns are C.4.5's.
+    - [ ] **C.4.5** `[R3]` The rest of the node beside Stockfish 16's
+      Added 2026-11-30 (maintainer; `analysis/rarog_import_2026-11-30.md`
+      §3.1 to §3.3 and §5 A, after Rarog's D.16.3.1). The number was the
+      endgame cluster's until 2026-11-28: a record dated before then that
+      says C.4.5 means C.5.5 (HISTORY).
+      Zero games and no engine change: a packet in `analysis/`, one
+      profile session on an idle host, and a list.
+      - **Why.** C.4.2 split the gap to Stockfish 16 HCE one third to
+        two thirds and closed the two thirds, 98 ns a node, on its H2:
+        the search's design, which nothing at an identical tree
+        recovers. H2 was inferred from Basilisk's own profiles and never
+        measured against `sf_16`, so the 98 ns have no split and no
+        owner before Phase H. Speed is the one lever with a measured
+        price (BAS-M31, about 1.5 Elo a percent), and the pass reached
+        about a fifth of what catching up needs.
+      - **The prior** is Rarog's like split of its own node: three
+        quarters of its gap on the search side, of it 54 ns in
+        mechanisms Stockfish 16 lacks and 22 ns in the tree's shape,
+        the table and the board level.
+      - **The question.** How the 98 ns split between the tree's shape,
+        mechanisms Stockfish 16 lacks, and the remainder, on the head
+        C.4.4 gates.
+      - **The instrument.**
+        - That head as a Profile build and `sf_16` built with debug
+          information from the local checkout, both on the game cohort
+          at 150,000 nodes a position.
+        - Both charged function by function under one written rule into
+          search side, evaluation, table and board; the rated binary's
+          rate applied to the debug build's shares.
+        - Quiescence nodes counted at the same point in both trees,
+          since a node is not one unit of work across engines; quiets
+          scored a node and the time a quiet in both.
+        - The oracle's hybrids stay the check on the evaluation's block.
+      - **Counts on Basilisk,** by throwaway counters in a scratch build
+        that reproduces `bench 13` and the cohort fingerprint, as B.8.8
+        §1.2 took its own: for each quiet stage what ends it (a cutoff,
+        the count rule, the list) and at which quiet; the delivered
+        quiets pruned before the make, by rule.
+      - **It ends with** the split and a list in three kinds:
+        - exact items at 0.5% of cohort samples or more (H.4's rule),
+          built only if the maintainer reopens the pass;
+        - waste that changes play, which is H.2's unless its ceiling is
+          3% of the node or more;
+        - trades, a mechanism priced against its time, which are
+          C.8.1's input.
+      - **Registered before the profile:** the attribution rule, the
+        prediction and the stop rule. The import's prior: search side
+        60 to 80 of the 98 ns, mechanisms Stockfish 16 lacks 25 to 45,
+        the tree's shape 10 to 25.
+      - **Falsifier of H2:** the search side holds under half of the
+        98 ns.
+      - **Stop rule:** with mechanisms and waste together under 3% of
+        the node, the list goes to H.1 and C.8 gains no leaf.
+      - Rarog's figures are priors and none of its source is read; the
+        rule and the tools are written here, in Python.
+- [ ] **C.5** Endgame handling and winnability
+  It was C.4 until 2026-11-28 and C.7 until 2026-11-25. A record
+  dated before 2026-11-28 that routes work "to C.4" means this step.
+  The goal is measured conversion and correct draw recognition where games
+  actually go, not coverage of a function list.
+  After the families it builds on (C.5 until 2026-11-05): the scalers and
+  recognisers act on the pawn and material evaluation, so the endgame
+  cluster follows the rebuild, which builds both (C.3 since
+  2026-11-25). C.0 orders the clusters by expected value within this
+  constraint, and the order is discussed again when reached.
+  Its instruments leaf moved to C.2.7 on 2026-11-11, so the cluster
+  starts at C.5.2.
+  From C.2.8.4 (2026-11-23, the registration's §8):
+  - Both whole-surface refits, A2 and B2, convert 2 to 9 fewer of the
+    truth cohort's 480 than the head at 21,000 and 64,000 nodes, closing
+    by 190,000. The losses fall in the same three families: KBPP-KB,
+    KNN-KP and KRP-KR.
+  - The bracket veto's two-of-three rule fires 3 to 6 times between two
+    fits of equal quality, so its floor between different evaluations is
+    several positions, not the 0 to 1 two heads give.
+  Since 2026-11-18 (maintainer, after C.0): the endings hold 16% of the
+  same-search deficit and the full board 68 to 69%. When C.3 closes, its
+  frontier pair and screen are read against that. If the full board still
+  leads the residual, the residual investigation is taken before this
+  cluster, on the maintainer's decision. The truth repairs routed here
+  (V3, V4, V6) are defects and keep their place in the phase either way.
+  Read 2026-11-27 (`analysis/c511_residual_2026-11-27.md` §2.1; C.0's
+  phase read repeated on C.3's games, exploratory):
+  - **The full board still leads.** In one search (BAS-O16) phase 18–24
+    holds 66% of the excess score, 74% with the oracle's drawn bare-king
+    wins rescored, and the endings 31% and 22%. In the frontier pair
+    (BAS-M27) the whole deficit is realised at phase 18–24, and the
+    endings give up 0.000 [−0.006, 0.006] of a point a game.
+  - **Maintainer, 2026-11-27: the residual investigation is taken
+    first** (C.4.1). It closed on 2026-11-28 without a cluster, and the
+    speed pass (C.4.2 to C.4.4) runs before this step as well.
+  - **From C.4.1** (`analysis/c511_residual_2026-11-27.md` §11.3, §12):
+    the head leads from phase 17 down against Stockfish 16 HCE and in
+    one search, so this cluster's expected gain against the frontier is
+    near zero. Its place rests on its defects, not on Elo.
+    - [ ] **C.5.2** `[R3]` Occurrence, classification and ranking
+      Occurrence, classification and ranking (archived 6.7.a–d).
+      - Board and tree occurrence with per-root concentration.
+      - Each family classified as exact recognizer, scale, move-quality or
+        conversion work, with its deciding instrument.
+      - Every dispatcher's promotion and material-shed closure.
+      - A re-rank by local defect × occurrence × deployment budget.
+      Rarog audit inputs (2026-10-24, `analysis/rarog_audit_2026-10-24.md`;
+      IDs are its items):
+      - A game-level ending audit from gate PGNs (C-134); per-root
+        concentration (C-138); promotion-closure accounting (C-140); the
+        recogniser rule and kinds (C-135, C-136, C-127); missing value
+        functions (C-132); a material-signature table (C-106); A.11.9's
+        boundary research feeds here.
+      - Code audit 2026-10-27 (§6.3 E7), measured and switched in C.8
+        (2026-11-05), where the search surface is refit; B.14 already took
+        the draw verdicts' half. The original finding: correction history
+        overrides exact recogniser scores — the drawn KPK, KNNK and
+        wrong-bishop 0 and the scaled endings are corrected through pawn-,
+        minor- and
+        non-pawn-keyed tables (`search_kernel_core.cpp:195`, `:508`;
+        `search_history_core.cpp:158-174`) whose keys won and drawn
+        positions share, so a dead draw can stand at ±X.
+      A Rarog prior, 2026-11-26 (maintainer-supplied, Rarog's RAR-E75;
+      `analysis/rarog_import_2026-11-26.md` §2), an idea researched here
+      and kept or dropped on Basilisk's own read:
+      - Finding 1: on Rarog's corpus `sf_16`'s evaluation is under-scaled
+        in light endings (the slope in pawn endings is 1.75 times the
+        overall slope, with pure opposite bishops 1.68) and over-scaled
+        with heavy material (0.63), mostly one slope by phase. The read is
+        the same ratio per ending class on the accepted head and corpus
+        A's held-out half: minutes, no games. It ranks the classes for
+        C.5.3's candidate A. A phase slope the fit has not absorbed is a
+        fit question before it is a term.
+      An early read on corpus C, 2026-11-27 (research's review of C.3.6;
+      `analysis/c36_own_forms_2026-11-26.md`, Amendment 2). It is an
+      input, not this leaf's read:
+      - The scale left after K by phase differs by ending class at the
+        same phase. As the ratio of a class's own K to the fit's:
+        pawns only 1.10, one minor 0.95, opposite bishops 0.88, other
+        minor against minor 0.82, a rook or two minors against pawns
+        0.72, rook against rook 0.93. Finding 1's pawn endings agree in
+        sign, and its opposite bishops do not.
+      - The refit R gained in the drawish classes and lost in the
+        decisive ones (pawns only, one minor, the uneven phase-2
+        class), which share the endgame values. BAS-E66's bracket is
+        read against that.
+      - The scale-factor and complexity numbers are still the donor's
+        (`GENERAL_SF_*`, `WINNABLE_*`). This leaf decides whether C.5.3
+        fits them by class on quiet rows, where a class's own K is a
+        direct statistic, or leaves them to C.7's games.
+    - [ ] **C.5.3** `[I2]` Generic winnability and scaling
+      Narrowed 2026-11-25 (`analysis/c31_rebuild_2026-11-25.md` §6.8 and §13): the
+      donor's winnable step and general scale heuristics arrive with
+      the rebuild (C.3). What stays here is the endgame layer's scales
+      against those heuristics, and the donor's scaling functions the
+      rebuild did not port.
+      Held-out tooling first (moved from C.2.7, 2026-11-23; audit D24):
+      - halves assigned by FEN hash;
+      - a write-once registration naming the deciding half and a runner-up;
+      - McNemar on discordant positions;
+      - plateaus reported as plateaus;
+      - a cohort that chose a winner is spent for selection and stays
+        valid as a veto.
+      Generic winnability and scaling in the donor's form: pawn-count scaling,
+      opposite-bishop scaling, rule-50 inside the scale and a complexity term;
+      floored so a misfire discounts rather than throws a win.
+      Rarog audit inputs (2026-10-24, `analysis/rarog_audit_2026-10-24.md`;
+      IDs are its items):
+      - OCB: neutral from four pawns, no passer term, fires with other
+        material (C-4; Rarog's `1 + 2 pawns + 10 passers` read +12.7 nElo);
+        OCB below seven men (C-125); every scale floored (C-126); rule-50
+        damping against the drive weights (C-128); initiative's unfitted
+        `win_*` weights (C-47; A.16 removed the term and its slots, so C.5.3
+        builds the donor's from nothing). The tuner has no winnable
+        instrument, so the complexity term needs one before its first fit.
+      - Code audit 2026-10-27 (§6.3 E3): the OCB (`eval.cpp:869`),
+        pawnless (`:841`) and rook-ending (`:860`) scalers multiply the
+        whole tapered score where the donor scales eg only, so with
+        queens and opposite bishops at three pawns or fewer the
+        middlegame half, king danger included, is cut to 32/48–44/48;
+        the donor's order is winnable on mg and eg, scale on eg, taper,
+        side to move, tempo, rule 50. Absent donor scalers: the
+        one-flank rook ending (36/64) and the lone queen against minors
+        (37 + 3 per minor). Firing share of the scalers at phase > 0 and
+        a Syzygy residual on those cohorts first. A.13.2 repairs the
+        pawnless classifier's units before this leaf and leaves its
+        truth-table test for this leaf to keep.
+      A Rarog prior, 2026-11-26 (`analysis/rarog_import_2026-11-26.md`
+      §3), candidate A, researched here on C.5.2's read and implemented
+      and tested or dropped:
+      - One multiplier on the final score per class, chosen by non-pawn
+        material alone: no pieces; one bishop each on opposite colours
+        and nothing else; rooks only, if the fit still wants it. Applied
+        after the endgame layer and the scale factors, never to mate,
+        tablebase or recognised-draw scores.
+      - Beside a phase slope, `sf_16`'s residuals were ×1.12, ×1.14 and
+        ×0.95 (−0.020% held-out cross-entropy); Basilisk's are read on
+        its own evaluation first.
+      - The opposite-bishop class waits for C.3.6's read of Basilisk's
+        own opposite-bishop scale, which measures the same thing. The
+        inputs that pick the class also key the correction-history
+        tables (C.5.2's E7).
+      - Kill rule: on tablebase positions from Basilisk's own games, the
+        scaled evaluation raises drawn-position overclaims by more than
+        won positions gain. Then gate.
+    - [ ] **C.5.4** `[R3]` Won-rook-ending only-move precision (BAS-E53)
+      Won-rook-ending only-move precision (archived 6.8.a; BAS-E53): all 68
+      one-winning-move nodes studied with a held-out split; search, evaluation
+      and knowledge explanations compared; a mechanism or a justified
+      no-change. More depth is already refuted.
+    - [ ] **C.5.5** `[I2]` Group B families by measured kind
+      Group B families by measured kind (archived 6.8.b–e).
+      The families: KR-KP, KQ-KRP and KR-KB; bishop-pawn fortresses and
+      promotion races, with the KBP-K deficit treated as bishop-pawn
+      technique. Deterministic theory, truth and closure cases come before
+      fitting, each shown to fail on its defect. The covariant local cluster
+      is fitted on training and validation data only.
+      Rarog audit inputs (2026-10-24, `analysis/rarog_audit_2026-10-24.md`;
+      IDs are its items):
+      - KR-KN and KR-KB at a flat 4/64, and KRP-KB unscaled (C-129).
+      B.9.3's verdicts over its 0.5% line, routed here 2026-11-16
+      (`analysis/b93_hard_verdicts_2026-11-16.md` §2, §5, §6):
+      - V3: KRP-KR's draw rules 1, 4 and 5 and its other scales under the
+        floor call 1.9% to 6.9% of wins drawn. V4: the KRPP-KRP table,
+        5.5%. Each rule is narrowed within its own terms until the
+        instrument's exhaustive KRP-KR read (KRPP-KRP: the seeded 2M
+        sample) puts it at or under 0.5%, or it is dropped.
+      - V6: the pawnless scales 4 and 14, one number per class, which
+        the tables contradict in 0.8% (KRP-KR) to 41% (KQ-KRN) of
+        positions. KBB-KB's scale 4 joined them after V1 (B.9.5): its
+        same-coloured draws left the site for the dead rule, and the
+        exhaustive read gives 0.507%. KR-KN is worst for the search: it resolves only 80%
+        of the sampled misses. A position-dependent rule per class (KR-KN,
+        KR-KB, KQ-KR with minors) is read with the same instrument.
+      The 2026-11-17 read of V3, V4 and V6
+      (`analysis/c75_routed_verdicts_lab_2026-11-17.md`, the instrument's
+      `--dump`; nothing shipped):
+      - V3 and V4 are discounts floored at 24/64, not verdicts, and a
+        depth-8 search resolves 98% to 100% of their errors. V3 is exact
+        with the defender to move. With the attacker to move its errors are
+        mostly rook skewers: excluding the skewer gives rule 1 0.55%, rule
+        5 0.70%, the floor region 0.88%, and every further cut tried gives
+        up ten to forty correct draws per error removed.
+      - V4 stays at 3.8% without skewers: the table is indexed by the
+        leading pawn's rank alone and its errors are positional, so it
+        wants a fitted table.
+      - V6, exhaustive: KR-KN's scale 4 is wrong in 18.9%, KR-KB's in 6.0%.
+        The wins follow the minor's distance from its king, the defending
+        king on the edge and the side to move (classical Stockfish's KRKN
+        features). The repair is a fitted, position-graded evaluator per
+        class; narrowing the one number cannot be exact.
+      - Acceptance for a floored site is its search-resolved residual or a
+        gate, not B.9.3's 0.5% share of positions the scale touches.
+      A Rarog prior, 2026-11-26 (`analysis/rarog_import_2026-11-26.md`
+      §4), candidate B, researched with the promotion races and
+      implemented and tested or dropped there:
+      - A pawn-race term in pawn endings only: the difference, in ranks,
+        between each side's nearest unstoppable passer's plies to queen
+        (a clear path, and the enemy king outside the square counting
+        the move, or its own king guarding the rest of the path), times
+        one weight. Neither donor has it.
+      - On `sf_16`: −0.087% held-out cross-entropy alone, −0.034% beside
+        the pawn-ending scale (about +83 cp a rank), active on 1.1% of
+        rows. Fitted beside C.5.3's A, never before. It reads both kings
+        and the side to move, so it cannot live in the pawn entry as
+        keyed now.
+      - Kill rule: on pawn endings of seven men or fewer from Basilisk's
+        games, its sign does not agree with Syzygy clearly more often
+        than the evaluation without it.
+    - [ ] **C.5.6** `[R2]` Lower-yield remainder
+      Lower-yield remainder (archived 6.10.a–d): KPs-K and KP-KP first; KQ-KP
+      and KQ-KR reconciled across budgets; KR-KN, KNN-KP and KNN-K theory and
+      rule 50; implement only what has a measured defect, occurrence and a
+      valid closure.
+      Rarog audit inputs (2026-10-24, `analysis/rarog_audit_2026-10-24.md`;
+      IDs are its items):
+      - KNN-KP: an additive drive plus a blockade term, never a replacement
+        score (C-130); the KXK corner-to-king ratio (C-39); the KBN-K drive's
+        speed and a distance-to-mate table option (C-144).
+      - B.9.3's V5, kept 2026-11-16: KBN-K's known win is wrong in 0.69%
+        of positions, where the bare king forks a minor. Depth 8 resolves
+        79% of them. Retry trigger: a KBN-K game lost to a fork or trap in
+        any gate's conversion read.
+      - A prior for KQ-KP (2026-11-11, `analysis/rarog_import_2026-11-11.md`;
+        Rarog's D.6.24): Rarog's fortress rule zeroed 172,256 positions with
+        the pawn on the seventh, and 26.7% of the quiet ones are wins for
+        the queen, most with her king three or four squares from the
+        queening square. A rule here discounts, never zeroes, and is read
+        by B.9.3's enumeration before it lands.
+    - [ ] **C.5.7** `[V]` Endgame gate and closure
+      Endgame gate and closure (archived 6.9, 6.10.e, 6.11).
+      - Gates are tiered by occurrence: a normal STC gate for common
+        families, endgame-start cohorts for medium ones, and truth plus a
+        loss-permitting SPRT for tails.
+      - No correctness veto may be traded for aggregate gain.
+      - Cohorts, budgets and floors are frozen, and every reject, gap and
+        retry trigger is recorded.
+      - KRPPKRP's seven-man truth gap is recorded as an explicit exclusion
+        unless independent truth appears.
+      Rarog audit inputs (2026-10-24, `analysis/rarog_audit_2026-10-24.md`;
+      IDs are its items):
+      - KRPPKRP has truth: the 7-man tables are installed, so this leaf's
+        wording is stale (C-24); gates without tablebases expose static
+        small-endgame scores (C-147).
+- [ ] **C.6** `[V]` Refit cycles
+  It was C.5.2 until 2026-11-28 and C.8 until 2026-11-18.
+  Refit cycles (archived 8.9): regenerate data with the accepted
+  head, refit the whole surface with a new untouched test split, and
+  gate each cycle; repeat while a cycle accepts; stop at the first
+  that does not.
+  The first cycle was pulled forward into C.3.6 on 2026-11-26
+  (maintainer): corpus C, BAS-O19 and BAS-E66. This leaf starts
+  from its result: it begins with the second cycle if BAS-E66 kept
+  the refit, and it stops at once if BAS-E66 read H0.
+  BAS-E66 kept the refit on 2026-11-27: H1, +14.3 Elo [+8.8, +19.8]
+  (a first-crossing estimate). So this leaf begins with the second
+  cycle, from R (`bench 13` 3,525,148) on corpus C.
+  Rarog audit inputs (2026-10-24, `analysis/rarog_audit_2026-10-24.md`;
+  IDs are its items):
+  - Refit cycles diminish (+11.0, then +6.7 in Rarog), so size from
+    earlier cycles' games (C-123); priors (C-68); scores re-dumped
+    after each refit (C-69).
+  From the first cycle, 2026-11-27 (research's review;
+  `analysis/c36_own_forms_2026-11-26.md`, Amendment 2):
+  - **What is left for a plain cycle.** A second pass on corpus C
+    from R moved 0 of 1,244 slots (BAS-O20's null). Corpus A to C
+    was a change of evaluation form, and K moved +5% and +15%; the
+    next corpus differs by a few units a slot. So the second cycle
+    follows the endgame cluster's form changes (C.5), as this order
+    already has it, and is not run on unchanged forms. The residual
+    investigation (C.4.1) opened no form change.
+  - **The knob stage, before the second cycle's method is
+    registered.** The first cycle froze its 59 knobs (the packet's
+    R8).
+    - The 22 king-danger knobs and `SpaceWeight` are C.7's.
+    - The 36 imbalance knobs are pinned at C.3.4's values. Their
+      retry trigger is the stage on the whole training set
+      (`--ks-positions 0`), from small first steps, with a bootstrap
+      interval on its validation gain and a null pass that does not
+      move. The maintainer rules on the pin here.
+  - **A pre-game check.** The refit's loss against the base by
+    phase and by ending class, paired, with a bootstrap over games,
+    before any game. R read −2.60e-4 [−4.13e-4, −1.08e-4] at phases
+    0 and 1. A class that loses with its interval below 0 is
+    reported to research before the SPRT. The review's scripts
+    (`tools/results/c36/review/`) are the recipe; this leaf makes
+    them a tool.
+  - A loss delta does not size a cycle's Elo: R moved the loss by
+    0.13% and `bench 13` by 9%.
+- [ ] **C.7** `[V]` Nonlinear HCE SPSA or a written skip
   Nonlinear HCE SPSA (archived 8.10): only live, frequent terms Texel cannot
   price, such as the king-danger map, from a zero-game activation and
   curvature screen; a written skip if the surface is flat.
-  It was C.9 until 2026-11-25.
+  It was C.6 until 2026-11-28 and C.9 until 2026-11-25.
   Scope since 2026-11-25 (maintainer; the rebuild packet's §8 and §13):
   the rebuilt evaluation's structure constants, which no static fit
   prices: the phase limits, the lazy thresholds, king danger's
@@ -3004,8 +3348,8 @@ has lost games in both engines (BAS-X02).
   - The null refits' stage vectors (`tools/results/c36-screen-A/N/fit`,
     `c36-screen-A2/N/fit`) show how far a static stage walks them.
   - The 36 imbalance knobs are not on this surface: games cannot price
-    them, and C.5.2 holds their pin.
-  - If C.4.2 sends the scale-factor numbers to a static fit in C.4.3,
+    them, and C.6 holds their pin.
+  - If C.5.2 sends the scale-factor numbers to a static fit in C.5.3,
     they leave this surface.
   Rarog audit inputs (2026-10-24, `analysis/rarog_audit_2026-10-24.md`; IDs
   are its items):
@@ -3015,18 +3359,25 @@ has lost games in both engines (BAS-X02).
     two exits' thresholds and their npm divisor are on this surface. A
     runtime threshold clears the caches (C-42) once they are tune-build
     options.
-- [ ] **C.7** Joint re-fit on the new evaluation
+- [ ] **C.8** Joint re-fit on the new evaluation
   It was C.10 until 2026-11-25.
   One joint SPSA over the registered cp-valued search coordinates, including
   B.4's value surface if it exists, then PGO and SPRT `[0,3]`.
   Scope (maintainer 2026-11-12): this is the classical stage's big fit,
   properly investigated and as long as it needs: it finds the joint
   optimum of the engine's parameters on the new evaluation and finishes
-  the best HCE engine before C.8's freeze and C.10's release.
+  the best HCE engine before C.9's freeze and C.10's release.
   Several nights are acceptable, with large early moves and a slowly
   decaying schedule. Rule 7c's ceiling does not bind it; its own
   registration sets the horizon and the stop.
-    - [ ] **C.7.1** `[R2]` Joint-fit investigation and registration
+    - [ ] **C.8.1** `[R2]` Joint-fit investigation and registration
+      From C.4.1 (2026-11-28; `analysis/c511_residual_2026-11-27.md`
+      §19.2), a hypothesis this leaf reads or drops: the donor's king
+      and passer values are worth 30 and 67 Elo more than the head's in
+      the donor's search and nothing in Basilisk's (BAS-O22, BAS-O23,
+      BAS-E68). If a search and its evaluation suit each other that
+      strongly, a part of the 20 Elo the donor's evaluation holds at
+      equal nodes may be reachable only by fitting the two together.
       Registers the surface, the horizon, the schedule and the stop
       before any game. Decided from this leaf's own analysis, not from
       expectations set earlier (maintainer 2026-11-12). Its questions:
@@ -3044,8 +3395,32 @@ has lost games in both engines (BAS-X02).
         restart as a higher gain by another name, with no unlock (its
         §4 and §7): an input here, not a ruling;
       - the gate's bracket and cap for a fit of this size.
-    - [ ] **C.7.2** `[V]` The joint fit, PGO and gate
-      Runs C.7.1's registration, then the fitted-constant analysis, the
+      Rarog import input (2026-11-30,
+      `analysis/rarog_import_2026-11-30.md` §3.4 and §5 C, after Rarog's
+      E.5), read only if C.4.5's list holds trades:
+      - **Mechanisms priced both ways before the surface is chosen.**
+        Each cluster of Phase B passed its gate whole, and no table,
+        term or slot was priced alone. Each candidate C.4.5 lists gets
+        a switch that removes it alone, its consumers left consistent:
+        a continuation table of the quiet score, the pawn history in
+        ordering, the low-ply history, the check bonus's exchange test,
+        a correction slot.
+      - Its price is its tree value at equal nodes beside its cost in
+        nodes a second by the pooled read, at the price of node rate
+        read on this leaf's head (BAS-M31 read about 1.5 Elo a
+        percent).
+      - The mechanisms whose cost exceeds their value leave together
+        before the fit, which refits what they fed. With none above by
+        2 Elo, nothing is removed. The price chooses what leaves; the
+        fit's gate accepts it.
+      - If any is to be priced, C.8 gains a switch leaf and a pricing
+        leaf ahead of the fit, by the maintainer's decision at C.4.5's
+        close.
+      - These verdicts are the classical line's. Under the network the
+        node is dearer and the same tables a smaller share of it, so
+        Phase F prices them again.
+    - [ ] **C.8.2** `[V]` The joint fit, PGO and gate
+      Runs C.8.1's registration, then the fitted-constant analysis, the
       bake, PGO and the SPRT.
   Cluster 1's margins (RFP, futility, razoring) were fitted on the eval
   before B.10's flip, which moves it by 31.7 cp mean; B.6.7's joint fit
@@ -3058,8 +3433,8 @@ has lost games in both engines (BAS-X02).
     C (B-108); the qsearch margins as coordinates (B-25).
   - The lazy items (C-98, C-42) were written for the retired evaluation's
     `LAZY_MARGIN`, which no longer exists. On the rebuilt evaluation they
-    are C.6's (corrected 2026-11-26), and below. C-42 applies here only if
-    C.7.1 puts the thresholds on the joint surface: a runtime threshold
+    are C.7's (corrected 2026-11-26), and below. C-42 applies here only if
+    C.8.1 puts the thresholds on the joint surface: a runtime threshold
     clears the caches.
   - Code audit 2026-10-27 (§6.3 E7; C.5.2's until 2026-11-05): first the
     correction's size at the scaled endings' recogniser returns (B.14
@@ -3067,7 +3442,7 @@ has lost games in both engines (BAS-X02).
     correction when the evaluation came from a recogniser, read with the
     search surface.
   - The lazy-evaluation thresholds, a behaviour-changing question, moved
-    here from the throughput leaf on 2026-11-05 so that C.8 freezes them.
+    here from the throughput leaf on 2026-11-05 so that C.9 freezes them.
     Corrected 2026-11-26: the code audit's E8 (§6.3) described the
     retired evaluation, a single cut at 700 with no npm term. The
     rebuilt evaluation (C.3) has the donor's form:
@@ -3079,11 +3454,11 @@ has lost games in both engines (BAS-X02).
       plus a 64th of the non-pawn material;
     - an exit skips the families after it. Winnable, the scale factors,
       the endgame layer and the mate drive still run.
-    They ship at the donor's values and are on C.6's surface (C.3.5's
-    inventory, `tools/diag/rb_structure_constants.tsv`), so C.6 fits
-    them and C.8 freezes them. This leaf reads them again only if
-    C.7.1 puts evaluation coordinates on the joint surface.
-- [ ] **C.8** `[V]` Freeze the classical evaluation
+    They ship at the donor's values and are on C.7's surface (C.3.5's
+    inventory, `tools/diag/rb_structure_constants.tsv`), so C.7 fits
+    them and C.9 freezes them. This leaf reads them again only if
+    C.8.1 puts evaluation coordinates on the joint surface.
+- [ ] **C.9** `[V]` Freeze the classical evaluation
   It was C.11 until 2026-11-25.
   Checkpoint and freeze (archived 8.11).
   - Re-measure the same-search deficit against a fresh classical-Stockfish
@@ -3094,7 +3469,7 @@ has lost games in both engines (BAS-X02).
     meter, in the field and head to head (2026-11-18).
   - Its 1T pool gauntlet, clock- and node-annotated, is D.1's loss-analysis
     source: nothing after the freeze changes a move or the speed (the
-    speed pass is C.5's since 2026-11-26), so those games are the play
+    speed pass is C.4's since 2026-11-28), so those games are the play
     of D.1's entry head (2026-11-05).
   - Ablate low-information mechanisms.
   - Freeze the classical evaluation.
@@ -3115,7 +3490,7 @@ has lost games in both engines (BAS-X02).
 - [ ] **C.10** Interim release after the evaluation programme
   It was C.13 until 2026-11-25.
   Maintainer decision 2026-10-24: the evaluation programme's head is released
-  as 1.12.0 once C.8 closes, as Rarog cut 2.6.0 from its C head. Since
+  as 1.12.0 once C.9 closes, as Rarog cut 2.6.0 from its C head. Since
   2026-11-21 (maintainer) the release first prints its score on a fitted
   scale (C.10.1), so 1.12.0 is the first release whose +1.00 means an even
   chance. Since 2026-11-26 (maintainer) the remote is cleaned before the
@@ -3124,7 +3499,7 @@ has lost games in both engines (BAS-X02).
       Added 2026-11-21 (maintainer; `analysis/rarog_import_2026-11-21.md`
       §2.1, after Rarog's D.7.12). Output only: no search or clock
       decision reads the printed score, and `bench 13` is unchanged. Its
-      constants are fitted on the frozen head (C.8), and nothing after
+      constants are fitted on the frozen head (C.9), and nothing after
       the freeze changes a move, so they are the release's.
       - **The form is Stockfish's, whole** (`src/uci.cpp`,
         `win_rate_params`, `win_rate_model`, `to_cp` and `wdl` at
@@ -3142,7 +3517,7 @@ has lost games in both engines (BAS-X02).
           (`format_info_line`, `src/search_root.cpp`).
       - **The constants are Basilisk's own,** fitted on its own games as
         Stockfish fits its own on fishtest's games.
-        - The data is the frozen head's games from C.8's reads: its own
+        - The data is the frozen head's games from C.9's reads: its own
           score at each move it searched, the material, and the result
           from its side. The leaf records the games, the control and the
           positions kept.
@@ -3232,6 +3607,48 @@ has lost games in both engines (BAS-X02).
       exclude a loss, the 4T check sibling-free. Cut through A.8.6's
       tag-driven flow, after B.11.3's scans are repeated on the candidate
       (PLAN §5).
+    - [ ] **C.10.6** `[V]` The clock under `movestogo`: time-loss read (ANY TIME)
+      Added 2026-11-30 (maintainer; `analysis/rarog_import_2026-11-30.md`
+      §3.6, §3.7 and §5 B, after Rarog's D.20 and D.22). Out of turn: it
+      depends on no step before it, and its deadline is C.10.5's cut.
+      C.10.2 is a retired number (HISTORY), so the leaf takes the next
+      free one and the mark.
+      - **Why.** CCRL's 40/15 is a cyclic control and sends `movestogo`.
+        Basilisk has never played one: the ledger holds no such read,
+        and the option has one parse test.
+      - **The budget, read in source** (`compute_time_limit`,
+        `src/search_worker.cpp`): Stockfish's cyclic branch with its
+        constants, under Basilisk's reserve of two overheads. On a
+        period's last move it may spend 0.88 of the clock, capped at the
+        clock less 20 ms.
+      - **Inferred, not played:** the clock at a period's end is small,
+        and a host stall there forfeits. Rarog's twelve time losses at
+        `40/10` were an uninstall running on the host, and its two
+        repairs of the budget bought nothing.
+      - **The read.** Self-play of one build on fastchess, since
+        Colosseum CLI has no moves-per-period control: 400 games at
+        `40/1`, then a longer one at `40/10`. A `BAS-R` entry registered
+        before any game. Read: time losses, the clock left at each
+        period's last move (median and least), and the share of moves
+        past three shares. Sides are taken from the board, never from
+        ply parity (Rarog's scripts mixed the arms in 593 of 1,363
+        games).
+      - **The build:** master's head as BAS-M31 rated it,
+        `tools/test_engines/basilisk-c511-head-pext-pgo.exe`, unless the
+        maintainer names another. Its clock files are the head's.
+      - **Host.** Idle, updates paused, nothing installing. The run is
+        the maintainer's.
+      - **Rule.** A time loss on a host shown idle is a defect, repaired
+        before the cut in the cyclic branch only, so that sudden death
+        and `bench 13` stay exact. With none, the control is recorded as
+        read, and the small clock at a period's end as a known property
+        for D.1.
+      - **Then** the build's name and SHA-256 go to the maintainer for
+        the joint test Rarog registers (its D.22): one field at `3+0.03`
+        and at a cyclic control of like length, each engine's rating
+        compared between the two. Its result is an input to D.1.
+      - New tooling is Python: a launcher and a reader of fastchess's
+        move comments.
 
 ### Active workflow register
 
@@ -3241,29 +3658,34 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.4.2 | RESEARCH | R3 | Not started |
-| C.4.3 | RESEARCH | I2 | Not started |
-| C.4.4 | RESEARCH | R3 | Not started |
-| C.4.5 | RESEARCH | I2 | Not started |
-| C.4.6 | RESEARCH | R2 | Not started |
-| C.4.7 | RESEARCH | V | Not started |
-| C.5.1.1 | RESEARCH | R3 | Not started |
-| C.5.2 | RESEARCH | V | Not started |
-| C.5.3 | RESEARCH | R3 | Not started |
-| C.5.4 | RESEARCH | I2 | Not started |
-| C.5.5 | RESEARCH | V | Not started |
+| C.4.5 | RESEARCH | R3 | Not started; on the speed pass's head, which C.4.4 accepted |
+| C.5.2 | RESEARCH | R3 | Not started |
+| C.5.3 | RESEARCH | I2 | Not started |
+| C.5.4 | RESEARCH | R3 | Not started |
+| C.5.5 | RESEARCH | I2 | Not started |
+| C.5.6 | RESEARCH | R2 | Not started |
+| C.5.7 | RESEARCH | V | Not started |
 | C.6 | RESEARCH | V | Not started |
-| C.7.1 | RESEARCH | R2 | Not started |
-| C.7.2 | RESEARCH | V | Not started |
-| C.8 | RESEARCH | V | Not started |
+| C.7 | RESEARCH | V | Not started |
+| C.8.1 | RESEARCH | R2 | Not started |
+| C.8.2 | RESEARCH | V | Not started |
+| C.9 | RESEARCH | V | Not started |
 | C.10.1 | RESEARCH | I1 | Not started |
 | C.10.3 | RESEARCH | R2 | Not started |
 | C.10.4 | RESEARCH | M | Not started |
 | C.10.5 | RESEARCH | M | Not started |
+| C.10.6 | RESEARCH | V | Not started; out of turn, before C.10.5's cut |
 
 ## Phase D — Clock, threads, tablebases
 
 - [ ] **D.1** `[R2]` Time management
+  From C.4.1 (2026-11-28; `analysis/c511_residual_2026-11-27.md` §11.4;
+  BAS-M31), a candidate with its own read here: against Stockfish 16
+  HCE at `3+0.03` the head spends 43% of its thinking time at phase
+  18–24 and Stockfish 48% (102.3 ms a move against 117.6), and the
+  whole frontier deficit is realised in that phase. With 1.45 times
+  the nodes a second Stockfish searches 1.66 times the nodes a move
+  there. Exploratory, from move comments; not a registered read.
   Basilisk's clock (optimum and maximum, `Move Overhead` 10, BAS-R03's
   instability extension, helper handling) audited against Stockfish's shape
   and against Manta's ADR-0065 checklist; SPRT `[0,3]` at STC, a `10+0.1`
@@ -3346,7 +3768,7 @@ leaf's tag. Later phases carry only a class until they open.
   - Instruments, built in B.16 and read here first: the loss analysis by
     cell (B.16.3, TT-1; `tools/diag/loss_by_cell.py`, BAS-M14's method)
     says which clock situations lose games. It is run here, first, on the
-    clock- and node-annotated games of C.8's pool gauntlet, the play of
+    clock- and node-annotated games of C.9's pool gauntlet, the play of
     this leaf's entry head against stronger engines (nothing after the
     freeze changes a move or the speed);
     the wall-clock read (B.16.1, TT-2; `tools/diag/wallclock.py`) is
@@ -3427,6 +3849,25 @@ leaf's tag. Later phases carry only a class until they open.
     the port. The guards are the reserve under `Move Overhead`, the
     proved-mate stop, the first-iteration guard, the tablebase box, the
     single-move rule and the `go` semantics.
+  Rarog import inputs (2026-11-30, `analysis/rarog_import_2026-11-30.md`
+  §3.6, §3.7 and §7; Rarog's D.20 and D.22):
+  - **The cyclic branch** (`movestogo`) is Stockfish's with its
+    constants, under Basilisk's reserve. The donor's cut when behind on
+    the clock is absent beside it. C.10.6 reads the branch for time
+    losses before the 1.12.0 cut; its result, and the joint test's (one
+    field at `3+0.03` and at a cyclic control of like length), are read
+    here first.
+  - **Negative priors.** Rarog's cap on long thinks under `movestogo`
+    read −32 nElo at `40/10` and −279 at `40/1`, a second repair read
+    level, and its old budget stayed. A budget that ends a period with
+    little clock forfeits on a host stall, not by itself.
+  - **Time by phase, sized.** C.4.4 takes the first paragraph's census
+    as a registered read on the pass's frontier pair, at `3+0.03` and at
+    `10+0.1`. That is the candidate's size in time. The arms here price
+    it, on this leaf's entry head, where the census is taken again.
+  - **Its place among the levers.** After the speed pass no measured
+    lever closes the gap to Stockfish 16 HCE. This candidate is one of
+    three unpriced ones, with C.7's fit in games and C.8's.
 - [ ] **D.2** `[R2]` Lazy SMP quality
   Self-relative scaling before any design: each engine against itself at
   4T against 1T, and against twice its time at 1T, so that four threads
@@ -3561,7 +4002,7 @@ leaf's tag. Later phases carry only a class until they open.
     protocol; an n = 6 cross-process time-to-depth read swung 21.6%.
 - [ ] **D.3** `[R2]` Tablebase policy
   It was D.4 until 2026-11-05, when the lifecycle step D.3.2 moved to B.9.
-  Probe depth and limits, WDL and DTZ in conversion, interaction with C.4's
+  Probe depth and limits, WDL and DTZ in conversion, interaction with C.5's
   recognizers; the root and PV lines already follow Stockfish (BAS-C13), and
   in-search probing does from A.8.14.
   Rarog audit inputs (2026-10-24, `analysis/rarog_audit_2026-10-24.md`; IDs
@@ -3599,7 +4040,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 - [ ] **E.1** `[V]` Attribution checkpoint
   Attribution checkpoint (archived 9.9): the final head against 1.10.1 and the
-  B.11.1 and C.8 heads at STC, `10+0.1` and 4T; attributed Elo per programme
+  B.11.1 and C.9 heads at STC, `10+0.1` and 4T; attributed Elo per programme
   from the accepted SPRTs; every deficit meter; NPS; the maturity checklist.
   - The architecture counts of the 2026-10-27 audit (§3) are measured
     again on the release head with `tools/diag/source_census.py`
@@ -3840,7 +4281,7 @@ speed (F.5, F.6). F.2.1, F.2.2, F.3 and F.4 are retired numbers
   reports once, and each net is judged at `20+0.2` or longer against one
   fixed anchor in a sibling-free slot (TD-12, in F.2.4's list). Then the
   search: score scale, correction, margins, qsearch and SEE thresholds,
-  using C.7's protocol (archived 11.4.a–b); BAS-R02, R03, S08 and S09's retry triggers are
+  using C.8's protocol (archived 11.4.a–b); BAS-R02, R03, S08 and S09's retry triggers are
   reviewed here. The classical evaluator keeps its own overlay of the
   scale-sensitive constants (Phase F rules).
   Triumviratus review inputs (2026-11-03,
@@ -3987,6 +4428,12 @@ leaf may take one earlier only when the item is part of a defect it is
 already repairing or a form it must choose anyway, and says so.
 
 - [ ] **H.1** `[R2]` Refinement backlog triage
+  From C.4.1 (2026-11-28): the Rarog note's candidates C (a rook on
+  its seventh in the endgame) and D (several pieces attacked at once),
+  each expected under 5 Elo, and the concept residual screen (TE-1),
+  which had no evaluation deficit left to explain in Basilisk's own
+  search (`analysis/rarog_import_2026-11-26.md` §5 to §7;
+  `analysis/c511_residual_2026-11-27.md` §20.1).
   Opens when F.10 and G.3 have closed, or earlier by maintainer decision
   once two consecutive programme steps have each read under +5 Elo.
   Re-ranks the backlog of H.2 and H.3 against the NNUE head: which items its
@@ -4018,6 +4465,22 @@ already repairing or a form it must choose anyway, and says so.
       skip it did not.
     - First a zero-game count of the same on Basilisk; then, if it fires,
       the skip that keeps direct checks, as one item.
+  Rarog import input (2026-11-30, `analysis/rarog_import_2026-11-30.md`
+  §3.3 and §5 D, after Rarog's D.21):
+  - **The quiet stage's unread work.** On the cohort a quiet stage scores
+    18.93 quiets and delivers 5.21, and 54% of stages deliver at most two
+    (B.8.8 §1.2). B.8.8 §7 closed "scoring fewer quiets": the best is
+    unknown until all are scored, so no exact form exists and the item is
+    a playing change.
+    - Only the count rule ends the stage here, and a stage entered after
+      it scores nothing. Rarog's futility drops every quiet left, so its
+      lead is larger than Basilisk's can be.
+    - C.4.5 counts what ends a stage and at which quiet. At a ceiling of
+      3% of the node or more the item joins C.8's cluster as one gated
+      change; under it, it waits here.
+    - The prior Rarog carries is Trinity's record of a like change, 18%
+      faster on game positions and +18.6 ± 3.9 Elo. It is unverified
+      here.
   Triumviratus review inputs (2026-11-03,
   `analysis/triumviratus_review_2026-11-03.md`; IDs are its items):
   - Causal reduction: quiet siblings that touch none of a sibling's
@@ -4115,7 +4578,7 @@ already repairing or a form it must choose anyway, and says so.
     share by phase (TT-10).
 - [ ] **H.4** `[R2]` Throughput at an identical tree on the network head
   Added 2026-11-11 (Rarog's H.4; `analysis/rarog_import_2026-11-11.md`).
-  B.8.5 and C.5.3 profile the classical engine, and F.5 covers the
+  B.8.5 and C.4.2 profile the classical engine, and F.5 covers the
   network's inference. On the network head's profile, the leads that did
   not pay there, or were never read, are read again where the network
   changed what is hot: the board, SEE, picker, prefetch and layout items
@@ -4220,14 +4683,14 @@ already repairing or a form it must choose anyway, and says so.
 
 | Meter | Protocol | Owner |
 |---|---|---|
-| Pool score | Colosseum, fixed pool with Houdini 3, `3+0.03`, UHO, no adjudication, 400 games per pair, 1T and 4T | A.7, B.11.1, C.8, E.2 |
+| Pool score | Colosseum, fixed pool with Houdini 3, `3+0.03`, UHO, no adjudication, 400 games per pair, 1T and 4T | A.7, B.11.1, C.9, E.2 |
 | Search deficit G(0) | Paired, head against the frozen classical-Stockfish search oracle rebuilt with the head's HCE, 3,000 games, no adjudication; at equal time (BAS-O05) and, from B.11.1, also with the bridge's price returned as time odds (RAR-O08) | A.7.3, B.11.1 |
-| Evaluation deficit | Hybrid at the head against the classical-Stockfish-HCE hybrid, same search | C.8 |
+| Evaluation deficit | Hybrid at the head against the classical-Stockfish-HCE hybrid, same search | C.9 |
 | Cluster acceptance | Registered final-PGO SPRT, bracket per rule 5, `[0,10]` for B.2 | every cluster |
-| Neutral change | Exact fingerprint, release and sanitizer CTest, pooled-PGO NPS | B.1, B.8, C.1, C.5.4, F.1 |
+| Neutral change | Exact fingerprint, release and sanitizer CTest, pooled-PGO NPS | B.1, B.8, C.1, C.4.3, F.1 |
 | Conversion | A.5.5's audit on the latest pool tournament | every checkpoint |
 | Fixed-node shape | Oracle differential at stride 1, depth at 300k nodes, branching profile, WAC at fixed nodes, positional screen | B clusters |
-| Endgame layers | Truth cohort, drawn overclaim, conversion at the deployment bracket, floors | C.4 |
+| Endgame layers | Truth cohort, drawn overclaim, conversion at the deployment bracket, floors | C.5 |
 
 Size every SPRT at the expected value before registration. Until Basilisk's
 own gates calibrate a drift model, Rarog's RAR-M10 fit is the prior: drift

@@ -36,7 +36,7 @@ struct Winnable {
     int raw;            // the complexity itself, which no slot moves
 };
 
-inline Winnable winnable(const Board& b, const PawnEntry& e, Score score) {
+inline Winnable winnable(const Board& b, const PawnEntry& e, const ImbalanceEntry& me, Score score) {
     const Square wk = b.king_square(WHITE), bk = b.king_square(BLACK);
     const int outflanking = file_distance(wk, bk) - rank_distance(wk, bk);
     const Bitboard pawns = pieces(b, PAWN);
@@ -45,11 +45,11 @@ inline Winnable winnable(const Board& b, const PawnEntry& e, Score score) {
     const bool infiltration = rank_of(wk) > RANK_4 || rank_of(bk) < RANK_5;
 
     const int complexity = 9 * popcount(e.passed[WHITE] | e.passed[BLACK])
-                         + 12 * popcount(pawns)
+                         + 12 * (me.pawns[WHITE] + me.pawns[BLACK])
                          + 9 * outflanking
                          + 21 * both_flanks
                          + 24 * infiltration
-                         + 51 * !non_pawn_material(b)
+                         + 51 * !me.npm
                          - 43 * almost_unwinnable
                          - 110;
 
@@ -60,25 +60,25 @@ inline Winnable winnable(const Board& b, const PawnEntry& e, Score score) {
     return {adjusted, {u, v}, adjusted.eg > 0 ? WHITE : BLACK, complexity};
 }
 
-// The general scale-factor heuristics for the strong side.
-inline int general_scale_factor(const Board& b, const PawnEntry& e, Color strong) {
+// The general scale-factor heuristics for the strong side; what they read
+// from the piece counts comes from the material entry.
+inline int general_scale_factor(const Board& b, const PawnEntry& e, const ImbalanceEntry& me,
+                                Color strong) {
     const Color weak = ~strong;
-    if (is_opposite_coloured_bishops(b)) {
-        if (non_pawn_material(b, WHITE) == NPM_BISHOP && non_pawn_material(b, BLACK) == NPM_BISHOP)
+    if (me.one_bishop_each && is_opposite_coloured_bishops(b)) {
+        if (me.bishop_each_only)
             return 18 + 4 * popcount(e.passed[strong]);
         return 22 + 3 * popcount(b.occupancy_bb(strong));
     }
     const Bitboard strong_pawns = b.piece_bb(strong, PAWN);
-    if (non_pawn_material(b, WHITE) == NPM_ROOK && non_pawn_material(b, BLACK) == NPM_ROOK
-        && count(b, strong, PAWN) - count(b, weak, PAWN) <= 1
+    if (me.rook_each_only
+        && me.pawns[strong] - me.pawns[weak] <= 1
         && bool(KING_SIDE & strong_pawns) != bool(QUEEN_SIDE & strong_pawns)
         && (KingAttacks[b.king_square(weak)] & b.piece_bb(weak, PAWN)))
         return 36;
-    if (popcount(pieces(b, QUEEN)) == 1) {
-        const Color minors = count(b, WHITE, QUEEN) == 1 ? BLACK : WHITE;
-        return 37 + 3 * (count(b, minors, BISHOP) + count(b, minors, KNIGHT));
-    }
-    return std::min(64, 36 + 7 * count(b, strong, PAWN));
+    if (me.queen_sf >= 0)
+        return me.queen_sf;
+    return std::min(64, 36 + 7 * me.pawns[strong]);
 }
 
 // Basilisk's own phase by piece count, 0 to 24, which the mate drive reads.
@@ -152,10 +152,11 @@ int Evaluation<Rec, Exits>::value(bool& verdict) {
     const EvalParams& p = g_eval_params;
 
     // ---- The start: material, tables and imbalance -----------------------------
-    const Score psq = material(b);
-    const int imb = imbalance(b, imbalance_table_, imbalance_generation_, tables_generation_);
+    const Score psq = material(b, tables_generation_);
+    const ImbalanceEntry& me = material_entry(b, imbalance_table_, imbalance_generation_, tables_generation_);
+    const int imb = me.value;
     Score score = psq + Score{imb, imb};
-    const int ph = game_phase(b);
+    const int ph = me.phase;
 
     // ---- Pawns -----------------------------------------------------------------
     PawnEntry& pe = pawn_probe(b, pawn_table_, counters_.pawn_probes, counters_.pawn_hits);
@@ -179,7 +180,7 @@ int Evaluation<Rec, Exits>::value(bool& verdict) {
     // keeps the trace as it stood at the exit taken.
     constexpr bool Full = Rec || TRACED;
 #ifdef TEXEL_TRACE
-    g_trace.phase = piece_count_phase(b);
+    g_trace.phase = me.piece_phase;
     auto snapshot = [&] {
         g_lazy_trace = g_trace;
         for (int s = 0; s < REST_SOURCE_NB; s++) {
@@ -188,7 +189,7 @@ int Evaluation<Rec, Exits>::value(bool& verdict) {
         }
     };
 #endif
-    const int npm = non_pawn_material(b);
+    const int npm = me.npm;
     int lazy = Exits && lazy_skip(score, LAZY_THRESHOLD_1, npm) ? 1 : 0;
 #ifdef TEXEL_TRACE
     if (lazy)
@@ -235,7 +236,7 @@ int Evaluation<Rec, Exits>::value(bool& verdict) {
         // ---- Threats and space ---------------------------------------------------
         if (Full || !lazy) {
             const Score threats = threat_terms<WHITE>(b, m) - threat_terms<BLACK>(b, m);
-            const Score space = space_terms<WHITE>(b, pe, m) - space_terms<BLACK>(b, pe, m);
+            const Score space = space_terms<WHITE>(b, pe, m, npm) - space_terms<BLACK>(b, pe, m, npm);
             if (!lazy) {
                 if (!eval_ablated(EVAL_ABLATE_THREATS))
                     score += threats;
@@ -261,19 +262,23 @@ int Evaluation<Rec, Exits>::value(bool& verdict) {
     }
 
     // ---- Winnable: the complexity adjustment and the strong side -------------------
-    const Winnable w = winnable(b, pe, score);
-    const int general_sf = general_scale_factor(b, pe, w.strong);
+    const Winnable w = winnable(b, pe, me, score);
+    const int general_sf = general_scale_factor(b, pe, me, w.strong);
 
     // ---- The endgame layer and the scale factor (§6.8) -----------------------------
     // The layer sees the converted taper at a factor of 64 with the mate
     // drive's addition, tapered by the piece-count phase. Where it overrides
     // or scales, its result stands; where it is silent, the general factor
-    // scales the endgame half.
-    const int t = to_centipawns(taper(w.adjusted, ph, 64));
-    const int phase24 = piece_count_phase(b);
-    const int drive = mate_drive_eg(b, t, phase24) * (TOTAL_PHASE - phase24) / TOTAL_PHASE;
-    int kind;
-    const int layered = endgame_layer<false, false>(b, t + drive, verdict, kind);
+    // scales the endgame half. On material where the entry proves the layer
+    // silent and the drive 0 (ImbalanceEntry::layer_silent), neither runs; a
+    // Rec or traced build runs both, for their records.
+    int t = 0, drive = 0, kind = LAYER_SILENT, layered = 0;
+    if (Full || !me.layer_silent) {
+        t = to_centipawns(taper(w.adjusted, ph, 64));
+        const int phase24 = me.piece_phase;
+        drive = mate_drive_eg(b, t, phase24) * (TOTAL_PHASE - phase24) / TOTAL_PHASE;
+        layered = endgame_layer<false, false>(b, t + drive, verdict, kind);
+    }
     const int v = taper(w.adjusted, ph, general_sf);
     const int white = kind != LAYER_SILENT ? layered : to_centipawns(v) + drive;
 

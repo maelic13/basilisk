@@ -37,8 +37,10 @@ import sys
 from collections import deque
 from pathlib import Path
 
+# The evaluation's root: PGO inlines evaluate_full into evaluate, the search's
+# call, so either name may be the symbol that holds it.
 ROOTS = (r"^int Searcher::negamax<\(NodeType\)[12]>\(", r"^int Searcher::quiescence<",
-         r"^Evaluator::evaluate_full\(")
+         r"^Evaluator::evaluate(_full)?\(")
 # Allocation, release, bulk copies and locks. memset is left out: zeroing a
 # buffer is no allocation and the kernel clears fixed records with it.
 FORBIDDEN = (r"operator new", r"operator delete", r"^(__imp_)?_?(malloc|calloc|realloc|free)$",

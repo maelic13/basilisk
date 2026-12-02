@@ -679,6 +679,85 @@ void test_eval_ablation_mask() {
 
 } // namespace
 
+// The board keeps its table sums under the generation it built them on. A
+// board built before a rebake must be served the walk over the new tables,
+// never its stale sums, and must read what a board built after it reads.
+void test_kept_sums_rebake(Evaluator& ev) {
+    begin_section("kept table sums are never served across a rebake");
+    const std::vector<std::string> sample = purity_sample();
+    std::vector<Board> before;
+    std::vector<int> base;
+    for (const std::string& fen : sample) {
+        before.push_back(board_of(fen));
+        base.push_back(ev.evaluate_undamped(before.back()));
+    }
+    const EvalParams saved = g_eval_params;
+    for (int sq = 0; sq < SQUARE_NB; ++sq) {
+        g_eval_params.pst_mg[KNIGHT - 1][sq] += 30;
+        g_eval_params.pst_eg[ROOK - 1][sq] -= 20;
+    }
+    init_eval_tables(g_eval_params);
+    ev.clear_pawn_table();
+    int moved = 0;
+    for (size_t i = 0; i < sample.size(); ++i) {
+        const Board after = board_of(sample[i]);
+        EXPECT(before[i].psq_generation() != after.psq_generation());
+        const int stale = ev.evaluate_undamped(before[i]);
+        EXPECT_EQ(stale, ev.evaluate_undamped(after));
+        moved += stale != base[i];
+    }
+    // The rebake must move some values, or the check above proves nothing.
+    EXPECT(moved > 0);
+    g_eval_params = saved;
+    init_eval_tables(g_eval_params);
+    ev.clear_pawn_table();
+    end_section();
+}
+
+// Every field of the material entry against its direct computation, on the
+// fixture's rows and the purity sample, each read from a fresh entry and again
+// from the warm table after an evaluation. Where the entry calls the endgame
+// layer silent, material_entry_mismatch also runs the layer and the drive.
+void test_material_entry(const std::vector<Row>& rows, Evaluator& ev) {
+    begin_section("the material entry: every field is its direct computation");
+    std::vector<std::string> fens = purity_sample();
+    for (const Row& row : rows)
+        fens.push_back(row.fen);
+    int checked = 0, bad = 0, silent = 0, one_queen = 0, rooks = 0, bishops = 0;
+    std::string first;
+    ev.clear_pawn_table();
+    for (const std::string& fen : fens) {
+        const Board b = board_of(fen);
+        for (int pass = 0; pass < 2; ++pass) {
+            const char* what = ev.material_entry_mismatch(b);
+            ++checked;
+            if (what && bad++ == 0)
+                first = fen + ": " + what;
+            ev.evaluate_undamped(b);
+        }
+        const auto n = [&](Color c, PieceType pt) { return popcount(b.piece_bb(c, pt)); };
+        const int minors_queens = n(WHITE, KNIGHT) + n(BLACK, KNIGHT) + n(WHITE, BISHOP)
+                                + n(BLACK, BISHOP) + n(WHITE, QUEEN) + n(BLACK, QUEEN);
+        silent += n(WHITE, PAWN) && n(BLACK, PAWN) && minors_queens;
+        one_queen += n(WHITE, QUEEN) + n(BLACK, QUEEN) == 1;
+        rooks += n(WHITE, ROOK) == 1 && n(BLACK, ROOK) == 1 && minors_queens == 0;
+        bishops += n(WHITE, BISHOP) == 1 && n(BLACK, BISHOP) == 1 && n(WHITE, KNIGHT) + n(BLACK, KNIGHT)
+                 + n(WHITE, ROOK) + n(BLACK, ROOK) + n(WHITE, QUEEN) + n(BLACK, QUEEN) == 0;
+    }
+    if (bad)
+        std::printf("    %d of %d reads differ; first: %s\n", bad, checked, first.c_str());
+    EXPECT_EQ(bad, 0);
+    // The corpus must reach each branch the entry serves, or it proves little.
+    EXPECT(silent > 10000);
+    EXPECT(int(fens.size()) - silent > 2000);
+    EXPECT(one_queen > 500);
+    EXPECT(rooks > 500);
+    EXPECT(bishops > 100);
+    end_section();
+    std::printf("    %d reads of %zu positions: %d silent, %d one queen, %d rook each, %d bishop each\n",
+                checked, fens.size(), silent, one_queen, rooks, bishops);
+}
+
 int main(int argc, char** argv) {
     init_bitboards();
     init_attacks();
@@ -714,6 +793,8 @@ int main(int argc, char** argv) {
 
     std::printf("\nCarried from the accepted evaluation's suite\n");
     test_cache_purity();
+    test_kept_sums_rebake(*ev);
+    test_material_entry(rows, *ev);
     test_lazy_exits(rows);
 #ifdef BASILISK_ABLATION
     test_eval_ablation_mask();
