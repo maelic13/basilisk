@@ -362,6 +362,10 @@ target_link_libraries(test_invariants PRIVATE basilisk_board)
 add_executable(test_threats tests/test_threats.cpp)
 target_link_libraries(test_threats PRIVATE basilisk_board)
 
+# The clock budget against its reference, without a search.
+add_executable(test_time_budget tests/test_time_budget.cpp)
+target_include_directories(test_time_budget PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+
 # The selectivity core's tables and picker.
 add_executable(test_history_core tests/test_history_core.cpp)
 target_link_libraries(test_history_core PRIVATE basilisk_engine)
@@ -498,6 +502,7 @@ add_test(NAME test_board_v2     COMMAND test_board_v2 ${CMAKE_SOURCE_DIR}/tests/
 add_test(NAME test_wac          COMMAND test_wac)
 add_test(NAME test_invariants   COMMAND test_invariants)
 add_test(NAME test_threats      COMMAND test_threats)
+add_test(NAME test_time_budget  COMMAND test_time_budget)
 add_test(NAME test_history_core     COMMAND test_history_core)
 add_test(NAME test_move_picker_core COMMAND test_move_picker_core)
 add_test(NAME test_stack_unwind     COMMAND test_stack_unwind)

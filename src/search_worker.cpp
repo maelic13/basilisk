@@ -1,6 +1,7 @@
 #include "search_worker.h"
 #include "constants.h"
 #include "search_b5.h"
+#include "time_budget.h"
 #include "syzygy.h"
 #include <algorithm>
 #include <bit>
@@ -61,9 +62,8 @@ void Searcher::compute_time_limit(const SearchLimits& limits, bool ponder, Color
         return;
     }
 
-    // Logarithmic-time-left, increment- and ply-aware clock budget in
-    // Stockfish's shape, shared with Rarog so both engines carry the same
-    // proven formula and time-safety reserve.
+    // The budget is clock_budget (time_budget.h): Stockfish's shape in
+    // sudden death and with an increment, the even share under movestogo.
     const double time     = std::max(0, (side == WHITE) ? limits.wtime : limits.btime);
     const double inc      = (side == WHITE) ? limits.winc : limits.binc;
     const double overhead = limits.overhead;
@@ -71,62 +71,18 @@ void Searcher::compute_time_limit(const SearchLimits& limits, bool ponder, Color
     // Clock play is on when the `go` named a clock, or either side has a clock
     // or an increment, as in Stockfish; without one, a depth, node or mate
     // limit bounds the search. An own clock of zero with no increment takes
-    // the formula below, whose floors give it a budget of one millisecond,
+    // clock_budget, whose floors give it a budget of one millisecond,
     // not an unbounded one.
     if (!limits.clock && limits.wtime <= 0 && limits.btime <= 0 && limits.winc <= 0
         && limits.binc <= 0)
         return;
 
-    const bool   explicit_mtg = limits.movestogo > 0;
-    const double mtg = explicit_mtg ? std::min(limits.movestogo, 50) : 50.0;
-
-    // SF: timeLeft = max(1, time + inc*(mtg-1) - overhead*(2+mtg))
-    const double time_left = std::max(1.0,
-        time + inc * (mtg - 1.0) - overhead * (2.0 + mtg));
-
-    const double ply = static_cast<double>(std::max(0, game_ply));
-
-    double opt_scale, max_scale;
-    if (explicit_mtg) {
-        // Explicit movestogo branch (SF timeman.cpp)
-        opt_scale = std::min((0.88 + ply / 116.4) / mtg, 0.88 * time / time_left);
-        max_scale = 1.3 + 0.11 * mtg;
-    } else {
-        // Sudden death / increment branch (SF timeman.cpp)
-        const double log_t     = std::log10(std::max(time_left / 1000.0, 1e-9));
-        const double opt_const = std::min(0.0029869 + 0.00033554 * log_t, 0.004905);
-        const double max_const = std::max(3.3744 + 3.0608 * log_t, 3.1441);
-        opt_scale = std::min(0.012112 + std::pow(std::max(ply + 3.22713, 0.0), 0.46866) * opt_const,
-                             0.19404 * time / time_left);
-        max_scale = std::min(6.873, max_const + ply / 12.352);
-    }
-
-    double optimum_ms = std::max(opt_scale * time_left, 1.0);
-    // SF: maximum = max(optimum, min(0.8097*time - overhead, maxScale*optimum))
-    double maximum_ms = std::max(
-        std::min(0.8097 * time - overhead, max_scale * optimum_ms),
-        optimum_ms);
-
-    // Overall budget multipliers, tunable; the defaults are a no-op.
-    optimum_ms *= limits.params.tm_opt_mult / 100.0;
-    maximum_ms *= limits.params.tm_max_mult / 100.0;
-
-    // Time-safety reserve. The maximum above leaves only about 19% of the
-    // clock plus one move overhead unused, a few milliseconds when time is
-    // short, while the wall time the GUI charges also includes the dispatch
-    // latency before our clock starts and the latency of bestmove reaching
-    // it. Two move overheads cover that at one thread, where the stop poll
-    // (every 2048 nodes) lands within a millisecond. Under multi-thread
-    // scheduler contention the poll stretches to tens of milliseconds and the
-    // hard cap can be overrun by the difference: Rarog measured 10 forfeits in
-    // 240 games at four threads, and a flat extra 30 ms took it to 0 in 103
-    // (a finer timer was measured not to be the fix). The reserve binds only
-    // in a low-time scramble; at one thread the budget is unchanged.
-    const double smp_reserve  = (config_.thread_count > 1) ? 30.0 : 0.0;
-    const double reserve      = 2.0 * overhead + smp_reserve;
-    const double hard_ceiling = std::max(time - reserve, 1.0);
-    maximum_ms = std::min(maximum_ms, hard_ceiling);
-    optimum_ms = std::min(optimum_ms, maximum_ms);
+    const double smp_reserve = (config_.thread_count > 1) ? 30.0 : 0.0;
+    const ClockBudget budget = clock_budget(time, inc, overhead, limits.movestogo, game_ply,
+                                            limits.params.tm_opt_mult,
+                                            limits.params.tm_max_mult, smp_reserve);
+    const double optimum_ms = budget.optimum_ms;
+    const double maximum_ms = budget.maximum_ms;
 
     state_.soft_limit = optimum_ms / 1000.0;
     state_.hard_limit = maximum_ms / 1000.0;
