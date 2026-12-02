@@ -36,7 +36,7 @@ not measured rankings.
 
 <!-- BEGIN GENERATED FROM docs/PLAN.md by `python tools/diag/check_roadmap.py --write-guide`; edit PLAN, not this block -->
 
-**Next step:** **C.4.4** `[V]` Speed pass: pooled read, gate and close — Claude Sonnet
+**Next step:** **C.4.5** `[R3]` The rest of the node beside Stockfish 16's — Claude Fable
 
 ### Phase A — Reset: documents, harness, instruments, baselines (EXTENDED)
 
@@ -100,7 +100,7 @@ the six-stage gating shape), are in
     - [x] **C.4.1** `[R3]` Residual investigation
     - [x] **C.4.2** `[R3]` Speed research: the gap to the donors, split
     - [x] **C.4.3** `[I2]` Speed pass: the implementation
-    - [ ] **C.4.4** `[V]` Speed pass: pooled read, gate and close
+    - [x] **C.4.4** `[V]` Speed pass: pooled read, gate and close
     - [ ] **C.4.5** `[R3]` The rest of the node beside Stockfish 16's
 - [ ] **C.5** Endgame handling and winnability
     - [ ] **C.5.2** `[R3]` Occurrence, classification and ranking

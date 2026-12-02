@@ -34,3 +34,34 @@
   the longer clock.
 - What it does not say: Elo a doubling at this clock. That needs an odds
   read, which is not registered.
+
+#### RESULT — appended 2026-12-02
+
+- Run by the maintainer on 2026-12-02 after BAS-M32;
+  `tools/results/c44-frontier10/`, 3,000 games in 1 h 55 min, no fault, no
+  time loss.
+- **The pass less Stockfish 16 HCE: −18.9 Elo ± 7.2 (−32.7 nElo ± 12.4)**,
+  784-1269-947, pentanomial [50, 414, 710, 301, 25].
+- From the move comments: the pass 2.11M nodes a second and 468,905 nodes
+  a move; Stockfish 2.85M and 640,255. Stockfish searched 1.351 times the
+  pass's nodes a second and 1.365 times its nodes a move, against 1.340
+  and 1.367 at `3+0.03` (BAS-M32): the throughput deficit is the same at
+  both clocks.
+- Mean depth without mate scores 23.73 against Stockfish's 22.34, medians
+  19 and 20.
+- This read less BAS-M32: −6.0 ± 10.7. The falsifier, below BAS-M32 by
+  more than the difference's half-width, did not fire.
+- Reading: the meter is not a short-clock figure. At 3.3 times the clock
+  the same throughput deficit costs as much or a little more, not less.
+
+#### PREDICTION CALIBRATION
+
+- Elo −17 (band −32 to −2): hit, −18.9.
+- This read less BAS-M32, +6 (band −8 to +20, P(>0) 0.7): inside the
+  band at −6.0, on the wrong side of zero. The basis, that a doubling buys
+  less at a longer clock, did not show at this size; the difference is
+  within its own noise either way.
+- Conditional lesson: from `3+0.03` to `10+0.1` a deficit in throughput
+  is not discounted for this pair; price a speed gain at the short clock's
+  Elo a doubling until an odds read at the longer clock says otherwise.
+- Disposition: COMPLETE, a measurement.

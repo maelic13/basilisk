@@ -41,6 +41,13 @@ and next step).
   drive the defending king to the edge and bring the attacking king closer.
   Before, the score in these endings came from the general evaluation, so
   retuning that evaluation could leave an easy rook mate unfinished.
+- The evaluation does less repeated work at each position, so Basilisk
+  searches about 3.7% more positions per second; its moves are unchanged.
+  Against the version before this change it measured **+6.9 Elo** at
+  `3+0.03` (9,788 games, a sequential test stopped when it was sure).
+  Stockfish 16 with its classical evaluation now leads Basilisk by
+  **12.9 Elo** at `3+0.03` and **18.9 Elo** at `10+0.1` (3,000 games
+  each).
 
 ---
 
