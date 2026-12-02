@@ -42,3 +42,39 @@
     until it is found.
 - **What it decides.** Whether BAS-R13 runs: it runs only when no falsifier
   fires. It accepts no strength.
+
+#### RESULT — appended 2026-12-02
+
+- Run by the maintainer on 2026-12-02; `tools/results/c107-40-1/` (400
+  games) and `c107-40-10/` (200 games), the pinned build. No time loss,
+  no crash and no fault line in either leg's log.
+- Spent over the even share, mean by moves to go (BAS-R11's pass in
+  brackets):
+
+  | Leg | 31–40 | 21–30 | 11–20 | 4–10 | 2–3 | 1 |
+  |---|---:|---:|---:|---:|---:|---:|
+  | `40/10` | 1.00 (1.38) | 0.99 (1.45) | 0.90 (1.44) | 0.83 (1.34) | 0.79 (1.04) | 0.63 (0.47) |
+  | `40/1` | 0.84 (1.08) | 0.81 (1.06) | 0.76 (1.00) | 0.70 (0.84) | 0.62 (0.63) | 0.51 (0.39) |
+
+- The period's end: at `40/10` a median 94 ms, least 28, none under 20
+  (the pass 26 and 19); at `40/1` a median 30 ms, least 20 (the pass 24).
+- Moves over three times the even share: 0.64% at `40/10` and 0.11% at
+  `40/1`, against 3.70% and 0.88%.
+- Latency as in BAS-R11: at `40/10` a median 0 and a maximum of 1,364 ms
+  (BAS-R11 2,419), at `40/1` a maximum of 87 ms; no move lost on time.
+- No falsifier fired: every band from 31–40 to 11–20 is at or under
+  1.00, the `40/10` end median is 94 ms, and there was no time loss.
+  BAS-R13 may run.
+
+#### PREDICTION CALIBRATION
+
+- `40/10` bands 31–40 to 4–10 between 0.85 and 1.10: three hit, 4–10
+  missed narrowly below at 0.83 (point 0.85). The end median 60 to 200
+  ms: hit, 94; least at least 20: hit, 28.
+- `40/1` bands at or under the pass's: hit, every band. The end median 25
+  to 80 ms: hit, 30.
+- No time loss or fault: hit.
+- Conditional lesson: late in a period the search spends somewhat under
+  its optimum, so even the even share tapers toward the period's end; the
+  drain is gone, not inverted.
+- Disposition: COMPLETE; it decides that BAS-R13 runs.
