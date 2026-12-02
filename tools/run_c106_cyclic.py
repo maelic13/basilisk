@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fastchess self-play launcher and reader driver for C.10.6 (cyclic clock under movestogo).
+"""Fastchess self-play launcher and reader driver for C.10.6 and C.10.7 (the clock under movestogo).
 
 Runs one pinned Basilisk binary against itself under moves-per-period controls
 (Colosseum CLI has no movestogo support) with fastchess `timeleft=true` and
@@ -8,10 +8,15 @@ tools/diag/cyclic_clock_read.py.
 
   --run 40-1   400 games (200 paired openings), tc=40/1,  seed 106001
   --run 40-10  1,000 games (500 paired openings), tc=40/10, seed 106002
-  --run read   Re-read existing c106-40-1 and/or c106-40-10 directories
+  --run fix-40-1   C.10.7's build: 400 games at tc=40/1, seed 106001
+  --run fix-40-10  C.10.7's build: 200 games at tc=40/10, seed 106002
+  --run read   Re-read every finished leg's directory
+
+Each leg names its build; the launcher refuses a binary whose SHA-256 or
+manifest is not that build's.
 
 Usage:
-  python tools/run_c106_cyclic.py --run <40-1|40-10|read> [--dry-run]
+  python tools/run_c106_cyclic.py --run <leg|read> [--dry-run]
 """
 
 from __future__ import annotations
@@ -48,10 +53,33 @@ BOOK_SHA = "7A7F6470615A69C6CF23D565417701D38732876F480AF90D67B42ABADE35644A"
 TIMEMARGIN_MS = 20
 HASH_MB = 64
 THREADS = 1
-LEGS = {
-    "40-1": {"tc": "40/1", "games": 400, "rounds": 200, "seed": 106001},
-    "40-10": {"tc": "40/10", "games": 1000, "rounds": 500, "seed": 106002},
+# The builds a leg may run. BUILD is the selected one; main() sets it from
+# the leg. The even-share build is pinned once it is built.
+BUILDS = {
+    "pass": dict(BUILD),
+    "fix": {
+        "name": "Basilisk C.10.7 even share",
+        "filename": "basilisk-c107-fix-pext-pgo.exe",
+        "sha": None,
+        "bench": 3525148,
+        "revision": None,
+    },
 }
+LEGS = {
+    "40-1": {"tc": "40/1", "games": 400, "rounds": 200, "seed": 106001, "build": "pass", "dir": "c106-40-1"},
+    "40-10": {"tc": "40/10", "games": 1000, "rounds": 500, "seed": 106002, "build": "pass", "dir": "c106-40-10"},
+    "fix-40-1": {"tc": "40/1", "games": 400, "rounds": 200, "seed": 106001, "build": "fix", "dir": "c107-40-1"},
+    "fix-40-10": {"tc": "40/10", "games": 200, "rounds": 100, "seed": 106002, "build": "fix", "dir": "c107-40-10"},
+}
+
+
+def select_build(leg: str) -> None:
+    """Make the leg's build the pinned one, refusing a build not yet pinned."""
+    chosen = BUILDS[LEGS[leg]["build"]]
+    if not chosen["sha"] or not chosen["revision"]:
+        raise Refused(f"PROVENANCE MISMATCH - the {LEGS[leg]['build']!r} build is not pinned yet.")
+    BUILD.clear()
+    BUILD.update(chosen)
 COMPETING_PROCESS_TOKENS = ("basilisk", "rarog", "stockfish", "fastchess", "colosseum")
 FASTCHESS_MIN_WINDOWS_VERSION = (1, 7, 0)
 NOISE_LINE_PATTERNS = (
@@ -551,7 +579,7 @@ def run_leg(
     )
 
     if dry_run:
-        print(f"[DRY RUN] C.10.6 leg={leg} tc={cfg['tc']} games={cfg['games']} seed={cfg['seed']}")
+        print(f"[DRY RUN] leg={leg} build={BUILD['name']!r} tc={cfg['tc']} games={cfg['games']} seed={cfg['seed']}")
         print(f"  engine:      {engine_path} (sha256 {BUILD['sha']}, bench {BUILD['bench']})")
         print(f"  book:        {book_path} (sha256 {BOOK_SHA})")
         print(f"  fastchess:   {fastchess_path} ({fc_version})")
@@ -581,7 +609,7 @@ def run_leg(
     )
 
     print(
-        f"Starting C.10.6 leg {leg}: {cfg['games']} games at {cfg['tc']}, "
+        f"Starting leg {leg} ({BUILD['name']}): {cfg['games']} games at {cfg['tc']}, "
         f"concurrency {concurrency} (cpus {affinity_cpus}), host busy {idle_info['busy_percent']}%"
     )
     with log_path.open("w", encoding="utf-8", errors="replace") as log_handle:
@@ -624,9 +652,9 @@ def run_read_mode(out_dir_override: pathlib.Path | None) -> int:
     if out_dir_override is not None:
         return summarize_dir(out_dir_override)
     results_root = REPO / "tools" / "results"
-    targets = [results_root / f"c106-{leg}" for leg in LEGS if (results_root / f"c106-{leg}" / "games.pgn").is_file()]
+    targets = [results_root / cfg["dir"] for cfg in LEGS.values() if (results_root / cfg["dir"] / "games.pgn").is_file()]
     if not targets:
-        raise Refused(f"No finished C.10.6 run directories found under {results_root}.")
+        raise Refused(f"No finished run directories found under {results_root}.")
     for target in targets:
         summarize_dir(target)
     return 0
@@ -634,7 +662,7 @@ def run_read_mode(out_dir_override: pathlib.Path | None) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--run", required=True, choices=["40-1", "40-10", "read"])
+    parser.add_argument("--run", required=True, choices=[*LEGS, "read"])
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--engine", type=pathlib.Path)
     parser.add_argument("--book", type=pathlib.Path)
@@ -647,13 +675,14 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.run == "read":
             return run_read_mode(args.out_dir)
+        select_build(args.run)
         engine_path = resolve_engine_path(args.engine)
         book_path = args.book.resolve() if args.book else default_book_path()
         fastchess_path = args.fastchess.resolve() if args.fastchess else default_fastchess_path()
         out_dir = (
             args.out_dir.resolve()
             if args.out_dir
-            else (REPO / "tools" / "results" / f"c106-{args.run}")
+            else (REPO / "tools" / "results" / LEGS[args.run]["dir"])
         )
         return run_leg(
             leg=args.run,

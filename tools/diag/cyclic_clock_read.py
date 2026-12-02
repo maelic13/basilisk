@@ -177,6 +177,20 @@ def parse_fastchess_comment(comment: str) -> dict:
     }
 
 
+# Moves-to-go bands of the spending profile, from the period's start to its
+# last move: the mean of time spent over the even share (clock / mtg) per band.
+# A budget that spends the even share reads 1 in every band; one that takes
+# more early reads above 1 early and falls off towards the period's end.
+PROFILE_BANDS = ((31, 40), (21, 30), (11, 20), (4, 10), (2, 3), (1, 1))
+
+
+def _profile_band(mtg: int) -> str | None:
+    for lo, hi in PROFILE_BANDS:
+        if lo <= mtg <= hi:
+            return f"{lo}-{hi}" if lo != hi else f"{lo}"
+    return None
+
+
 def _new_bucket() -> dict:
     return {
         "games": 0,
@@ -194,6 +208,7 @@ def _new_bucket() -> dict:
         "time_losses": 0,
         "other_faults": 0,
         "clock_sources": set(),
+        "profile": {},
     }
 
 
@@ -254,6 +269,11 @@ def _summarize_bucket(b: dict) -> dict:
         "time_losses": b["time_losses"],
         "other_faults": b["other_faults"],
         "clock_source": clock_source,
+        "spent_over_even_share": {
+            band: {"moves": n, "mean": round(total / n, 4)}
+            for band, (total, n) in b["profile"].items()
+            if n
+        },
         "latency": (
             {
                 "count": len(lats),
@@ -362,6 +382,10 @@ def read_pgn(handle, tc_override: str | None = None) -> dict:
                     bucket["clock_sources"].add(src)
                     if clock_before > 0.0:
                         bucket["positive_clock_moves"] += 1
+                        band = _profile_band(mtg)
+                        if band is not None:
+                            total, n = bucket["profile"].get(band, (0.0, 0))
+                            bucket["profile"][band] = (total + elapsed_ms / (clock_before / mtg), n + 1)
                         if over_even:
                             bucket["past_3x_even_share"] += 1
                     if mtg >= 4:
@@ -560,6 +584,14 @@ def markdown(report: dict) -> str:
             f"{row['period_end_under_20ms']} | {row['past_3x_even_share']} ({even_pct}%) | "
             f"{row['past_3x_even_share_eligible']} ({elig_pct}%) | {row['past_3x_nominal_share']} ({nom_pct}%) |"
         )
+    bands = [f"{lo}-{hi}" if lo != hi else f"{lo}" for lo, hi in PROFILE_BANDS]
+    lines.append("\nSpent over the even share (clock / moves to go), mean by moves to go:\n")
+    lines.append("| Bucket | " + " | ".join(bands) + " |")
+    lines.append("|---|" + "---:|" * len(bands))
+    for label, row in rows:
+        prof = row["spent_over_even_share"]
+        cells = [_fmt(prof[b]["mean"] if b in prof else None, ".3f") for b in bands]
+        lines.append(f"| {label} | " + " | ".join(cells) + " |")
     if c["latency"] is not None:
         lat = c["latency"]
         lines.append(

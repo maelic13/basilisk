@@ -183,5 +183,23 @@ class HostIdleAndVersionTests(unittest.TestCase):
                     self.assertIn("1.8.0", rcc.check_fastchess_version(fc))
 
 
+class BuildSelectionTests(unittest.TestCase):
+    def test_each_leg_pins_its_own_build(self):
+        saved = dict(rcc.BUILD)
+        try:
+            rcc.select_build("40-10")
+            self.assertEqual(rcc.BUILD["sha"], rcc.BUILDS["pass"]["sha"])
+            with mock.patch.dict(rcc.BUILDS["fix"], {"sha": None}):
+                with self.assertRaises(rcc.Refused):
+                    rcc.select_build("fix-40-10")
+            with mock.patch.dict(rcc.BUILDS["fix"], {"sha": "AB" * 32, "revision": "c" * 40}):
+                rcc.select_build("fix-40-1")
+                self.assertEqual(rcc.BUILD["filename"], "basilisk-c107-fix-pext-pgo.exe")
+                self.assertEqual(rcc.LEGS["fix-40-1"]["dir"], "c107-40-1")
+        finally:
+            rcc.BUILD.clear()
+            rcc.BUILD.update(saved)
+
+
 if __name__ == "__main__":
     unittest.main()

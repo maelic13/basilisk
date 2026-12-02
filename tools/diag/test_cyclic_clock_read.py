@@ -164,6 +164,33 @@ class PeriodEndAndThreeSharesTests(unittest.TestCase):
         self.assertAlmostEqual(report["combined"]["latency"]["max_ms"], 4.0)
 
 
+class SpendingProfileTests(unittest.TestCase):
+    def test_spent_over_even_share_by_moves_to_go(self):
+        # 4/1: four moves a period of 1,000 ms. White spends the even share
+        # on every move but the last; Black front-loads and starves the end.
+        w = [(250, 750), (250, 500), (250, 250), (240, 1010)]
+        b = [(400, 600), (300, 300), (200, 100), (50, 1050)]
+        sans = [("Nf3", "Nf6"), ("Ng1", "Ng8"), ("Nf3", "Nf6"), ("Ng1", "Ng8")]
+        parts = []
+        for i, ((ws, bs), (we, wtl), (be, btl)) in enumerate(zip(sans, w, b), start=1):
+            parts.append(f"{i}. {ws} {{+0.10/12 {we / 1000:.3f}s, tl={wtl}ms}} "
+                         f"{bs} {{-0.10/12 {be / 1000:.3f}s, tl={btl}ms}}")
+        report = ccr.read_pgn(io.StringIO(make_pgn(None, " ".join(parts), tc="4/1")))
+        white = report["engines"]["BasiliskA"]["spent_over_even_share"]
+        black = report["engines"]["BasiliskB"]["spent_over_even_share"]
+        self.assertAlmostEqual(white["4-10"]["mean"], 1.0)
+        self.assertAlmostEqual(white["2-3"]["mean"], 1.0)
+        self.assertAlmostEqual(white["1"]["mean"], 0.96)
+        self.assertAlmostEqual(black["4-10"]["mean"], 1.6)
+        self.assertAlmostEqual(black["2-3"]["mean"], (1.5 + 200 / 150) / 2, places=4)
+        self.assertAlmostEqual(black["1"]["mean"], 0.5)
+        self.assertEqual(black["2-3"]["moves"], 2)
+        combined = report["combined"]["spent_over_even_share"]
+        self.assertAlmostEqual(combined["2-3"]["mean"], (1 + 1 + 1.5 + 200 / 150) / 4, places=4)
+        self.assertIn("Spent over the even share", ccr.markdown(
+            {**report, "source": "t", "log_check": None}))
+
+
 class TimeLossAndRefusalsTests(unittest.TestCase):
     def test_time_forfeit_and_log_scan(self):
         moves = "1. e4 {+0.1/10 0.500s} e5 {+0.1/10 1.050s, Black loses on time}"

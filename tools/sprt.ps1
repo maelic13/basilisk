@@ -154,6 +154,12 @@
     threads-per-game). An explicit value that would oversubscribe the box
     (concurrency x threads > physical cores) is rejected.
 
+.PARAMETER MaxPairs
+    The registered cap of an SPRT (-Mode gainer or simplify), in game pairs:
+    the run stops there without a decision if neither boundary is crossed.
+    0 (the default) keeps the 50,000-round hard stop. Refused in the
+    fixed-size modes, which take -Games.
+
 .PARAMETER Games
     Fixed game count for -Mode calibrate and -Mode fixed. Default 30000; pass
     e.g. 10000 for an 8.6.8A probe, and 10000 for a 4T null (the default is
@@ -236,6 +242,7 @@ param(
     [int]$HashB = 0,
     [int]$Concurrency = 0,
     [int]$Games = 30000,
+    [int]$MaxPairs = 0,
     [double]$CalibrationTolerance = 5,
     [int]$Seed = 0,
     [string]$TC = "3+0.03",
@@ -495,7 +502,12 @@ if ($PSBoundParameters.ContainsKey('Games') -and -not $fixedSize) {
            "-Mode fixed if you want a fixed-N probe.")
 }
 
-$rounds = if ($fixedSize) { [int]($Games / 2) } else { 50000 }
+if ($MaxPairs -lt 0) { throw "-MaxPairs must be >= 0 (0 = the 50,000-round hard stop)." }
+if ($MaxPairs -gt 0 -and $fixedSize) {
+    throw "-MaxPairs caps an SPRT; -Mode $Mode runs a fixed size, so pass -Games instead."
+}
+
+$rounds = if ($fixedSize) { [int]($Games / 2) } elseif ($MaxPairs -gt 0) { $MaxPairs } else { 50000 }
 $sprtArgs = if ($fixedSize) {
     @()
 } else {

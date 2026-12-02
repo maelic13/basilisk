@@ -48,21 +48,56 @@
   - Engine settings: 1 thread, `Hash=64`, default `Move Overhead=10 ms`, `timemargin=20 ms`, concurrency 14 with explicit physical-core affinity excluding CPU 0, no draw/resign adjudication, tablebases off, `-pgnout ... notation=san append=false timeleft=true latency=true nodes=true`.
   - Runs: `tools/results/c106-40-1` (200 rounds = 400 games, `40/1`, seed `106001`) and `tools/results/c106-40-10` (500 rounds = 1,000 games, `40/10`, seed `106002`).
 
-#### RESULT — append after exposure
+#### RESULT — appended 2026-12-02
 
-- Diagnostics (not the verdict): pending maintainer runs (`40-1`, `40-10`).
-- Deciding result: pending maintainer runs (`40-1`, `40-10`).
-- Disposition: registered
+- Run by the maintainer on 2026-12-01: `40-1` from 22:42, five seconds
+  after BAS-P68's SPRT ended, and `40-10` from 22:44 to 23:24;
+  `tools/results/c106-40-1/` and `tools/results/c106-40-10/` in the
+  C.10.6 worktree. Host busy 1.5% and 0.2% at the start; the binary and
+  book matched their pins.
+- **Deciding result: no time loss and no fault** in 400 games at `40/1`
+  and 1,000 at `40/10` (the PGN terminations, the reader and the log
+  agree). By the clean-read rule the control is read.
 
-#### PREDICTION CALIBRATION — preserve the original prediction above
+| Leg | Period ends | End median | End least | Under 20 ms | Past 3× the even share |
+|---|---:|---:|---:|---:|---:|
+| `40/1` | 822 | 24 ms | 19 ms | 1 | 0.88% |
+| `40/10` | 2,138 | 26 ms | 19 ms | 6 | 3.70% |
 
-- Original prediction summary: pending exposure.
-- Observed result: pending exposure.
-- Sign correct? / magnitude reasonable?: pending exposure.
-- Proposed causal mechanism supported?: pending exposure.
-- Important missed interaction?: pending exposure.
-- Confidence over- or under-calibrated?: pending exposure.
-- Postmortem: causal assumption changed / what did not change / alternatives: pending exposure.
-- Conditional lesson: pending exposure.
-- Objective retry trigger or `CLOSED`: pending exposure.
-- Artifacts / commits: pending exposure.
+- **The spending profile at `40/10`** (time spent over the even share,
+  the clock over the moves to go, mean by moves to go): 1.38 in 31–40,
+  1.45 in 21–30, 1.44 in 11–20, 1.34 in 4–10, 1.04 in 2–3, 0.47 on the
+  last move. In medians: the first move of a period took 293 ms of a
+  10-second period, the 38th 87 ms, the 40th 28 ms, and the 40th began
+  with 54 ms on the clock. The period ends on the reserve, two move
+  overheads, with nothing to spare.
+- **At `40/1`** the profile is 1.08, 1.06, 1.00, 0.84, 0.63 and 0.39: the
+  planning clock keeps back ten milliseconds a move to go, 0.42 of a
+  period, which hides the share's excess.
+- **The cause is the share, not the search.** Time spent over the
+  optimum is 1.0 on average at `40/10` (median 0.86); the optimum itself,
+  `(0.88 + ply/116.4)/mtg` of the planning clock, is above the even share
+  from ply 14.
+- **Latency.** Fastchess's `latency` read 100 ms or more on 2,556 moves at
+  `40/10`, up to 2.4 s, with no time loss. It is not a host stall: it
+  appears to count the search after the engine's last `info` line, which
+  Basilisk does not repeat at the stop (not verified in fastchess's
+  source). The host-stall rule above cannot rest on it.
+
+#### PREDICTION CALIBRATION
+
+- Zero time losses (P 0.75): held.
+- `40/1`: end median 15–60 ms, held (24); least 5–25, held (19); past
+  three shares 1–8%, missed below (0.88%).
+- `40/10`: end median 100–450 ms, **missed** (26); least 15–80, held (19);
+  past three shares 2–10%, held (3.70%).
+- What the model had wrong: it priced the end of the period by the
+  formula's last move alone and assumed the period arrived there with
+  its share. The share above even on every move drains the period before
+  the last move; the three-share count, which looks at single moves,
+  could not see it.
+- Conditional lesson: a cyclic budget is read by its profile over the
+  period, spent over the even share by moves to go, not by single long
+  thinks; the reader now prints it.
+- Retry trigger: none; the control is read. The defect goes to C.10.7.
+- Disposition: CLOSED.

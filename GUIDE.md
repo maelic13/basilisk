@@ -40,7 +40,7 @@ not measured rankings.
 
 **Held `(ANY TIME)` steps**, done between steps when asked:
 
-- **C.10.6** `[V]` The clock under `movestogo`: time-loss read (ANY TIME) — Claude Sonnet
+- **C.10.7** `[I1]` The even share under `movestogo` (ANY TIME) — Claude Sonnet
 
 ### Phase A — Reset: documents, harness, instruments, baselines (EXTENDED)
 
@@ -124,7 +124,8 @@ the six-stage gating shape), are in
     - [ ] **C.10.3** `[R2]` Remote inventory and the ruling
     - [ ] **C.10.4** `[M]` The remote clean-up
     - [ ] **C.10.5** `[M]` The 1.12.0 cut
-    - [ ] **C.10.6** `[V]` The clock under `movestogo`: time-loss read (ANY TIME)
+    - [x] **C.10.6** `[V]` The clock under `movestogo`: time-loss read (ANY TIME)
+    - [ ] **C.10.7** `[I1]` The even share under `movestogo` (ANY TIME)
 
 ### Phase D — Clock, threads, tablebases
 
