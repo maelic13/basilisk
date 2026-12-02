@@ -7,9 +7,10 @@
 - **Arm.** One build, self-play: `tools/test_engines/basilisk-c107-fix-pext-pgo.exe`,
   a clean final-PGO PEXT release build by `build_test.ps1` of
   `c107-cyclic-budget` (the speed pass and the even share), `bench 13`
-  3,525,148. Its SHA-256 and revision are pinned in
-  `tools/run_c106_cyclic.py` before the first game; the launcher refuses
-  the leg until they are.
+  3,525,148, SHA-256
+  041FB0359227ACE7D79B0BD5D03D205F35A0893EE0024F5E031D80CB7B0962B9,
+  pinned with its revision in `tools/run_c106_cyclic.py`; the launcher
+  refuses an unpinned build. Both legs dry-ran on 2026-12-02.
 - **Read.** `tools/run_c106_cyclic.py --run fix-40-1` (400 games at `40/1`,
   seed 106001, BAS-R11's openings) and `--run fix-40-10` (200 games at
   `40/10`, seed 106002, the first 200 of BAS-R11's). Fastchess, 1 thread,

@@ -12,7 +12,8 @@
 - **Arms.** Clean final-PGO PEXT release builds by `build_test.ps1`, one
   compiler:
   - A, `EvenShare`: `tools/test_engines/basilisk-c107-fix-pext-pgo.exe`,
-    BAS-R12's build.
+    BAS-R12's build, SHA-256
+    041FB0359227ACE7D79B0BD5D03D205F35A0893EE0024F5E031D80CB7B0962B9.
   - B, `Pass`: `tools/test_engines/basilisk-c44-pass-pext-pgo.exe`, SHA-256
     40E1E6F6C46768232466E7BED067F51EBDEB3AC35339D4056727E25290F4249C,
     BAS-P68's arm A and BAS-R11's build.
@@ -22,6 +23,8 @@
   1 thread, Hash 64, `timemargin` 20 ms, paired reversed UHO openings
   (`UHO_Lichess_4852_v1.epd`) in random order, no adjudication, seed
   107001, affinity at one game a physical core, cap `-MaxPairs 12000`.
+  A one-pair smoke on 2026-12-02 (seed 107999, outside the gate's games)
+  played both games, no time loss, and stopped at the cap.
 - **Why this control.** Rarog's joint test reads `3+0.03` against a
   cyclic control of like length. At `40/3` a game of 60 moves a side
   gives each about 4.5 seconds, against about 4.8 at `3+0.03`. At `40/3`

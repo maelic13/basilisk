@@ -3696,7 +3696,7 @@ leaf's tag. Later phases carry only a class until they open.
 | C.10.3 | RESEARCH | R2 | Not started |
 | C.10.4 | RESEARCH | M | Not started |
 | C.10.5 | RESEARCH | M | Not started |
-| C.10.7 | IMPLEMENTED | I1 | Change and tests written on `c107-cyclic-budget`; next the build, BAS-R12 (`run_c106_cyclic.py --run fix-40-1`, then `fix-40-10`), then BAS-R13 |
+| C.10.7 | LOCAL_QUALIFIED | I1 | CTest 60/60, the new test failed by the old ply term, `bench 13` 3,525,148; the build pinned (SHA-256 041FB035…62B9); next BAS-R12 (`run_c106_cyclic.py --run fix-40-1`, then `fix-40-10`), then BAS-R13 |
 
 ## Phase D — Clock, threads, tablebases
 

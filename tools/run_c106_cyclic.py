@@ -60,9 +60,9 @@ BUILDS = {
     "fix": {
         "name": "Basilisk C.10.7 even share",
         "filename": "basilisk-c107-fix-pext-pgo.exe",
-        "sha": None,
+        "sha": "041FB0359227ACE7D79B0BD5D03D205F35A0893EE0024F5E031D80CB7B0962B9",
         "bench": 3525148,
-        "revision": None,
+        "revision": "cd11c06fde793b19f15947a999aaf4746fed5c73",
     },
 }
 LEGS = {
