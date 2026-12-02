@@ -763,7 +763,7 @@ not accept any new feature, vector or label policy by themselves.
 | [BAS-P65](experiments/BAS-P65.md) | C.4.4: the speed pass whole against the head it started from, the pooled `bench` read. | COMPLETE: ACCEPT, +3.71% [+3.29, +4.13] |
 | [BAS-P66](experiments/BAS-P66.md) | C.4.4: the speed pass under load on the game cohort. | COMPLETE: +2.79% [+2.59, +2.98], reported |
 | [BAS-P67](experiments/BAS-P67.md) | C.4.4: the speed pass at one engine on the game cohort. | COMPLETE: +2.78% [+2.60, +2.95], reported |
-| [BAS-P68](experiments/BAS-P68.md) | C.4.4: the speed pass's gate against the head it started from, SPRT `[0,3]`. | registered |
+| [BAS-P68](experiments/BAS-P68.md) | C.4.4: the speed pass's gate against the head it started from, SPRT `[0,3]`. | H1 at 4,894 pairs, +6.9 ± 3.5 Elo; the pass delivered |
 
 ## 7. Correctness and protocol lessons
 

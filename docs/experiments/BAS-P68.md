@@ -40,3 +40,23 @@
   until the cause is found. Any engine fault or time loss past the harness's
   fault rule stops the gate and is a finding. The estimate at the stop is a
   first-crossing estimate, not the effect size.
+
+#### RESULT
+
+Maintainer-run, 2026-12-01, 21:04 to 22:42; `tools/results/c44-sprt/`. The
+run was stopped once at 6,284 games and resumed from its checkpoint; no
+fault, no time loss, so no kill record entered the sample.
+
+- **H1 accepted at 4,894 pairs (9,788 games), LLR +2.96 in [-2.94, 2.94]:
+  +6.9 Elo ± 3.5, +13.7 nElo ± 6.9.** W/D/L 2685/4611/2492, pentanomial
+  [41, 943, 2765, 1072, 73]; 1 h 38 min of play at 99 games a minute.
+- In the games the pass searched 2.00M nodes a second against 1.95M
+  (+2.6%) at 69.8 against 69.9 ms a move, and 139,625 nodes a move against
+  136,121 (+2.6%): the cohort reads' +2.8% under load, in play.
+- Verdict, by the frozen rule: H1 with BAS-P65 accepted, so the pass is
+  delivered as measured, and the frontier pair follows (BAS-M32, BAS-M33).
+  +6.9 is a first-crossing estimate, not the effect size.
+- Calibration: the estimate is inside the frozen band [+1, +11], 0.9 above
+  the point; the stop came at 4,894 pairs against the 6,900 the drift model
+  expected at +6 Elo, which an estimate above the point at its crossing
+  predicts. PROCESS's 2 Elo per 1% of nodes a second holds here at 2.5.
