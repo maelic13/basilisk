@@ -769,6 +769,7 @@ not accept any new feature, vector or label policy by themselves.
 | [BAS-P66](experiments/BAS-P66.md) | C.4.4: the speed pass under load on the game cohort. | COMPLETE: +2.79% [+2.59, +2.98], reported |
 | [BAS-P67](experiments/BAS-P67.md) | C.4.4: the speed pass at one engine on the game cohort. | COMPLETE: +2.78% [+2.60, +2.95], reported |
 | [BAS-P68](experiments/BAS-P68.md) | C.4.4: the speed pass's gate against the head it started from, SPRT `[0,3]`. | H1 at 4,894 pairs, +6.9 ± 3.5 Elo; the pass delivered |
+| [BAS-P69](experiments/BAS-P69.md) | C.4.5: the node beside Stockfish 16's, split by one attribution rule. | REGISTERED: rule, prediction and stop rule frozen before the profile session |
 
 ## 7. Correctness and protocol lessons
 
