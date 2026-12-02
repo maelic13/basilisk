@@ -38,10 +38,6 @@ not measured rankings.
 
 **Next step:** **C.4.4** `[V]` Speed pass: pooled read, gate and close — Claude Sonnet
 
-**Held `(ANY TIME)` steps**, done between steps when asked:
-
-- **C.10.7** `[I1]` The even share under `movestogo` (ANY TIME) — Claude Sonnet
-
 ### Phase A — Reset: documents, harness, instruments, baselines (EXTENDED)
 
 A.1–A.7 closed between 2026-09-28 and 2026-10-06; their text is in
@@ -125,7 +121,7 @@ the six-stage gating shape), are in
     - [ ] **C.10.4** `[M]` The remote clean-up
     - [ ] **C.10.5** `[M]` The 1.12.0 cut
     - [x] **C.10.6** `[V]` The clock under `movestogo`: time-loss read (ANY TIME)
-    - [ ] **C.10.7** `[I1]` The even share under `movestogo` (ANY TIME)
+    - [x] **C.10.7** `[I1]` The even share under `movestogo` (ANY TIME)
 
 ### Phase D — Clock, threads, tablebases
 

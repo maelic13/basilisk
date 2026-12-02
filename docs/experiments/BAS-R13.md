@@ -53,3 +53,36 @@
   - Any time loss on the idle host stops the gate and is a finding.
   - The estimate at the stop is a first-crossing estimate, not the effect
     size.
+
+#### RESULT — appended 2026-12-02
+
+- Run by the maintainer on 2026-12-02 from 10:58 UTC,
+  `tools/results/sprt_EvenShare_vs_Pass_20261202_115850.*`, 1 h 05 min.
+- **H0 accepted at 2,882 pairs (5,764 games), LLR −2.96: −10.1 ± 4.7 Elo
+  (−19.2 ± 9.0 nElo)**, the even share against the pass. W/D/L
+  1471/2655/1638, pentanomial [50, 690, 1557, 547, 38]. No time loss,
+  crash or fault line in the log.
+- At 2,676 games it read −12.1 ± 6.8: the estimate held its sign from
+  early on, and the stop is a first-crossing estimate.
+- Reading: the old share, which spends about 1.4 times the even share
+  early in each period and leaves the last moves a third to a half of
+  theirs, is worth about 10 Elo at `40/3` over spending evenly. The
+  moves it pays for are the period's early ones, in the first period the
+  opening and middle game, where BAS-M34 has the pass two plies behind
+  Stockfish already; the late moves it starves matter less. A period
+  ending on the reserve lost no game here or in BAS-R11.
+
+#### PREDICTION CALIBRATION
+
+- +8 Elo, band 0 to +16, P(H1) 0.65: missed, 18 Elo below the point and
+  10 below the band, of the wrong sign.
+- The basis was wrong: it priced the late moves' lost time at the even
+  share's worth and treated every move of a period as worth the same.
+  Rarog's two flat repairs and its cap on long thinks (D.1) pointed the
+  same way and held P under 0.7, not low enough.
+- Conditional lesson: a move's time is not worth the same across a
+  period; before moving time between moves, price where in the game the
+  moves fall (BAS-M34's census by phase), not only whether the clock is
+  spent evenly.
+- Verdict, by the frozen rule: the even share is not kept on master.
+- Disposition: COMPLETE, H0.

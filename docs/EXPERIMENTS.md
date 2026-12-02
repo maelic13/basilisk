@@ -670,9 +670,9 @@ bench 967,078 as the unpatched oracle) and the official Stockfish 19
 | [BAS-R08](experiments/BAS-R08.md) | Wall-clock overhead read against Stockfish 19 at Threads 1 and 4. | Observation: 1T passes (gaps ≤ +0.77 ms); 4T movetime overshoot +1.08 to +1.14 ms over the line, a repair finding |
 | [BAS-R09](experiments/BAS-R09.md) | Helpers read the stop flag at every node (4T stop latency). | Retained: cap 3,000 games at 4T, −2.2 ± 7.1 Elo, LLR −0.96; 4T stop latency −0.25 ms |
 | [BAS-R10](experiments/BAS-R10.md) | B.5.3: M1, the fail-high stop's firing read, on the arm. | Closed: 2× against 1× (1× ends 23.42% of searches), played before B.5.4's fit as BAS-S55 (c), which read H1 (+9.3 ± 4.4 Elo), so the arm's stop is at 2×; the hole 6.28%, a D.1 research card |
-| [BAS-R11](experiments/BAS-R11.md) | C.10.6: the clock under `movestogo`, 400 games at `40/1` and 1,000 at `40/10` on fastchess. | Closed: no time loss; at `40/10` the budget spends 1.4 times the even share and ends each period on the reserve (26 ms), C.10.7's defect |
+| [BAS-R11](experiments/BAS-R11.md) | C.10.6: the clock under `movestogo`, 400 games at `40/1` and 1,000 at `40/10` on fastchess. | Closed: no time loss; at `40/10` the budget spends 1.4 times the even share and ends each period on the reserve (26 ms); evening it lost (BAS-R13) |
 | [BAS-R12](experiments/BAS-R12.md) | C.10.7: the even share's profile and time losses at `40/1` and `40/10`. | No time loss; at `40/10` 1.00 to 0.83 of the even share through the period, ends a median 94 ms; BAS-R13 runs |
-| [BAS-R13](experiments/BAS-R13.md) | C.10.7: the even share's gate, SPRT `[0,3]` at `40/3` on fastchess. | registered |
+| [BAS-R13](experiments/BAS-R13.md) | C.10.7: the even share's gate, SPRT `[0,3]` at `40/3` on fastchess. | H0 at 2,882 pairs, −10.1 ± 4.7 Elo; the old share's early spending is worth keeping |
 
 ## 5. Evaluation and data experiments
 

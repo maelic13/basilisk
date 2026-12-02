@@ -3640,7 +3640,7 @@ has lost games in both engines (BAS-X02).
         on the reserve, 26 ms. That is C.10.7's defect.
       - **Both builds go to Rarog's joint test:** this one, and C.10.7's
         once it is built (the maintainer, 2026-12-02).
-    - [ ] **C.10.7** `[I1]` The even share under `movestogo` (ANY TIME)
+    - [x] **C.10.7** `[I1]` The even share under `movestogo` (ANY TIME)
       Added 2026-12-02 (maintainer, after C.10.6's read). Out of turn,
       before Rarog's joint test, which takes its build beside C.10.6's;
       its deadline is C.10.5's cut.
@@ -3670,6 +3670,26 @@ has lost games in both engines (BAS-X02).
       - **Then** the build's name and SHA-256 go to the maintainer for
         Rarog's joint test beside C.10.6's. Kept or not by BAS-R13, both
         builds are entered; the joint test's reading goes to D.1.
+      **Closed 2026-12-02, not kept** (BAS-R12, BAS-R13). The engine
+      change is reverted on its branch; the cyclic budget stays the
+      pass's.
+      - **The profile changed as built** (BAS-R12): no time loss; at
+        `40/10` 1.00 to 0.83 of the even share through a period instead
+        of about 1.4, and periods end a median 94 ms instead of 26.
+      - **It plays weaker:** SPRT `[0,3]` at `40/3` H0 at 2,882 pairs,
+        −10.1 ± 4.7 Elo (−19.2 ± 9.0 nElo) against the pass (BAS-R13).
+      - **The premise was false.** The spending BAS-R11 read as a drain
+        is worth about 10 Elo: it pays the period's early moves, in the
+        first period the opening and middle game, where the pass is
+        already two plies behind Stockfish (BAS-M34), and starves late
+        moves that matter less. Ending a period on the reserve lost no
+        game in either read.
+      - **Rarog's joint test** takes the pass alone (the maintainer,
+        2026-12-02, after H0): the SPRT decided the pair, and a field
+        read of it would be weaker.
+      - **For D.1:** a third result beside Rarog's two that spending less
+        early loses, at a cyclic control; whether spending more in the
+        opening gains is D.1's question, on its census (BAS-M34).
 
 ### Active workflow register
 
@@ -3696,7 +3716,6 @@ leaf's tag. Later phases carry only a class until they open.
 | C.10.3 | RESEARCH | R2 | Not started |
 | C.10.4 | RESEARCH | M | Not started |
 | C.10.5 | RESEARCH | M | Not started |
-| C.10.7 | LOCAL_QUALIFIED | I1 | CTest 60/60, the new test failed by the old ply term, `bench 13` 3,525,148; the build pinned (SHA-256 041FB035…62B9); BAS-R12 clean, no time loss and no falsifier; next BAS-R13, the SPRT at `40/3` |
 
 ## Phase D — Clock, threads, tablebases
 
