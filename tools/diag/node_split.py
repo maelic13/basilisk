@@ -5,7 +5,8 @@
     python tools/diag/node_split.py attribute --family F --samples <samples.json>... --json <out>
     python tools/diag/node_split.py split --basilisk <attribution> --sf16 <attribution> \
         --basilisk-counts <json> --sf16-counts <json> --rates <dir> \
-        --basilisk-arm <name> --sf16-arm <name> --json <out>
+        --basilisk-arm <name> --sf16-arm <name> --json <out> \
+        [--basilisk-profiled-arm <name> --sf16-profiled-arm <name>]
 
 Two engines are compared, so the rule cannot be "the source file of the
 innermost frame", as profile_regions.py reads one engine: the two compilers
@@ -51,6 +52,15 @@ NON_EVALUATION = ("search", "table", "board", "outside")
 LIBRARY = "outside.library"
 UNRESOLVED = "outside.unresolved"
 OTHER_MODULE = "outside.other_module"
+# The registered lines (analysis/c45_node_split_2026-12-02.md, sections 5 to 7).
+W2_RULES = ("P_CONTHIST", "P_FUT", "P_QSEE", "P_QCHECK_SEE")  # delivered quiets pruned before the make
+W2_EXCHANGE = ("P_QSEE", "P_QCHECK_SEE")                      # of them, the rules that ran an exchange test
+STOP_RULE_SHARE = 0.03      # mechanisms and waste ceilings under this share of the node: no C.8 leaf
+EXACT_ITEM_SHARE = 0.005    # a function is listed from this share of an engine's samples
+SPREAD_LIMIT = 2.0          # percent between an arm's cycles
+PROFILED_LIMIT = {"basilisk": 2.0, "sf16": 6.0}  # percent, a profiled build from its rated binary
+AGREEMENT_SHARE, AGREEMENT_POINTS = 0.02, 0.5    # targets this large agree this closely between runs
+OUTSIDE_LIMIT = 0.02        # samples with no engine frame
 Frame = tuple[str, str, int]  # function, source path, line
 
 
@@ -298,11 +308,10 @@ def attribute(samples: list[dict], rule: Rule, symbolizer: str) -> dict:
         for rva, count in sample["in_module"].items():
             counts[base + int(rva, 16)] += count
     chains = symbolize(exe, sorted(counts), symbolizer)
+    charged = {address: (rule.charge(chains[address])[0], *code_frame(chains[address])) for address in counts}
     detail: Counter = Counter()
     for address, count in counts.items():
-        chain = chains[address]
-        target, _ = rule.charge(chain)
-        detail[(target, *code_frame(chain))] += count
+        detail[charged[address]] += count
     outside = sum(s["outside_module"] for s in samples)
     if outside:
         detail[(OTHER_MODULE, "-", "-", 0)] += outside
@@ -310,10 +319,18 @@ def attribute(samples: list[dict], rule: Rule, symbolizer: str) -> dict:
     by_target: Counter = Counter()
     for (target, _, _, _), count in detail.items():
         by_target[target] += count
+    runs = []
+    for sample in samples:
+        mine: Counter = Counter()
+        for rva, count in sample["in_module"].items():
+            mine[charged[base + int(rva, 16)][0]] += count
+        if sample["outside_module"]:
+            mine[OTHER_MODULE] += sample["outside_module"]
+        runs.append(dict(sorted(mine.items())))
     return {"schema": "basilisk-node-attribution-v1", "family": rule.family, "exe": str(exe),
             "sha256": first["sha256"], "cohort": first["cohort"], "runs": len(samples), "samples": total,
             "per_run": [sum(s["in_module"].values()) + s["outside_module"] for s in samples],
-            "by_target": dict(sorted(by_target.items())),
+            "by_target": dict(sorted(by_target.items())), "by_target_per_run": runs,
             "detail": [[t, k, f, line, n] for (t, k, f, line), n in sorted(detail.items(), key=lambda e: -e[1])]}
 
 
@@ -380,6 +397,98 @@ def mechanism_ns(parts: list[dict], attribution: dict, table: dict, counts: dict
     return out
 
 
+def waste(table: dict, counters: dict) -> dict:
+    """Basilisk's two registered kinds of waste, ns a node (the packet's section 5).
+
+    W1, quiets scored and never delivered: the undelivered share of the quiet
+    score is the floor; the ceiling adds the same share of the quiets' part, by
+    moves, of the sort and of generation. W2, delivered quiets pruned before the
+    make: a picker call and a check test each, and an exchange test where the
+    rule ran one.
+    """
+    def need(name: str) -> float:
+        if name not in counters:
+            raise Refused(f"counter {name} is not in the counts file")
+        return counters[name]
+
+    def unit(name: str, key: str) -> float:
+        return table["units"].get(name, {}).get(key, 0.0)
+
+    scored = need("QUIET_SCORED")
+    undelivered = 1.0 - need("QUIET_DELIVERED") / scored
+    generated = scored + need("CAP_SCORED") + need("QS_CAP_SCORED") + need("PC_CAP_SCORED")
+    parts = {"score": unit("search.score_quiets", "ns_node"),
+             "sort": unit("search.sort", "ns_node") * scored / need("SORT_MOVES"),
+             "generate": unit("board.generate", "ns_node") * scored / generated}
+    pruned = sum(need(name) for name in W2_RULES) / table["nodes"]
+    tested = sum(need(name) for name in W2_EXCHANGE) / table["nodes"]
+    return {"undelivered_share": undelivered, "w1_parts_ns": parts,
+            "w1_floor_ns": undelivered * parts["score"], "w1_ceiling_ns": undelivered * sum(parts.values()),
+            "w2_pruned_per_node": pruned, "w2_exchange_per_node": tested,
+            "w2_ns": pruned * (unit("search.picker", "ns_each") + unit("board.gives_check", "ns_each"))
+                     + tested * unit("board.see", "ns_each")}
+
+
+def evaluation_check(tables: dict) -> float | None:
+    """(Time of one evaluation, Basilisk less Stockfish) times Basilisk's evaluations a node."""
+    each = {}
+    for family, table in tables.items():
+        calls = table["units"].get("evaluation.evaluate", {}).get("per_node")
+        if not calls:
+            return None
+        block = sum(e["ns_node"] for target, e in table["units"].items() if target.startswith("evaluation."))
+        each[family] = (block / calls, calls)
+    return (each["basilisk"][0] - each["sf16"][0]) * each["basilisk"][1]
+
+
+def top_functions(attribution: dict, floor: float = EXACT_ITEM_SHARE) -> list[list]:
+    """Every function holding `floor` of an engine's samples or more: [share, file, function, targets]."""
+    held: Counter = Counter()
+    targets: dict = {}
+    for target, key, function, _, count in attribution["detail"]:
+        held[(key, function)] += count
+        targets.setdefault((key, function), Counter())[target] += count
+    total = attribution["samples"]
+    return [[count / total, key, function, [t for t, _ in targets[(key, function)].most_common()]]
+            for (key, function), count in held.most_common() if count / total >= floor]
+
+
+def validity(rates: dict, attributions: dict, arms: dict, profiled: dict) -> dict:
+    """The session's registered checks (the packet's section 6). Nothing refuses: every breach is named."""
+    out: dict = {"spread_percent": {}, "profiled_percent": {}, "agreement_points": {}, "outside_share": {},
+                 "cautions": []}
+    for name, arm in rates.items():
+        out["spread_percent"][name] = arm["spread_percent"]
+        if arm["spread_percent"] > SPREAD_LIMIT:
+            out["cautions"].append(f"{name}: its cycles spread {arm['spread_percent']:.2f}% (limit {SPREAD_LIMIT})")
+    for family in ("basilisk", "sf16"):
+        if profiled.get(family):
+            percent = 100.0 * (rates[profiled[family]]["seconds"] / rates[arms[family]]["seconds"] - 1.0)
+            out["profiled_percent"][family] = percent
+            if abs(percent) > PROFILED_LIMIT[family]:
+                out["cautions"].append(f"{family}: the profiled build is {percent:+.2f}% from the rated binary "
+                                       f"(limit {PROFILED_LIMIT[family]})")
+        attribution = attributions[family]
+        total = attribution["samples"]
+        runs = attribution.get("by_target_per_run", [])
+        ranges = {}
+        for target, samples in attribution["by_target"].items():
+            if samples / total < AGREEMENT_SHARE or len(runs) < 2:
+                continue
+            shares = [100.0 * run.get(target, 0) / sum(run.values()) for run in runs]
+            ranges[target] = max(shares) - min(shares)
+            if ranges[target] > AGREEMENT_POINTS:
+                out["cautions"].append(f"{family}: {target} differs {ranges[target]:.2f} points between runs "
+                                       f"(limit {AGREEMENT_POINTS})")
+        out["agreement_points"][family] = ranges
+        outside = sum(attribution["by_target"].get(t, 0) for t in (LIBRARY, UNRESOLVED, OTHER_MODULE)) / total
+        out["outside_share"][family] = outside
+        if outside > OUTSIDE_LIMIT:
+            out["cautions"].append(f"{family}: {100 * outside:.2f}% of samples have no engine frame "
+                                   f"(limit {100 * OUTSIDE_LIMIT:.0f}%): the split is limited")
+    return out
+
+
 def split(rule_data: dict, attributions: dict, counts: dict, seconds: dict) -> dict:
     units = rule_data["units"]
     tables = {family: engine_table(attributions[family], counts[family], seconds[family], units, family)
@@ -409,12 +518,19 @@ def split(rule_data: dict, attributions: dict, counts: dict, seconds: dict) -> d
     lacks = sum(m["ns_node"] for m in mechanisms if m["family"] == "basilisk")
     extra = sum(m["ns_node"] for m in mechanisms if m["family"] == "sf16")
     shape_total = sum(shape.values())
+    wasted = waste(ours, counts["basilisk"]["counters"])
+    stop = lacks + wasted["w1_ceiling_ns"] + wasted["w2_ns"]
     return {"schema": "basilisk-node-split-v1", "engines": tables, "blocks": blocks, "gap_ns": gap,
             "non_evaluation_gap_ns": rest, "search_share_of_rest": blocks["search"]["delta"] / rest if rest else 0.0,
             "h2_falsified": blocks["search"]["delta"] < 0.5 * rest,
             "shape_ns": shape_total, "shape": shape,
             "mechanisms_ns": lacks, "sf16_only_mechanisms_ns": extra, "mechanisms": mechanisms,
-            "remainder_ns": rest - shape_total - lacks}
+            "remainder_ns": rest - shape_total - lacks,
+            "waste": wasted,
+            "stop_rule": {"ns": stop, "share_of_node": stop / ours["ns_node"], "limit": STOP_RULE_SHARE,
+                          "fires": stop < STOP_RULE_SHARE * ours["ns_node"]},
+            "evaluation_check_ns": evaluation_check(tables),
+            "functions": {family: top_functions(attributions[family]) for family in ("basilisk", "sf16")}}
 
 
 def command_split(args: argparse.Namespace) -> int:
@@ -439,6 +555,12 @@ def command_split(args: argparse.Namespace) -> int:
         seconds[family] = rates[arm]["seconds"]
     report = split(rule_data, attributions, counts, seconds)
     report["rates"] = rates
+    profiled = {"basilisk": args.basilisk_profiled_arm, "sf16": args.sf16_profiled_arm}
+    for family, arm in profiled.items():
+        if arm and (arm not in rates or rates[arm]["family"] != family):
+            raise Refused(f"{family}: {arm} is not a rated arm of that family")
+    report["validity"] = validity(rates, attributions, {"basilisk": args.basilisk_arm, "sf16": args.sf16_arm},
+                                  profiled)
     args.json.parent.mkdir(parents=True, exist_ok=True)
     args.json.write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
     print(render(report))
@@ -471,6 +593,34 @@ def render(report: dict) -> str:
     lines += ["", "mechanisms:"]
     for mechanism in report["mechanisms"]:
         lines.append(f"  {mechanism['id']:<5}{mechanism['family']:<10}{mechanism['ns_node']:>7.1f}  {mechanism['name']}")
+    wasted, stop = report["waste"], report["stop_rule"]
+    node = ours["ns_node"]
+    lines += ["", f"waste (Basilisk): {100 * wasted['undelivered_share']:.1f}% of scored quiets undelivered",
+              f"  W1 floor {wasted['w1_floor_ns']:.1f} ns ({100 * wasted['w1_floor_ns'] / node:.1f}% of the node), "
+              f"ceiling {wasted['w1_ceiling_ns']:.1f} ns ({100 * wasted['w1_ceiling_ns'] / node:.1f}%): score "
+              f"{wasted['w1_parts_ns']['score']:.1f}, sort {wasted['w1_parts_ns']['sort']:.1f}, generate "
+              f"{wasted['w1_parts_ns']['generate']:.1f}",
+              f"  W2 {wasted['w2_ns']:.1f} ns ({100 * wasted['w2_ns'] / node:.1f}%)",
+              f"stop rule: mechanisms and waste {stop['ns']:.1f} ns, {100 * stop['share_of_node']:.1f}% of the node "
+              f"against {100 * stop['limit']:.0f}% (fires: {stop['fires']})"]
+    if report["evaluation_check_ns"] is not None:
+        lines.append(f"evaluation check: {report['evaluation_check_ns']:+.1f} ns a node")
+    for family, rows in report["functions"].items():
+        lines += ["", f"{family}: functions holding {100 * EXACT_ITEM_SHARE:.1f}% of samples or more"]
+        lines += [f"  {100 * share:5.2f}%  {key}  {function}  [{', '.join(targets)}]"
+                  for share, key, function, targets in rows]
+    check = report.get("validity")
+    if check:
+        lines += ["", "validity:",
+                  "  cycle spread %: " + ", ".join(f"{k} {v:.2f}" for k, v in check["spread_percent"].items()),
+                  "  profiled from rated %: " + ", ".join(f"{k} {v:+.2f}" for k, v in check["profiled_percent"].items()),
+                  "  no engine frame %: " + ", ".join(f"{k} {100 * v:.2f}" for k, v in check["outside_share"].items())]
+        for family, ranges in check["agreement_points"].items():
+            worst = max(ranges.items(), key=lambda e: e[1], default=None)
+            if worst:
+                lines.append(f"  {family}: widest run-to-run range {worst[1]:.2f} points ({worst[0]}), "
+                             f"{len(ranges)} targets read")
+        lines += [f"  CAUTION {text}" for text in check["cautions"]] or ["  no caution"]
     return "\n".join(lines)
 
 
@@ -496,6 +646,8 @@ def main(argv: list[str] | None = None) -> int:
         splitter.add_argument(option, required=True, type=pathlib.Path)
     splitter.add_argument("--basilisk-arm", required=True)
     splitter.add_argument("--sf16-arm", required=True)
+    splitter.add_argument("--basilisk-profiled-arm", help="the rated arm of the profiled build, for the validity read")
+    splitter.add_argument("--sf16-profiled-arm")
     args = parser.parse_args(argv)
     try:
         return args.run(args)

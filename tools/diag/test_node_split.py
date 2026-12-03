@@ -144,7 +144,10 @@ class SplitTests(unittest.TestCase):
                                       ["board.see", "position.cpp", "see_ge", 1070, 100],
                                       ["evaluation.evaluate", "evaluate.cpp", "evaluate", 1050, 300]])
         counts = {"basilisk": {"counters": {"MADE": 1000, "INTERIOR": 600, "QUIET_SCORED": 4000, "SEE": 500,
-                                            "SEE_CHECK_BONUS": 100, "EVAL": 500}},
+                                            "SEE_CHECK_BONUS": 100, "EVAL": 500, "QUIET_DELIVERED": 1000,
+                                            "CAP_SCORED": 500, "QS_CAP_SCORED": 300, "PC_CAP_SCORED": 200,
+                                            "SORT_MOVES": 5000, "P_CONTHIST": 10, "P_FUT": 60, "P_QSEE": 20,
+                                            "P_QCHECK_SEE": 10}},
                   "sf16": {"counters": {"MADE": 1000, "INTERIOR": 500, "QUIET_SCORED": 2000, "SEE": 500,
                                         "EVAL": 500}}}
         # 500 ns a node against 400.
@@ -176,6 +179,65 @@ class SplitTests(unittest.TestCase):
         report = self.report()
         self.assertAlmostEqual(report["search_share_of_rest"], (300.0 - 240.0) / 70.0)
         self.assertFalse(report["h2_falsified"])
+
+    def test_waste_is_the_undelivered_share_and_the_pruned_quiets(self):
+        report = self.report()
+        wasted = report["waste"]
+        # Three quarters of 4000 scored quiets are never delivered; the score holds 100 ns a node.
+        self.assertAlmostEqual(wasted["undelivered_share"], 0.75)
+        self.assertAlmostEqual(wasted["w1_floor_ns"], 75.0)
+        # No sort and no generation were sampled here, so the ceiling is the floor.
+        self.assertAlmostEqual(wasted["w1_ceiling_ns"], 75.0)
+        # 0.1 pruned quiets a node with no picker or check test sampled, 0.03 exchange tests at 100 ns.
+        self.assertAlmostEqual(wasted["w2_ns"], 0.03 * 100.0)
+        self.assertAlmostEqual(report["stop_rule"]["ns"], 60.0 + 75.0 + 3.0)
+        self.assertFalse(report["stop_rule"]["fires"])
+
+    def test_the_ceiling_adds_the_quiets_part_of_sort_and_generation(self):
+        table = {"nodes": 1000, "units": {"search.score_quiets": {"ns_node": 20.0}, "search.sort": {"ns_node": 10.0},
+                                          "board.generate": {"ns_node": 30.0}, "search.picker": {"ns_each": 4.0},
+                                          "board.gives_check": {"ns_each": 6.0}, "board.see": {"ns_each": 50.0}}}
+        counters = {"QUIET_SCORED": 4000, "QUIET_DELIVERED": 1000, "CAP_SCORED": 500, "QS_CAP_SCORED": 300,
+                    "PC_CAP_SCORED": 200, "SORT_MOVES": 5000, "P_CONTHIST": 10, "P_FUT": 60, "P_QSEE": 20,
+                    "P_QCHECK_SEE": 10}
+        wasted = node_split.waste(table, counters)
+        # Quiets are 4000 of 5000 sorted moves and 4000 of 5000 generated moves.
+        self.assertAlmostEqual(wasted["w1_ceiling_ns"], 0.75 * (20.0 + 0.8 * 10.0 + 0.8 * 30.0))
+        self.assertAlmostEqual(wasted["w2_ns"], 0.1 * (4.0 + 6.0) + 0.03 * 50.0)
+        with self.assertRaises(node_split.Refused):
+            node_split.waste(table, {"QUIET_SCORED": 1})
+
+    def test_the_evaluation_check_prices_the_time_of_one_call(self):
+        # 150 ns over 0.5 calls against 120 ns over 0.5 calls, at Basilisk's 0.5 calls a node.
+        self.assertAlmostEqual(self.report()["evaluation_check_ns"], (300.0 - 240.0) * 0.5)
+
+    def test_functions_are_listed_from_the_registered_share(self):
+        rows = [["search.interior", "a.cpp", "f", 1, 990], ["search.interior", "a.cpp", "f", 2, 5],
+                ["board.make", "b.cpp", "g", 1, 4], ["board.make", "b.cpp", "h", 1, 1]]
+        listed = node_split.top_functions(attribution("basilisk", rows))
+        self.assertEqual([(key, function) for _, key, function, _ in listed], [("a.cpp", "f")])
+        self.assertAlmostEqual(listed[0][0], 0.995)
+
+    def test_validity_names_every_breach(self):
+        rates = {"pass": {"seconds": 100.0, "spread_percent": 0.5}, "prof": {"seconds": 103.0, "spread_percent": 2.5},
+                 "sf16": {"seconds": 80.0, "spread_percent": 0.1}, "dbg": {"seconds": 84.0, "spread_percent": 0.1}}
+        ours = attribution("basilisk", [["search.interior", "a.cpp", "f", 1, 900], ["board.make", "b.cpp", "g", 1, 70],
+                                        ["outside.library", "-", "-", 0, 30]])
+        ours["by_target_per_run"] = [{"search.interior": 440, "board.make": 60}, {"search.interior": 460, "board.make": 40}]
+        theirs = attribution("sf16", [["search.interior", "s.cpp", "f", 1, 1000]])
+        theirs["by_target_per_run"] = [{"search.interior": 500}, {"search.interior": 500}]
+        check = node_split.validity(rates, {"basilisk": ours, "sf16": theirs}, {"basilisk": "pass", "sf16": "sf16"},
+                                    {"basilisk": "prof", "sf16": "dbg"})
+        self.assertAlmostEqual(check["profiled_percent"]["basilisk"], 3.0)
+        self.assertAlmostEqual(check["profiled_percent"]["sf16"], 5.0)
+        self.assertAlmostEqual(check["agreement_points"]["basilisk"]["search.interior"], 92.0 - 88.0)
+        self.assertAlmostEqual(check["outside_share"]["basilisk"], 0.03)
+        text = " | ".join(check["cautions"])
+        for breach in ("prof: its cycles", "basilisk: the profiled build", "search.interior differs",
+                       "board.make differs", "no engine frame"):
+            self.assertIn(breach, text)
+        # Stockfish's 5% is inside its 6%, and nothing else of Stockfish's is named.
+        self.assertNotIn("sf16:", text)
 
     def test_counts_are_sums_and_differences_of_counters(self):
         self.assertEqual(node_split.count_value("A+B-C", {"A": 5, "B": 3, "C": 1}), 7)
