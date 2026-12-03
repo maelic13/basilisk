@@ -36,7 +36,7 @@ not measured rankings.
 
 <!-- BEGIN GENERATED FROM docs/PLAN.md by `python tools/diag/check_roadmap.py --write-guide`; edit PLAN, not this block -->
 
-**Next step:** **C.4.5** `[R3]` The rest of the node beside Stockfish 16's — Claude Fable
+**Next step:** **C.5.2** `[R3]` Occurrence, classification and ranking — Claude Fable
 
 ### Phase A — Reset: documents, harness, instruments, baselines (EXTENDED)
 
@@ -96,12 +96,12 @@ the six-stage gating shape), are in
         - [x] **C.3.6.3** `[R2]` Independent review
         - [x] **C.3.6.4** `[V]` The screens and the first refit
         - [x] **C.3.6.5** `[V]` The refit's read, the cluster read and close
-- [ ] **C.4** Residual investigation and the speed pass
+- [x] **C.4** Residual investigation and the speed pass
     - [x] **C.4.1** `[R3]` Residual investigation
     - [x] **C.4.2** `[R3]` Speed research: the gap to the donors, split
     - [x] **C.4.3** `[I2]` Speed pass: the implementation
     - [x] **C.4.4** `[V]` Speed pass: pooled read, gate and close
-    - [ ] **C.4.5** `[R3]` The rest of the node beside Stockfish 16's
+    - [x] **C.4.5** `[R3]` The rest of the node beside Stockfish 16's
 - [ ] **C.5** Endgame handling and winnability
     - [ ] **C.5.2** `[R3]` Occurrence, classification and ranking
     - [ ] **C.5.3** `[I2]` Generic winnability and scaling

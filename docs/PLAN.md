@@ -2549,7 +2549,7 @@ has lost games in both engines (BAS-X02).
           - The tracked surface manifest's seeds were still C.3.4's after
             R's bake, which failed `test_surface`; `f0ccd19` rebuilt them
             (the seed column alone, 1,185 slots).
-- [ ] **C.4** Residual investigation and the speed pass
+- [x] **C.4** Residual investigation and the speed pass
   Formed 2026-11-28 (maintainer, at C.4.1's close) from the residual
   investigation and the speed pass, which were C.5.1.1 and C.5.3 to
   C.5.5 and now run before the endgame cluster. The number was the
@@ -2982,7 +2982,7 @@ has lost games in both engines (BAS-X02).
         overhead: E3, D1 and a different king cache, each under half a
         percent of samples, wait for Phase H, and on the network head (H.4) the
         evaluation is replaced. The search's 98 ns are C.4.5's.
-    - [ ] **C.4.5** `[R3]` The rest of the node beside Stockfish 16's
+    - [x] **C.4.5** `[R3]` The rest of the node beside Stockfish 16's
       Added 2026-11-30 (maintainer; `analysis/rarog_import_2026-11-30.md`
       §3.1 to §3.3 and §5 A, after Rarog's D.16.3.1). The number was the
       endgame cluster's until 2026-11-28: a record dated before then that
@@ -3037,6 +3037,51 @@ has lost games in both engines (BAS-X02).
         the node, the list goes to H.1 and C.8 gains no leaf.
       - Rarog's figures are priors and none of its source is read; the
         rule and the tools are written here, in Python.
+      **Closed 2026-12-03** (BAS-P69;
+      `analysis/c45_node_split_2026-12-02.md`). H2 stands and is
+      narrowed; the stop rule does not fire. Zero games, no engine
+      change: `bench 13` 3,525,148.
+      - **The session.** One, on 2026-12-03, on an idle host: Basilisk
+        378.7 ns a node, Stockfish 16 289.6, the gap 89.2. No validity
+        line was breached.
+      - **The rule.** Its own check on the evaluation failed (+3.5 ns
+        against a range of belief of 5 to 70): Basilisk's slider
+        lookups had been charged outside the node. One function rule
+        was added after the session. Both readings are in the packet's
+        §11 and §12, the registered one decides, and no conclusion
+        differs between them. Corrected figures are in brackets.
+      - **The split.** Outside the evaluation 88.2 ns [80.8], the
+        search side 80% of it [88%]. The tree's shape 0.4 ns;
+        mechanisms Stockfish 16 lacks 19.9 ns [20.0], 5.2% of the node;
+        the remainder 68.0 ns [60.5]. Three quarters of the gap is the
+        same count of the same work done slower: the interior node's
+        own body (26.8 ns) and the quiet score (7.5 ns a quiet against
+        3.0). The quiet stage holds 40% of the gap.
+      - **Against the prior.** Of the 98 ns: search side 79 to 87
+        (60 to 80), mechanisms 22 to 24 (25 to 45), the tree's shape 0
+        (10 to 25).
+      - **The list** (the packet's §14):
+        - Trades, C.8.1's input: correction history 9.7 ns, which must
+          earn 3.9 Elo at BAS-M31's rate; pawn history 3.1; the
+          continuation table three plies back 3.0; low-ply history
+          1.2; the check bonus's exchange test 2.9. Each of the last
+          four must earn 0.5 to 1.2 Elo.
+        - Waste that changes play, both over the 3% line: quiets
+          scored and never delivered, ceiling 13.2% of the node
+          [13.8%]; delivered quiets pruned before the make, 3.4%
+          [3.9%].
+        - Exact candidates, only if the pass is reopened: the check
+          test worked out per move (about 7 ns), the exchange test
+          (4.9), the picker's copy of the generated list (5.2), the
+          table's store (2.3 to 4.3).
+      - **Open for the maintainer,** as this entry and C.8.1 leave
+        them:
+        - whether C.8 gains a switch leaf and a pricing leaf. The
+          packet's position is no: only correction history must earn
+          more than 1.2 Elo;
+        - the leaf that carries the quiet stage's unread work into
+          C.8's cluster, where H.2's own 3% line now sends it;
+        - whether the pass is reopened for the exact candidates.
 - [ ] **C.5** Endgame handling and winnability
   It was C.4 until 2026-11-28 and C.7 until 2026-11-25. A record
   dated before 2026-11-28 that routes work "to C.4" means this step.
@@ -3719,7 +3764,6 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.4.5 | RESEARCH | R3 | Not started; on the speed pass's head, which C.4.4 accepted |
 | C.5.2 | RESEARCH | R3 | Not started |
 | C.5.3 | RESEARCH | I2 | Not started |
 | C.5.4 | RESEARCH | R3 | Not started |
