@@ -2,6 +2,9 @@
   "schema": "basilisk-node-split-rule-v1",
   "_comment": [
     "Registered before C.4.5's profile session (BAS-P69); node_split.py's header states the rule.",
+    "One function rule was added after the session: Basilisk's slider lookups (attacks.cpp) had been",
+    "listed with the file's start-up code and are a primitive, charged to the code that asked. The",
+    "packet's section 11 reads the session under both.",
     "files: target -> source files, by their path under src/. A target is block.unit; a leading ~",
     "marks a transparent file, whose frames are skipped outward to the code that asked, with the",
     "target as the fallback when the whole chain is transparent.",
@@ -52,6 +55,7 @@
         ["\\bcheck_squares\\b", "~board.gives_check", "board.cpp"],
         ["\\bis_legal\\b", "board.legality", "board.cpp"],
         ["\\bis_attacked_by\\b|\\bis_square_attacked\\b|\\battackers_to\\b", "~board.attacks", "board.cpp"],
+        ["\\b(bishop|rook)_attacks\\b", "~board.attacks", "attacks.cpp"],
         ["\\bhas_piece_on\\b|\\bcan_castle_\\w+|\\bking_square\\b", "~board.other", "board.cpp"],
         ["\\bupcoming_repetition\\b|\\bis_repetition\\b|\\bhas_repeated\\b|\\brule50_draw\\b|\\bis_draw\\b|\\bis_insufficient_material\\b",
          "board.draw", "board.cpp"],

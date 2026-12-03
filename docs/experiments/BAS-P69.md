@@ -63,4 +63,35 @@
   delivered; 54% of delivered quiets are pruned before the make, 44% by
   futility. Three of the four count predictions held; Stockfish's
   interior share was above its band.
-- **Result.** Pending the session.
+- **Session (2026-12-03).** On the maintainer's word, host idle, every
+  step exit 0, no validity line breached: cycle spreads 0.08 to 0.32%,
+  the profiled builds 0.01% and 0.62% from their rated binaries, 166,043
+  and 125,974 samples. Basilisk 378.7 ns a node, Stockfish 16 289.6, the
+  gap 89.2. Files under `tools/results/c45/session/`.
+- **A defect of the rule.** The registered check on the evaluation came
+  out at +3.5 ns, outside its range of belief (5 to 70). Basilisk's two
+  slider lookups had been listed with `attacks.cpp`'s start-up code and
+  charged outside (16.4 ns), where Stockfish's were charged to the code
+  that asked. One function rule was added after the session and
+  Basilisk's samples charged again; the lookups are inlined, so nothing
+  new was measured. Both readings are kept (`registered-split.json`,
+  `split.json`); the registered one decides.
+- **Result.** H2 stands; the stop rule does not fire. Registered, with
+  the corrected reading in brackets:
+  - The gap outside the evaluation is 88.2 ns [80.8]; the search side
+    holds 80% of it [88%], against the half that would have falsified
+    H2.
+  - The tree's shape 0.4 ns; mechanisms M1 to M5 19.9 ns [20.0], 5.2% of
+    the node; the remainder 68.0 ns [60.5], three quarters: the same
+    counts done slower, most in the interior node's body (26.8 ns) and
+    the quiet score (7.5 ns a quiet against 3.0).
+  - W1's ceiling 50.1 ns, 13.2% of the node [52.3, 13.8%]; W2 12.9 ns,
+    3.4% [14.8, 3.9%]. With the mechanisms 21.9% of the node [23.0%]
+    against the stop rule's 3%.
+  - The evaluation's block differs by 0.9 ns [8.4].
+- **Calibration.** Thirteen of twenty quantities inside their 80% bands.
+  The mechanisms held (22 predicted); the shape (21 predicted) went to
+  the remainder (35 predicted); the absolute rates were 10% under.
+- **Disposition.** CLOSED. The list (five trades, two wastes over the 3%
+  line, four exact candidates) is the packet's section 14; what C.8
+  takes from it is the maintainer's decision at C.4.5's close.
