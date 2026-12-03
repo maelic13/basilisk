@@ -21,6 +21,8 @@ ledger resolve in Rarog's repository at `015bccae`, or for BAS-X35 at
 `docs/reference/rarog-2026-10-06/` is the same path at that commit), or for
 BAS-X36 in Rarog's live repository at `ec6f5b5`, or for BAS-X41 at `019646a`
 (with the run artifacts copied to `tools/results/imported-rarog-2026-11-04/`),
+or for BAS-X42 at `61079ba` (artifacts in
+`tools/results/imported-rarog-d22-2026-12-02/`),
 read under A.12's exception;
 `docs/reference/README.md` says how. Triumviratus items (`TS-1`, `TB-1`
 and the like) and paths cited by BAS-X37–X40 resolve in
@@ -767,6 +769,7 @@ not accept any new feature, vector or label policy by themselves.
 | [BAS-P66](experiments/BAS-P66.md) | C.4.4: the speed pass under load on the game cohort. | COMPLETE: +2.79% [+2.59, +2.98], reported |
 | [BAS-P67](experiments/BAS-P67.md) | C.4.4: the speed pass at one engine on the game cohort. | COMPLETE: +2.78% [+2.60, +2.95], reported |
 | [BAS-P68](experiments/BAS-P68.md) | C.4.4: the speed pass's gate against the head it started from, SPRT `[0,3]`. | H1 at 4,894 pairs, +6.9 ± 3.5 Elo; the pass delivered |
+| [BAS-P69](experiments/BAS-P69.md) | C.4.5: the node beside Stockfish 16's, split by one attribution rule. | CLOSED: H2 stands, the search side holds 80% of the gap outside the evaluation; the tree's shape nil, mechanisms 19.9 ns, the remainder 68.0 ns; the stop rule does not fire |
 
 ## 7. Correctness and protocol lessons
 
@@ -866,6 +869,7 @@ evaluator is weaker than Basilisk's, and its verdicts do not transfer
 | [BAS-X35](experiments/BAS-X35.md) | Rarog 2.4.0→2.5.0, the final import | import |
 | [BAS-X36](experiments/BAS-X36.md) | One longer tune near an optimum (rule 7c's amendment) | import |
 | [BAS-X41](experiments/BAS-X41.md) | Self-relative thread scaling, sibling-free: Stockfish 18 and Reckless as D.2's references | import |
+| [BAS-X42](experiments/BAS-X42.md) | The cyclic control against a field (RAR-R40): Basilisk's Δ +14.7 [+4.1, +25.2] from `3+0.03` to `40/3`, no time loss | import |
 
 ## 8b. Cross-engine evidence imported from Manta
 

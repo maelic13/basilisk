@@ -2549,7 +2549,7 @@ has lost games in both engines (BAS-X02).
           - The tracked surface manifest's seeds were still C.3.4's after
             R's bake, which failed `test_surface`; `f0ccd19` rebuilt them
             (the seed column alone, 1,185 slots).
-- [ ] **C.4** Residual investigation and the speed pass
+- [x] **C.4** Residual investigation and the speed pass
   Formed 2026-11-28 (maintainer, at C.4.1's close) from the residual
   investigation and the speed pass, which were C.5.1.1 and C.5.3 to
   C.5.5 and now run before the endgame cluster. The number was the
@@ -2741,7 +2741,7 @@ has lost games in both engines (BAS-X02).
         endgame cluster (C.5), on the maintainer's decision. The open
         steps were renumbered for it the same day; HISTORY has the map.
       - Routed: the time allocation by phase to D.1; the hypothesis that
-        search and evaluation must be fitted to each other to C.8.1;
+        search and evaluation must be fitted to each other to C.8.5;
         the Rarog note's candidates C and D and the concept residual
         screen to H.1's triage; the retry for king-danger values to
         C.7's knob tune.
@@ -2982,7 +2982,7 @@ has lost games in both engines (BAS-X02).
         overhead: E3, D1 and a different king cache, each under half a
         percent of samples, wait for Phase H, and on the network head (H.4) the
         evaluation is replaced. The search's 98 ns are C.4.5's.
-    - [ ] **C.4.5** `[R3]` The rest of the node beside Stockfish 16's
+    - [x] **C.4.5** `[R3]` The rest of the node beside Stockfish 16's
       Added 2026-11-30 (maintainer; `analysis/rarog_import_2026-11-30.md`
       §3.1 to §3.3 and §5 A, after Rarog's D.16.3.1). The number was the
       endgame cluster's until 2026-11-28: a record dated before then that
@@ -3026,7 +3026,7 @@ has lost games in both engines (BAS-X02).
         - waste that changes play, which is H.2's unless its ceiling is
           3% of the node or more;
         - trades, a mechanism priced against its time, which are
-          C.8.1's input.
+          C.8.5's input.
       - **Registered before the profile:** the attribution rule, the
         prediction and the stop rule. The import's prior: search side
         60 to 80 of the 98 ns, mechanisms Stockfish 16 lacks 25 to 45,
@@ -3037,6 +3037,53 @@ has lost games in both engines (BAS-X02).
         the node, the list goes to H.1 and C.8 gains no leaf.
       - Rarog's figures are priors and none of its source is read; the
         rule and the tools are written here, in Python.
+      **Closed 2026-12-03** (BAS-P69;
+      `analysis/c45_node_split_2026-12-02.md`). H2 stands and is
+      narrowed; the stop rule does not fire. Zero games, no engine
+      change: `bench 13` 3,525,148.
+      - **The session.** One, on 2026-12-03, on an idle host: Basilisk
+        378.7 ns a node, Stockfish 16 289.6, the gap 89.2. No validity
+        line was breached.
+      - **The rule.** Its own check on the evaluation failed (+3.5 ns
+        against a range of belief of 5 to 70): Basilisk's slider
+        lookups had been charged outside the node. One function rule
+        was added after the session. Both readings are in the packet's
+        §11 and §12, the registered one decides, and no conclusion
+        differs between them. Corrected figures are in brackets.
+      - **The split.** Outside the evaluation 88.2 ns [80.8], the
+        search side 80% of it [88%]. The tree's shape 0.4 ns;
+        mechanisms Stockfish 16 lacks 19.9 ns [20.0], 5.2% of the node;
+        the remainder 68.0 ns [60.5]. Three quarters of the gap is the
+        same count of the same work done slower: the interior node's
+        own body (26.8 ns) and the quiet score (7.5 ns a quiet against
+        3.0). The quiet stage holds 40% of the gap.
+      - **Against the prior.** Of the 98 ns: search side 79 to 87
+        (60 to 80), mechanisms 22 to 24 (25 to 45), the tree's shape 0
+        (10 to 25).
+      - **The list** (the packet's §14):
+        - Trades, C.8.5's input: correction history 9.7 ns, which must
+          earn 3.9 Elo at BAS-M31's rate; pawn history 3.1; the
+          continuation table three plies back 3.0; low-ply history
+          1.2; the check bonus's exchange test 2.9. Each of the last
+          four must earn 0.5 to 1.2 Elo.
+        - Waste that changes play, both over the 3% line: quiets
+          scored and never delivered, ceiling 13.2% of the node
+          [13.8%]; delivered quiets pruned before the make, 3.4%
+          [3.9%].
+        - Exact candidates, only if the pass is reopened: the check
+          test worked out per move (about 7 ns), the exchange test
+          (4.9), the picker's copy of the generated list (5.2), the
+          table's store (2.3 to 4.3).
+      - **Decided 2026-12-03** (maintainer, at the close; the packet's
+        §18):
+        - C.8 gains no switch leaf and no pricing leaf: only
+          correction history must earn more than 1.2 Elo. The prices
+          are C.8.5's input;
+        - the quiet stage's unread work moves from H.2 into C.8 with
+          its own design first, as C.8.3 and C.8.4. The joint fit's
+          leaves moved from C.8.1 and C.8.2 to C.8.5 and C.8.6 for it
+          (HISTORY);
+        - the pass is not reopened: the exact candidates are H.4's.
 - [ ] **C.5** Endgame handling and winnability
   It was C.4 until 2026-11-28 and C.7 until 2026-11-25. A record
   dated before 2026-11-28 that routes work "to C.4" means this step.
@@ -3370,7 +3417,61 @@ has lost games in both engines (BAS-X02).
   Several nights are acceptable, with large early moves and a slowly
   decaying schedule. Rule 7c's ceiling does not bind it; its own
   registration sets the horizon and the stop.
-    - [ ] **C.8.1** `[R2]` Joint-fit investigation and registration
+  Since 2026-12-03 (C.4.5's close) the quiet stage's unread work runs
+  first, as C.8.3 and C.8.4, so that the fit is made on the stage the
+  engine keeps.
+    - [ ] **C.8.3** `[R3]` The quiet stage's unread work: design
+      Added 2026-12-03 (maintainer, at C.4.5's close;
+      `analysis/c45_node_split_2026-12-02.md` §9, §13, §14.2 and §18).
+      The item was H.2's, and C.4.5's counts put both of its wastes
+      over H.2's 3% line. C.8.1 and C.8.2 moved to C.8.5 and C.8.6 for
+      it (HISTORY), so that the stage is settled before the fit's
+      surface is chosen. Zero games; the design is written from
+      Basilisk's own code.
+      - **What C.4.5 read** (the corrected rule's figures):
+        - the quiet stage, its score with the quiets' part of the sort
+          and of generation, is 73.1 ns of Basilisk's node (19.3%)
+          against Stockfish 16's 40.8 (14.1%): 40% of the gap outside
+          the evaluation;
+        - 72% of scored quiets are never delivered, as in Stockfish
+          (73%), which scores fewer at 3.0 ns each against 7.5. Their
+          ceiling is 13.8% of the node and their floor, the score
+          alone, 6.6%;
+        - 55% of them are left when the count rule stops the stage and
+          45% when a cutoff ends it. The stages a cutoff ends on the
+          first quiet delivered, 0.061 a node, cost about 19 ns a node
+          to deliver one move;
+        - 0.70 delivered quiets a node are pruned before the make,
+          four in five by futility, each fetched from the picker and
+          tested for check first: 3.9% of the node.
+      - **From H.2** (`analysis/rarog_import_2026-11-30.md` §3.3 and
+        §5 D, after Rarog's D.21): B.8.8 §7 closed "scoring fewer
+        quiets": the best is unknown until all are scored, so no exact
+        form exists and the item is a playing change. Only the count
+        rule ends the stage here, and a stage entered after it scores
+        nothing. Rarog's futility drops every quiet left, so its lead
+        is larger than Basilisk's can be. The prior Rarog carries is
+        Trinity's record of a like change, 18% faster on game
+        positions and +18.6 ± 3.9 Elo. It is unverified here.
+      - **The first candidate to price:** a refutation stage ahead of
+        the generation, as Stockfish 16's, which costs it 0.6 ns a
+        node and answers the first-quiet cutoff without generating.
+      - **The ceilings are time, not Elo.** Every form changes move
+        order or what is searched, so the design is read with the
+        mechanisms it touches: the picker, the count rule, futility
+        and the histories that order the quiets.
+      - **It registers** the form, its falsifier, the count that
+        qualifies it (C.4.5's counting patch counts what a changed
+        stage still scores and delivers) and the gate. It closes with
+        a handoff, or with `NO_CHANGE`, which drops C.8.4.
+    - [ ] **C.8.4** `[I2]` The quiet stage: build and gate
+      Added 2026-12-03 with C.8.3, as the expected shape: C.8.3's
+      handoff confirms, splits or replaces it. One gated change, as
+      H.2's line said: built to the handoff, qualified by the counts
+      C.8.3 registers, then its game gate, which is the maintainer's
+      run. It lands before C.8.5 chooses the fit's surface.
+    - [ ] **C.8.5** `[R2]` Joint-fit investigation and registration
+      It was C.8.1 until 2026-12-03.
       From C.4.1 (2026-11-28; `analysis/c511_residual_2026-11-27.md`
       §19.2), a hypothesis this leaf reads or drops: the donor's king
       and passer values are worth 30 and 67 Elo more than the head's in
@@ -3397,30 +3498,30 @@ has lost games in both engines (BAS-X02).
       - the gate's bracket and cap for a fit of this size.
       Rarog import input (2026-11-30,
       `analysis/rarog_import_2026-11-30.md` §3.4 and §5 C, after Rarog's
-      E.5), read only if C.4.5's list holds trades:
-      - **Mechanisms priced both ways before the surface is chosen.**
-        Each cluster of Phase B passed its gate whole, and no table,
-        term or slot was priced alone. Each candidate C.4.5 lists gets
-        a switch that removes it alone, its consumers left consistent:
-        a continuation table of the quiet score, the pawn history in
-        ordering, the low-ply history, the check bonus's exchange test,
-        a correction slot.
-      - Its price is its tree value at equal nodes beside its cost in
-        nodes a second by the pooled read, at the price of node rate
-        read on this leaf's head (BAS-M31 read about 1.5 Elo a
-        percent).
-      - The mechanisms whose cost exceeds their value leave together
-        before the fit, which refits what they fed. With none above by
-        2 Elo, nothing is removed. The price chooses what leaves; the
-        fit's gate accepts it.
-      - If any is to be priced, C.8 gains a switch leaf and a pricing
-        leaf ahead of the fit, by the maintainer's decision at C.4.5's
-        close.
+      E.5): mechanisms priced both ways before the surface is chosen.
+      **Decided 2026-12-03** (maintainer, at C.4.5's close): none is
+      priced, and C.8 gains no switch leaf and no pricing leaf.
+      - Each cluster of Phase B passed its gate whole, and no table,
+        term or slot was priced alone. The import would have given
+        each candidate a switch that removes it alone and read its
+        tree value at equal nodes beside its cost in nodes a second,
+        removing those whose cost exceeds their value by 2 Elo.
+      - C.4.5 priced the cost alone
+        (`analysis/c45_node_split_2026-12-02.md` §14.1), at BAS-M31's
+        1.5 Elo a percent: correction history is 9.7 ns a node and
+        must earn 3.9 Elo; pawn history, the continuation table three
+        plies back, low-ply history and the check bonus's exchange
+        test are 1.2 to 3.1 ns each and must earn 0.5 to 1.2.
+      - Four of the five cost less than the 2 Elo the rule needs, and
+        less than a pricing match resolves. The costs are a floor and
+        an input to this leaf's surface, not a ruling on any
+        mechanism.
       - These verdicts are the classical line's. Under the network the
         node is dearer and the same tables a smaller share of it, so
         Phase F prices them again.
-    - [ ] **C.8.2** `[V]` The joint fit, PGO and gate
-      Runs C.8.1's registration, then the fitted-constant analysis, the
+    - [ ] **C.8.6** `[V]` The joint fit, PGO and gate
+      It was C.8.2 until 2026-12-03.
+      Runs C.8.5's registration, then the fitted-constant analysis, the
       bake, PGO and the SPRT.
   Cluster 1's margins (RFP, futility, razoring) were fitted on the eval
   before B.10's flip, which moves it by 31.7 cp mean; B.6.7's joint fit
@@ -3434,7 +3535,7 @@ has lost games in both engines (BAS-X02).
   - The lazy items (C-98, C-42) were written for the retired evaluation's
     `LAZY_MARGIN`, which no longer exists. On the rebuilt evaluation they
     are C.7's (corrected 2026-11-26), and below. C-42 applies here only if
-    C.8.1 puts the thresholds on the joint surface: a runtime threshold
+    C.8.5 puts the thresholds on the joint surface: a runtime threshold
     clears the caches.
   - Code audit 2026-10-27 (§6.3 E7; C.5.2's until 2026-11-05): first the
     correction's size at the scaled endings' recogniser returns (B.14
@@ -3457,7 +3558,7 @@ has lost games in both engines (BAS-X02).
     They ship at the donor's values and are on C.7's surface (C.3.5's
     inventory, `tools/diag/rb_structure_constants.tsv`), so C.7 fits
     them and C.9 freezes them. This leaf reads them again only if
-    C.8.1 puts evaluation coordinates on the joint surface.
+    C.8.5 puts evaluation coordinates on the joint surface.
 - [ ] **C.9** `[V]` Freeze the classical evaluation
   It was C.11 until 2026-11-25.
   Checkpoint and freeze (archived 8.11).
@@ -3719,7 +3820,6 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.4.5 | RESEARCH | R3 | Not started; on the speed pass's head, which C.4.4 accepted |
 | C.5.2 | RESEARCH | R3 | Not started |
 | C.5.3 | RESEARCH | I2 | Not started |
 | C.5.4 | RESEARCH | R3 | Not started |
@@ -3728,8 +3828,10 @@ leaf's tag. Later phases carry only a class until they open.
 | C.5.7 | RESEARCH | V | Not started |
 | C.6 | RESEARCH | V | Not started |
 | C.7 | RESEARCH | V | Not started |
-| C.8.1 | RESEARCH | R2 | Not started |
-| C.8.2 | RESEARCH | V | Not started |
+| C.8.3 | RESEARCH | R3 | Not started |
+| C.8.4 | RESEARCH | I2 | Not started; C.8.3's handoff confirms, splits or replaces it |
+| C.8.5 | RESEARCH | R2 | Not started |
+| C.8.6 | RESEARCH | V | Not started |
 | C.9 | RESEARCH | V | Not started |
 | C.10.1 | RESEARCH | I1 | Not started |
 | C.10.3 | RESEARCH | R2 | Not started |
@@ -3917,6 +4019,14 @@ leaf's tag. Later phases carry only a class until they open.
     losses before the 1.12.0 cut; its result, and the joint test's (one
     field at `3+0.03` and at a cyclic control of like length), are read
     here first.
+    **Read 2026-12-02, kept** (C.10.6, C.10.7, BAS-X42): no time loss in
+    1,400 self-play games at `40/1` and `40/10` (BAS-R11) or in 8,000
+    against a field of five (RAR-R40); the even share lost −10.1 ± 4.7 at
+    `40/3` (BAS-R13); against the field Basilisk rated Δ +14.7
+    [+4.1, +25.2] higher at `40/3` than at `3+0.03`, most of it against
+    Berserk. The branch reopens only on a time loss under `movestogo` on
+    an idle host, or a longer cyclic read with Δ below about −10 and its
+    interval clear of zero.
   - **Negative priors.** Rarog's cap on long thinks under `movestogo`
     read −32 nElo at `40/10` and −279 at `40/1`, a second repair read
     level, and its old budget stayed. A budget that ends a period with
@@ -4527,20 +4637,10 @@ already repairing or a form it must choose anyway, and says so.
       the skip that keeps direct checks, as one item.
   Rarog import input (2026-11-30, `analysis/rarog_import_2026-11-30.md`
   §3.3 and §5 D, after Rarog's D.21):
-  - **The quiet stage's unread work.** On the cohort a quiet stage scores
-    18.93 quiets and delivers 5.21, and 54% of stages deliver at most two
-    (B.8.8 §1.2). B.8.8 §7 closed "scoring fewer quiets": the best is
-    unknown until all are scored, so no exact form exists and the item is
-    a playing change.
-    - Only the count rule ends the stage here, and a stage entered after
-      it scores nothing. Rarog's futility drops every quiet left, so its
-      lead is larger than Basilisk's can be.
-    - C.4.5 counts what ends a stage and at which quiet. At a ceiling of
-      3% of the node or more the item joins C.8's cluster as one gated
-      change; under it, it waits here.
-    - The prior Rarog carries is Trinity's record of a like change, 18%
-      faster on game positions and +18.6 ± 3.9 Elo. It is unverified
-      here.
+  - **The quiet stage's unread work** moved to C.8.3 on 2026-12-03
+    (maintainer, at C.4.5's close). The line set here was a ceiling of
+    3% of the node, and C.4.5 read both of the item's wastes over it:
+    13.2% and 3.4%.
   Triumviratus review inputs (2026-11-03,
   `analysis/triumviratus_review_2026-11-03.md`; IDs are its items):
   - Causal reduction: quiet siblings that touch none of a sibling's
@@ -4654,6 +4754,19 @@ already repairing or a form it must choose anyway, and says so.
   sliders, the generator's pins from aligned sliders, BAS-P26's
   compressed tables. Their kernels are in the review's patch. They are
   read first on B.7.5's replay and engine screen.
+  Added 2026-12-03 (C.4.5's close,
+  `analysis/c45_node_split_2026-12-02.md` §14.3; the maintainer's
+  decision: the classical pass is not reopened for them): four exact
+  candidates, each over the 0.5% line on the classical node and read
+  again on the network head's profile before any is built. They are
+  search and board work, which the network does not replace:
+  - the check test worked out per move (13.4 ns a node, a ceiling of
+    about 7). C.4.2's D1 and B.7.5 are priors against it;
+  - the exchange test (19.5 ns against Stockfish 16's 13.8; the cause
+    is not isolated);
+  - the picker's copy of the generated list (5.2 ns);
+  - the table's store, which scans its cluster again (5.5 ns against
+    1.2).
 - [ ] **H.5** `[I2]` Harness rewritten in Python for a Linux host
   Added 2026-11-12 at the maintainer's request, so that development can
   move to Linux, or run on a second Linux host, when the maintainer

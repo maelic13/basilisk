@@ -23,6 +23,19 @@
       -Epd      every line of a frozen EPD file searched to -Nodes, one
                 position at a time from `ucinewgame`
 
+    -SearchOnly (with -Epd) samples only between `go` and `bestmove`: the
+    table and history clears of `ucinewgame`, which a game does once and this
+    cohort a thousand times, stay out of the profile. Each position is then
+    `ucinewgame`, `isready`, `position`, `go`.
+    -UciOption name=value sends `setoption` lines before the cohort; several
+    go in one string, `a=1;b=2`.
+    -SamplesOnly writes samples.json and stops: another reader charges them
+    (tools/diag/node_split.py).
+    -Foreign profiles another engine built with line tables (C.4.5's
+    Stockfish 16): its manifest must match its hash and carry `bench_nodes`
+    equal to -ExpectBench; the checks that are Basilisk's own (flavor, clean
+    tree, engine source at HEAD) do not apply, and it implies -SamplesOnly.
+
 .EXAMPLE
     ./tools/build_test.ps1 -Suffix head-prof -Flavor Profile
     ./tools/profile.ps1 -Engine tools/test_engines/basilisk-head-prof-pext-profile-pgo.exe `
@@ -40,7 +53,11 @@ param(
     [string]$Label = '',
     [switch]$NoInlines,
     [switch]$AllowOtherSource,
-    [switch]$AllowBusyHost
+    [switch]$AllowBusyHost,
+    [switch]$SearchOnly,
+    [string[]]$UciOption = @(),
+    [switch]$SamplesOnly,
+    [switch]$Foreign
 )
 
 $ErrorActionPreference = 'Stop'
@@ -55,14 +72,23 @@ $m = @{}
 foreach ($line in Get-Content -LiteralPath $manifestPath) { if ($line -match '^\s*([A-Za-z0-9_]+):\s*(.*)$') { $m[$Matches[1]] = $Matches[2].Trim() } }
 $sha = Get-HarnessSha256 $Engine
 if ($m['binary_sha256'] -ne $sha) { throw "PROVENANCE MISMATCH - $Engine hashes $sha, its manifest says $($m['binary_sha256'])." }
-if ($m['flavor'] -notlike '*-profile') { throw "$Engine is a '$($m['flavor'])' build; profile a build_test.ps1 -Flavor Profile build." }
-if ($m['dirty_diff'] -ne 'clean') { throw "DIRTY TREE - $Engine was built from uncommitted changes." }
-if ([long]$m['bench'] -ne $ExpectBench) { throw "WRONG FINGERPRINT - $Engine benched $($m['bench']), not $ExpectBench." }
-& git -C $repoRoot diff --quiet $m['revision'] HEAD -- src external CMakeLists.txt CMakePresets.json cmake
-if ($LASTEXITCODE -ne 0 -and -not $AllowOtherSource) {
-    throw "STALE BINARY - $Engine was built at $($m['revision'].Substring(0, 10)), whose engine source differs from HEAD; rebuild it or pass -AllowOtherSource."
+if ($Foreign) {
+    if ([long]$m['bench_nodes'] -ne $ExpectBench) { throw "WRONG FINGERPRINT - $Engine benched $($m['bench_nodes']), not $ExpectBench." }
+    $SamplesOnly = $true
+} else {
+    if ($m['flavor'] -notlike '*-profile') { throw "$Engine is a '$($m['flavor'])' build; profile a build_test.ps1 -Flavor Profile build." }
+    if ($m['dirty_diff'] -ne 'clean') { throw "DIRTY TREE - $Engine was built from uncommitted changes." }
+    if ([long]$m['bench'] -ne $ExpectBench) { throw "WRONG FINGERPRINT - $Engine benched $($m['bench']), not $ExpectBench." }
+    & git -C $repoRoot diff --quiet $m['revision'] HEAD -- src external CMakeLists.txt CMakePresets.json cmake
+    if ($LASTEXITCODE -ne 0 -and -not $AllowOtherSource) {
+        throw "STALE BINARY - $Engine was built at $($m['revision'].Substring(0, 10)), whose engine source differs from HEAD; rebuild it or pass -AllowOtherSource."
+    }
 }
 if ($Epd -and -not (Test-Path -LiteralPath $Epd)) { throw "Cohort file not found: $Epd" }
+if (($SearchOnly -or $UciOption.Count) -and -not $Epd) { throw '-SearchOnly and -UciOption need the -Epd cohort.' }
+# One string may carry several options, `a=1;b=2`: `pwsh -File` passes no arrays.
+$UciOption = @($UciOption | ForEach-Object { $_ -split ';' } | Where-Object { $_.Trim() })
+foreach ($option in $UciOption) { if ($option -notmatch '^[^=]+=.+$') { throw "-UciOption '$option' is not name=value." } }
 if (Test-Path -LiteralPath $Out) {
     if (@(Get-ChildItem -LiteralPath $Out -Force).Count) { throw "$Out exists and is not empty." }
 }
@@ -97,8 +123,13 @@ namespace BasiliskProfile {
         Thread worker;
         volatile bool stop;
 
-        public long Outside, Ticks, Failed, Idle;
+        public long Outside, Ticks, Failed, Idle, PausedTicks;
         public int ThreadsSeen;
+        // While set, ticks keep the threads' cycle counts current and take no sample.
+        public volatile bool Paused;
+        // Set to have the next tick look for new threads at once: the list is
+        // otherwise read every half second, longer than one cohort search.
+        public volatile bool RefreshRequested;
         public readonly Dictionary<int, long> PerThread = new Dictionary<int, long>();
         public Dictionary<long, int> InModule { get { return inModule; } }
 
@@ -130,7 +161,8 @@ namespace BasiliskProfile {
                     // timer-resolution request, so Sleep(1) lasts a 15.6 ms tick.
                     while (clock.ElapsedTicks < nextTick && !stop) Thread.SpinWait(50);
                     nextTick = clock.ElapsedTicks + ticksPerInterval;
-                    if (clock.ElapsedMilliseconds >= refreshAt) {
+                    if (RefreshRequested || clock.ElapsedMilliseconds >= refreshAt) {
+                        RefreshRequested = false;
                         process.Refresh();
                         if (process.HasExited) break;
                         foreach (ProcessThread t in process.Threads) {
@@ -159,6 +191,7 @@ namespace BasiliskProfile {
                         deltas[entry.Key] = delta;
                         if (delta > busiest) busiest = delta;
                     }
+                    if (Paused) { PausedTicks++; continue; }
                     if (busiest == 0) { Idle++; continue; }
                     foreach (var d in deltas) {
                         if (d.Value * 2 < busiest) continue;
@@ -222,14 +255,35 @@ try {
     if (-not $module) { throw 'Could not read the engine process''s main module.' }
     $sampler = [BasiliskProfile.Sampler]::new($proc.Id, $module.BaseAddress.ToInt64(), $module.ModuleMemorySize, $IntervalMs)
     $started = Get-Date
+    $sampler.Paused = [bool]$SearchOnly
     $sampler.Start()
     $searched = 0L
+    function Wait-EngineLine([string]$Prefix) {
+        while ($true) {
+            $reply = $proc.StandardOutput.ReadLine()
+            if ($null -eq $reply) { throw "The engine exited while waiting for '$Prefix'." }
+            if ($reply.StartsWith($Prefix)) { return }
+        }
+    }
     if ($Epd) {
         $fens = @(Get-Content -LiteralPath $Epd | Where-Object { $_.Trim() -and -not $_.StartsWith('#') } |
             ForEach-Object { ($_ -split '\s+')[0..3] -join ' ' })
+        if ($UciOption.Count) {
+            foreach ($option in $UciOption) {
+                $name, $value = $option -split '=', 2
+                $proc.StandardInput.WriteLine("setoption name $name value $value")
+            }
+            $proc.StandardInput.WriteLine('isready')
+            Wait-EngineLine 'readyok'
+        }
         foreach ($fen in $fens) {
             $proc.StandardInput.WriteLine('ucinewgame')
+            if ($SearchOnly) {
+                $proc.StandardInput.WriteLine('isready')
+                Wait-EngineLine 'readyok'
+            }
             $proc.StandardInput.WriteLine("position fen $fen 0 1")
+            if ($SearchOnly) { $sampler.RefreshRequested = $true; $sampler.Paused = $false }
             $proc.StandardInput.WriteLine("go nodes $Nodes")
             while ($true) {
                 $line = $proc.StandardOutput.ReadLine()
@@ -237,6 +291,7 @@ try {
                 if ($line -match '\bnodes (\d+)') { $last = [long]$Matches[1] }
                 if ($line.StartsWith('bestmove')) { $searched += $last; break }
             }
+            if ($SearchOnly) { $sampler.Paused = $true }
         }
         $proc.StandardInput.WriteLine('quit')
         $proc.StandardInput.Close()
@@ -271,7 +326,11 @@ $samplesPath = Join-Path $Out 'samples.json'
     cohort = $cohort
     exe = $Engine
     sha256 = $sha
-    revision = $m['revision']
+    revision = if ($Foreign) { $m['stockfish'] } else { $m['revision'] }
+    foreign = [bool]$Foreign
+    search_only = [bool]$SearchOnly
+    uci_options = @($UciOption)
+    paused_ticks = $sampler.PausedTicks
     image_base = ('0x{0:x}' -f (Get-PreferredImageBase $Engine))
     interval_ms = $IntervalMs
     cpu = $core[0].Cpu
@@ -291,6 +350,10 @@ $total = ($sampler.InModule.Values | Measure-Object -Sum).Sum + $sampler.Outside
 Write-Host ("  {0:N0} samples in {1:N1} s ({2:N0} ticks, {3:N0} idle; {4} threads seen, {5} sampled; {6} failed reads)" -f `
     $total, $elapsed, $sampler.Ticks, $sampler.Idle, $sampler.ThreadsSeen, $perThread.Count, $sampler.Failed)
 
+if ($SamplesOnly) {
+    Write-Host "Samples: $samplesPath"
+    return
+}
 $pyArgs = @((Join-Path $PSScriptRoot 'diag\profile_regions.py'), '--samples', $samplesPath, '--json', (Join-Path $Out 'report.json'))
 if ($NoInlines) { $pyArgs += '--no-inlines' }
 & python @pyArgs

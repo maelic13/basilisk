@@ -14,8 +14,9 @@ of Phases B to D were renumbered in the order they run; and on
 runs before the endgame cluster. The *Number map*
 below resolves the earlier numbering of all four. On 2026-11-11 open
 leaves of B.6, B.9, B.11, C.2, C.7 and F moved to new numbers, none of
-them reused; the map resolves those too, and the moves of C.9, C.5.1
-and C.10.2 on 2026-11-26. Retired identifiers stay valid in `EXPERIMENTS.md`,
+them reused; the map resolves those too, the moves of C.9, C.5.1
+and C.10.2 on 2026-11-26, and those of C.8.1 and C.8.2 on 2026-12-03.
+Retired identifiers stay valid in `EXPERIMENTS.md`,
 `analysis/`, source comments and commit messages, and resolve here:
 
 | Scheme | Where it appears | Resolve it in |
@@ -598,6 +599,17 @@ the rest of the node beside Stockfish 16's, and C.10.6, the clock under
 `movestogo`, marked `(ANY TIME)`. C.4.5 is the number the table above
 moved to C.5.5, so a record dated before 2026-11-28 that says C.4.5 means
 C.5.5. C.10.2 stays retired.
+
+Moved in Phase C on 2026-12-03 (C.4.5's close,
+`analysis/c45_node_split_2026-12-02.md` §16 and §18; the maintainer's
+decision): the quiet stage's unread work leaves H.2 for C.8, where its
+design and its build, C.8.3 and C.8.4, run ahead of the joint fit. No
+number is reused: C.8.1 and C.8.2 are retired.
+
+| Was | Now | Note |
+|---|---|---|
+| C.8.1 | C.8.5 | joint-fit investigation and registration |
+| C.8.2 | C.8.6 | the joint fit, PGO and gate |
 
 ## Completed current-roadmap work (dated records; PLAN owns IDs)
 
