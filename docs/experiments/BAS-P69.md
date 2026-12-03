@@ -93,5 +93,7 @@
   The mechanisms held (22 predicted); the shape (21 predicted) went to
   the remainder (35 predicted); the absolute rates were 10% under.
 - **Disposition.** CLOSED. The list (five trades, two wastes over the 3%
-  line, four exact candidates) is the packet's section 14; what C.8
-  takes from it is the maintainer's decision at C.4.5's close.
+  line, four exact candidates) is the packet's section 14. Decided by
+  the maintainer at the close, 2026-12-03 (the packet's section 18): no
+  mechanism is priced; the quiet stage's unread work moves from H.2 to
+  C.8.3 and C.8.4; the exact candidates go to H.4.

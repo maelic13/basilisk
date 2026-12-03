@@ -112,8 +112,10 @@ the six-stage gating shape), are in
 - [ ] **C.6** `[V]` Refit cycles
 - [ ] **C.7** `[V]` Nonlinear HCE SPSA or a written skip
 - [ ] **C.8** Joint re-fit on the new evaluation
-    - [ ] **C.8.1** `[R2]` Joint-fit investigation and registration
-    - [ ] **C.8.2** `[V]` The joint fit, PGO and gate
+    - [ ] **C.8.3** `[R3]` The quiet stage's unread work: design
+    - [ ] **C.8.4** `[I2]` The quiet stage: build and gate
+    - [ ] **C.8.5** `[R2]` Joint-fit investigation and registration
+    - [ ] **C.8.6** `[V]` The joint fit, PGO and gate
 - [ ] **C.9** `[V]` Freeze the classical evaluation
 - [ ] **C.10** Interim release after the evaluation programme
     - [ ] **C.10.1** `[I1]` Reported score and WDL in Stockfish's form
