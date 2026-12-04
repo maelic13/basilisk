@@ -81,7 +81,7 @@
 //   per-move terms add or subtract in 1024ths (tt_pv, cut node, TT capture,
 //   the children's cutoff count, the history score over 4096/stat_scale,
 //   alpha above the estimate, all nodes). The alpha term is alpha_eval_scale
-//   per unit of (alpha - estimate) scaled to the donor's evaluation units
+//   per unit of (alpha - estimate) scaled to fine units
 //   (x 1000/282), clamped to -64..96 after scaling. A reduced search that
 //   fails high is re-searched a ply deeper above the best by
 //   `research_deeper`.
@@ -289,13 +289,13 @@
 // `b5_asp_base + (thread % 8) * 282 + |mean square of the line's scores| * 1000 /
 // b5_asp_msq_div`, rounded up to a whole unit either side of the line's average
 // score, and it grows by b5_asp_growth/128 per failure. These are the donor's 5
-// and 10193 in this engine's evaluation units (0.282 of the donor's), its 47
+// and 10193 read as fine units (x 0.282 into this engine's units), its 47
 // unchanged.
 //
 // A fail high is re-searched at full depth. A line holds one extension from a
 // negative reduction at most. Root moves after the first are reduced at depth 2
 // or more, as at any PV node. The LMR window term reads a non-PV node's window
-// in the donor's units (577 * 0.282 = 163). The driver's older loop serves only
+// in fine units (577 * 0.282 = 163). The driver's older loop serves only
 // a root record left empty (a helper whose root filter leaves it no move).
 // b5_fail_high_stop: the percent of the optimum past which a fail high on the
 //   previous best ends the search; 0 never. The cluster's window fails high

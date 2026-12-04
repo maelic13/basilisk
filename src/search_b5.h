@@ -89,10 +89,10 @@ struct RootWindow {
 }
 
 // LMR's share of the node's window against the root's. A null window is one unit
-// of this engine's scale, and the donor's 577 reads its own unit, 0.282 of ours:
-// at a root window as narrow as the donor's the fitted reductions stay where they
-// were only with the null window in the donor's units. The node's type says which
-// it is, since a PV node's window can narrow to one unit too.
+// of this engine's scale, and the donor's 577 is read in fine units, 0.282 of
+// ours: at a root window as narrow as the donor's the fitted reductions stay
+// where they were only with the null window in fine units. The node's type
+// says which it is, since a PV node's window can narrow to one unit too.
 [[nodiscard]] inline int lmr_window_term(bool pv, int delta, int root_delta) {
     return (pv ? delta * KLIT(lmr_window_pv) : KLIT(lmr_window_null)) / root_delta;
 }

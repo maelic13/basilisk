@@ -14,12 +14,14 @@
 #include <string_view>
 #include <vector>
 
-// An evaluation difference in the donor's units: Basilisk's unit is 0.282 of
-// the donor's. The one place the conversion is written, so a product that
+// An evaluation difference in fine units, 0.282 of a centipawn each: the unit
+// the search's evaluation-difference terms are written in (the multi-cut
+// bonus, the parent's eval-difference history, LMR's alpha term). The one
+// place the conversion is written, so a product that
 // needs widening is widened by its argument's type (int64_t in, int64_t out);
 // the operations and their order are those of the three sites it replaces.
 template <typename T>
-[[nodiscard]] constexpr T to_donor_units(T v) noexcept {
+[[nodiscard]] constexpr T to_fine_units(T v) noexcept {
     return v * 1000 / 282;
 }
 

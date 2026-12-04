@@ -951,8 +951,8 @@ int Searcher::negamax(int depth, int alpha, int beta, int ply,
     // eval of the side that answers it (both evals from their mover's view).
     if (!in_check && (ss - 1)->move != MOVE_NONE && (ss - 1)->move != MOVE_NULL
         && !(ss - 1)->in_check && state_.board->captured_piece() == NO_PIECE) {
-        // The sum in the donor's evaluation units, under its clamp and offset.
-        const int eval_diff = std::clamp(to_donor_units(-((ss - 1)->eval + ss->eval)), KLIT(eval_diff_lo), KLIT(eval_diff_hi))
+        // The sum in fine units, under its clamp and offset.
+        const int eval_diff = std::clamp(to_fine_units(-((ss - 1)->eval + ss->eval)), KLIT(eval_diff_lo), KLIT(eval_diff_hi))
                             + KLIT(eval_diff_offset);
         update_parent_by_eval_difference(ss, eval_diff, tt_found);
     }
@@ -1657,9 +1657,9 @@ int Searcher::negamax(int depth, int alpha, int beta, int ply,
             r -= KLIT(lmr_bias);
         r -= stat_score * kp.lmr_stat_scale / 4096;
         if (!capture_stage && !is_decisive(alpha))
-            // The difference in the donor's evaluation units, under its clamp.
-            r += kp.lmr_alpha_eval_scale * std::clamp(to_donor_units(alpha - lmr_eval),
-                                                         KLIT(lmr_alpha_lo), KLIT(lmr_alpha_hi));
+            // The difference in fine units, under its clamp.
+            r += kp.lmr_alpha_eval_scale * std::clamp(to_fine_units(alpha - lmr_eval),
+                                                        KLIT(lmr_alpha_lo), KLIT(lmr_alpha_hi));
         if (all_node)
             r += r * kp.lmr_all_node_scale / (KLIT(lmr_all_slope) * depth + KLIT(lmr_all_offset));
 
