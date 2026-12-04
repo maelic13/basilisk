@@ -3563,7 +3563,7 @@ has lost games in both engines (BAS-X02).
       - **No evaluation form changed**, so C.6's second cycle has no
         endgame form change to follow (C.6, *What is left for a plain
         cycle*).
-- [ ] **C.6** `[V]` Nonlinear HCE SPSA or a written skip
+- [ ] **C.6** Nonlinear HCE SPSA or a written skip
   Nonlinear HCE SPSA (archived 8.10): only live, frequent terms Texel cannot
   price, such as the king-danger map, from a zero-game activation and
   curvature screen; a written skip if the surface is flat.
@@ -3617,6 +3617,39 @@ has lost games in both engines (BAS-X02).
     two exits' thresholds and their npm divisor are on this surface. A
     runtime threshold clears the caches (C-42) once they are tune-build
     options.
+  Split 2026-12-04 (maintainer, at the leaf's opening): it held a
+  design step and an engine change besides its measurements.
+    - [ ] **C.6.1** `[R2]` Surface, activation rule and registration
+      Zero games; written from Basilisk's code and its existing reads.
+      - **The candidate list:** every numeric constant of C.3.5's
+        inventory and the 23 knobs, each with its site, what it gates
+        and what it interacts with. The categorical ones (the outpost
+        and mobility-area ranks) and the gauges are held fixed, each
+        with its reason.
+      - **The activation measure and the selection rule**, frozen
+        before any read: which coordinates rule 8's sweep takes and
+        which the tune may take, in rule 7c's shape.
+      - **The own-value rule** for a constant the sweep reads flat or
+        the tune leaves quiet. It settles the lead text's "a written
+        skip is not open while one of them is unfitted".
+      - **The sweep's classification and the prediction**, frozen, and
+        the registration.
+    - [ ] **C.6.2** `[I2]` The constants as tune-build options
+      The coordinates C.6.1 names become `BASILISK_TUNE` options, with
+      the activation instrument C.6.1 specifies. The release build's
+      `bench 13` stays 3,525,148 exactly. A runtime lazy threshold
+      clears the caches (C-42).
+    - [ ] **C.6.3** `[V]` Activation read and curvature sweep
+      C.6.1's activation read, then rule 8's sweep (`bench 13` and WAC
+      at 100k nodes, 0.5× to 2×) under its frozen classification. Both
+      count fixed nodes, so a busy host changes only the wall time.
+      Flat or monotone on every coordinate skips the tune, by C.6.1's
+      own-value rule.
+    - [ ] **C.6.4** `[V]` The tune and its gate
+      One rule-7c SPSA over the coordinates C.6.3 passes, then theta's
+      gate: both on an idle host, both the maintainer's runs, and the
+      gate's games read by §2's standing endgame audit. The lazy
+      thresholds' trade of accuracy for speed is priced only here.
 - [ ] **C.7** `[V]` Refit cycles
   It was C.6 until 2026-12-04, C.5.2 until 2026-11-28 and C.8 until
   2026-11-18.
@@ -4100,7 +4133,10 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.6 | RESEARCH | V | Not started |
+| C.6.1 | RESEARCH | R2 | Not started |
+| C.6.2 | RESEARCH | I2 | Not started; C.6.1's design names its coordinates |
+| C.6.3 | RESEARCH | V | Not started |
+| C.6.4 | RESEARCH | V | Not started |
 | C.7 | RESEARCH | V | Not started; runs after C.6, from its head (2026-12-04) |
 | C.8.3 | RESEARCH | R3 | Not started |
 | C.8.4 | RESEARCH | I2 | Not started; C.8.3's handoff confirms, splits or replaces it |
