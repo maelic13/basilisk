@@ -855,10 +855,10 @@ static int endgame_layer(const Board& b, int score, bool& draw_verdict, int& kin
         if (ScaleZero || score != 0 || pawnless_scale(b, WHITE) == pawnless_scale(b, BLACK)) {
             const Color strong = (score > 0) ? WHITE : BLACK;
             const int scale = pawnless_scale(b, strong);
-            if (scale != SCALE_NORMAL) {
-                score = score * scale / SCALE_NORMAL;
+            if (scale != PAWNLESS_SCALE_NORMAL) {
+                score = score * scale / PAWNLESS_SCALE_NORMAL;
                 scaled = true;
-                TR_ENDGAME_STEP(EG_SCALED, scale, SCALE_NORMAL);
+                TR_ENDGAME_STEP(EG_SCALED, scale, PAWNLESS_SCALE_NORMAL);
                 kind = LAYER_SCALED;
                 draw_verdict = scale == 0 && !b.piece_bb(~strong, PAWN);
             }
@@ -926,7 +926,9 @@ static int mate_drive_eg(const Board& b, int score_approx, int phase) {
                 int lk_center = std::max(3 - file_of(lksq), file_of(lksq) - 4)
                               + std::max(3 - rank_of(lksq), rank_of(lksq) - 4);
                 int king_dist = KING_DIST[wksq][lksq];
-                eg += sign * (5 * lk_center + (14 - king_dist) * 4);
+                // The weights in eighths: 40 and 32 are the 5 and 4.
+                eg += sign * ((EVS(drive_centre) * lk_center
+                               + (14 - king_dist) * EVS(drive_distance)) / 8);
                 // Frozen: not traced; captured in rest by the tuner.
                 // Bare-king positions do not reach this -- they are
                 // overridden by kxk_score in endgame_layer. What is left here
@@ -935,7 +937,7 @@ static int mate_drive_eg(const Board& b, int score_approx, int phase) {
                 // friends). That is a heuristic, not a forced mate, so a
                 // margin-beating weight would make the engine prefer chasing
                 // the king to converting. Those classes need their own drives;
-                // the 5 and 4 stay until then.
+                // the weights stay small until then.
             }
         }
     }

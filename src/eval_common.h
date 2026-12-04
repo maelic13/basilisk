@@ -33,6 +33,18 @@ static constexpr bool eval_ablated(EvalAblationBit) { return false; }
 static constexpr Key eval_ablation_key() { return 0; }
 #endif
 
+// ---- The evaluation's tune options (src/eval_structure.h) -------------------
+#ifdef BASILISK_TUNE
+extern uint32_t g_eval_tune_serial;
+// The pawn cache's key carries the serial of the last tune option set, so an
+// entry stored under one setting never answers for another.
+static inline Key eval_tune_key() {
+    return Key(g_eval_tune_serial) * 0xD6E8FEB86659FD93ULL;
+}
+#else
+static constexpr Key eval_tune_key() { return 0; }
+#endif
+
 // ---- Texel trace thread-local storage and macros --------------------------
 #ifdef TEXEL_TRACE
 thread_local EvalTrace g_trace{};

@@ -494,6 +494,7 @@ static void load_initial_vector(const std::string& path) {
     std::vector<char> seen(all.size(), 0);
     std::string line;
     int lineno = 0;
+    bool schema = false;
     auto fatal = [&](const std::string& why) {
         std::cerr << "FATAL: initial vector " << path << " line " << lineno << ": " << why << "\n";
         std::exit(2);
@@ -502,6 +503,13 @@ static void load_initial_vector(const std::string& path) {
         ++lineno;
         if (!line.empty() && line.back() == '\r')
             line.pop_back();
+        // v1 held KdFlankAttack and KdShelter in eighths; read as v2 each
+        // would apply an eighth of itself.
+        if (line == "# basilisk-texel-vector-v1")
+            fatal("a v1 vector: KdFlankAttack and KdShelter are in eighths there; "
+                  "multiply both by 8 and write the v2 schema line");
+        if (line == "# basilisk-texel-vector-v2")
+            schema = true;
         if (line.rfind("# root ", 0) == 0)
             g_root_hash = line.substr(7);
         if (line.empty() || line[0] == '#')
@@ -518,6 +526,8 @@ static void load_initial_vector(const std::string& path) {
             fatal(name + "[" + std::to_string(index) + "] given twice");
         *all[it->second].value = value;
     }
+    if (!schema)
+        fatal("no `# basilisk-texel-vector-v2` line");
     long missing = 0;
     for (size_t i = 0; i < all.size(); ++i) {
         if (!seen[i] && ++missing <= 5)
@@ -1546,7 +1556,7 @@ static void write_eval_params_file(const std::string& out_path) {
         std::cerr << "Cannot write " << out_path << "\n";
         std::exit(1);
     }
-    out << "# basilisk-texel-vector-v1\n"
+    out << "# basilisk-texel-vector-v2\n"
         << "# root " << g_root_hash << "\n"
         << "# seed " << g_seed_hash << "\n";
 

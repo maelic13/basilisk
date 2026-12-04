@@ -10,10 +10,10 @@
 
 namespace rb {
 
-// Structure constants of king danger: below the threshold the index costs
-// nothing; above it the middlegame pays its square over 4096 and the endgame
-// a sixteenth. The flank attack's square and the shelter enter over 8.
-inline constexpr int KING_DANGER_THRESHOLD = 100;
+// King danger: at or below EVS(kd_threshold) the index costs nothing; above
+// it the middlegame pays its square over 4096 and the endgame
+// EVS(kd_eg_scale) 1024ths of it (64, a sixteenth, at the seed). The flank
+// attack's square and the shelter enter over 64, their knobs in that unit.
 
 template<Color Us>
 Score king_terms(const Board& b, PawnEntry& e, const Maps& m) {
@@ -74,17 +74,18 @@ Score king_terms(const Board& b, PawnEntry& e, const Maps& m) {
             + p.kd_unsafe_checks * popcount(unsafe_checks)
             + p.kd_blockers * popcount(m.blockers_for_king[Us])
             + p.kd_king_attacks * m.king_attacks_count[Them]
-            + p.kd_flank_attack * flank_attack * flank_attack / 8
+            + p.kd_flank_attack * flank_attack * flank_attack / 64
             + (m.mobility[Them].mg - m.mobility[Us].mg)
             - p.kd_no_queen * !b.piece_bb(Them, QUEEN)
             - p.kd_knight_defender * bool(m.attacked_by[Us][KNIGHT] & m.attacked_by[Us][KING])
-            - p.kd_shelter * score.mg / 8
+            - p.kd_shelter * score.mg / 64
             - p.kd_flank_defence * flank_defence
             + p.kd_offset;
 
-    if (danger > KING_DANGER_THRESHOLD) {
-        score -= Score{danger * danger / 4096, danger / 16};
-        RB_REST(KING_DANGER, -SIGN<Us> * (danger * danger / 4096), -SIGN<Us> * (danger / 16));
+    if (danger > EVS(kd_threshold)) {
+        const int eg = danger * EVS(kd_eg_scale) / 1024;
+        score -= Score{danger * danger / 4096, eg};
+        RB_REST(KING_DANGER, -SIGN<Us> * (danger * danger / 4096), -SIGN<Us> * eg);
     }
 
     // A king on a flank without pawns.

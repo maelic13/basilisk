@@ -246,6 +246,8 @@ std::string Parameters::uci_options() {
     BASILISK_KERNEL_LITERALS(BASILISK_KERNEL_LITERAL_OPT)
 #undef BASILISK_KERNEL_LITERAL_OPT
 #endif
+    // The evaluation's structure coordinates and knobs (src/eval_structure.h).
+    opts += eval_tune_option_lines();
 #endif
     return opts;
 }
@@ -476,6 +478,7 @@ void Parameters::set_option(const std::string& args) {
     BASILISK_KERNEL_LITERALS(BASILISK_KERNEL_LITERAL_SET)
 #undef BASILISK_KERNEL_LITERAL_SET
 #endif
+    else if (set_eval_tune_option(name_lower, parsed)) {}
 #endif
     // An unrecognised option name must not fall off the end of this chain in
     // silence, or a misspelled knob or an SPSA vector aimed at a non-TUNE

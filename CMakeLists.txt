@@ -346,6 +346,15 @@ target_compile_definitions(test_eval PRIVATE
     BASILISK_TEST_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
 target_link_libraries(test_eval PRIVATE basilisk_engine)
 
+# The evaluation's tune options (src/eval_structure.h): only a Tune build has
+# them. The C.6.1 packet's Amendment 1, A1.4 and A1.8.
+if(TUNE)
+    add_executable(test_eval_tune tests/test_eval_tune.cpp)
+    target_compile_definitions(test_eval_tune PRIVATE
+        BASILISK_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_libraries(test_eval_tune PRIVATE basilisk_engine)
+endif()
+
 # ---------------------------------------------------------------------------
 # WAC tactical-suite tests (parse/matcher correctness + solved-count floor)
 # ---------------------------------------------------------------------------
@@ -523,6 +532,9 @@ add_test(NAME test_move         COMMAND test_move)
 add_test(NAME test_magics       COMMAND test_magics)
 add_test(NAME test_tt           COMMAND test_tt)
 add_test(NAME test_eval         COMMAND test_eval)
+if(TUNE)
+    add_test(NAME test_eval_tune COMMAND test_eval_tune)
+endif()
 add_test(NAME test_search       COMMAND test_search)
 add_test(NAME test_engine_ponder COMMAND test_engine_ponder)
 add_test(NAME test_engine_threading COMMAND test_engine_threading)
@@ -572,6 +584,14 @@ function(basilisk_known_defect name)
     set_tests_properties(${name} PROPERTIES LABELS known-defect
                          PASS_REGULAR_EXPRESSION "KNOWN DEFECT REPRODUCED")
 endfunction()
+if(TUNE)
+    foreach(case reuse box)
+        add_test(NAME eval_tune_${case}
+                 COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/eval_tune_process_check.py
+                         $<TARGET_FILE:basilisk> ${case})
+        set_tests_properties(eval_tune_${case} PROPERTIES TIMEOUT 900)
+    endforeach()
+endif()
 foreach(case lifecycle_guards new_game_resets multipv_stopped tablebase_threads fuzz
              whitespace hash_rounding_notice syzygy_path_retry fathom_unmappable_table
              syzygy_non_ascii_path bench_stop wac_stop bench_quit closed_stdout
@@ -770,6 +790,9 @@ set(_ALL_TARGETS
 )
 if(SANITIZE_THREAD)
     list(REMOVE_ITEM _ALL_TARGETS test_allocation_guard)
+endif()
+if(TUNE)
+    list(APPEND _ALL_TARGETS test_eval_tune)
 endif()
 if(BASILISK_BOARD_TRACE)
     list(APPEND _ALL_TARGETS basilisk_board_untraced)

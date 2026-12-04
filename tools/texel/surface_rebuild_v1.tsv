@@ -1240,10 +1240,10 @@ index	group	sub	seed	class	stage	anchor	lo	hi	step	reason
 1237	KdUnsafeChecks	0	163	free	kingsafety		0	300	30	a king-danger knob; the index is squared, so no linear trace reaches it
 1238	KdBlockers	0	0	free	kingsafety		0	200	20	a king-danger knob; the index is squared, so no linear trace reaches it
 1239	KdKingAttacks	0	100	free	kingsafety		0	150	15	a king-danger knob; the index is squared, so no linear trace reaches it
-1240	KdFlankAttack	0	4	free	kingsafety		0	8	1	a king-danger knob; the index is squared, so no linear trace reaches it
+1240	KdFlankAttack	0	32	free	kingsafety		0	64	6	a king-danger knob; the index is squared, so no linear trace reaches it
 1241	KdNoQueen	0	1097	free	kingsafety		0	1800	180	a king-danger knob; the index is squared, so no linear trace reaches it
 1242	KdKnightDefender	0	225	free	kingsafety		0	500	50	a king-danger knob; the index is squared, so no linear trace reaches it
-1243	KdShelter	0	11	free	kingsafety		0	16	1	a king-danger knob; the index is squared, so no linear trace reaches it
+1243	KdShelter	0	88	free	kingsafety		0	128	12	a king-danger knob; the index is squared, so no linear trace reaches it
 1244	KdFlankDefence	0	19	free	kingsafety		0	40	4	a king-danger knob; the index is squared, so no linear trace reaches it
 1245	KdOffset	0	99	free	kingsafety		-200	200	40	a king-danger knob; the index is squared, so no linear trace reaches it
 1246	PawnlessFlankMg	0	-93	free	linear					a traced linear term

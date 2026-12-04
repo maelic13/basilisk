@@ -267,9 +267,9 @@ Site classify(Evaluator& ev, const Board& b, int& stm_score, Color& strong,
     if (layer_scaled && (lone(b, WHITE) || lone(b, BLACK) || !b.piece_bb(WHITE, PAWN) || !b.piece_bb(BLACK, PAWN))) {
         strong = layer_strong;
         const int scale = pawnless_scale(b, strong);
-        if (scale == 4)
+        if (scale == EVS(pawnless_low))
             return S_PAWNLESS_4;
-        if (scale == 14)
+        if (scale == EVS(pawnless_high))
             return S_PAWNLESS_14;
     }
     const Bitboard minors_queens = b.piece_bb(WHITE, KNIGHT) | b.piece_bb(WHITE, BISHOP)

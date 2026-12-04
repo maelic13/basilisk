@@ -77,7 +77,7 @@
         "search.score_quiets": ["threats.cpp", "threats.h"],
         "evaluation.evaluate": ["eval.cpp", "eval.h", "eval_params.h", "eval_common.h", "eval_endgame.h",
                                 "eval_rb.h", "eval_rb_common.h", "eval_rb_material.h", "eval_rb_pawns.h",
-                                "eval_rb_pieces.h", "eval_rb_threats.h", "eval_rb_king.h", "eval_rb_params.h"],
+                                "eval_rb_pieces.h", "eval_rb_threats.h", "eval_rb_king.h", "eval_rb_params.h", "eval_structure.h"],
         "~table.probe": ["tt.h"],
         "board.other": ["board.cpp"],
         "~board.other": ["board.h", "move.h", "zobrist.h", "types.h", "psq_table.h"],

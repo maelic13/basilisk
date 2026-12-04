@@ -9,12 +9,14 @@
 #include <mutex>
 #include <utility>
 #ifdef BASILISK_TUNE
+#include <cctype>
 #include <fstream>
 #include <iostream>
 #include <sstream>
 #include <stdexcept>
 #include <string>
 #include <unordered_map>
+#include <vector>
 #endif
 #include "board_trace.h"
 
@@ -134,7 +136,7 @@ int Evaluator::evaluate_full(const Board& b, bool& verdict, [[maybe_unused]] boo
         rb::Evaluation<false, false> full(b, pawn_table_->entries, imbalance_table_, imbalance_generation_,
                                           g_eval_tables_generation, {clamps, probes, hits}, nullptr);
         const int full_served = full.value(full_verdict);
-        const int threshold = e.exit_taken() == 1 ? rb::LAZY_THRESHOLD_1 : rb::LAZY_THRESHOLD_2;
+        const int threshold = e.exit_taken() == 1 ? EVS(lazy_threshold_1) : EVS(lazy_threshold_2);
         const int64_t d = std::llabs((long long)full_served - served);
         const bool flip = (full_served > 0) != (served > 0) && full_served != 0 && served != 0;
         const bool crossing = !rb::lazy_skip(full.sum(), threshold, full.npm());
@@ -225,10 +227,12 @@ const char* Evaluator::material_entry_mismatch(const Board& b) {
 // ---- Tune-only: eval file loader and dumper --------------------------------
 #ifdef BASILISK_TUNE
 
-// Write current g_eval_params to stdout in "name index value" format.
-// This defines the canonical round-trip format consumed by load_eval_params.
+// Write current g_eval_params to stdout in "name index value" format, after
+// the vector schema's line. This defines the canonical round-trip format
+// consumed by load_eval_params.
 void run_dumpeval() {
     const EvalParams& p = g_eval_params;
+    std::cout << "# basilisk-texel-vector-v2\n";
 #define X(name, member, len) \
     { const auto values = eval_param_cspan(p.member, (len)); \
       for (size_t i = 0; i < values.size(); i++) \
@@ -255,8 +259,19 @@ static void load_eval_params(const char* filename, EvalParams& p) {
 
     std::string line;
     int lineno = 0;
+    bool schema = false;
     while (std::getline(f, line)) {
         ++lineno;
+        if (!line.empty() && line.back() == '\r')
+            line.pop_back();
+        // v1 held KdFlankAttack and KdShelter in eighths; read as v2 each
+        // would apply an eighth of itself.
+        if (line == "# basilisk-texel-vector-v1")
+            throw std::runtime_error(std::string("A v1 eval file (") + filename
+                                     + "): KdFlankAttack and KdShelter are in eighths there; "
+                                       "multiply both by 8 and write the v2 schema line");
+        if (line == "# basilisk-texel-vector-v2")
+            schema = true;
         if (line.empty() || line[0] == '#') continue;
         std::istringstream ss(line);
         std::string name;
@@ -276,6 +291,8 @@ static void load_eval_params(const char* filename, EvalParams& p) {
                                      + ") at line " + std::to_string(lineno));
         slot[size_t(idx)] = val;
     }
+    if (!schema)
+        throw std::runtime_error(std::string("No `# basilisk-texel-vector-v2` line in ") + filename);
 }
 
 // Called at engine startup. If BASILISK_EVAL_FILE is set, loads it and
@@ -285,6 +302,79 @@ void load_eval_file_if_set() {
     if (!path || path[0] == '\0') return;
     load_eval_params(path, g_eval_params);
     init_eval_tables(g_eval_params);
+}
+
+// ---- Tune-only: the evaluation's structure coordinates and knobs as options ----
+// The table is src/eval_structure.h.
+EvalStructure g_eval_structure;
+uint32_t g_eval_tune_serial = 0;
+
+namespace {
+
+std::string lowered(const char* s) {
+    std::string out(s);
+    for (char& c : out)
+        c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    return out;
+}
+
+// What a cached evaluation computed with an old value is cleared: the
+// material entries and the boards' piece-square sums by the tables'
+// generation, the pawn entries by the serial in their key.
+void eval_tune_changed() {
+    ++g_eval_tune_serial;
+    init_eval_tables(g_eval_params);
+}
+
+} // namespace
+
+std::vector<EvalTuneOption> eval_tune_options() {
+    std::vector<EvalTuneOption> out;
+#define BASILISK_EVS_OPT(field, uci, seed, lo, hi) out.push_back({#uci, seed, lo, hi});
+    BASILISK_EVAL_STRUCTURE(BASILISK_EVS_OPT)
+#undef BASILISK_EVS_OPT
+    const EvalParams compiled;
+#define BASILISK_KA_OPT(uci, field, idx, lo, hi) out.push_back({#uci, compiled.field[idx], lo, hi});
+#define BASILISK_KS_OPT(uci, field, lo, hi) out.push_back({#uci, compiled.field, lo, hi});
+    BASILISK_EVAL_KNOBS(BASILISK_KA_OPT, BASILISK_KS_OPT)
+#undef BASILISK_KA_OPT
+#undef BASILISK_KS_OPT
+    return out;
+}
+
+std::string eval_tune_option_lines() {
+    std::string out;
+    for (const EvalTuneOption& o : eval_tune_options())
+        out += "option name " + o.name + " type spin default " + std::to_string(o.seed)
+             + " min " + std::to_string(o.min) + " max " + std::to_string(o.max) + "\n";
+    return out;
+}
+
+bool set_eval_tune_option(const std::string& name_lower, int value) {
+#define BASILISK_EVS_SET(field, uci, seed, lo, hi)                                   \
+    if (name_lower == lowered(#uci)) {                                                \
+        g_eval_structure.field = std::clamp(value, lo, hi);                           \
+        eval_tune_changed();                                                          \
+        return true;                                                                  \
+    }
+    BASILISK_EVAL_STRUCTURE(BASILISK_EVS_SET)
+#undef BASILISK_EVS_SET
+#define BASILISK_KA_SET(uci, field, idx, lo, hi)                                     \
+    if (name_lower == lowered(#uci)) {                                                \
+        g_eval_params.field[idx] = std::clamp(value, lo, hi);                         \
+        eval_tune_changed();                                                          \
+        return true;                                                                  \
+    }
+#define BASILISK_KS_SET(uci, field, lo, hi)                                          \
+    if (name_lower == lowered(#uci)) {                                                \
+        g_eval_params.field = std::clamp(value, lo, hi);                              \
+        eval_tune_changed();                                                          \
+        return true;                                                                  \
+    }
+    BASILISK_EVAL_KNOBS(BASILISK_KA_SET, BASILISK_KS_SET)
+#undef BASILISK_KA_SET
+#undef BASILISK_KS_SET
+    return false;
 }
 
 #endif // BASILISK_TUNE

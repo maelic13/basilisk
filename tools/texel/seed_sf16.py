@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The piece-square seed from classical Stockfish 16 (PLAN C.2.5).
 
-Writes a complete ``basilisk-texel-vector-v1`` vector: every slot is the
+Writes a complete ``basilisk-texel-vector-v2`` vector: every slot is the
 header's (``src/eval_params.h``), except the twelve PST tables, which take
 the shape of ``sf_16``'s ``psqt.cpp`` (GPL-3, like Basilisk).
 

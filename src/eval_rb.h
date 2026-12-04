@@ -17,14 +17,11 @@ inline constexpr int CONVERSION_S = EVAL_REBUILD_CONVERSION_S;
 
 inline int to_centipawns(int v) { return v * CONVERSION_S / 1024; }
 
-// The lazy exits' structure constants: the families after an exit are not
-// evaluated once half the halves' sum exceeds its threshold plus a 64th of
-// the non-pawn material.
-inline constexpr int LAZY_THRESHOLD_1 = 1400;
-inline constexpr int LAZY_THRESHOLD_2 = 1300;
-
+// The lazy exits: the families after an exit are not evaluated once half
+// the halves' sum exceeds its threshold (EVS(lazy_threshold_1) or
+// EVS(lazy_threshold_2)) plus the non-pawn material over EVS(lazy_npm_div).
 inline bool lazy_skip(Score s, int threshold, int npm) {
-    return std::abs(s.mg + s.eg) / 2 > threshold + npm / 64;
+    return std::abs(s.mg + s.eg) / 2 > threshold + npm / EVS(lazy_npm_div);
 }
 
 // winnable()'s complexity: how much of the halves the attacking side keeps.
@@ -44,41 +41,44 @@ inline Winnable winnable(const Board& b, const PawnEntry& e, const ImbalanceEntr
     const bool almost_unwinnable = outflanking < 0 && !both_flanks;
     const bool infiltration = rank_of(wk) > RANK_4 || rank_of(bk) < RANK_5;
 
-    const int complexity = 9 * popcount(e.passed[WHITE] | e.passed[BLACK])
-                         + 12 * (me.pawns[WHITE] + me.pawns[BLACK])
-                         + 9 * outflanking
-                         + 21 * both_flanks
-                         + 24 * infiltration
-                         + 51 * !me.npm
-                         - 43 * almost_unwinnable
-                         - 110;
+    // In eighths, summed and divided once: at the seed every weight is 8
+    // times the form's, so the sum is 8k and the division exact.
+    const int complexity = (EVS(cx_passed) * popcount(e.passed[WHITE] | e.passed[BLACK])
+                          + EVS(cx_pawns) * (me.pawns[WHITE] + me.pawns[BLACK])
+                          + EVS(cx_outflanking) * outflanking
+                          + EVS(cx_both_flanks) * both_flanks
+                          + EVS(cx_infiltration) * infiltration
+                          + EVS(cx_pawn_ending) * !me.npm
+                          - EVS(cx_almost_unwinnable) * almost_unwinnable
+                          - EVS(cx_offset)) / 8;
 
     auto sign = [](int x) { return (x > 0) - (x < 0); };
-    const int u = sign(score.mg) * std::clamp(complexity + 50, -std::abs(score.mg), 0);
+    const int u = sign(score.mg) * std::clamp(complexity + EVS(cx_mg_offset), -std::abs(score.mg), 0);
     const int v = sign(score.eg) * std::max(complexity, -std::abs(score.eg));
     const Score adjusted{score.mg + u, score.eg + v};
     return {adjusted, {u, v}, adjusted.eg > 0 ? WHITE : BLACK, complexity};
 }
 
 // The general scale-factor heuristics for the strong side; what they read
-// from the piece counts comes from the material entry.
+// from the piece counts comes from the material entry. The bases and
+// weights are in eighths, exact at the seed.
 inline int general_scale_factor(const Board& b, const PawnEntry& e, const ImbalanceEntry& me,
                                 Color strong) {
     const Color weak = ~strong;
     if (me.one_bishop_each && is_opposite_coloured_bishops(b)) {
         if (me.bishop_each_only)
-            return 18 + 4 * popcount(e.passed[strong]);
-        return 22 + 3 * popcount(b.occupancy_bb(strong));
+            return (EVS(sf_ocb_alone_base) + EVS(sf_ocb_alone_passer) * popcount(e.passed[strong])) / 8;
+        return (EVS(sf_ocb_pieces_base) + EVS(sf_ocb_pieces_piece) * popcount(b.occupancy_bb(strong))) / 8;
     }
     const Bitboard strong_pawns = b.piece_bb(strong, PAWN);
     if (me.rook_each_only
         && me.pawns[strong] - me.pawns[weak] <= 1
         && bool(KING_SIDE & strong_pawns) != bool(QUEEN_SIDE & strong_pawns)
         && (KingAttacks[b.king_square(weak)] & b.piece_bb(weak, PAWN)))
-        return 36;
+        return EVS(sf_rooks_one_flank);
     if (me.queen_sf >= 0)
         return me.queen_sf;
-    return std::min(64, 36 + 7 * me.pawns[strong]);
+    return std::min(64, (EVS(sf_default_base) + EVS(sf_default_pawn) * me.pawns[strong]) / 8);
 }
 
 // Basilisk's own phase by piece count, 0 to 24, which the mate drive reads.
@@ -190,7 +190,7 @@ int Evaluation<Rec, Exits>::value(bool& verdict) {
     };
 #endif
     const int npm = me.npm;
-    int lazy = Exits && lazy_skip(score, LAZY_THRESHOLD_1, npm) ? 1 : 0;
+    int lazy = Exits && lazy_skip(score, EVS(lazy_threshold_1), npm) ? 1 : 0;
 #ifdef TEXEL_TRACE
     if (lazy)
         snapshot();
@@ -225,7 +225,7 @@ int Evaluation<Rec, Exits>::value(bool& verdict) {
         if (!lazy) {
             if (!eval_ablated(EVAL_ABLATE_PASSERS))
                 score += passed;
-            if (Exits && lazy_skip(score, LAZY_THRESHOLD_2, npm)) {
+            if (Exits && lazy_skip(score, EVS(lazy_threshold_2), npm)) {
                 lazy = 2;
 #ifdef TEXEL_TRACE
                 snapshot();

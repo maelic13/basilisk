@@ -227,10 +227,10 @@ struct EvalParams {
     int kd_unsafe_checks = 163;    // per square an unsafe check could come from
     int kd_blockers = 0;          // per piece shielding our king from a slider
     int kd_king_attacks = 100;      // per attack on a square next to our king
-    int kd_flank_attack = 4;       // times the flank attack's square, over 8
+    int kd_flank_attack = 32;      // times the flank attack's square, over 64
     int kd_no_queen = 1097;         // subtracted when they have no queen
     int kd_knight_defender = 225;  // subtracted when our knight defends next to our king
-    int kd_shelter = 11;            // times the shelter's middlegame value, over 8, subtracted
+    int kd_shelter = 88;            // times the shelter's middlegame value, over 64, subtracted
     int kd_flank_defence = 19;      // per square we defend in our flank, subtracted
     int kd_offset = 99;
     // ---- The king's flank (ticket 4; linear) ----------------------------------

@@ -156,8 +156,8 @@ def manifest_for(rows: list[Row]) -> Path:
 # are the descent's; each first step is a tenth of the range.
 RB_KING_DANGER_KNOBS = {
     "KdWeakRing": (0, 400), "KdUnsafeChecks": (0, 300), "KdBlockers": (0, 200),
-    "KdKingAttacks": (0, 150), "KdFlankAttack": (0, 8), "KdNoQueen": (0, 1800),
-    "KdKnightDefender": (0, 500), "KdShelter": (0, 16), "KdFlankDefence": (0, 40),
+    "KdKingAttacks": (0, 150), "KdFlankAttack": (0, 64), "KdNoQueen": (0, 1800),
+    "KdKnightDefender": (0, 500), "KdShelter": (0, 128), "KdFlankDefence": (0, 40),
     "KdOffset": (-200, 200),
 }
 RB_IMBALANCE_REACH = 1500  # each coefficient moves at most this far from its seed

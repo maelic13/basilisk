@@ -44,8 +44,7 @@ inline constexpr int NPM_BISHOP = 825;
 inline constexpr int NPM_ROOK   = 1276;
 inline constexpr int NPM_QUEEN  = 2538;
 
-inline constexpr int MIDGAME_LIMIT = 15258;
-inline constexpr int ENDGAME_LIMIT = 3915;
+// The phase's limits are EVS(midgame_limit) and EVS(endgame_limit).
 inline constexpr int PHASE_MIDGAME = 128;
 
 // ---- The score pair ---------------------------------------------------------------
