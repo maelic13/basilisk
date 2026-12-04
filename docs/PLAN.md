@@ -3619,7 +3619,7 @@ has lost games in both engines (BAS-X02).
     options.
   Split 2026-12-04 (maintainer, at the leaf's opening): it held a
   design step and an engine change besides its measurements.
-    - [ ] **C.6.1** `[R2]` Surface, activation rule and registration
+    - [x] **C.6.1** `[R2]` Surface, activation rule and registration
       Zero games; written from Basilisk's code and its existing reads.
       - **The candidate list:** every numeric constant of C.3.5's
         inventory and the 23 knobs, each with its site, what it gates
@@ -3634,6 +3634,22 @@ has lost games in both engines (BAS-X02).
         skip is not open while one of them is unfitted".
       - **The sweep's classification and the prediction**, frozen, and
         the registration.
+      **Closed 2026-12-04** (BAS-E69;
+      `analysis/c61_hce_surface_2026-12-04.md`):
+      - **The surface:** 58 coordinates, 35 structure constants and
+        the 23 knobs (§2). The gauges, the material-class definitions,
+        the categorical masks, the imbalance knobs, the Lucena lift and
+        every search coordinate stay fixed (§3). Three knob divisors
+        are re-gauged exactly, so a step resolves (§4).
+      - **No selection by screen.** The activation read proves each
+        coordinate live and drops only an inert one (§7). The sweep
+        decides the skip and the rails; a flat WAC column drops nothing
+        (§8; BAS-S61's Amendment 2).
+      - **The tune** is registered in rule 7c's shape, seed 69001, held
+        at 2,000 (§9); C.6.4 registers the gate.
+      - **The own-value rule** (§10) is a recommendation: a constant is
+        Basilisk's own when a Basilisk measurement set or confirmed it.
+        The maintainer rules on it before C.6.4's bake.
     - [ ] **C.6.2** `[I2]` The constants as tune-build options
       The coordinates C.6.1 names become `BASILISK_TUNE` options, with
       the activation instrument C.6.1 specifies. The release build's
@@ -4133,8 +4149,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.6.1 | RESEARCH | R2 | Not started |
-| C.6.2 | RESEARCH | I2 | Not started; C.6.1's design names its coordinates |
+| C.6.2 | READY_FOR_IMPLEMENTATION | I2 | The C.6.1 packet's §11 is the contract |
 | C.6.3 | RESEARCH | V | Not started |
 | C.6.4 | RESEARCH | V | Not started |
 | C.7 | RESEARCH | V | Not started; runs after C.6, from its head (2026-12-04) |
