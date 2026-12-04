@@ -2,8 +2,10 @@
 
 - State / class: design complete; registered as
   [BAS-E69](../docs/experiments/BAS-E69.md) before any read. `R2`.
-  §10, the own-value rule, is a recommendation the maintainer rules on
-  before C.6.4's bake.
+  **Amended by Amendment 1** (an independent review, before any read):
+  the surface is 53 coordinates, and Amendment 1's tables, rules and
+  contract replace §2, §4, §6, §8, §10 and §11 where they differ. The
+  own-value rule and the sweep's skip rule wait for the maintainer.
 - Owner: agent. Zero games. Written from Basilisk's code at `868432c`
   (engine source as master's `76dd5f9`, last changed in `d74d917`),
   `bench 13` 3,525,148, and from the reads cited.
@@ -373,3 +375,211 @@ anyway.
   a class-targeted tune from the standing audit's triggers.
 - Whether the phase limits' best values hold after C.7 refits the
   linear surface. C.7's cycle reads that; a second tune is not planned.
+
+## Amendment 1 — the independent review (2026-12-04, before any read)
+
+Basilisk Fable reviewed the packet read-only at `e24c9eb`, at the
+maintainer's request. No build, read, sweep point or game had run. Every
+code claim below was checked against the source before it was applied.
+
+### Why
+
+- **One coordinate was unsafe.** The passer king-proximity cap's 5 is
+  the width of three 24-entry tables, indexed `(r - 3) * 6 + d`
+  (`passer_distance_index`). A cap of 6 or 7 reads the next rank's
+  slots, and past the end of the array on the seventh rank.
+- **The room report was not run.** Rule 7c names every coordinate under
+  one step at registration. On §2's table 12 of 58 had less than two
+  steps of room and three less than one; the knob ranges were the Texel
+  stage's, which set a step of 13 on a seed of 10.
+- **§4's own criterion was applied to three knobs only.** With the
+  generator's minimum step of 2, the small structure weights move by a
+  third to a half on their first arm.
+- **Four coordinates are staircases**: trapped-rook mobility, the
+  king-to-pawn distance, the blocked-pawn cap and the space piece
+  offset. Each unit is another rule. BAS-S61's Amendment 2 kept
+  staircases off the search's surface by the "resolvable" half of the
+  rule whose other half §2 cited; PROCESS's go/no-go item 2 says the
+  same. The king-to-pawn 6 is also a cap for every king more than three
+  squares from its pawns, so §2's note that it is rare was wrong.
+- **Two invariants of §6 were false.** Only the default scale factor
+  has a `min(64)`: the OCB-with-pieces factor is 67 at 15 men at the
+  seed. The served value is not clamped for an override or a verdict,
+  and overrides sit at or above `KNOWN_WIN` by design.
+- **§8's rails and skip were not well-posed.** Both columns see only
+  the accuracy side of the lazy exits; a loss-driven rail on the knobs
+  would widen ranges the way the frozen Texel stage walks; the interval
+  had no level or sign; WAC had no chaos floor; and the skip rule
+  disagreed with PLAN rule 8 and C.6.3's entry, which also ask for
+  `bench 13` per point.
+- **§11 left four things to invent**: the re-gauges' knock-ons in the
+  vectors and tools, engine processes reused across games under
+  different theta, the tune's first iteration with every coordinate off
+  its seed, and an incomplete list of the magnitudes held fixed.
+
+### What changes
+
+**A1.1 The surface: 53 coordinates.** The passer cap leaves as a
+definition (the tables' width). The four staircases leave as form. The
+small weights are re-gauged exactly (A1.3). Seven knob ranges whose
+Texel range made a step over 20% of the seed take half to twice the
+seed, or a narrower range (B.6.7's Amendment 2, item 4). The room
+report by the generator's step, `max(2, (max − min + 8) // 16)`:
+
+| Coordinate | Seed | Range | Step |
+|---|---|---|---|
+| midgame limit | 15258 | 9000–16604 | 475 |
+| endgame limit | 3915 | 1958–7830 | 367 |
+| lazy threshold 1, 2 | 1400, 1300 | half to twice | 131, 122 |
+| lazy npm divisor | 64 | 32–128 | 6 |
+| king danger threshold | 100 | 0–200 | 13 |
+| king danger endgame scale, /1024 | 64 | 32–128 | 6 |
+| `KingAttackWeight[2..5]` | 51, 23, 10, 42 | half to twice | 5, 2, 2, 4 |
+| `SafeCheck[4..11]` | as §2 | 0 to twice | 55–128 |
+| `KdWeakRing` | 104 | 52–208 | 10 |
+| `KdUnsafeChecks`, `KdBlockers`, `KdKingAttacks` | 163, 0, 100 | 0–300, 0–200, 0–150 | 19, 13, 9 |
+| `KdFlankAttack`, /64 | 32 | 0–64 | 4 |
+| `KdNoQueen`, `KdKnightDefender` | 1097, 225 | 0–1800, 0–500 | 113, 31 |
+| `KdShelter`, /64 | 88 | 0–128 | 8 |
+| `KdFlankDefence` | 19 | 0–40 | 3 |
+| `KdOffset` | 99 | −100–200 | 19 |
+| `SpaceWeight` | 15 | 7–30 | 2 |
+| space npm threshold | 12222 | 6111–16604 | 656 |
+| complexity, /8: passed, pawns, outflanking | 72, 96, 72 | half to twice | 7, 9, 7 |
+| complexity, /8: both flanks, infiltration, pawn ending | 168, 192, 408 | half to twice | 16, 18, 38 |
+| complexity, /8: almost unwinnable, offset | 344, 880 | half to twice | 32, 83 |
+| complexity middlegame offset | 50 | 25–100 | 5 |
+| scale, /8: OCB alone base and passer weight | 144, 32 | half to twice | 14, 3 |
+| scale, /8: OCB with pieces base and piece weight | 176, 24 | half to twice | 17, 2 |
+| scale: rooks on one flank | 36 | 18–64 | 3 |
+| scale, /8: one queen base and minor weight | 296, 24 | 144–512, 12–48 | 23, 2 |
+| scale, /8: default base and strong-pawn weight | 288, 56 | 144–512, 28–112 | 23, 5 |
+| pawnless scaler, /256: the two steps | 16, 56 | 4–32, 28–112 | 2, 5 |
+| mate drive, /8: centre and distance weights | 40, 32 | half to twice | 4, 3 |
+
+Every coordinate has two steps of room except `KdBlockers`, seeded at
+its floor of 0: it is named under one step, and rule 7c's rail clause
+applies to it as written. A negative weight there has no chess meaning.
+The complexity term `51 * !npm` is the pawn-ending bonus (no pieces on
+the board), not "pawnless"; its option and the inventory say so.
+
+**A1.2 Held fixed, added to §3.**
+- The passer king-proximity cap: the passer tables' width.
+- The staircases: trapped-rook mobility, the king-to-pawn distance, the
+  blocked-pawn cap, the space piece offset. Their retry is a registered
+  exception with a sweep over every integer in the range.
+- The endgame layer's other numbers: the rook-ending scales and the
+  Lucena lift, the KBNK and KXK drives and tiers, the KPK pawn. Their
+  forms carry asserted bounds against the mate band and each other.
+- The mate drive's gates (200 cp, phase 6) and its 14: they say where
+  the drive acts, not how much.
+- Rule-50 damping's 199: a draw-approach semantic, rarely reached at
+  `3+0.03`.
+- The tempo: a linear slot, fitted by the refit.
+- King danger's middlegame 4096 is a gauge, but not an exact one: the
+  mobility difference enters the index at a fixed weight of 1, so
+  scaling the knobs alone does not span it. It stays fixed.
+
+**A1.3 Re-gauges, all exact.** §4's three stand. Added, each with
+every served score unchanged:
+- The complexity sum: every weight and the offset ×8, the sum over 8.
+  At the seed the numerator is 8k, so the signed truncation agrees.
+  The middlegame offset of 50 is added after the division, unchanged.
+- The four scale formulas as `(8·base + 8·w·n) / 8`; the default keeps
+  its `min(64, …)` outside.
+- The mate drive inside its sign: `(40·centre + 32·(14 − distance)) / 8`.
+  The bracket is non-negative.
+- The pawnless scaler in 256ths: its steps 16 and 56, its normal 256,
+  and `score * scale / 256` at its one scaling site; every caller of
+  `pawnless_scale`, the equality test beside it and any tuner copy
+  included.
+
+**A1.4 Invariants, restated** (replacing §6's last two bullets).
+- No scale factor is clamped, and none is added: a clamp moves the
+  default. What must hold: `queen_sf` is an `int8_t`, and at the range
+  ends with any legal minor count (at most ten) it reaches 124; the
+  taper's product stays inside an `int`.
+- A value that is neither an override nor a verdict stays below
+  `KNOWN_WIN` at every range end. An override or verdict position
+  serves its seed value at every range end. If the second fails, that is
+  a finding for research, not a test to relax.
+
+**A1.5 The sweep (replacing §8's rules).**
+- Per point: WAC at 100,000 nodes and `bench 13`, as PLAN rule 8 and
+  C.6.3 ask, with the static loss beside.
+- **No pre-tune rails.** Rule 7c's rail clause already stops a tune on a
+  coordinate pinned at a bound.
+- **The loss column decides nothing.** It is reported as a paired
+  difference, the seed's loss less the point's (positive is the point
+  better), with a 95% bootstrap interval over games, and the count of
+  intervals above 0 is printed beside the number of points read (116
+  end points give about three by chance). A slope-type coordinate (the
+  phase limits, the default scale's base and weight, the endgame danger
+  scale) can improve a loss at a frozen K pair by recalibration alone,
+  and its rows are labelled so. The lazy coordinates' rows are labelled
+  "accuracy side only".
+- **The skip.** The packet's rule (skip only when every live coordinate
+  is flat on WAC and no loss point improves) disagreed with PLAN rule 8
+  and C.6.3 ("flat or monotone on every coordinate skips the tune").
+  Research's recommendation is B.6's form: the sweep reports and skips
+  nothing, because WAC is a tactical suite that cannot see most of
+  these positional coordinates, and the loss cannot decide. The
+  maintainer rules. Until then C.6.3's entry stands as written.
+
+**A1.6 The own-value rule (replacing §10's recommendation).** Three
+labels, recorded per coordinate after the tune:
+- **fitted**: a z past the familywise line in some window, or the
+  vector the gate accepts;
+- **tune-held**: on the surface, with no gradient above the stated
+  floor;
+- **unmeasured**: inert, or off the surface; its donor value is
+  disclosed.
+No number is moved to look different; gauges and definitions are form.
+Theta is baked whole, as rule 7c says. A quiet theta is not evidence
+that a value is right (§15). The maintainer rules.
+
+**A1.7 The gate (to §9).** PROCESS's go/no-go item 6 gates theta on the
+tune binary, then bakes. For this surface the bake comes first and the
+gate is release against release: the lazy coordinates are fitted to the
+tune build's evaluation cost (runtime operands, `npm / d` a real
+division). C.6.4 registers it as a departure. Item 7 applies at the
+bake: every correctness floor under generous limits, because the mate
+drive, the pawnless steps and the complexity numbers move conversion
+classes.
+
+**A1.8 C.6.2's contract, added to §11.**
+- **The re-gauges' knock-ons.** `KdFlankAttack` and `KdShelter` are
+  `EvalParams` fields that vectors carry: update
+  `tools/texel/surface_rebuild_v1.tsv` (value, min, max, step),
+  `tools/texel/surface.py`, `tools/diag/seed_transplant.py` and the
+  anchors in `tools/diag/rb_structure_constants.tsv`. A vector in the
+  old gauge must not load through `BASILISK_EVAL_FILE` as 4/64: guard it
+  (a gauge marker the loader checks).
+- **Engine processes are reused.** `tools/colosseum/spsa-tune.toml`
+  plays many games per process under different theta (`per-slot`). A
+  test: options A, then `bench`; options B and `ucinewgame`, then
+  `bench`; equal to a fresh process at B. §5's "options set before the
+  first search" is replaced by this.
+- **Every coordinate off its seed at once.** The first iteration's
+  arms and a few corners of the box (all coordinates at their low ends,
+  all at their high ends, alternating) run a short search each and exit
+  0, as B.6.7's box read did.
+- **The invariant tests of A1.4**, replacing §11's last two test
+  bullets.
+- **The inventory's names**: the pawn-ending complexity term is named
+  so in the option and in `rb_structure_constants.tsv`.
+
+**A1.9 Predictions.** §13's stay frozen and are scored as they stand,
+over the surface they were made for. P2's named likeliest inert
+coordinate (the king-to-pawn default) left the surface; P2 is scored on
+the 53. Added before any read:
+- A1. Every re-gauge is exact: the release served and verdict hashes
+  over C's validation and `bench 13` unchanged at C.6.2: 0.95.
+- A2. At most one of the 53 is inert: 0.7.
+
+### Separate findings (not for C.6)
+
+- **The OCB-with-pieces factor amplifies.** `22 + 3 × men` exceeds 64
+  from 15 men on the strong side, so it scales the endgame half up where
+  the form means to discount it. It is the donor's form; a clamp is a
+  form change with its own gate. Reported to the maintainer.

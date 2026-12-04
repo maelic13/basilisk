@@ -3650,6 +3650,19 @@ has lost games in both engines (BAS-X02).
       - **The own-value rule** (§10) is a recommendation: a constant is
         Basilisk's own when a Basilisk measurement set or confirmed it.
         The maintainer rules on it before C.6.4's bake.
+      - **Amended the same day, before any read** (the packet's
+        Amendment 1, an independent review): the surface is 53. The
+        passer king-proximity cap left (it is the passer tables'
+        width), and four staircases left as form. The small weights
+        are re-gauged exactly and seven knob ranges narrowed, so every
+        coordinate but `KdBlockers` has two steps of room. Two false
+        invariants were restated. The sweep sets no rails and its loss
+        column decides nothing. The own-value rule became three labels
+        (fitted, tune-held, unmeasured). The gate is release against
+        release after the bake, a departure C.6.4 registers. Two rulings
+        wait for the maintainer: the own-value labels, and whether
+        C.6.3's sweep may skip the tune (research recommends B.6's
+        form: it reports and skips nothing).
     - [ ] **C.6.2** `[I2]` The constants as tune-build options
       The coordinates C.6.1 names become `BASILISK_TUNE` options, with
       the activation instrument C.6.1 specifies. The release build's
@@ -4149,7 +4162,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.6.2 | READY_FOR_IMPLEMENTATION | I2 | The C.6.1 packet's §11 is the contract |
+| C.6.2 | READY_FOR_IMPLEMENTATION | I2 | The C.6.1 packet's §11 and its Amendment 1 (A1.1, A1.3, A1.4, A1.8) are the contract |
 | C.6.3 | RESEARCH | V | Not started |
 | C.6.4 | RESEARCH | V | Not started |
 | C.7 | RESEARCH | V | Not started; runs after C.6, from its head (2026-12-04) |

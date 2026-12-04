@@ -58,4 +58,30 @@ improves the loss at 2× (0.5); P6 the tune runs (0.95); P7 quiet at
 2,000 (0.55); P8 the gate +6 Elo, 80% band −2 to +15, theta accepted
 (0.55).
 
+#### AMENDMENT 1 — 2026-12-04, before any read
+
+An independent review (the packet's Amendment 1) changed the
+registration before any build, read, sweep point or game:
+- **The surface is 53 coordinates.** The passer king-proximity cap left
+  as a definition (it is the passer tables' width; a cap of 6 or 7
+  indexes past them). Four staircases left as form: trapped-rook
+  mobility, the king-to-pawn distance, the blocked-pawn cap and the
+  space piece offset.
+- **Exact re-gauges** of the complexity sum, the four scale formulas,
+  the mate drive and the pawnless scaler, so a tune step resolves; seven
+  knob ranges narrowed so the step suits the seed. The room report is
+  in the packet: only `KdBlockers` (seed 0, its floor) is under one step.
+- **Invariants restated:** scale factors are not bounded by 64 and gain
+  no clamp; an override or verdict serves its seed value at every range
+  end, and every other value stays below `KNOWN_WIN`.
+- **The sweep** reads WAC and `bench 13` per point, with the static loss
+  beside and deciding nothing; no pre-tune rails. The skip rule waits
+  for the maintainer; until then C.6.3's entry stands.
+- **The own-value rule** becomes three labels (fitted, tune-held,
+  unmeasured); the maintainer rules.
+- **The gate** is release against release after the bake, a departure
+  C.6.4 registers.
+- **Predictions:** the frozen ones stand; A1 every re-gauge exact (0.95);
+  A2 at most one of the 53 inert (0.7).
+
 #### RESULT — append after exposure
