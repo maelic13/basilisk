@@ -141,7 +141,8 @@ tools serve C.2's corpus work.
 | `diag/endgame_vetoes.py` | Absolute theory and engine-anomaly vetoes for truth candidates; the baseline is always named | C.4; C.2.7.2 |
 | `diag/endgame_label_census.py`, `diag/endgame_label_census_v1.json` | Self-play labels checked against Syzygy on every corpus row of six men or fewer | C.2 |
 | `diag/datagen_label_audit.py` | How often datagen's WDL labels contradict tablebase truth | C.2 |
-| `diag/endgame_search_occurrence.py` | How often reference endgame families occur inside search trees | C.4 |
+| `diag/endgame_game_audit.py`, `diag/test_endgame_game_audit.py` | The endings of stored games against Syzygy, by family: occurrence, entry verdicts and the half points each engine's moves give away, the fifty-move counter read | C.5.2; BAS-D25 |
+| `diag/endgame_search_occurrence.py`, `diag/test_endgame_search_occurrence.py` | How often reference endgame families occur inside search trees, at a depth or a node budget, in all and from roots above the census | C.4; C.5.2 |
 | `diag/endgame_drawn_bias.py` | Per-class evaluation bias on the drawn subset | BAS-E54 |
 | `diag/kbnk_cohort.py`, `diag/kbnk_cohort_v1.epd`, `.manifest.json` | The 198 Syzygy KBN-K wins of BAS-E35's census, frozen and verified | C.4; BAS-E35 |
 | `diag/kbnk_outcomes.py` | A KBN-K outcome census, classified and Syzygy-validated | BAS-E35, BAS-E36 |
