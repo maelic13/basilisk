@@ -415,6 +415,7 @@ derivations are in the linked records.
 | Protocol: `ponderhit` owned by the UCI thread; setup work done before `readyok`, never on the clock; a rejected `position` exits with status 1; tablebase PV lines time-boxed the Stockfish way | BAS-C10–BAS-C13; `tests/test_engine_ponder.cpp`, `tests/test_uci_protocol.cpp` |
 | Search parameters have one source (the X-macro table) | `src/search_params.h` |
 | Endgame measurement layers (truth, move quality, conversion, strength) | `analysis/endgame_measurement_layers_v1.md`; `DESIGN.md` §4 |
+| Every later evaluation gate's games, both arms, and every frontier or field read's are audited against Syzygy by family, beside the truth bracket; a family three or more half points worse than the base arm, or over its retry trigger, goes to research before the verdict is recorded | `tools/diag/endgame_game_audit.py`; BAS-D25; C.5.7 |
 | Behaviour-neutral change = exact fingerprint plus targeted checks plus pooled NPS | `agents/implementation.md`, *Qualifying a change* |
 | Diagnostic counters: one table, each counter with its unit and denominator; names and units are the cross-engine contract, extended at the end and never renamed | `src/search_diagnostics.h`; `tools/diag/run_suite.py` |
 | Cross-engine board timings are compared only on the `cross-engine-board-v1` profile and its five-position corpus | `tests/board_performance.cpp` |
@@ -3084,7 +3085,7 @@ has lost games in both engines (BAS-X02).
           leaves moved from C.8.1 and C.8.2 to C.8.5 and C.8.6 for it
           (HISTORY);
         - the pass is not reopened: the exact candidates are H.4's.
-- [ ] **C.5** Endgame handling and winnability
+- [x] **C.5** Endgame handling and winnability
   It was C.4 until 2026-11-28 and C.7 until 2026-11-25. A record
   dated before 2026-11-28 that routes work "to C.4" means this step.
   The goal is measured conversion and correct draw recognition where games
@@ -3141,6 +3142,9 @@ has lost games in both engines (BAS-X02).
     only-move precision, with no gate of its own, and C.5.7 closes the
     cluster on a record, with the game audit as the standing read on
     every later evaluation gate's games.
+  - **Closed 2026-12-04** with C.5.7, without an engine change. The
+    game audit is a standing read on every later evaluation gate (§2,
+    *Standing contracts*).
   - **C.5.6 closed 2026-12-04, no change** (BAS-D26): on BAS-E53's
     frozen nodes the rebuilt head keeps 156 of 161 narrow nodes, level
     with Stockfish 16 HCE, and neither the mate drive's nor the Lucena
@@ -3486,7 +3490,7 @@ has lost games in both engines (BAS-X02).
         on a later gate's games, or a narrow-node set extracted by the
         head of the day that misses nodes where the drive or the lift
         changes the move.
-    - [ ] **C.5.7** `[V]` Endgame closure record and the standing audit
+    - [x] **C.5.7** `[V]` Endgame closure record and the standing audit
       Archived 6.9, 6.10.e and 6.11, as the endgame gate and closure.
       Rewritten 2026-12-04 (maintainer, accepting C.5.2's packet §11.5):
       with C.5.3, C.5.4 and C.5.5 closed without a change, the cluster has
@@ -3505,6 +3509,48 @@ has lost games in both engines (BAS-X02).
       - C-24: KRPP-KRP has seven-man truth, and it is the family C.5.2
         read most closely (BAS-D25). Gates without tablebases expose
         static small-endgame scores (C-147).
+      **Closed 2026-12-04, no change.** The cluster ends on this record
+      and changes nothing in the engine.
+      - **Rejected or not built**, each with its retry trigger in its
+        leaf:
+        - candidate A, a static class fit, the donor scalers the rebuild
+          did not port and E3's order question (C.5.3; BAS-D25);
+        - candidate B, a fitted V4 table and a fitted V6 evaluator
+          (C.5.4);
+        - the lower-yield remainder's rules and drives (C.5.5);
+        - the mate drive shut in rook endings with pawns, and the Lucena
+          lift held under KQ-KR's score (C.5.6; BAS-D26). Their bench
+          movements are C.7's information.
+      - **Kept as known limitations:** V3, V4 and V6 (C.5.4) and V5
+        (C.5.5); §2, *Known defects*.
+      - **Gaps:**
+        - endings of eight men or more, and seven-man families other
+          than KRPP-KRP, have no truth, so the audit cannot see them;
+          C.4.1's phase read is their only cover (BAS-D25);
+        - the defender's side of only-move precision: BAS-E53's frozen
+          nodes are the winning side's alone;
+        - V4's trigger is untested: no arm switched the KRPP-KRP table
+          off;
+        - queen endings with pawns, only-move precision: no mechanism
+          known, on H.1's list.
+      - **Retry triggers**, every one read by the standing audit:
+        BAS-D25's family trigger (three or more half points lost by
+        Basilisk in a family in one gate's games against a foreign
+        engine, or clearly more than its opponent); C.5.3's
+        (opposite-bishop or pawn endings losing verdict half points, or
+        C.7's screen finding a scale number active); V4's and V5's; and
+        C.5.6's.
+      - **The standing read**, a standing contract from today (§2):
+        `python tools/diag/endgame_game_audit.py <games.pgn> --tables D:/chess/tablebases/syzygy3456 --tables D:/chess/tablebases/syzygy7 --out <run>/endgame-audit.json`
+        on every later evaluation gate's games, both arms, and on every
+        frontier or field read's. It is read by family against the base
+        arm and the triggers above. A family where the candidate
+        discards three or more half points more than the base arm, or a
+        trigger that fires, goes to research before the gate's verdict
+        is recorded. It takes about a minute.
+      - **No evaluation form changed**, so C.6's second cycle has no
+        endgame form change to follow (C.6, *What is left for a plain
+        cycle*).
 - [ ] **C.6** `[V]` Refit cycles
   It was C.5.2 until 2026-11-28 and C.8 until 2026-11-18.
   Refit cycles (archived 8.9): regenerate data with the accepted
@@ -3576,6 +3622,20 @@ has lost games in both engines (BAS-X02).
     sent them to no static fit (its packet's §7), and C.5.3 closed
     without one (maintainer, 2026-12-04). C.5.3's retry trigger includes
     this leaf's screen finding a scale number active.
+  From C.5.6 (2026-12-04, BAS-D26; information for this leaf's screen,
+  not a decision). Two endgame-layer terms that are not on the surface
+  list move the search far more than they move its answers:
+  - `mate_drive_eg` (`src/eval_endgame.h`; its 5 and 4 frozen and
+    untraced, C-36) shut in rook endings with pawns: `bench 13` −7.9%
+    (3,247,714), 141 of BAS-E53's 841 frozen moves changed, and the same
+    share of only-moves found (155 against 156 of 161). Fewer nodes for
+    the same answers there; whether the saved nodes buy depth that wins
+    games is not measured. A switch or coordinate for it alters moves, so
+    its gate is a strength gate.
+  - The Lucena lift in `krpkr_scale` (up to 128/64) held to 300 cp:
+    `bench 13` +6.7%, 95 moves changed, the same 156. A constructed
+    Lucena position scores 2,170 on the head against KQ-KR's median of
+    448: the join is not monotone, and no cost of it is measured.
   Rarog audit inputs (2026-10-24, `analysis/rarog_audit_2026-10-24.md`; IDs
   are its items):
   - The nonlinear sweep (C-122); initiative and mop-up are untraced (C-47,
@@ -4002,7 +4062,6 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.5.7 | RESEARCH | V | Not started; rewritten 2026-12-04 to a closing record and the standing game audit (§11.5); C.5.3 to C.5.6 closed without a change |
 | C.6 | RESEARCH | V | Not started |
 | C.7 | RESEARCH | V | Not started |
 | C.8.3 | RESEARCH | R3 | Not started |
