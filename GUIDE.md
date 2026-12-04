@@ -36,7 +36,7 @@ not measured rankings.
 
 <!-- BEGIN GENERATED FROM docs/PLAN.md by `python tools/diag/check_roadmap.py --write-guide`; edit PLAN, not this block -->
 
-**Next step:** **C.6** `[V]` Refit cycles — Claude Sonnet
+**Next step:** **C.6** `[V]` Nonlinear HCE SPSA or a written skip — Claude Sonnet
 
 ### Phase A — Reset: documents, harness, instruments, baselines (EXTENDED)
 
@@ -109,8 +109,8 @@ the six-stage gating shape), are in
     - [x] **C.5.5** `[R2]` Lower-yield remainder
     - [x] **C.5.6** `[R2]` Rook-ending only-move precision: three questions
     - [x] **C.5.7** `[V]` Endgame closure record and the standing audit
-- [ ] **C.6** `[V]` Refit cycles
-- [ ] **C.7** `[V]` Nonlinear HCE SPSA or a written skip
+- [ ] **C.6** `[V]` Nonlinear HCE SPSA or a written skip
+- [ ] **C.7** `[V]` Refit cycles
 - [ ] **C.8** Joint re-fit on the new evaluation
     - [ ] **C.8.3** `[R3]` The quiet stage's unread work: design
     - [ ] **C.8.4** `[I2]` The quiet stage: build and gate

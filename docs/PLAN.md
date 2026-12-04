@@ -3563,8 +3563,63 @@ has lost games in both engines (BAS-X02).
       - **No evaluation form changed**, so C.6's second cycle has no
         endgame form change to follow (C.6, *What is left for a plain
         cycle*).
-- [ ] **C.6** `[V]` Refit cycles
-  It was C.5.2 until 2026-11-28 and C.8 until 2026-11-18.
+- [ ] **C.6** `[V]` Nonlinear HCE SPSA or a written skip
+  Nonlinear HCE SPSA (archived 8.10): only live, frequent terms Texel cannot
+  price, such as the king-danger map, from a zero-game activation and
+  curvature screen; a written skip if the surface is flat.
+  It was C.7 until 2026-12-04, C.6 until 2026-11-28 and C.9 until
+  2026-11-25.
+  Ahead of the second refit cycle since 2026-12-04 (maintainer): the
+  first cycle is done (BAS-E66), so this leaf's screen reads its
+  constants around Basilisk's own fitted linear values, and the
+  second cycle (C.7) then refits that surface to whatever this leaf
+  moves.
+  Scope since 2026-11-25 (maintainer; the rebuild packet's §8 and §13):
+  the rebuilt evaluation's structure constants, which no static fit
+  prices: the phase limits, the lazy thresholds, king danger's
+  threshold and divisors, the complexity and scale-factor numbers.
+  They ship at the donor's values until this leaf fits them, so a
+  written skip is not open while one of them is unfitted.
+  C.3.5's inventory of them is this leaf's surface list, and the
+  constants become tune-build options here.
+  From C.3.6, 2026-11-27 (the packet's R8 and Amendment 2):
+  - The first refit cycle froze the 22 king-danger knobs
+    (`KingAttackWeight`, `SafeCheck`, `Kd*`) and `SpaceWeight`, and
+    routed them here. They join this leaf's candidate surface, read by
+    its activation and curvature screen like any other coordinate.
+  - The null refits' stage vectors (`tools/results/c36-screen-A/N/fit`,
+    `c36-screen-A2/N/fit`) show how far a static stage walks them.
+  - The 36 imbalance knobs are not on this surface: games cannot price
+    them, and C.7 holds their pin.
+  - The scale-factor and complexity numbers stay on this surface: C.5.2
+    sent them to no static fit (its packet's §7), and C.5.3 closed
+    without one (maintainer, 2026-12-04). C.5.3's retry trigger includes
+    this leaf's screen finding a scale number active.
+  From C.5.6 (2026-12-04, BAS-D26; information for this leaf's screen,
+  not a decision). Two endgame-layer terms that are not on the surface
+  list move the search far more than they move its answers:
+  - `mate_drive_eg` (`src/eval_endgame.h`; its 5 and 4 frozen and
+    untraced, C-36) shut in rook endings with pawns: `bench 13` −7.9%
+    (3,247,714), 141 of BAS-E53's 841 frozen moves changed, and the same
+    share of only-moves found (155 against 156 of 161). Fewer nodes for
+    the same answers there; whether the saved nodes buy depth that wins
+    games is not measured. A switch or coordinate for it alters moves, so
+    its gate is a strength gate.
+  - The Lucena lift in `krpkr_scale` (up to 128/64) held to 300 cp:
+    `bench 13` +6.7%, 95 moves changed, the same 156. A constructed
+    Lucena position scores 2,170 on the head against KQ-KR's median of
+    448: the join is not monotone, and no cost of it is measured.
+  Rarog audit inputs (2026-10-24, `analysis/rarog_audit_2026-10-24.md`; IDs
+  are its items):
+  - The nonlinear sweep (C-122); initiative and mop-up are untraced (C-47,
+    C-36); the king-danger clamp (C-113).
+  - The lazy thresholds' refit (C-98, moved from C.7 on 2026-11-26): the
+    two exits' thresholds and their npm divisor are on this surface. A
+    runtime threshold clears the caches (C-42) once they are tune-build
+    options.
+- [ ] **C.7** `[V]` Refit cycles
+  It was C.6 until 2026-12-04, C.5.2 until 2026-11-28 and C.8 until
+  2026-11-18.
   Refit cycles (archived 8.9): regenerate data with the accepted
   head, refit the whole surface with a new untouched test split, and
   gate each cycle; repeat while a cycle accepts; stop at the first
@@ -3593,7 +3648,7 @@ has lost games in both engines (BAS-X02).
   - **The knob stage, before the second cycle's method is
     registered.** The first cycle froze its 59 knobs (the packet's
     R8).
-    - The 22 king-danger knobs and `SpaceWeight` are C.7's.
+    - The 22 king-danger knobs and `SpaceWeight` are C.6's.
     - The 36 imbalance knobs are pinned at C.3.4's values. Their
       retry trigger is the stage on the whole training set
       (`--ks-positions 0`), from small first steps, with a bootstrap
@@ -3608,54 +3663,25 @@ has lost games in both engines (BAS-X02).
     them a tool.
   - A loss delta does not size a cycle's Elo: R moved the loss by
     0.13% and `bench 13` by 9%.
-- [ ] **C.7** `[V]` Nonlinear HCE SPSA or a written skip
-  Nonlinear HCE SPSA (archived 8.10): only live, frequent terms Texel cannot
-  price, such as the king-danger map, from a zero-game activation and
-  curvature screen; a written skip if the surface is flat.
-  It was C.6 until 2026-11-28 and C.9 until 2026-11-25.
-  Scope since 2026-11-25 (maintainer; the rebuild packet's §8 and §13):
-  the rebuilt evaluation's structure constants, which no static fit
-  prices: the phase limits, the lazy thresholds, king danger's
-  threshold and divisors, the complexity and scale-factor numbers.
-  They ship at the donor's values until this leaf fits them, so a
-  written skip is not open while one of them is unfitted.
-  C.3.5's inventory of them is this leaf's surface list, and the
-  constants become tune-build options here.
-  From C.3.6, 2026-11-27 (the packet's R8 and Amendment 2):
-  - The first refit cycle froze the 22 king-danger knobs
-    (`KingAttackWeight`, `SafeCheck`, `Kd*`) and `SpaceWeight`, and
-    routed them here. They join this leaf's candidate surface, read by
-    its activation and curvature screen like any other coordinate.
-  - The null refits' stage vectors (`tools/results/c36-screen-A/N/fit`,
-    `c36-screen-A2/N/fit`) show how far a static stage walks them.
-  - The 36 imbalance knobs are not on this surface: games cannot price
-    them, and C.6 holds their pin.
-  - The scale-factor and complexity numbers stay on this surface: C.5.2
-    sent them to no static fit (its packet's §7), and C.5.3 closed
-    without one (maintainer, 2026-12-04). C.5.3's retry trigger includes
-    this leaf's screen finding a scale number active.
-  From C.5.6 (2026-12-04, BAS-D26; information for this leaf's screen,
-  not a decision). Two endgame-layer terms that are not on the surface
-  list move the search far more than they move its answers:
-  - `mate_drive_eg` (`src/eval_endgame.h`; its 5 and 4 frozen and
-    untraced, C-36) shut in rook endings with pawns: `bench 13` −7.9%
-    (3,247,714), 141 of BAS-E53's 841 frozen moves changed, and the same
-    share of only-moves found (155 against 156 of 161). Fewer nodes for
-    the same answers there; whether the saved nodes buy depth that wins
-    games is not measured. A switch or coordinate for it alters moves, so
-    its gate is a strength gate.
-  - The Lucena lift in `krpkr_scale` (up to 128/64) held to 300 cp:
-    `bench 13` +6.7%, 95 moves changed, the same 156. A constructed
-    Lucena position scores 2,170 on the head against KQ-KR's median of
-    448: the join is not monotone, and no cost of it is measured.
-  Rarog audit inputs (2026-10-24, `analysis/rarog_audit_2026-10-24.md`; IDs
-  are its items):
-  - The nonlinear sweep (C-122); initiative and mop-up are untraced (C-47,
-    C-36); the king-danger clamp (C-113).
-  - The lazy thresholds' refit (C-98, moved from C.7 on 2026-11-26): the
-    two exits' thresholds and their npm divisor are on this surface. A
-    runtime threshold clears the caches (C-42) once they are tune-build
-    options.
+  **Decided 2026-12-04** (maintainer, on the leaf's opening review;
+  it supersedes "is not run on unchanged forms" above):
+  - **The second cycle runs, after C.6 and from its head.** A plain
+    cycle has something to refit with no form changed. BAS-O20's null
+    is a second pass on the corpus R was fitted on, so it moves
+    nothing by construction and says nothing of a new corpus; corpus
+    C was played by the shipped vector, never by R. C.6's constants
+    move the linear optimum, so one cycle after C.6 covers both.
+  - **The imbalance pin stands** as a decision: the 36 knobs stay at
+    C.3.4's values, with the retry trigger above.
+  - **The pre-game check is built here, with the cycle that consumes
+    it**, and proven live by reproducing Amendment 2's tables exactly
+    (phases 0 and 1: −2.60e-4 [−4.13e-4, −1.08e-4]).
+  - **The conversion to centipawns stays a gauge** (`CONVERSION_S`).
+    Folding it into the values would cost precision and a gate for no
+    strength case, and the network's output takes a scale of its own
+    in Phase F.
+  - The cycle's gate is read by §2's standing endgame audit, both
+    arms.
 - [ ] **C.8** Joint re-fit on the new evaluation
   It was C.10 until 2026-11-25.
   One joint SPSA over the registered cp-valued search coordinates, including
@@ -3784,7 +3810,7 @@ has lost games in both engines (BAS-X02).
     C (B-108); the qsearch margins as coordinates (B-25).
   - The lazy items (C-98, C-42) were written for the retired evaluation's
     `LAZY_MARGIN`, which no longer exists. On the rebuilt evaluation they
-    are C.7's (corrected 2026-11-26), and below. C-42 applies here only if
+    are C.6's (corrected 2026-11-26), and below. C-42 applies here only if
     C.8.5 puts the thresholds on the joint surface: a runtime threshold
     clears the caches.
   - Code audit 2026-10-27 (§6.3 E7; C.5.2's until 2026-11-05): first the
@@ -3809,8 +3835,8 @@ has lost games in both engines (BAS-X02).
       plus a 64th of the non-pawn material;
     - an exit skips the families after it. Winnable, the scale factors,
       the endgame layer and the mate drive still run.
-    They ship at the donor's values and are on C.7's surface (C.3.5's
-    inventory, `tools/diag/rb_structure_constants.tsv`), so C.7 fits
+    They ship at the donor's values and are on C.6's surface (C.3.5's
+    inventory, `tools/diag/rb_structure_constants.tsv`), so C.6 fits
     them and C.9 freezes them. This leaf reads them again only if
     C.8.5 puts evaluation coordinates on the joint surface.
 - [ ] **C.9** `[V]` Freeze the classical evaluation
@@ -4075,7 +4101,7 @@ leaf's tag. Later phases carry only a class until they open.
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
 | C.6 | RESEARCH | V | Not started |
-| C.7 | RESEARCH | V | Not started |
+| C.7 | RESEARCH | V | Not started; runs after C.6, from its head (2026-12-04) |
 | C.8.3 | RESEARCH | R3 | Not started |
 | C.8.4 | RESEARCH | I2 | Not started; C.8.3's handoff confirms, splits or replaces it |
 | C.8.5 | RESEARCH | R2 | Not started |
@@ -4285,7 +4311,7 @@ leaf's tag. Later phases carry only a class until they open.
     it, on this leaf's entry head, where the census is taken again.
   - **Its place among the levers.** After the speed pass no measured
     lever closes the gap to Stockfish 16 HCE. This candidate is one of
-    three unpriced ones, with C.7's fit in games and C.8's.
+    three unpriced ones, with C.6's fit in games and C.8's.
 - [ ] **D.2** `[R2]` Lazy SMP quality
   Self-relative scaling before any design: each engine against itself at
   4T against 1T, and against twice its time at 1T, so that four threads

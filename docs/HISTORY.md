@@ -627,6 +627,19 @@ BAS-D25's RESULT, and the commits that closed C.5.2.
 | C.5.5 | C.5.4 | group B families by measured kind, closed no-change |
 | C.5.6 | C.5.5 | the lower-yield remainder, closed no-change |
 
+Renumbered in Phase C on 2026-12-04, a second time (the maintainer's
+decision at the refit cycles' opening review): the first cycle is
+done, so the nonlinear SPSA runs first, on Basilisk's fitted linear
+values, and the second cycle follows from its head. The numbers are
+reused. A reference to C.6 or C.7 made before this renumber uses the
+earlier numbering: C.5's close and its records, BAS-D25 and BAS-D26
+included, and the C.3.6 packet.
+
+| Was | Now | Note |
+|---|---|---|
+| C.6 | C.7 | refit cycles, after the SPSA and from its head |
+| C.7 | C.6 | nonlinear HCE SPSA or a written skip |
+
 ## Completed current-roadmap work (dated records; PLAN owns IDs)
 
 - **2026-09-28 — PLAN A.1 CLOSED: document reset.** The roadmap was rewritten
