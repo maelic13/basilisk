@@ -119,3 +119,39 @@
   `positions-<run>.tsv`, `narrow.json`, `static_rows.*`,
   `tree-150k.json`, `class_scale.txt`, and the scripts that made the
   packet's tables.
+
+#### DECISION — 2026-12-04, maintainer
+
+- The packet's §11 is accepted whole. Three of C.5's leaves close
+  without a change on this entry's read: nothing is built and no game
+  is played for them. Disposition of each: no-change.
+- **C.5.3.** No static fit of the scale-factor and complexity numbers
+  by class; they stay on C.7's surface. Candidate A, the class
+  multipliers (`analysis/rarog_import_2026-11-26.md` §3), is dropped:
+  its three classes take 0.022% off corpus C's held-out loss, and the
+  endings' lost half points are not a scale problem. The donor scalers
+  the rebuild did not port, and E3's order question, have no measured
+  cost.
+  - Retry trigger: the audit on a later gate's games shows
+    opposite-bishop or pawn endings losing verdict half points (none at
+    six men or fewer here), or C.7's screen finds a scale number active.
+- **C.5.4** (group B). V3, V4 and V6 stay known limitations, with no fitted table
+  or evaluator. Candidate B, the pawn-race term
+  (`analysis/rarog_import_2026-11-26.md` §4), is dropped: no pawn
+  ending of six men or fewer lost a half point in 1,242 games.
+  - Retry trigger, for each family: three or more half points lost by
+    Basilisk in it in one gate's games against a foreign engine, read by
+    the audit. For V4 also: C.5.6's cohort shows the discount, not the
+    search, hiding the winning move.
+- **C.5.5** (the lower-yield remainder). Its families lost no half point as the side to convert.
+  V5 stays a known limitation.
+  - Retry trigger: V5's stands, a KBN-K game lost to a fork or trap in
+    any gate's conversion read; for the families, the family trigger
+    above.
+- C.5.6 keeps three bounded questions with no gate of its own, and
+  C.5.7 closes the cluster on a record, with the audit run on every
+  later evaluation gate's games, both arms.
+- PLAN renumbered C.5's leaves the same day so that the closed ones come
+  first: C.5.4 became C.5.6, C.5.5 became C.5.4 and C.5.6 became C.5.5.
+  This section uses the new numbers; the RESULT above and the packet use
+  the earlier ones.

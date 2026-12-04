@@ -437,7 +437,7 @@ their leaves or are carried below; B.9.4 read each one before the release.
 | Owner | Defects |
 |---|---|
 | C.3 | C-10 outpost ranks; C-11 a rear doubled passer scored as a passer; C-12 "opposed" read over the whole file; C-13 own-colour king blockers only |
-| C.5 | B.9.3's V3 KRP-KR's draw rules, V4 the KRPP-KRP table, V6 the pawnless scales 4 and 14 (C.5.5); V5 KBN-K's known win, kept with a retry trigger (C.5.6); decided 2026-11-16, known limitations for 1.11.0 |
+| C.5 | B.9.3's V3 KRP-KR's draw rules, V4 the KRPP-KRP table, V6 the pawnless scales 4 and 14 (C.5.4); V5 KBN-K's known win (C.5.5). Known limitations for 1.11.0 (decided 2026-11-16), kept on 2026-12-04 (maintainer) when C.5.4 and C.5.5 closed without a change: games show no cost (BAS-D25). Each keeps its retry trigger in its leaf |
 | D.1 | A-47 the fail-high stop's hole: a window that never returns is never checked (`analysis/b5_failhigh_stop_2026-10-25.md` §2.3); A-46 reserve arithmetic; A-45 no sub-second horizon (both kept by B.9.4) |
 | D.3 | A-59 the tablebase root's DTZ ranking; A-57 cold root reads on the clock, a known limitation (both kept by B.9.4) |
 | D.2 | BAS-C05 the TT key and payload published separately; A-46's join before `bestmove` and DRIVER-15, a join behind a table read, a known limitation (kept by B.9.4) |
@@ -3133,10 +3133,18 @@ has lost games in both engines (BAS-X02).
   - **The loss is move quality.** 79% of the head's discards are played
     where one or two moves keep the result, and 54% are in rook endings
     with pawns. V3, V4 and V6 cost nothing that games show.
-  - **Proposed, not decided:** close C.5.3, C.5.5 and C.5.6 as
-    no-change, bound C.5.4 to three questions, and let C.5.7 close on a
-    record with the game audit as the standing read (the packet's §11).
-    The leaves below keep their text until the maintainer decides.
+  - **Decided 2026-12-04 (maintainer): the packet's §11 is accepted
+    whole.** Three leaves close as no-change with retry triggers
+    (BAS-D25): C.5.3, C.5.4 (group B) and C.5.5 (the lower-yield
+    remainder). Candidates A and B are dropped, and V3 to V6 stay known
+    limitations. C.5.6 is three bounded questions on rook-ending
+    only-move precision, with no gate of its own, and C.5.7 closes the
+    cluster on a record, with the game audit as the standing read on
+    every later evaluation gate's games.
+  - **Renumbered the same day** so that the closed leaves come first:
+    C.5.4 became C.5.6, C.5.5 became C.5.4 and C.5.6 became C.5.5
+    (HISTORY). C.5.2's record and packet, and the commits before the
+    renumber, use the earlier numbers.
     - [x] **C.5.2** `[R3]` Occurrence, classification and ranking
       Occurrence, classification and ranking (archived 6.7.a–d).
       - Board and tree occurrence with per-root concentration.
@@ -3236,12 +3244,13 @@ has lost games in both engines (BAS-X02).
         a cause: the Lucena scale lifts 28.7% of won KRP-KR rows above
         KQ-KR's median score, and `mate_drive_eg` acts in KRP-KR and
         KRPP-KR beyond ±200.
-      - **Proposed, waiting for the maintainer** (the packet's §11):
+      - **Proposed** (the packet's §11), and accepted whole by the
+        maintainer on 2026-12-04:
         close C.5.3, C.5.5 and C.5.6 as no-change with retry triggers;
         keep V3, V4 and V6 as known limitations; bound C.5.4 to three
         questions on the narrow-node cohorts; let C.5.7 close on a
         record, with the audit run on every later gate's games.
-    - [ ] **C.5.3** `[I2]` Generic winnability and scaling
+    - [x] **C.5.3** `[I2]` Generic winnability and scaling
       Narrowed 2026-11-25 (`analysis/c31_rebuild_2026-11-25.md` §6.8 and §13): the
       donor's winnable step and general scale heuristics arrive with
       the rebuild (C.3). What stays here is the endgame layer's scales
@@ -3296,12 +3305,21 @@ has lost games in both engines (BAS-X02).
       - Kill rule: on tablebase positions from Basilisk's own games, the
         scaled evaluation raises drawn-position overclaims by more than
         won positions gain. Then gate.
-    - [ ] **C.5.4** `[R3]` Won-rook-ending only-move precision (BAS-E53)
-      Won-rook-ending only-move precision (archived 6.8.a; BAS-E53): all 68
-      one-winning-move nodes studied with a held-out split; search, evaluation
-      and knowledge explanations compared; a mechanism or a justified
-      no-change. More depth is already refuted.
-    - [ ] **C.5.5** `[I2]` Group B families by measured kind
+      **Closed 2026-12-04, no change** (maintainer, accepting C.5.2's
+      packet §11.1; BAS-D25). Nothing was built.
+      - **No static class fit, and candidate A is dropped.** Its three
+        class multipliers take 0.022% off corpus C's held-out loss, and
+        the endings' lost half points are not a scale problem, so a
+        scale has no measured defect to repair. The donor scalers the
+        rebuild did not port, and E3's order question, have no measured
+        cost either. The held-out tooling is not built without a fit.
+      - The scale-factor and complexity numbers stay on C.7's surface.
+      - **Retry trigger:** the game audit on a later gate's games shows
+        opposite-bishop or pawn endings losing verdict half points (none
+        at six men or fewer in C.5.2's games), or C.7's screen finds a
+        scale number active.
+    - [x] **C.5.4** `[I2]` Group B families by measured kind
+      It was C.5.5 until 2026-12-04.
       Group B families by measured kind (archived 6.8.b–e).
       The families: KR-KP, KQ-KRP and KR-KB; bishop-pawn fortresses and
       promotion races, with the KBP-K deficit treated as bishop-pawn
@@ -3360,7 +3378,28 @@ has lost games in both engines (BAS-X02).
       - Kill rule: on pawn endings of seven men or fewer from Basilisk's
         games, its sign does not agree with Syzygy clearly more often
         than the evaluation without it.
-    - [ ] **C.5.6** `[R2]` Lower-yield remainder
+      **Closed 2026-12-04, no change** (maintainer, accepting C.5.2's
+      packet §11.3; BAS-D25). Nothing was built; the routed verdicts stay
+      known limitations (§2, *Known defects*).
+      - **V3 kept.** KRP-KR lost 11 half points in 973 games, none
+        against the frontier, ten at one-move nodes; five of its six
+        thrown wins were played at a score above 400.
+      - **V4 kept, with no fitted table.** The table is silent at the
+        roots where KRPP-KRP's wins are thrown: 52 of 55 were played
+        above +150.
+      - **V6 kept, with no fitted evaluator.** KR-KB and KR-KN lost 3 half
+        points in 254 games, converted all 72 won entries, and are
+        absent from the trees.
+      - **Candidate B dropped.** No pawn ending of six men or fewer lost
+        a half point in 1,242 games, so its kill rule has nothing to beat.
+      - KR-KP, KQ-KRP, KR-KB and the bishop-pawn fortresses lost 0 to 7
+        half points each.
+      - **Retry triggers:** for each family, three or more half points
+        lost by Basilisk in it in one gate's games against a foreign
+        engine, read by the game audit; for V4 also, C.5.6's cohort
+        showing the discount, not the search, hiding the winning move.
+    - [x] **C.5.5** `[R2]` Lower-yield remainder
+      It was C.5.6 until 2026-12-04.
       Lower-yield remainder (archived 6.10.a–d): KPs-K and KP-KP first; KQ-KP
       and KQ-KR reconciled across budgets; KR-KN, KNN-KP and KNN-K theory and
       rule 50; implement only what has a measured defect, occurrence and a
@@ -3380,21 +3419,66 @@ has lost games in both engines (BAS-X02).
         the queen, most with her king three or four squares from the
         queening square. A rule here discounts, never zeroes, and is read
         by B.9.3's enumeration before it lands.
-    - [ ] **C.5.7** `[V]` Endgame gate and closure
-      Endgame gate and closure (archived 6.9, 6.10.e, 6.11).
-      - Gates are tiered by occurrence: a normal STC gate for common
-        families, endgame-start cohorts for medium ones, and truth plus a
-        loss-permitting SPRT for tails.
-      - No correctness veto may be traded for aggregate gain.
-      - Cohorts, budgets and floors are frozen, and every reject, gap and
-        retry trigger is recorded.
-      - KRPPKRP's seven-man truth gap is recorded as an explicit exclusion
-        unless independent truth appears.
+      **Closed 2026-12-04, no change** (maintainer, accepting C.5.2's
+      packet §11.4; BAS-D25). Nothing was built.
+      - Its families (KPs-K, KP-KP, KQ-KP, KQ-KR, KR-KN, KNN-KP, KNN-K)
+        lost no half point as the side to convert, and KNN-KP is reached
+        in 2 games of 15,788: none has the measured defect the leaf asks
+        for.
+      - **V5 stays a known limitation**, and its retry trigger stands: a
+        KBN-K game lost to a fork or trap in any gate's conversion read.
+        None of 42 KBN-K games was lost or drawn.
+      - Retry trigger for the families: BAS-D25's, three or more half
+        points lost in one of them in a gate's games against a foreign
+        engine.
+    - [ ] **C.5.6** `[R2]` Rook-ending only-move precision: three questions
+      It was C.5.4 until 2026-12-04.
+      Archived 6.8.a; BAS-E53. Rescoped 2026-12-04 (maintainer, accepting
+      C.5.2's packet §11.2) and retagged from `[R3]`: until then the leaf
+      studied all 68 one-winning-move nodes with a held-out split and
+      compared search, evaluation and knowledge explanations. More depth
+      is already refuted (BAS-E53).
+      - **The measured kind** (BAS-D25): 79% of the head's discards in
+        tablebase endings are played where one or two moves keep the
+        result, the keeping moves are quiet, and rook endings with pawns
+        hold 54% of them. In games Stockfish 16 HCE discards as much. The
+        family's bound is 2.4 Elo, so the leaf plays no games and has no
+        gate of its own.
+      - Three questions, each registered with a frozen prediction and
+        falsifier before its first number:
+        1. BAS-E53's narrow-node cohort re-read on the head beside
+           Stockfish 16 HCE (`tools/diag/narrow_node_probe.py`). Its
+           91.3% against 99.4% predates the evaluation rebuild, and in
+           play the gap is not there.
+        2. On that cohort and `tools/diag/krppkrp_cohort_v1`, at deployed
+           nodes: `mate_drive_eg` shut in rook endings with pawns
+           (`src/eval_endgame.h`; it still fires in KRP-KR and KRPP-KR
+           beyond ±200).
+        3. The same for the Lucena scale in `krpkr_scale` held under
+           KQ-KR's score.
+      - A change that moves the cohort is read by
+        `tools/diag/endgame_game_audit.py` on the next evaluation gate's
+        games, not gated alone. If neither arm moves it, the leaf closes
+        as a justified no-change.
+    - [ ] **C.5.7** `[V]` Endgame closure record and the standing audit
+      Archived 6.9, 6.10.e and 6.11, as the endgame gate and closure.
+      Rewritten 2026-12-04 (maintainer, accepting C.5.2's packet §11.5):
+      with C.5.3, C.5.4 and C.5.5 closed without a change, the cluster has
+      nothing to gate of its own.
+      - **A closing record.** Every reject, gap and retry trigger of the
+        cluster in one place: candidate A and C.5.3's donor scalers,
+        candidate B, V3 to V6, and C.5.6's outcome.
+      - **The standing read.** `tools/diag/endgame_game_audit.py` is run
+        on every later evaluation gate's games, both arms. Its per-family
+        discards are the endgame veto in play beside the truth bracket,
+        and no correctness veto may be traded for aggregate gain.
+      - If C.5.6 changes the engine, that change is read by the audit on
+        the next evaluation gate's games (C.5.6), not by a gate here.
       Rarog audit inputs (2026-10-24, `analysis/rarog_audit_2026-10-24.md`;
       IDs are its items):
-      - KRPPKRP has truth: the 7-man tables are installed, so this leaf's
-        wording is stale (C-24); gates without tablebases expose static
-        small-endgame scores (C-147).
+      - C-24: KRPP-KRP has seven-man truth, and it is the family C.5.2
+        read most closely (BAS-D25). Gates without tablebases expose
+        static small-endgame scores (C-147).
 - [ ] **C.6** `[V]` Refit cycles
   It was C.5.2 until 2026-11-28 and C.8 until 2026-11-18.
   Refit cycles (archived 8.9): regenerate data with the accepted
@@ -3462,9 +3546,10 @@ has lost games in both engines (BAS-X02).
     `c36-screen-A2/N/fit`) show how far a static stage walks them.
   - The 36 imbalance knobs are not on this surface: games cannot price
     them, and C.6 holds their pin.
-  - If C.5.2 sends the scale-factor numbers to a static fit in C.5.3,
-    they leave this surface. C.5.2 did not (2026-12-04, its packet's
-    §7): they stay here.
+  - The scale-factor and complexity numbers stay on this surface: C.5.2
+    sent them to no static fit (its packet's §7), and C.5.3 closed
+    without one (maintainer, 2026-12-04). C.5.3's retry trigger includes
+    this leaf's screen finding a scale number active.
   Rarog audit inputs (2026-10-24, `analysis/rarog_audit_2026-10-24.md`; IDs
   are its items):
   - The nonlinear sweep (C-122); initiative and mop-up are untraced (C-47,
@@ -3609,6 +3694,10 @@ has lost games in both engines (BAS-X02).
     already took the four draw verdicts), then the switch, skip the
     correction when the evaluation came from a recogniser, read with the
     search surface.
+    From C.5.2 (2026-12-04, maintainer; the packet's §8 and §11.6): the
+    exact recognisers' families (KP-K, KBP-K, KNN-K) discarded nothing
+    in 1,019 games, so E7 has no game-level cost to recover at this
+    budget. Its switch is judged on the search's own meters.
   - The lazy-evaluation thresholds, a behaviour-changing question, moved
     here from the throughput leaf on 2026-11-05 so that C.9 freezes them.
     Corrected 2026-11-26: the code audit's E8 (§6.3) described the
@@ -3887,11 +3976,8 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.5.3 | RESEARCH | I2 | Not started; C.5.2 proposes a no-change close (its packet's §11.1), the maintainer decides |
-| C.5.4 | RESEARCH | R3 | Not started; C.5.2 proposes three bounded questions (§11.2) |
-| C.5.5 | RESEARCH | I2 | Not started; C.5.2 proposes a no-change close (§11.3) |
-| C.5.6 | RESEARCH | R2 | Not started; C.5.2 proposes a no-change close (§11.4) |
-| C.5.7 | RESEARCH | V | Not started; C.5.2 proposes a closing record and a standing read (§11.5) |
+| C.5.6 | RESEARCH | R2 | Not started; C.5.4 until 2026-12-04, rescoped that day to three bounded questions (C.5.2's packet §11.2), each registered before its first number; no games, no gate of its own |
+| C.5.7 | RESEARCH | V | Not started; rewritten 2026-12-04 to a closing record and the standing game audit (§11.5); after C.5.6 |
 | C.6 | RESEARCH | V | Not started |
 | C.7 | RESEARCH | V | Not started |
 | C.8.3 | RESEARCH | R3 | Not started |
@@ -4670,6 +4756,12 @@ already repairing or a form it must choose anyway, and says so.
   which had no evaluation deficit left to explain in Basilisk's own
   search (`analysis/rarog_import_2026-11-26.md` §5 to §7;
   `analysis/c511_residual_2026-11-27.md` §20.1).
+  From C.5.2 (2026-12-04, maintainer;
+  `analysis/c52_endgame_occurrence_2026-12-04.md` §10 and §11.6): queen
+  endings with pawns, only-move precision. An open item with no
+  mechanism known, here or in the donor: 73 of the head's 318 half
+  points discarded in tablebase endings (KQP-KQ 57), level with
+  Stockfish 16 HCE in the frontier games, and at most 1.0 Elo.
   Opens when F.10 and G.3 have closed, or earlier by maintainer decision
   once two consecutive programme steps have each read under +5 Elo.
   Re-ranks the backlog of H.2 and H.3 against the NNUE head: which items its

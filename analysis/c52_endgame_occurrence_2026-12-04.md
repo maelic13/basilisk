@@ -1,7 +1,7 @@
 # C.5.2 — Endgame occurrence, classification and ranking (2026-12-04)
 
-- State / class: research complete; §11's proposals wait for the
-  maintainer. `R3`.
+- State / class: research complete; §11 was accepted whole by the
+  maintainer on 2026-12-04 and is applied in PLAN. `R3`.
 - Owner: agent. No game was played for this leaf: every read uses kept
   games, kept rows or a fixed-node search.
 - Ledger: [BAS-D25](../docs/experiments/BAS-D25.md).
@@ -602,8 +602,10 @@ The order of the old list changes in three places:
 
 ## 11. Proposals, for the maintainer's decision
 
-None of this is applied. PLAN's later leaves keep their text until it is
-decided.
+Accepted whole by the maintainer on 2026-12-04. PLAN's C.5.3 to C.5.7,
+C.7, C.8 and H.1 carry it, and BAS-D25 records the three no-change
+closes. PLAN renumbered the leaves the same day: this packet's C.5.4 is
+now C.5.6, its C.5.5 is C.5.4 and its C.5.6 is C.5.5.
 
 ### 11.1 C.5.3 — close as no-change
 

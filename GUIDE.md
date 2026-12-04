@@ -36,7 +36,7 @@ not measured rankings.
 
 <!-- BEGIN GENERATED FROM docs/PLAN.md by `python tools/diag/check_roadmap.py --write-guide`; edit PLAN, not this block -->
 
-**Next step:** **C.5.3** `[I2]` Generic winnability and scaling — Claude Opus
+**Next step:** **C.5.6** `[R2]` Rook-ending only-move precision: three questions — Claude Opus
 
 ### Phase A — Reset: documents, harness, instruments, baselines (EXTENDED)
 
@@ -104,11 +104,11 @@ the six-stage gating shape), are in
     - [x] **C.4.5** `[R3]` The rest of the node beside Stockfish 16's
 - [ ] **C.5** Endgame handling and winnability
     - [x] **C.5.2** `[R3]` Occurrence, classification and ranking
-    - [ ] **C.5.3** `[I2]` Generic winnability and scaling
-    - [ ] **C.5.4** `[R3]` Won-rook-ending only-move precision (BAS-E53)
-    - [ ] **C.5.5** `[I2]` Group B families by measured kind
-    - [ ] **C.5.6** `[R2]` Lower-yield remainder
-    - [ ] **C.5.7** `[V]` Endgame gate and closure
+    - [x] **C.5.3** `[I2]` Generic winnability and scaling
+    - [x] **C.5.4** `[I2]` Group B families by measured kind
+    - [x] **C.5.5** `[R2]` Lower-yield remainder
+    - [ ] **C.5.6** `[R2]` Rook-ending only-move precision: three questions
+    - [ ] **C.5.7** `[V]` Endgame closure record and the standing audit
 - [ ] **C.6** `[V]` Refit cycles
 - [ ] **C.7** `[V]` Nonlinear HCE SPSA or a written skip
 - [ ] **C.8** Joint re-fit on the new evaluation

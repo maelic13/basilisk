@@ -51,7 +51,7 @@ gate, not a failure to deliver. See `agents/research.md`, "Refutation and refusa
   an only-move failure class and refuted the blanket claim that an evaluator
   cannot resolve it: Stockfish resolved the paired nodes at the same nominal
   budget. That result does not identify a transferable HCE mechanism or make a
-  recogniser equivalent to a gradient; PLAN C.5.4 owns the question.
+  recogniser equivalent to a gradient; PLAN C.5.6 owns the question.
 - **Draw scaling never asserts a draw it cannot prove.** Heuristic scaling is
   floored (`SCALE_FLOOR`) so a misfire discounts rather than throwing a win.
 
