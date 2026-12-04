@@ -85,3 +85,12 @@ registration before any build, read, sweep point or game:
   A2 at most one of the 53 inert (0.7).
 
 #### RESULT — append after exposure
+
+- **C.6.2, the instrument** (2026-12-04, `73ae43b`, `7f851df`; not a
+  read). A1 hit: every re-gauge is exact (release `bench 13`
+  3,525,148; served and verdict hashes over C's validation equal in the
+  base, release and Tune builds). The screen reproduces L_C(R) =
+  0.08880492 on 197,304 rows. Instrument dry runs, kept in
+  `tools/results/c62/dryrun/`: the activation of `EvalKdEgScale` and
+  `EvalPawnlessLow`, and the sweep of `EvalPawnlessLow`. C.6.3 reads
+  every point in its own run.

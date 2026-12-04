@@ -3663,11 +3663,38 @@ has lost games in both engines (BAS-X02).
         wait for the maintainer: the own-value labels, and whether
         C.6.3's sweep may skip the tune (research recommends B.6's
         form: it reports and skips nothing).
-    - [ ] **C.6.2** `[I2]` The constants as tune-build options
+    - [x] **C.6.2** `[I2]` The constants as tune-build options
       The coordinates C.6.1 names become `BASILISK_TUNE` options, with
       the activation instrument C.6.1 specifies. The release build's
       `bench 13` stays 3,525,148 exactly. A runtime lazy threshold
       clears the caches (C-42).
+      **Closed 2026-12-04** (`73ae43b`, `7f851df`; BAS-E69):
+      - **The options.** The 30 structure coordinates and the 23 knobs
+        are Tune-build UCI options `Eval*` from `src/eval_structure.h`;
+        a release build reads each as a constant at its seed.
+      - **The re-gauges are exact** (the packet's A1 prediction hit):
+        release `bench 13` 3,525,148, and the served and verdict hashes
+        over corpus C's 209,444 validation rows (fb1ed67763bb0dac and
+        270adb10f69078c5) are equal in the base, the release and the
+        Tune build at its defaults.
+      - **The vector schema is v2.** The engine's loader, the tuner's
+        `--init` and `bake.py` refuse a v1 vector, where two knobs were
+        eighths; `seed_transplant.py` converts an older header's (from
+        `060e0ee`: 0 slots moved).
+      - **Tests** in CTest and CI's Tune step: `test_eval_tune` (the
+        wire, the caches, colour symmetry at moved values, A1.4 at every
+        range end and three corners) and `eval_tune_reuse` and
+        `eval_tune_box` (a reused process searches as a fresh one; the
+        box's corners and two first-iteration arms exit 0). The wire
+        test failed first on two coordinates the tracked suites never
+        reach, so it can fail; three corpus positions now reach them.
+      - **The screen driver**, `tools/diag/c6_screen.py`, reproduces
+        L_C(R) = 0.08880492 on the tuner's 197,304 rows before any read
+        and refuses otherwise (proven on a truncated row list). It was
+        dry-run on two coordinates' activation and one's sweep, as
+        instrument checks; C.6.3 reads every point itself.
+      - `generate_spsa_surface.py --rule7c c6` writes the 53-coordinate
+        surface; `KdBlockers` alone is under one step.
     - [ ] **C.6.3** `[V]` Activation read and curvature sweep
       C.6.1's activation read, then rule 8's sweep (`bench 13` and WAC
       at 100k nodes, 0.5× to 2×) under its frozen classification. Both
@@ -4162,8 +4189,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.6.2 | READY_FOR_IMPLEMENTATION | I2 | The C.6.1 packet's §11 and its Amendment 1 (A1.1, A1.3, A1.4, A1.8) are the contract |
-| C.6.3 | RESEARCH | V | Not started |
+| C.6.3 | RESEARCH | V | Not started; the instrument is built (C.6.2); its skip rule waits for the maintainer's ruling |
 | C.6.4 | RESEARCH | V | Not started |
 | C.7 | RESEARCH | V | Not started; runs after C.6, from its head (2026-12-04) |
 | C.8.3 | RESEARCH | R3 | Not started |

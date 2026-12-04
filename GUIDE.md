@@ -36,7 +36,7 @@ not measured rankings.
 
 <!-- BEGIN GENERATED FROM docs/PLAN.md by `python tools/diag/check_roadmap.py --write-guide`; edit PLAN, not this block -->
 
-**Next step:** **C.6.2** `[I2]` The constants as tune-build options — Claude Opus
+**Next step:** **C.6.3** `[V]` Activation read and curvature sweep — Claude Sonnet
 
 ### Phase A — Reset: documents, harness, instruments, baselines (EXTENDED)
 
@@ -111,7 +111,7 @@ the six-stage gating shape), are in
     - [x] **C.5.7** `[V]` Endgame closure record and the standing audit
 - [ ] **C.6** Nonlinear HCE SPSA or a written skip
     - [x] **C.6.1** `[R2]` Surface, activation rule and registration
-    - [ ] **C.6.2** `[I2]` The constants as tune-build options
+    - [x] **C.6.2** `[I2]` The constants as tune-build options
     - [ ] **C.6.3** `[V]` Activation read and curvature sweep
     - [ ] **C.6.4** `[V]` The tune and its gate
 - [ ] **C.7** `[V]` Refit cycles

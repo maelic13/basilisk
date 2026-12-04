@@ -512,8 +512,9 @@ every served score unchanged:
 - **The loss column decides nothing.** It is reported as a paired
   difference, the seed's loss less the point's (positive is the point
   better), with a 95% bootstrap interval over games, and the count of
-  intervals above 0 is printed beside the number of points read (116
-  end points give about three by chance). A slope-type coordinate (the
+  intervals above 0 is printed beside the number of points read (the
+  106 end points of the 53 give about three by chance; corrected from
+  116, the count for 58, on the review's clerical note). A slope-type coordinate (the
   phase limits, the default scale's base and weight, the endgame danger
   scale) can improve a loss at a frozen K pair by recalibration alone,
   and its rows are labelled so. The lazy coordinates' rows are labelled
