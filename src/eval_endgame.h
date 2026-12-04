@@ -843,7 +843,7 @@ static int endgame_layer(const Board& b, int score, bool& draw_verdict, int& kin
         }
 
         // ---- Winning side has no pawns and at most a minor-piece advantage:
-        // it cannot force mate (KmK, KmKm, KRKm, ...), in Stockfish's form
+        // as a rule it cannot force mate (KmK, KmKm, KRKm, ...), in Stockfish's form
         // (pawnless_scale). The winning side is the one the score favours, as
         // in Stockfish; by material totals, equal totals always made it White.
         //
