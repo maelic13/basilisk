@@ -430,7 +430,11 @@ owner leaf and none is kept: a correct repair that loses Elo is reworked,
 with the neighbours that were tuned around the defect refitted, rather
 than reverted to the wrong form (maintainer decision 2026-10-26). A gap (a
 missing mechanism, a coupling Basilisk shares with Stockfish, an unfitted
-coordinate) is not a defect; its owner decides. IDs are the Rarog audit's
+coordinate) is not a defect; its owner decides. One defect is kept, the
+only exception: B.9.3's V5 (maintainer decision 2026-12-04, on
+`analysis/b93_hard_verdicts_2026-11-16.md` §10). Its retry trigger is read
+by the standing game audit, and the exception lapses when the trigger is
+met. IDs are the Rarog audit's
 (`analysis/rarog_audit_2026-10-24.md`) unless named; F-numbers are §3 of
 `analysis/rarog_import_2026-11-11.md`. Phase B's defects were repaired in
 their leaves or are carried below; B.9.4 read each one before the release.
@@ -438,7 +442,7 @@ their leaves or are carried below; B.9.4 read each one before the release.
 | Owner | Defects |
 |---|---|
 | C.3 | C-10 outpost ranks; C-11 a rear doubled passer scored as a passer; C-12 "opposed" read over the whole file; C-13 own-colour king blockers only |
-| C.5 | B.9.3's V3 KRP-KR's draw rules, V4 the KRPP-KRP table, V6 the pawnless scales 4 and 14 (C.5.4); V5 KBN-K's known win (C.5.5). Known limitations for 1.11.0 (decided 2026-11-16), kept on 2026-12-04 (maintainer) when C.5.4 and C.5.5 closed without a change: games show no cost (BAS-D25). Each keeps its retry trigger in its leaf |
+| C.5 | B.9.3's V5, KBN-K's known win (C.5.5): an override that states a win, false in 0.69% of quiet positions, where the bare king forks or traps a minor. Kept as the one exception above: no static narrowing is exact, the known win drives the conversion, and 42 of 42 KBN-K games were won (BAS-D25). Retry trigger: a KBN-K game lost to a fork or trap in any gate's conversion read. V3, V4 and V6 stood in this row until 2026-12-04. They are gaps, discounts that claim no verdict, and C.5.4 decided them: not built, each with its retry trigger |
 | D.1 | A-47 the fail-high stop's hole: a window that never returns is never checked (`analysis/b5_failhigh_stop_2026-10-25.md` §2.3); A-46 reserve arithmetic; A-45 no sub-second horizon (both kept by B.9.4) |
 | D.3 | A-59 the tablebase root's DTZ ranking; A-57 cold root reads on the clock, a known limitation (both kept by B.9.4) |
 | D.2 | BAS-C05 the TT key and payload published separately; A-46's join before `bestmove` and DRIVER-15, a join behind a table read, a known limitation (kept by B.9.4) |
@@ -3110,7 +3114,9 @@ has lost games in both engines (BAS-X02).
   frontier pair and screen are read against that. If the full board still
   leads the residual, the residual investigation is taken before this
   cluster, on the maintainer's decision. The truth repairs routed here
-  (V3, V4, V6) are defects and keep their place in the phase either way.
+  (V3, V4, V6) keep their place in the phase either way. They were called
+  defects then; read against §2's definition on 2026-12-04 they are gaps
+  (§2, *Known defects*).
   Read 2026-11-27 (`analysis/c511_residual_2026-11-27.md` §2.1; C.0's
   phase read repeated on C.3's games, exploratory):
   - **The full board still leads.** In one search (BAS-O16) phase 18–24
@@ -3388,7 +3394,10 @@ has lost games in both engines (BAS-X02).
         than the evaluation without it.
       **Closed 2026-12-04, no change** (maintainer, accepting C.5.2's
       packet §11.3; BAS-D25). Nothing was built; the routed verdicts stay
-      known limitations (§2, *Known defects*).
+      known limitations. Under §2, *Known defects*, they are gaps (read
+      2026-12-04, `analysis/b93_hard_verdicts_2026-11-16.md` §10): floored
+      or class-wide discounts that claim no verdict, so the decision is
+      this leaf's to make.
       - **V3 kept.** KRP-KR lost 11 half points in 973 games, none
         against the frontier, ten at one-move nodes; five of its six
         thrown wins were played at a score above 400.
@@ -3435,7 +3444,9 @@ has lost games in both engines (BAS-X02).
         for.
       - **V5 stays a known limitation**, and its retry trigger stands: a
         KBN-K game lost to a fork or trap in any gate's conversion read.
-        None of 42 KBN-K games was lost or drawn.
+        None of 42 KBN-K games was lost or drawn. V5 is a defect, a known
+        win the tables contradict, and the one exception §2, *Known
+        defects*, keeps (maintainer, 2026-12-04).
       - Retry trigger for the families: BAS-D25's, three or more half
         points lost in one of them in a gate's games against a foreign
         engine.
@@ -3521,8 +3532,9 @@ has lost games in both engines (BAS-X02).
         - the mate drive shut in rook endings with pawns, and the Lucena
           lift held under KQ-KR's score (C.5.6; BAS-D26). Their bench
           movements are C.7's information.
-      - **Kept as known limitations:** V3, V4 and V6 (C.5.4) and V5
-        (C.5.5); §2, *Known defects*.
+      - **Kept as known limitations:** V5 (C.5.5), a defect and the one
+        exception §2, *Known defects*, keeps; V3, V4 and V6 (C.5.4), gaps
+        under §2's definition, not built.
       - **Gaps:**
         - endings of eight men or more, and seven-man families other
           than KRPP-KRP, have no truth, so the audit cannot see them;

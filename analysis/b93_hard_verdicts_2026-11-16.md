@@ -236,3 +236,55 @@ V5 and V6.
 and four-man class), `f6-kbbk.txt`, `men5-random.txt`, `men7-krppkrp.txt`,
 `men5-exhaustive.txt` and the runner `run_men5_7.sh`. Each read repeats with
 `endgame_verdicts --tables "D:/chess/tablebases/syzygy3456;D:/chess/tablebases/syzygy7" --threads 30 [--random 2000000] CLASS...`.
+
+## 10. Addendum, 2026-12-04: defect or gap under PLAN §2
+
+The endgame cluster (C.5) closed on 2026-12-04 without repairing V3 to V6
+(BAS-D25, BAS-D26). PLAN §2, *Known defects*, keeps no defect, so each
+verdict is read here against that section's own definition. A defect
+"computes something other than what it claims". A gap is "a missing
+mechanism, a coupling Basilisk shares with Stockfish, an unfitted
+coordinate", and its owner decides. The reading is of what each site claims
+in the source, not of what it costs. Nothing was measured for it.
+
+The source keeps two kinds of result apart (`EndgameLayerKind`,
+`src/eval_endgame.h`):
+
+- A verdict is an override or a draw verdict. The evaluation serves it
+  with no tempo and no clamp (`src/eval_rb.h`).
+- A scale is a discount. The file says its scalers "are SCALING functions,
+  not verdicts", and `docs/DESIGN.md` §2 says a misfire of one "discounts
+  rather than throwing a win".
+
+§1's frozen 0.5% line was applied to both kinds.
+
+| Verdict | What the site claims | Reading |
+|---|---|---|
+| V3, KRP-KR's draw rules | A discount of the rook ending's score, floored at 24 of 64 by `rook_ending_scale`. The rules inside return 0; the site never serves it | Gap, a missing mechanism. The rules are exact with the defender to move and have no condition for the attacker's tactic, mostly a rook skewer (`analysis/c75_routed_verdicts_lab_2026-11-17.md`) |
+| V4, the KRPP-KRP table | The same floored discount, by the leading pawn's rank alone | Gap, an unfitted coordinate. The errors are positional and the repair is a fitted table |
+| V6, the pawnless scales 4 and 14 | A scale by material class, in classical Stockfish's form. Only its 0 is a draw verdict | Gap, a coupling shared with Stockfish and a missing mechanism. One number a class is approximate by design (§3); the repair is a graded evaluator per class |
+| V5, KBN-K's known win | A known win: an override at or above `KNOWN_WIN`, the "won, mate is technique" magnitude, with no floor | Defect, a wrong value. The tables contradict it in 0.69% of quiet positions |
+
+Against the three gaps: the frozen rule called every site over the line a
+defect, KRP-KR's rules are named draw rules, `pawnless_scale`'s comment
+says the stronger side "cannot force mate", and a scale of 4 in 64 is a
+draw in all but name. V6 is the closest call. The answer is that a site
+claims what it serves. V3 and V4 serve a floored discount, which PLAN has
+judged by its search-resolved residual or a gate since 2026-11-17 (C.5.4).
+V6's 4 and 14 are not draw verdicts in the source, and §2 names the
+Stockfish coupling as a gap in terms.
+
+Against V5 as a defect: every static term is blind to a tactic two moves
+deep, and the miss is a fork. The difference is the claim. The site states
+a result, not an estimate, and it is the kind of result V2 was repaired
+for.
+
+The recording that follows (maintainer decision 2026-12-04):
+
+- V3, V4 and V6 leave PLAN's defect table. Their owner, C.5.4, decided
+  them: not built, each with its retry trigger.
+- V5 stays a defect and is the one exception to "none is kept". No static
+  narrowing is exact (§5), the known win drives the conversion, 42 of 42
+  KBN-K games were won (BAS-D25), and KBN-K is absent from the trees of
+  game roots (`docs/DESIGN.md` §4). The exception lapses when §5's retry
+  trigger is met.
