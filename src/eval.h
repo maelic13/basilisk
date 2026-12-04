@@ -248,8 +248,11 @@ inline int Evaluator::evaluate(const Board& b) {
 
 // The pawnless scaler, in Stockfish's form (material.cpp): `strong`, without
 // pawns and at most a minor piece ahead in the donor's middlegame values,
-// cannot force mate. The scale, of 64: 0 below a rook's worth, 4 against at
-// most a bishop's worth, otherwise 14; 64 where the rule does not apply.
+// as a rule cannot force mate. The scale, of 64: 0 below a rook's worth, 4
+// against at most a bishop's worth, otherwise 14; 64 where the rule does not
+// apply. The 4 and the 14 are one number for a whole material class, a
+// discount and not a claim of a draw: the tables give the stronger side 6%
+// of quiet KR-KB positions, 19% of KR-KN and 41% of KQ-KRN.
 // Counted in middlegame values, a queen against two minors is not "a minor
 // ahead"; the endgame table would make it one.
 [[nodiscard]] inline int pawnless_scale(const Board& b, Color strong) {

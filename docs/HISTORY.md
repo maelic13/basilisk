@@ -6,13 +6,15 @@
 ## Numbering, and how to resolve an old reference
 
 The current roadmap uses lettered phases (`A.2.1`, `B.3`); no retired number
-is reused, with four declared exceptions: Phase A's 2026-10-24 leaves were
+is reused, with five declared exceptions: Phase A's 2026-10-24 leaves were
 renumbered the same day to run in order; on 2026-10-27 fail-soft
 quiescence moved from A.11.10 to A.11.11; on 2026-11-05 the open steps
 of Phases B to D were renumbered in the order they run; and on
 2026-11-28 Phase C's open steps were renumbered so that the speed pass
-runs before the endgame cluster. The *Number map*
-below resolves the earlier numbering of all four. On 2026-11-11 open
+runs before the endgame cluster; and on 2026-12-04 C.5's leaves were
+renumbered the same day so that the three closed without a change come
+before the two still open. The *Number map*
+below resolves the earlier numbering of all five. On 2026-11-11 open
 leaves of B.6, B.9, B.11, C.2, C.7 and F moved to new numbers, none of
 them reused; the map resolves those too, the moves of C.9, C.5.1
 and C.10.2 on 2026-11-26, and those of C.8.1 and C.8.2 on 2026-12-03.
@@ -610,6 +612,20 @@ number is reused: C.8.1 and C.8.2 are retired.
 |---|---|---|
 | C.8.1 | C.8.5 | joint-fit investigation and registration |
 | C.8.2 | C.8.6 | the joint fit, PGO and gate |
+
+Renumbered in Phase C on 2026-12-04 (the maintainer's decision on
+`analysis/c52_endgame_occurrence_2026-12-04.md` §11): three of C.5's
+leaves closed without a change while the one before them stayed open,
+so the leaves were reordered the same day to run in order. The numbers
+are reused. A reference to C.5.4, C.5.5 or C.5.6 made before the
+renumber uses the earlier numbering: C.5.2's record and packet,
+BAS-D25's RESULT, and the commits that closed C.5.2.
+
+| Was | Now | Note |
+|---|---|---|
+| C.5.4 | C.5.6 | rook-ending only-move precision, rescoped to three questions |
+| C.5.5 | C.5.4 | group B families by measured kind, closed no-change |
+| C.5.6 | C.5.5 | the lower-yield remainder, closed no-change |
 
 ## Completed current-roadmap work (dated records; PLAN owns IDs)
 

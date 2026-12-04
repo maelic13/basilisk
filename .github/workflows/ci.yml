@@ -467,14 +467,16 @@ jobs:
           done
 
       # The endgame truth contract and its consumers' guards, and the family
-      # screen's joins, each on a known-bad input. The runner tests need
-      # Syzygy and skip here.
+      # screen's joins, each on a known-bad input; the game audit's verdicts
+      # on synthetic games and the tree census's split by root. The runner
+      # tests need Syzygy and skip here.
       - name: Endgame instrument tests
         env:
           BASILISK_TEXEL: ${{ github.workspace }}/build/texel/basilisk-texel
         run: |
           python="$RUNNER_TEMP/texel-venv/bin/python"
-          for t in test_endgame_vetoes test_endgame_contract test_family_screen test_c210_table; do
+          for t in test_endgame_vetoes test_endgame_contract test_family_screen test_c210_table \
+                   test_endgame_game_audit test_endgame_search_occurrence; do
             echo "== $t"
             "$python" "tools/diag/$t.py" || exit 1
           done

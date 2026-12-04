@@ -74,8 +74,30 @@ def open_tablebases(paths):
     return tb
 
 
-def configure(engine, hash_mb: int) -> None:
-    """One thread, small hash, and NO tablebase access. See endgame_truth.py."""
+def parse_options(pairs) -> dict:
+    """`NAME=VALUE` strings to UCI option values: true/false, integers, text."""
+    options = {}
+    for pair in pairs or ():
+        name, sep, value = pair.partition("=")
+        if not sep or not name:
+            raise SystemExit("--option wants NAME=VALUE, got %r" % pair)
+        if value.lower() in ("true", "false"):
+            options[name] = value.lower() == "true"
+        else:
+            try:
+                options[name] = int(value)
+            except ValueError:
+                options[name] = value
+    return options
+
+
+def configure(engine, hash_mb: int, extra=None) -> None:
+    """One thread, small hash, and NO tablebase access. See endgame_truth.py.
+
+    `extra` options (an engine's evaluation switch, say) must exist in the
+    engine: a misspelt name would otherwise be ignored and measure the wrong
+    evaluator. They may not reopen the tablebases or add threads.
+    """
     options = {}
     if "Hash" in engine.options:
         options["Hash"] = hash_mb
@@ -83,6 +105,12 @@ def configure(engine, hash_mb: int) -> None:
         options["Threads"] = 1
     if "SyzygyPath" in engine.options:
         options["SyzygyPath"] = ""
+    for name, value in (extra or {}).items():
+        if name not in engine.options:
+            raise SystemExit("engine has no UCI option %r" % name)
+        if name in ("Hash", "Threads", "SyzygyPath"):
+            raise SystemExit("option %r is fixed by this tool" % name)
+        options[name] = value
     if options:
         engine.configure(options)
 
@@ -126,7 +154,7 @@ def cmd_extract(args) -> int:
         raise SystemExit("no clean wins matched the requested families")
 
     engine = chess.engine.SimpleEngine.popen_uci(str(args.engine))
-    configure(engine, args.hash)
+    configure(engine, args.hash, parse_options(args.option))
     nodes = []
     dropped = 0
     try:
@@ -142,6 +170,7 @@ def cmd_extract(args) -> int:
         "extract_engine_sha256": sha256(args.engine),
         "extract_nodes": args.nodes,
         "hash_mb": args.hash,
+        "uci_options": args.option or [],
         "max_plies": args.max_plies,
         "families": sorted(args.family),
         "cohorts": [{"path": str(p), "sha256": sha256(p)} for p in args.cohort],
@@ -214,7 +243,12 @@ def cmd_arm(args) -> int:
     node_set = json.loads(args.nodes_file.read_text(encoding="utf-8"))
     tb = open_tablebases(args.syzygy)
     engine = chess.engine.SimpleEngine.popen_uci(str(args.engine))
-    configure(engine, args.hash)
+    try:
+        configure(engine, args.hash, parse_options(args.option))
+    except BaseException:
+        engine.quit()
+        tb.close()
+        raise
 
     # The engine is a child process and python-chess services it from a
     # background event loop, so an exception that escapes this block leaves the
@@ -255,6 +289,7 @@ def cmd_arm(args) -> int:
         "engine_sha256": sha256(args.engine),
         "nodes_per_move": args.nodes,
         "hash_mb": args.hash,
+        "uci_options": args.option or [],
         "node_set_sha256": sha256(args.nodes_file),
         "node_count": len(results),
         "preserved": kept,
@@ -365,6 +400,8 @@ def main() -> int:
     ex.add_argument("--nodes", type=int, default=60000)
     ex.add_argument("--max-plies", type=int, default=100)
     ex.add_argument("--hash", type=int, default=16)
+    ex.add_argument("--option", action="append", metavar="NAME=VALUE",
+                    help="an extra UCI option, e.g. 'Use NNUE=false'")
     ex.add_argument("--output", required=True, type=Path)
     ex.set_defaults(func=cmd_extract)
 
@@ -374,6 +411,8 @@ def main() -> int:
     ar.add_argument("--nodes-file", required=True, type=Path)
     ar.add_argument("--nodes", type=int, default=60000)
     ar.add_argument("--hash", type=int, default=16)
+    ar.add_argument("--option", action="append", metavar="NAME=VALUE",
+                    help="an extra UCI option, e.g. 'Use NNUE=false'")
     ar.add_argument("--label", required=True)
     ar.add_argument("--output", required=True, type=Path)
     ar.set_defaults(func=cmd_arm)

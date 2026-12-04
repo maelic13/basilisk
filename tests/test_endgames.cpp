@@ -623,7 +623,7 @@ static void test_kpk_matches_syzygy() {
 // ---------------------------------------------------------------------------
 // The pawnless scaler's truth table, in Stockfish's form (material.cpp): a
 // side without pawns at most a minor piece ahead, counted in the donor's
-// middlegame values, cannot force mate. Counted in the endgame table instead,
+// middlegame values, as a rule cannot force mate. Counted in the endgame table instead,
 // a queen against two minors (950 - 650 <= 330) was "a minor ahead" and
 // scaled toward a draw, though Syzygy wins 71-83% of those classes for the
 // queen; and the near-draw factor was 4 against any material, where the
