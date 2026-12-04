@@ -3124,7 +3124,20 @@ has lost games in both engines (BAS-X02).
     the head leads from phase 17 down against Stockfish 16 HCE and in
     one search, so this cluster's expected gain against the frontier is
     near zero. Its place rests on its defects, not on Elo.
-    - [ ] **C.5.2** `[R3]` Occurrence, classification and ranking
+  From C.5.2 (2026-12-04, `analysis/c52_endgame_occurrence_2026-12-04.md`;
+  BAS-D25; exploratory, on kept games):
+  - **The cluster's ceiling in play.** In the tablebase endings of the
+    6,000 frontier games the head discards 40 half points to Stockfish
+    16 HCE's 50 at `3+0.03` and 13 to 12 at `10+0.1`. Perfect play there
+    is worth at most 4.6 and 1.5 Elo, every family together.
+  - **The loss is move quality.** 79% of the head's discards are played
+    where one or two moves keep the result, and 54% are in rook endings
+    with pawns. V3, V4 and V6 cost nothing that games show.
+  - **Proposed, not decided:** close C.5.3, C.5.5 and C.5.6 as
+    no-change, bound C.5.4 to three questions, and let C.5.7 close on a
+    record with the game audit as the standing read (the packet's §11).
+    The leaves below keep their text until the maintainer decides.
+    - [x] **C.5.2** `[R3]` Occurrence, classification and ranking
       Occurrence, classification and ranking (archived 6.7.a–d).
       - Board and tree occurrence with per-root concentration.
       - Each family classified as exact recognizer, scale, move-quality or
@@ -3175,6 +3188,59 @@ has lost games in both engines (BAS-X02).
         (`GENERAL_SF_*`, `WINNABLE_*`). This leaf decides whether C.5.3
         fits them by class on quiet rows, where a class's own K is a
         direct statistic, or leaves them to C.7's games.
+      Done 2026-12-04 (`analysis/c52_endgame_occurrence_2026-12-04.md`;
+      BAS-D25). Exploratory, on kept games and rows; no game was played.
+      - **Instruments.** `tools/diag/endgame_game_audit.py` is the
+        game-level audit (C-134, and C-106's table): for any PGN, the
+        families reached, their entry verdicts, and the *discards*,
+        moves that lower the mover's Syzygy verdict with the fifty-move
+        counter read, in half points by engine.
+        `endgame_search_occurrence.py` gained a node budget and the
+        split by root (C-138).
+      - **Occurrence.** 63% to 66% of games reach seven men or fewer.
+        KRPP-KRP is reached in 10.7% of self-play games, KRP-KR in 6.4%,
+        KRPP-KR in 6.2%, KRP-KRP in 4.3%. In the trees of roots of eight
+        men or more, 8.6% of evaluations are at seven men or fewer, led
+        by KRPP-KRP (from a third of those roots) and KRP-KR. KR-KN and
+        KR-KB are board families: the trees barely hold them.
+      - **Cost in play**, half points discarded in tablebase endings:
+        the head 40 and Stockfish 16 HCE 50 in BAS-M32's 3,000 games at
+        `3+0.03`; 13 and 12 in BAS-M33's at `10+0.1`; the head 265 in
+        19,576 self-play engine-games (BAS-P68's). Perfect play from the
+        first tablebase position bounds every family together at 4.6
+        Elo against the frontier at `3+0.03` and 1.5 at `10+0.1`; the
+        results fell short of the first verdict by 0.9 and 0.7.
+      - **Where.** Of the head's 318: rook endings with pawns 172
+        (KRPP-KRP 123, KRPP-KR 28, KRP-KR 11, KRP-KRP 10), queen endings
+        with pawns 73 (KQP-KQ 57). Both groups are level with Stockfish
+        in the frontier games. Nothing in KP-K, KBP-K, the pawn endings
+        of six men, KR-KP, KQ-KP, KBN-K or the bare-king mates.
+      - **Kind: move quality at narrow nodes.** 79% of the discards are
+        played where one or two moves keep the verdict, and in 86% every
+        keeping move is quiet. The head plays them at its own score of
+        ±270 to ±670, so the scale rules are not what the roots show.
+        This is BAS-E53's kind, on both sides and in queen endings too.
+      - **The routed verdicts in play.** V6: KR-KB and KR-KN lost 3 half
+        points in 254 games and converted all 72 won entries. V3: KRP-KR
+        lost 11 in 973, ten at one-move nodes. V4: 3 of KRPP-KRP's 55
+        thrown wins were played at a score under +150. The largest
+        static overclaims (drawn KRP-KB +413, KBP-KP +330, KQ-KP +733)
+        lost 3, 0 and 0.
+      - **Decided for C.5.3:** no static fit of the scale-factor and
+        complexity numbers by class; they stay on C.7's surface. On
+        corpus C the class multipliers reproduce across halves (pawns
+        only 1.10, rook against rook 0.94, opposite bishops 0.91), and
+        candidate A's three take 0.022% off the held-out loss.
+      - **Closure** (the packet's §8): the score bands and draw verdicts
+        join in order. Two joins are open questions, neither measured as
+        a cause: the Lucena scale lifts 28.7% of won KRP-KR rows above
+        KQ-KR's median score, and `mate_drive_eg` acts in KRP-KR and
+        KRPP-KR beyond ±200.
+      - **Proposed, waiting for the maintainer** (the packet's §11):
+        close C.5.3, C.5.5 and C.5.6 as no-change with retry triggers;
+        keep V3, V4 and V6 as known limitations; bound C.5.4 to three
+        questions on the narrow-node cohorts; let C.5.7 close on a
+        record, with the audit run on every later gate's games.
     - [ ] **C.5.3** `[I2]` Generic winnability and scaling
       Narrowed 2026-11-25 (`analysis/c31_rebuild_2026-11-25.md` §6.8 and §13): the
       donor's winnable step and general scale heuristics arrive with
@@ -3397,7 +3463,8 @@ has lost games in both engines (BAS-X02).
   - The 36 imbalance knobs are not on this surface: games cannot price
     them, and C.6 holds their pin.
   - If C.5.2 sends the scale-factor numbers to a static fit in C.5.3,
-    they leave this surface.
+    they leave this surface. C.5.2 did not (2026-12-04, its packet's
+    §7): they stay here.
   Rarog audit inputs (2026-10-24, `analysis/rarog_audit_2026-10-24.md`; IDs
   are its items):
   - The nonlinear sweep (C-122); initiative and mop-up are untraced (C-47,
@@ -3820,12 +3887,11 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.5.2 | RESEARCH | R3 | Not started |
-| C.5.3 | RESEARCH | I2 | Not started |
-| C.5.4 | RESEARCH | R3 | Not started |
-| C.5.5 | RESEARCH | I2 | Not started |
-| C.5.6 | RESEARCH | R2 | Not started |
-| C.5.7 | RESEARCH | V | Not started |
+| C.5.3 | RESEARCH | I2 | Not started; C.5.2 proposes a no-change close (its packet's §11.1), the maintainer decides |
+| C.5.4 | RESEARCH | R3 | Not started; C.5.2 proposes three bounded questions (§11.2) |
+| C.5.5 | RESEARCH | I2 | Not started; C.5.2 proposes a no-change close (§11.3) |
+| C.5.6 | RESEARCH | R2 | Not started; C.5.2 proposes a no-change close (§11.4) |
+| C.5.7 | RESEARCH | V | Not started; C.5.2 proposes a closing record and a standing read (§11.5) |
 | C.6 | RESEARCH | V | Not started |
 | C.7 | RESEARCH | V | Not started |
 | C.8.3 | RESEARCH | R3 | Not started |
