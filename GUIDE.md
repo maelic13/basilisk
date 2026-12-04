@@ -36,7 +36,7 @@ not measured rankings.
 
 <!-- BEGIN GENERATED FROM docs/PLAN.md by `python tools/diag/check_roadmap.py --write-guide`; edit PLAN, not this block -->
 
-**Next step:** **C.5.6** `[R2]` Rook-ending only-move precision: three questions — Claude Opus
+**Next step:** **C.5.7** `[V]` Endgame closure record and the standing audit — Claude Sonnet
 
 ### Phase A — Reset: documents, harness, instruments, baselines (EXTENDED)
 
@@ -107,7 +107,7 @@ the six-stage gating shape), are in
     - [x] **C.5.3** `[I2]` Generic winnability and scaling
     - [x] **C.5.4** `[I2]` Group B families by measured kind
     - [x] **C.5.5** `[R2]` Lower-yield remainder
-    - [ ] **C.5.6** `[R2]` Rook-ending only-move precision: three questions
+    - [x] **C.5.6** `[R2]` Rook-ending only-move precision: three questions
     - [ ] **C.5.7** `[V]` Endgame closure record and the standing audit
 - [ ] **C.6** `[V]` Refit cycles
 - [ ] **C.7** `[V]` Nonlinear HCE SPSA or a written skip

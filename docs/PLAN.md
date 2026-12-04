@@ -3141,6 +3141,10 @@ has lost games in both engines (BAS-X02).
     only-move precision, with no gate of its own, and C.5.7 closes the
     cluster on a record, with the game audit as the standing read on
     every later evaluation gate's games.
+  - **C.5.6 closed 2026-12-04, no change** (BAS-D26): on BAS-E53's
+    frozen nodes the rebuilt head keeps 156 of 161 narrow nodes, level
+    with Stockfish 16 HCE, and neither the mate drive's nor the Lucena
+    lift's arm moves them.
   - **Renumbered the same day** so that the closed leaves come first:
     C.5.4 became C.5.6, C.5.5 became C.5.4 and C.5.6 became C.5.5
     (HISTORY). C.5.2's record and packet, and the commits before the
@@ -3431,7 +3435,7 @@ has lost games in both engines (BAS-X02).
       - Retry trigger for the families: BAS-D25's, three or more half
         points lost in one of them in a gate's games against a foreign
         engine.
-    - [ ] **C.5.6** `[R2]` Rook-ending only-move precision: three questions
+    - [x] **C.5.6** `[R2]` Rook-ending only-move precision: three questions
       It was C.5.4 until 2026-12-04.
       Archived 6.8.a; BAS-E53. Rescoped 2026-12-04 (maintainer, accepting
       C.5.2's packet §11.2) and retagged from `[R3]`: until then the leaf
@@ -3460,6 +3464,28 @@ has lost games in both engines (BAS-X02).
         `tools/diag/endgame_game_audit.py` on the next evaluation gate's
         games, not gated alone. If neither arm moves it, the leaf closes
         as a justified no-change.
+      **Closed 2026-12-04, no change** (BAS-D26, registered before any
+      number; zero games). Neither arm moves the cohort.
+      - **Q1, level.** At 64,000 nodes on BAS-E53's 841 frozen nodes the
+        head keeps 156 of the 161 narrow nodes and Stockfish 16 HCE 156,
+        three discordant each way (z 0.00). The head of 2026-09-07 kept
+        147 at 60,000. Every miss is a KRPP-KRP node; both keep all 82 of
+        KRP-KR's.
+      - **Q2, null.** With the mate drive shut in rook endings with pawns
+        the head keeps 155 (3 gained, 4 lost, z −0.38) and loses 2 mid
+        nodes. The arm changes 141 of the 841 moves and `bench 13` by
+        −7.9%.
+      - **Q3, null.** With the Lucena lift held to 300 cp it keeps the
+        same 156 and loses 1 mid node. It changes 95 moves and `bench 13`
+        by +6.7%. A constructed Lucena position scores 2,170 on the head
+        and 321 on the arm, so the join is real; on this cohort the head
+        no longer misses where it acts.
+      - V4's retry trigger (C.5.4) is not tested: no arm switched the
+        KRPP-KRP table off.
+      - **Retry trigger:** BAS-D25's family trigger in KRP-KR or KRPP-KR
+        on a later gate's games, or a narrow-node set extracted by the
+        head of the day that misses nodes where the drive or the lift
+        changes the move.
     - [ ] **C.5.7** `[V]` Endgame closure record and the standing audit
       Archived 6.9, 6.10.e and 6.11, as the endgame gate and closure.
       Rewritten 2026-12-04 (maintainer, accepting C.5.2's packet §11.5):
@@ -3976,8 +4002,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.5.6 | RESEARCH | R2 | Not started; C.5.4 until 2026-12-04, rescoped that day to three bounded questions (C.5.2's packet §11.2), each registered before its first number; no games, no gate of its own |
-| C.5.7 | RESEARCH | V | Not started; rewritten 2026-12-04 to a closing record and the standing game audit (§11.5); after C.5.6 |
+| C.5.7 | RESEARCH | V | Not started; rewritten 2026-12-04 to a closing record and the standing game audit (§11.5); C.5.3 to C.5.6 closed without a change |
 | C.6 | RESEARCH | V | Not started |
 | C.7 | RESEARCH | V | Not started |
 | C.8.3 | RESEARCH | R3 | Not started |

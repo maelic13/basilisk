@@ -136,3 +136,88 @@
 - Not deciding, reported beside: BAS-E53's kept arms (the head of
   2026-09-07 at 60,000 nodes and Stockfish's network at 60,000), which
   differ in build and budget.
+
+#### RESULT — 2026-12-04
+
+- **Builds** (`tools/results/c56/build.sh`, the recipe above):
+  - `build/c56-head`, SHA-256
+    B0D403402A6A721DC126694A22D5645FFDA345DA7022FE871B8554AA17B86A21,
+    `bench 13` 3,525,148: the head's fingerprint.
+  - `build/c56-drive`, 5D66EACB805D883E20052E7C8E7962C7E11536CB6BEDCF47D292D749373B2480,
+    `bench 13` 3,247,714 (−7.9%).
+  - `build/c56-lucena`, 96A057CEC4598A851DB27115300D246D39150795BD9BB8F5F05344B17F888F4F,
+    `bench 13` 3,760,093 (+6.7%).
+  - The arms, as applied (`tools/results/c56/arm-<arm>.patch`): `drive`
+    adds `rook_ending_with_pawns` (the winning side has a pawn, the losing
+    side a rook, no queen, bishop or knight on the board) and opens the
+    drive only where it is false; `lucena` adds, after the rook-ending
+    scale is applied, `if (scale > SCALE_NORMAL) score =
+    std::max(-300, std::min(300, score));`.
+- **Wire checks, amended before any arm answered a node.** The registered
+  depth-1 check passed for `drive` (186 on the head, 160 on the arm) and
+  could not test `lucena`: at depth 1 White promotes, so the root score
+  (2,320 and 1,040) is the queening line's, not the Lucena position's.
+  Both were then read as static scores through Texel builds of the same
+  three sources (`basilisk-texel --dump-eval`):
+  - the Lucena position: head 2,170, `lucena` 321 (the 300 clamp and the
+    tempo), `drive` 2,080;
+  - the KRPP-KR position: 168 on all three, under the drive's ±200 gate,
+    so the drive acts there only below the root.
+  Both arms are live.
+- **Instrument:** `head` and `head2` chose the same move at all 841
+  nodes. The arms changed 372 (`sf16hce`), 141 (`drive`) and 95
+  (`lucena`) of the 841 moves.
+- **Deciding result**, 64,000 nodes a move:
+
+| Arm | Narrow (161) | Mid (133) | Wide (547) | Narrow, paired against `head`: arm only / head only, z |
+|---|---:|---:|---:|---|
+| `head` | 156 (96.9%) | 133 | 547 | |
+| `head2` | 156 | 133 | 547 | 0 / 0, 0.00 |
+| `sf16hce` | 156 | 133 | 547 | 3 / 3, 0.00 |
+| `drive` | 155 | 131 | 547 | 3 / 4, −0.38 |
+| `lucena` | 156 | 132 | 547 | 0 / 0, 0.00 |
+
+- By family: KRP-KR's 82 narrow nodes are all kept by `head`, `head2`,
+  `sf16hce` and `lucena`, 81 by `drive`. Every miss of the head is a
+  KRPP-KRP node (74 of 79 kept), two of them (EG0006 and EG0019 at their
+  first ply) missed by every arm.
+- **Q1: level.** The head does not trail Stockfish 16 HCE on the narrow
+  nodes (z 0.00). Beside it, not deciding: the head of 2026-09-07 kept 147
+  of the 161 at 60,000 nodes (BAS-E53), and Stockfish's network 160.
+- **Q2: null.** `drive` z −0.38; it loses 2 mid nodes and no wide node.
+- **Q3: null.** `lucena` keeps the same 156 narrow nodes; it loses 1 mid
+  node. KRP-KR's narrow nodes, where the lift acts at the root, leave it
+  no room: the head keeps all 82.
+- Disposition: **no-change.** Neither arm moves the cohort, so C.5.6
+  closes as a justified no-change and no confirmation set is extracted.
+
+#### PREDICTION CALIBRATION
+
+- `head` = `head2`: as predicted.
+- `bench 13`: wrong. Predicted within 1% for `drive` and 0.2% for
+  `lucena`; read −7.9% and +6.7%. Both terms reach the bench's trees far
+  more than the code reading suggested.
+- Moves changed: wrong by an order of magnitude. Predicted 5 to 40 and 0
+  to 10; read 141 and 95. The terms are active across rook endings; they
+  change which winning move is played, not whether one is found.
+- Q1: the head's 96.9% sits just above the predicted 88% to 96%;
+  Stockfish 16 HCE's 96.9% is inside 90% to 98%; |z| < 2 as predicted
+  (0.65).
+- Q2 and Q3: null, as predicted (0.8 and 0.85).
+- What the causal model got wrong: it expected the BAS-E53 deficit to be
+  partly still there. On the rebuilt evaluation the head keeps 156 of
+  161 narrow nodes where it kept 147, and every remaining miss is in
+  KRPP-KRP, where neither suspect term acts at the root.
+- Conditional lesson: a term that changes many moves at a node set can
+  still change none of its outcomes; count changed moves beside
+  preserved nodes before reading a null as an inactive arm. And a
+  depth-1 wire check on a position with a promotion reads the promotion.
+- Retry trigger: BAS-D25's family trigger in KRP-KR or KRPP-KR on a
+  later gate's games; or a narrow-node set extracted by the head of the
+  day that misses nodes where the drive or the lift changes the move.
+  V4's trigger (C.5.4) is not tested here: no arm switched the KRPP-KRP
+  table off.
+- Artifacts: `tools/results/c56/` — `build.sh`, `arm_patch.py`,
+  `arm-<arm>.patch`, `bench-<build>.log`, `wire.py`, `wire.txt`,
+  `wire.csv`, `wire-static.txt`, `arms.sh`, `arm-<label>.json` and
+  `.log`, `summary.json`, `summary.txt`, `moves.txt`.
