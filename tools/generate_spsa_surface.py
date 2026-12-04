@@ -315,7 +315,7 @@ option = ["Hash=64", "Threads=1"]
     return outputs
 
 
-RULE7C_SURFACES = ("head", "core", "b3", "b4", "b5", "b67")
+RULE7C_SURFACES = ("head", "core", "b3", "b4", "b5", "b67", "c6")
 
 # B.6.7's surface (BAS-S61): a chosen subset of the head's X lines and of the
 # kernel's literals (src/kernel_literals.h), one name a line in
@@ -327,6 +327,54 @@ RULE7C_SURFACES = ("head", "core", "b3", "b4", "b5", "b67")
 LITERALS = ROOT / "src" / "kernel_literals.h"
 B67_SURFACE = ROOT / "tools" / "spsa_configs" / "b67_surface.txt"
 LITERAL_RE = re.compile(r"^\s*L\(\s*[a-z][a-z0-9_]*\s*,\s*(Lit[A-Za-z0-9]+)\s*,\s*(-?\d+)\s*\)", re.M)
+
+
+# C.6's surface (BAS-E69): the evaluation's structure coordinates and knobs,
+# one name a line in src/eval_structure.h. A structure coordinate's seed is its
+# table value; a knob's is the compiled vector's, src/eval_rb_params.h.
+EVAL_STRUCTURE = ROOT / "src" / "eval_structure.h"
+EVAL_PARAMS_HEADER = ROOT / "src" / "eval_rb_params.h"
+EVAL_COORD_RE = re.compile(
+    r"^\s*E\(\s*[a-z][a-z0-9_]*\s*,\s*(Eval[A-Za-z0-9]+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)\s*\)", re.M)
+EVAL_KNOB_RE = re.compile(
+    r"^\s*K([AS])\(\s*(Eval[A-Za-z0-9]+)\s*,\s*([a-z][a-z0-9_]*)\s*,\s*(-?\d+)\s*,\s*(-?\d+)"
+    r"(?:\s*,\s*(-?\d+))?\s*\)", re.M)
+
+
+def member_default(params_text: str, member: str, index: int | None) -> int:
+    if index is None:
+        match = re.search(rf"\bint\s+{member}\s*=\s*(-?\d+)\s*;", params_text)
+        if not match:
+            raise ValueError(f"{member}: no scalar default in {EVAL_PARAMS_HEADER.name}")
+        return int(match.group(1))
+    match = re.search(rf"\bint\s+{member}\s*\[\s*\d+\s*\]\s*=\s*\{{([^}}]*)\}}", params_text)
+    if not match:
+        raise ValueError(f"{member}: no array default in {EVAL_PARAMS_HEADER.name}")
+    values = [int(v) for v in match.group(1).replace("\n", " ").split(",") if v.strip()]
+    if not 0 <= index < len(values):
+        raise ValueError(f"{member}[{index}] is outside its {len(values)} values")
+    return values[index]
+
+
+def c6_parameters(structure_text: str, params_text: str) -> list[tuple[str, int, int, int]]:
+    """C.6's surface: every structure coordinate and knob, at its seed and range."""
+    chosen = [(name, int(seed), int(low), int(high))
+              for name, seed, low, high in EVAL_COORD_RE.findall(structure_text)]
+    for kind, name, member, a, b, c in EVAL_KNOB_RE.findall(structure_text):
+        if kind == "A":
+            index, low, high = int(a), int(b), int(c)
+        else:
+            if c:
+                raise ValueError(f"{name}: a scalar knob takes a member, a minimum and a maximum")
+            index, low, high = None, int(a), int(b)
+        chosen.append((name, member_default(params_text, member, index), low, high))
+    for name, seed, low, high in chosen:
+        if not low <= seed <= high:
+            raise ValueError(f"{name}: seed {seed} outside [{low}, {high}]")
+    names = [p[0] for p in chosen]
+    if len(set(names)) != len(names):
+        raise ValueError("a name is listed twice")
+    return chosen
 
 
 def literal_min(value: int) -> int:
@@ -483,6 +531,9 @@ def main() -> int:
                 parameters = b67_parameters(HEADER.read_text(encoding="utf-8"),
                                             LITERALS.read_text(encoding="utf-8"),
                                             B67_SURFACE.read_text(encoding="utf-8"))
+            elif args.rule7c == "c6":
+                parameters = c6_parameters(EVAL_STRUCTURE.read_text(encoding="utf-8"),
+                                           EVAL_PARAMS_HEADER.read_text(encoding="utf-8"))
             else:
                 parameters = head_parameters(HEADER.read_text(encoding="utf-8"), args.rule7c)
         except ValueError as error:
