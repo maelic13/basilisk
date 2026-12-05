@@ -3728,6 +3728,11 @@ has lost games in both engines (BAS-X02).
       gate: both on an idle host, both the maintainer's runs, and the
       gate's games read by §2's standing endgame audit. The lazy
       thresholds' trade of accuracy for speed is priced only here.
+      **Prepared 2026-12-05** (`174da1a`; BAS-E69's pre-run record):
+      the final-PGO Tune binary (`bench 13` 3,525,148, manifest clean),
+      the 53-coordinate rule 7c tune file, the reuse and box checks on
+      that binary, and the wrapper's dry run. The maintainer starts
+      the tune; it pauses at 2,000 for the read.
 - [ ] **C.7** `[V]` Refit cycles
   It was C.6 until 2026-12-04, C.5.2 until 2026-11-28 and C.8 until
   2026-11-18.
@@ -4211,7 +4216,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.6.4 | RESEARCH | V | Not started; C.6.3 read all 53 live, no skip, no rail |
+| C.6.4 | GAME_GATE | V | Prepared; the tune waits for the maintainer's idle night |
 | C.7 | RESEARCH | V | Not started; runs after C.6, from its head (2026-12-04) |
 | C.8.3 | RESEARCH | R3 | Not started |
 | C.8.4 | RESEARCH | I2 | Not started; C.8.3's handoff confirms, splits or replaces it |
