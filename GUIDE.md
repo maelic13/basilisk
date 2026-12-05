@@ -38,6 +38,10 @@ not measured rankings.
 
 **Next step:** **C.6.4** `[V]` The tune and its gate — Claude Sonnet
 
+**Held `(ANY TIME)` steps**, done between steps when asked:
+
+- **C.7.2** `[R3]` Relational forms: design and registration (ANY TIME) — Claude Fable
+
 ### Phase A — Reset: documents, harness, instruments, baselines (EXTENDED)
 
 A.1–A.7 closed between 2026-09-28 and 2026-10-06; their text is in
@@ -114,7 +118,12 @@ the six-stage gating shape), are in
     - [x] **C.6.2** `[I2]` The constants as tune-build options
     - [x] **C.6.3** `[V]` Activation read and curvature sweep
     - [ ] **C.6.4** `[V]` The tune and its gate
-- [ ] **C.7** `[V]` Refit cycles
+- [ ] **C.7** Refit cycles and relational forms
+    - [ ] **C.7.1** `[V]` The second cycle, on unchanged forms
+    - [ ] **C.7.2** `[R3]` Relational forms: design and registration (ANY TIME)
+    - [ ] **C.7.3** `[I2]` Relational forms: build behind a switch
+    - [ ] **C.7.4** `[V]` Relational forms: screen, fit and gate
+    - [ ] **C.7.5** `[V]` Further cycles while one accepts
 - [ ] **C.8** Joint re-fit on the new evaluation
     - [ ] **C.8.3** `[R3]` The quiet stage's unread work: design
     - [ ] **C.8.4** `[I2]` The quiet stage: build and gate

@@ -3733,9 +3733,9 @@ has lost games in both engines (BAS-X02).
       the 53-coordinate rule 7c tune file, the reuse and box checks on
       that binary, and the wrapper's dry run. The maintainer starts
       the tune; it pauses at 2,000 for the read.
-- [ ] **C.7** `[V]` Refit cycles
+- [ ] **C.7** Refit cycles and relational forms
   It was C.6 until 2026-12-04, C.5.2 until 2026-11-28 and C.8 until
-  2026-11-18.
+  2026-11-18. Split on 2026-12-05 (below, before C.7.1).
   Refit cycles (archived 8.9): regenerate data with the accepted
   head, refit the whole surface with a new untouched test split, and
   gate each cycle; repeat while a cycle accepts; stop at the first
@@ -3798,6 +3798,137 @@ has lost games in both engines (BAS-X02).
     in Phase F.
   - The cycle's gate is read by §2's standing endgame audit, both
     arms.
+  **Split 2026-12-05** (maintainer): the leaf held one measurement and
+  gains a form cluster.
+  - The plain second cycle is C.7.1, exactly as decided on 2026-12-04.
+  - C.7.2 to C.7.4 ask whether the evaluation lacks relational forms:
+    terms that price two things together (a pawn and a pawn, a king
+    and a pawn, a piece and its own king) where the surface prices
+    each alone. No measured defect names them, so the first of the
+    three is research and may refuse.
+  - C.7.5 keeps the rule above: a cycle follows whatever was accepted,
+    and cycles repeat while one accepts.
+  - The target does not move: the best hand-crafted evaluation, and
+    Stockfish 16 with `Use NNUE=false` beaten (§1).
+    - [ ] **C.7.1** `[V]` The second cycle, on unchanged forms
+      The plain cycle of the parent's 2026-12-04 decisions: a new
+      corpus played by C.6's head, the whole surface refitted with a
+      new untouched test split, the pre-game check built and proven
+      here, then the gate, read by §2's standing endgame audit. No form
+      changes. Its corpus is also C.7.4's second corpus, so the form
+      cluster is fitted on twice the rows and against this leaf's
+      vector.
+    - [ ] **C.7.2** `[R3]` Relational forms: design and registration (ANY TIME)
+      Added 2026-12-05 (maintainer). Zero games; the design is written
+      from Basilisk's own code and its measured evidence. Due before
+      C.7.3. It may run during C.6.4's tune and C.7.1's corpus
+      generation, and it loads no host those runs need idle.
+      - **The question.** The fitted surface is 1,244 slots, and most
+        price one piece or one pawn: twelve 64-square tables, the
+        mobility tables, the single pawn-structure slots. A relation
+        is read in few places: `ConnectedMg/Eg`, `ShelterStrength`
+        and the storm tables, `KingPawnDistanceEg`, `KingProtector`
+        and the passers' king tables. Does a wider relational surface,
+        fitted on game results, hold strength the present one cannot
+        express?
+      - **The candidate families**, cheapest in time first. The leaf
+        completes, prunes or replaces the list:
+        1. A slope of the tempo by non-pawn material, beside the kept
+           flat tempo (`Tempo`; `served` in `src/eval_rb.h`). BAS-O18
+           and BAS-O20 read a tempo that fades to nothing with the
+           phase as worse on both corpora (pooled z −5.9): that form
+           moved the offset and the slope together, so the leaf says
+           what those reads leave open. A tempo meets every margin
+           the search compares a static evaluation with, so the leaf
+           also says whether this is a static form or a coordinate
+           for C.8.5.
+        2. Pawn-to-pawn tables: an own pair and an own-enemy pair by
+           file distance and both ranks. They belong with the pawn
+           structure in `PawnEntry.score`, so they cost time only on
+           a pawn-table miss. They overlap the connected tables and
+           the isolated, backward, doubled and lever slots.
+        3. King-to-pawn geometry: a pawn by its file and rank offset
+           from its own king and from the enemy's, and pawn pairs on
+           the king's wing. They belong where the entry keeps the
+           shelter (`PawnEntry.king_safety`, valid for a king square
+           and castling rights). They overlap shelter, storm, the
+           king-pawn distance and the passers' king tables, and feed
+           nothing to king danger unless the design says so.
+        4. The mobility tables split by queens on or off the board.
+        5. A piece's placement relative to its own king's wing.
+        6. Piece-square corrections by a material regime (queens on or
+           off, and the piece count). They do what the taper and
+           C.6's phase limits do, in another form.
+        The last two sit in the piece loop or need further incremental
+        sums, so they pay in nodes a second.
+      - **The boundary** (maintainer, 2026-12-05; `docs/DESIGN.md` §2).
+        The evaluation stays hand-crafted:
+        - every table is indexed by a chess relation a person names
+          and can read (a file distance, a rank, the king's wing,
+          queens on or off);
+        - no piece-square table is selected by the king's square or by
+          a zone of king squares;
+        - no index, zone or grouping is derived from a network;
+        - no engine-evaluation label enters a corpus: the values come
+          from game results in Basilisk's own corpora.
+        A family that needs more than this is refused, whatever it
+        would gain.
+      - **What it must answer first.** The evidence in hand is against
+        an easy gain:
+        - C.4.1 opened no form change, and the reference's king and
+          passer values gain nothing in Basilisk's search (BAS-E68);
+        - BAS-O20's two added forms read below δ on both corpora;
+        - a static screen is a weak predictor of games (BAS-O14);
+        - result labels are noisy and shared by a whole game, and a
+          wide table has sparse cells: C.3.6's refit of 1,244 slots
+          moved the loss by 0.13%.
+        So the leaf names the cheapest read that can kill each family
+        before engine code exists, and says whether that read runs in
+        the tools alone, ahead of C.7.3.
+      - **It registers**, per family: the four questions with file and
+        symbol; where the term is computed, its place relative to the
+        two lazy exits and its budget in ns a node, priced at 1.5 Elo
+        a percent (BAS-M31); the admission rule on held-out rows, split
+        by game, with a bootstrap over games; the falsifier; and the
+        gate. For the fit: a prior toward zero on the new slots whose
+        strength is chosen on validation (C-68), a least count of
+        observations under which a cell stays at zero, and a test
+        split no selection has read. Forms and corpus do not change
+        together: the gate's base is the head C.7.1 leaves, fitted on
+        the same corpora.
+      - **For the maintainer at its opening:** whether a network may
+        serve as a measuring instrument here, as C.9's zero-game
+        reading against Stockfish 19 does. A static copy of that
+        reading, by family, would locate missing forms and label no
+        corpus. It accepts nothing either way.
+      - An independent review is recorded as an amendment before any
+        read, as C.6.1's was. The leaf closes with a handoff, or with
+        `NOT_WORTH_PURSUING`, which drops C.7.3 and C.7.4.
+    - [ ] **C.7.3** `[I2]` Relational forms: build behind a switch
+      Added 2026-12-05 with C.7.2, as the expected shape: C.7.2's
+      handoff confirms, splits or replaces it. The admitted families
+      behind one build switch, with their tuner slots on vector schema
+      v2 and in the surface file. With the switch off the release
+      `bench 13` and the validation hashes are unchanged. The pawn
+      entry's validity (pawns, king square, castling rights) is tested
+      for every cached term. Reviewed independently before any
+      diagnostic.
+    - [ ] **C.7.4** `[V]` Relational forms: screen, fit and gate
+      Added 2026-12-05 with C.7.2. Runs C.7.2's registration: the
+      static screen on held-out rows of corpus C and C.7.1's corpus;
+      the fit of the admitted families with the whole surface; C.7.1's
+      pre-game check; the cost in nodes a second, priced before any
+      game; then the gate against the head C.7.1 leaves, read by §2's
+      standing endgame audit, and the frontier pair at `3+0.03` and
+      `10+0.1` (BAS-M32, BAS-M33) at the close. It closes `NO_CHANGE`
+      when no family is admitted or the gate reads H0, and the switch
+      stays off.
+    - [ ] **C.7.5** `[V]` Further cycles while one accepts
+      Added 2026-12-05, to hold the parent's rule. A cycle from the
+      head, on a corpus that head played, when C.7.1 or C.7.4 was
+      accepted; then again while a cycle accepts, stopping at the
+      first that does not. It closes without a run when neither was
+      accepted.
 - [ ] **C.8** Joint re-fit on the new evaluation
   It was C.10 until 2026-11-25.
   One joint SPSA over the registered cp-valued search coordinates, including
@@ -3888,6 +4019,16 @@ has lost games in both engines (BAS-X02).
         restart as a higher gain by another name, with no unlock (its
         §4 and §7): an input here, not a ruling;
       - the gate's bracket and cap for a fit of this size.
+      From C.7's split (2026-12-05, maintainer), two questions that
+      open only if C.7.4 lands a form change or C.7.2 hands a
+      coordinate here:
+      - C.6.4 tuned king danger, the phase limits and the lazy
+        thresholds on the forms of its day, and C.6.1's packet (§15)
+        plans no second tune. Do C.6's 53 options stand, take one more
+        rule-7c night alone (no code: C.6.2 built them), or join the
+        joint surface?
+      - the tempo's slope by material, if C.7.2 rules it a coordinate
+        the search must be fitted with and not a static form.
       Rarog import input (2026-11-30,
       `analysis/rarog_import_2026-11-30.md` §3.4 and §5 C, after Rarog's
       E.5): mechanisms priced both ways before the surface is chosen.
@@ -4217,7 +4358,11 @@ leaf's tag. Later phases carry only a class until they open.
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
 | C.6.4 | GAME_GATE | V | Prepared; the tune waits for the maintainer's idle night |
-| C.7 | RESEARCH | V | Not started; runs after C.6, from its head (2026-12-04) |
+| C.7.1 | RESEARCH | V | Not started; runs after C.6, from its head (2026-12-04) |
+| C.7.2 | RESEARCH | R3 | Not started; held `(ANY TIME)`, due before C.7.3 |
+| C.7.3 | RESEARCH | I2 | Not started; C.7.2's handoff confirms, splits or replaces it |
+| C.7.4 | RESEARCH | V | Not started; dropped with C.7.3 if C.7.2 closes `NOT_WORTH_PURSUING` |
+| C.7.5 | RESEARCH | V | Not started; runs only if C.7.1 or C.7.4 was accepted |
 | C.8.3 | RESEARCH | R3 | Not started |
 | C.8.4 | RESEARCH | I2 | Not started; C.8.3's handoff confirms, splits or replaces it |
 | C.8.5 | RESEARCH | R2 | Not started |
