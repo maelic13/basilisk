@@ -578,6 +578,13 @@ the 53. Added before any read:
   over C's validation and `bench 13` unchanged at C.6.2: 0.95.
 - A2. At most one of the 53 is inert: 0.7.
 
+### Rulings (maintainer, 2026-12-05, before C.6.3's reads)
+
+- **A1.5's skip:** research's recommendation is taken. The sweep
+  reports and skips nothing, B.6's form; PLAN's C.6.3 entry says so.
+- **A1.6's labels:** taken. Each coordinate is recorded fitted,
+  tune-held or unmeasured after the tune, and theta is baked whole.
+
 ### Separate findings (not for C.6)
 
 - **The OCB-with-pieces factor amplifies.** `22 + 3 × men` exceeds 64

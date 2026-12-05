@@ -84,6 +84,13 @@ registration before any build, read, sweep point or game:
 - **Predictions:** the frozen ones stand; A1 every re-gauge exact (0.95);
   A2 at most one of the 53 inert (0.7).
 
+#### RULINGS — 2026-12-05, before C.6.3's reads
+
+The maintainer took both of research's recommendations: the sweep
+reports and skips nothing (B.6's form), and the own-value rule is the
+three labels (fitted, tune-held, unmeasured), theta baked whole. The
+registered skip rule of the packet's section 8 no longer applies.
+
 #### RESULT — append after exposure
 
 - **C.6.2, the instrument** (2026-12-04, `73ae43b`, `7f851df`; not a

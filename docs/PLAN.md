@@ -3659,10 +3659,12 @@ has lost games in both engines (BAS-X02).
         invariants were restated. The sweep sets no rails and its loss
         column decides nothing. The own-value rule became three labels
         (fitted, tune-held, unmeasured). The gate is release against
-        release after the bake, a departure C.6.4 registers. Two rulings
-        wait for the maintainer: the own-value labels, and whether
-        C.6.3's sweep may skip the tune (research recommends B.6's
-        form: it reports and skips nothing).
+        release after the bake, a departure C.6.4 registers.
+      - **Ruled 2026-12-05** (maintainer, on research's
+        recommendation, before C.6.3's reads): the own-value labels
+        stand (fitted, tune-held, unmeasured; theta baked whole), and
+        C.6.3's sweep reports and skips nothing, B.6's form. So C.6
+        closes on the tune's labels, not on a written skip.
     - [x] **C.6.2** `[I2]` The constants as tune-build options
       The coordinates C.6.1 names become `BASILISK_TUNE` options, with
       the activation instrument C.6.1 specifies. The release build's
@@ -3699,8 +3701,9 @@ has lost games in both engines (BAS-X02).
       C.6.1's activation read, then rule 8's sweep (`bench 13` and WAC
       at 100k nodes, 0.5× to 2×) under its frozen classification. Both
       count fixed nodes, so a busy host changes only the wall time.
-      Flat or monotone on every coordinate skips the tune, by C.6.1's
-      own-value rule.
+      It reports and skips nothing (maintainer, 2026-12-05): WAC is a
+      tactical suite that cannot see most of these positional
+      coordinates, and the loss column decides nothing.
     - [ ] **C.6.4** `[V]` The tune and its gate
       One rule-7c SPSA over the coordinates C.6.3 passes, then theta's
       gate: both on an idle host, both the maintainer's runs, and the
@@ -4189,7 +4192,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.6.3 | RESEARCH | V | Not started; the instrument is built (C.6.2); its skip rule waits for the maintainer's ruling |
+| C.6.3 | RESEARCH | V | Not started; the instrument is built (C.6.2); the sweep reports and skips nothing (ruled 2026-12-05) |
 | C.6.4 | RESEARCH | V | Not started |
 | C.7 | RESEARCH | V | Not started; runs after C.6, from its head (2026-12-04) |
 | C.8.3 | RESEARCH | R3 | Not started |
