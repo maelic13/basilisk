@@ -585,6 +585,21 @@ the 53. Added before any read:
 - **A1.6's labels:** taken. Each coordinate is recorded fitted,
   tune-held or unmeasured after the tune, and theta is baked whole.
 
+### C.6.3's reads (2026-12-05)
+
+BAS-E69's RESULT has the numbers. The reading (inference):
+- **WAC cannot rank these coordinates.** At 100,000 nodes it moves
+  by up to 15 positions for a change that alters no tactic, so its
+  classes describe the tree's chaos more than a coordinate. The
+  rulings already took the decision away from it.
+- **The loss column points at the complexity term, the pawnless
+  steps and the mate drive**, the classes C.5 left unfitted, and at
+  none of the scale factors the C.3.6 review suspected. It is a
+  static read at a frozen K and a frozen linear surface, so it
+  says where the tune may find a gradient, not what one is worth.
+- **Every coordinate is live**, so the tune runs on all 53, as §9
+  registers.
+
 ### Separate findings (not for C.6)
 
 - **The OCB-with-pieces factor amplifies.** `22 + 3 × men` exceeds 64

@@ -36,7 +36,7 @@ not measured rankings.
 
 <!-- BEGIN GENERATED FROM docs/PLAN.md by `python tools/diag/check_roadmap.py --write-guide`; edit PLAN, not this block -->
 
-**Next step:** **C.6.3** `[V]` Activation read and curvature sweep — Claude Sonnet
+**Next step:** **C.6.4** `[V]` The tune and its gate — Claude Sonnet
 
 ### Phase A — Reset: documents, harness, instruments, baselines (EXTENDED)
 
@@ -112,7 +112,7 @@ the six-stage gating shape), are in
 - [ ] **C.6** Nonlinear HCE SPSA or a written skip
     - [x] **C.6.1** `[R2]` Surface, activation rule and registration
     - [x] **C.6.2** `[I2]` The constants as tune-build options
-    - [ ] **C.6.3** `[V]` Activation read and curvature sweep
+    - [x] **C.6.3** `[V]` Activation read and curvature sweep
     - [ ] **C.6.4** `[V]` The tune and its gate
 - [ ] **C.7** `[V]` Refit cycles
 - [ ] **C.8** Joint re-fit on the new evaluation

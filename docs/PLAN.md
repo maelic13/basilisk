@@ -3697,13 +3697,32 @@ has lost games in both engines (BAS-X02).
         instrument checks; C.6.3 reads every point itself.
       - `generate_spsa_surface.py --rule7c c6` writes the 53-coordinate
         surface; `KdBlockers` alone is under one step.
-    - [ ] **C.6.3** `[V]` Activation read and curvature sweep
+    - [x] **C.6.3** `[V]` Activation read and curvature sweep
       C.6.1's activation read, then rule 8's sweep (`bench 13` and WAC
       at 100k nodes, 0.5× to 2×) under its frozen classification. Both
       count fixed nodes, so a busy host changes only the wall time.
       It reports and skips nothing (maintainer, 2026-12-05): WAC is a
       tactical suite that cannot see most of these positional
       coordinates, and the loss column decides nothing.
+      **Closed 2026-12-05** (BAS-E69; `tools/results/c63/`, agent-run,
+      zero games, on the Tune build of `73ae43b` archived with its
+      hashes: `bench 13` 3,525,148 and both validation hashes):
+      - **Activation: all 53 live, none inert.** Every range end moves
+        `bench 13` (105 of 105); the fewest rows moved is
+        `EvalPawnlessLow` at 4, 271 rows.
+      - **WAC is chaotic here.** Solved runs 254 to 272 over the 208
+        points (the seed 269); a coordinate's five points spread 0 to
+        15. The frozen rule reads 7 flat, 34 curved and 12 monotone,
+        but the seed is at or above every point on 43 of 53: curved
+        mostly says the seed solves most. It decides nothing.
+      - **The loss column** (beside, deciding nothing): 17 intervals
+        above 0 of 208, against about 5 by chance. Smaller complexity
+        weights for passers, outflanking and infiltration; a larger
+        middlegame offset; a larger pawnless low step and a smaller
+        high one; smaller mate-drive weights; a higher first lazy
+        threshold (accuracy side only). No scale factor improves it.
+      - **No skip** (ruled 2026-12-05); no rail (Amendment 1). The
+        tune runs on all 53.
     - [ ] **C.6.4** `[V]` The tune and its gate
       One rule-7c SPSA over the coordinates C.6.3 passes, then theta's
       gate: both on an idle host, both the maintainer's runs, and the
@@ -4192,8 +4211,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.6.3 | RESEARCH | V | Not started; the instrument is built (C.6.2); the sweep reports and skips nothing (ruled 2026-12-05) |
-| C.6.4 | RESEARCH | V | Not started |
+| C.6.4 | RESEARCH | V | Not started; C.6.3 read all 53 live, no skip, no rail |
 | C.7 | RESEARCH | V | Not started; runs after C.6, from its head (2026-12-04) |
 | C.8.3 | RESEARCH | R3 | Not started |
 | C.8.4 | RESEARCH | I2 | Not started; C.8.3's handoff confirms, splits or replaces it |

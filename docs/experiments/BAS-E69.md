@@ -101,3 +101,32 @@ registered skip rule of the packet's section 8 no longer applies.
   `tools/results/c62/dryrun/`: the activation of `EvalKdEgScale` and
   `EvalPawnlessLow`, and the sweep of `EvalPawnlessLow`. C.6.3 reads
   every point in its own run.
+- **C.6.3, the activation read and the sweep** (2026-12-05, agent-run,
+  zero games). Binaries: the Tune build of `73ae43b`, archived in
+  `tools/results/c63/bin/` with SHA-256 (engine ab70c3af...,
+  eval_hash 383d18e8...), `bench 13` 3,525,148 at its defaults and the
+  validation hashes unchanged. Tables `tools/results/c63/screen/`
+  (`activation.tsv` f97f1cc3..., `sweep.tsv` 26b965b3...).
+  - Activation: 53 of 53 live, 0 inert; all 105 range ends move
+    `bench 13`.
+  - Sweep, 208 points: WAC solved 254 to 272 (seed 269), spreads 0 to
+    15 a coordinate; the frozen rule's classes 7 flat, 34 curved, 12
+    monotone, with the seed at or above every point on 43 of 53.
+    `bench 13` moves by a median 5.4% (largest 26.4%).
+  - Loss column: 17 of 208 intervals above 0 (about 5 by chance), in
+    the complexity weights (passed, outflanking, infiltration, the
+    middlegame offset), both pawnless steps, both mate-drive weights
+    and the first lazy threshold; none in a scale factor.
+  - Decides: nothing (no skip, no rail, by the rulings).
+- **Calibration so far** (frozen predictions, the rest at C.6.4):
+  - P1 every wire live (0.85): hit. C.6.2's wire test first missed two
+    coordinates for want of positions, not wiring.
+  - P2 at most two inert (0.7): hit, none; scored on the 53.
+  - P3 at least 30 flat on WAC (0.65): miss, 7. WAC at fixed nodes
+    moves with any change to the evaluation, so the flatness the
+    prediction expected was swamped by the tree's chaos (BAS-S61's
+    lesson, met on the evaluation's side).
+  - P4 a scale or complexity coordinate improves the loss (0.7): hit,
+    through the complexity weights; no scale factor did.
+  - P5 a lazy threshold improves the loss at 2x (0.5): hit, the first.
+  - A2 at most one of the 53 inert (0.7): hit.
