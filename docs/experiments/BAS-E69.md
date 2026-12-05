@@ -114,6 +114,18 @@ registered skip rule of the packet's section 8 no longer applies.
   above; about twelve hours to 2,000 (B.6.7's 60,000 games took 12.2).
   An idle host; nothing else, Rarog's harness included, plays beside
   it; Windows updates paused for the night.
+- **Independent check** (Basilisk Fable, read-only at `61ffe70`): no change
+  required. The tune file regenerates byte-identical; all 53 seeds, ranges,
+  steps and c_end values match Amendment 1; the binary advertises exactly
+  the 53 options with the file's defaults and ranges; its wires move
+  `bench 13` on this binary (`EvalKdBlockers` 13: 3,808,986, and back to
+  3,525,148 at 0); Colosseum's engine refresh (options, `isready`,
+  `ucinewgame`) is the order the reuse test plays.
+- **Accepted risk:** `EvalKdBlockers` sits on its floor, so a z past the
+  familywise line against it would end the night as STOP_RAIL with no
+  theta. It stays on the surface: one blocker's weight against an index
+  of hundreds is far below the gradient that line needs, so the chance is
+  well under one in a hundred.
 
 #### RESULT — append after exposure
 
