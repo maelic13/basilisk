@@ -3563,7 +3563,7 @@ has lost games in both engines (BAS-X02).
       - **No evaluation form changed**, so C.6's second cycle has no
         endgame form change to follow (C.6, *What is left for a plain
         cycle*).
-- [ ] **C.6** Nonlinear HCE SPSA or a written skip
+- [x] **C.6** Nonlinear HCE SPSA or a written skip
   Nonlinear HCE SPSA (archived 8.10): only live, frequent terms Texel cannot
   price, such as the king-danger map, from a zero-game activation and
   curvature screen; a written skip if the surface is flat.
@@ -3619,6 +3619,10 @@ has lost games in both engines (BAS-X02).
     options.
   Split 2026-12-04 (maintainer, at the leaf's opening): it held a
   design step and an engine change besides its measurements.
+  **Closed 2026-12-06** with C.6.4 (BAS-E69, BAS-E70): one rule-7c
+  tune over the 53 coordinates, its theta baked whole and kept at H1
+  (+4.9 ± 3.0 Elo, a first-crossing estimate). `bench 13` is
+  3,781,256 and the 53 are labelled fitted; no written skip.
     - [x] **C.6.1** `[R2]` Surface, activation rule and registration
       Zero games; written from Basilisk's code and its existing reads.
       - **The candidate list:** every numeric constant of C.3.5's
@@ -3723,7 +3727,7 @@ has lost games in both engines (BAS-X02).
         threshold (accuracy side only). No scale factor improves it.
       - **No skip** (ruled 2026-12-05); no rail (Amendment 1). The
         tune runs on all 53.
-    - [ ] **C.6.4** `[V]` The tune and its gate
+    - [x] **C.6.4** `[V]` The tune and its gate
       One rule-7c SPSA over the coordinates C.6.3 passes, then theta's
       gate: both on an idle host, both the maintainer's runs, and the
       gate's games read by §2's standing endgame audit. The lazy
@@ -3763,6 +3767,10 @@ has lost games in both engines (BAS-X02).
         on moves played at a winning score. It is met, and the five
         positions do not make C.5.3's case. C.7.1's gate is read by
         the same audit; no leaf is added.
+      **Closed 2026-12-06: theta is kept** (BAS-E70, ACCEPTED).
+      `bench 13` is 3,781,256, and the 53 coordinates are labelled
+      fitted, as the vector the gate accepts (the C.6.1 packet's
+      A1.6).
 - [ ] **C.7** Refit cycles and relational forms
   It was C.6 until 2026-12-04, C.5.2 until 2026-11-28 and C.8 until
   2026-11-18. Split on 2026-12-05 (below, before C.7.1).
@@ -4387,7 +4395,6 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.6.4 | GAME_GATE | V | H1 at 8,162 pairs (BAS-E70); the research read rules no hold, theta kept |
 | C.7.1 | RESEARCH | V | Not started; runs after C.6, from its head (2026-12-04) |
 | C.7.2 | RESEARCH | R3 | Not started; held `(ANY TIME)`, due before C.7.3 |
 | C.7.3 | RESEARCH | I2 | Not started; C.7.2's handoff confirms, splits or replaces it |

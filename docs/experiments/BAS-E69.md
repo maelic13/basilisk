@@ -186,3 +186,10 @@ registered skip rule of the packet's section 8 no longer applies.
   - The gate's instrument: the gain read is under +10, so SPRT `[0,3]`
     (PROCESS item 6), release against release after the bake.
   - P6 the tune runs (0.95): hit. P7 quiet at 2,000 (0.55): hit.
+- **C.6.4, the gate** (BAS-E70, 2026-12-06): H1 at 8,162 pairs, +4.9 ±
+  3.0 Elo (a first-crossing estimate). The standing audit's KRPP-KR
+  line and C.5.3's trigger went to research and hold nothing. Theta is
+  kept, and `bench 13` is 3,781,256.
+  - Labels after the gate: all 53 fitted, as the vector the gate
+    accepts (A1.6).
+  - P8 the gate +6 Elo, 80% band −2 to +15, theta accepted (0.55): hit.

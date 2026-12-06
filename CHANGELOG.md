@@ -35,8 +35,7 @@ and next step).
   stopped when it was sure, so the figure is the estimate at the stop
   rather than a precise size). On a fixed set of 480 won endgames it
   converts as many as before or more (443, 448 and 457 at three search
-  sizes, against 441, 448 and 457). The `bench` fingerprint is now
-  **3,525,148**.
+  sizes, against 441, 448 and 457).
 - Mating a lone king with a queen or a rook now follows a fixed technique:
   drive the defending king to the edge and bring the attacking king closer.
   Before, the score in these endings came from the general evaluation, so
@@ -48,6 +47,16 @@ and next step).
   Stockfish 16 with its classical evaluation now leads Basilisk by
   **12.9 Elo** at `3+0.03` and **18.9 Elo** at `10+0.1` (3,000 games
   each).
+- Fifty-three numbers in the evaluation that cannot be fitted on
+  positions were tuned by playing games instead: how an attack on the
+  king is counted, where the middlegame ends and the endgame begins, how
+  far drawish endings are scaled down, and when the evaluation may stop
+  early. Against the version before this change it measured **+4.9 Elo**
+  at `3+0.03` (16,324 games, a sequential test stopped when it was sure,
+  so the figure is the estimate at the stop rather than a precise size).
+  On a fixed set of 480 won endgames it converts 440, 456 and 459 at
+  three search sizes, against 443, 448 and 457. The `bench` fingerprint
+  is now **3,781,256**.
 
 ---
 
