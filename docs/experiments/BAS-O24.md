@@ -75,3 +75,51 @@ the fit, never after.
   research before the SPRT, with the tables.
 - Otherwise the refit goes to BAS-E71. One run, never extended or re-run
   on the same corpus and commit.
+
+#### AMENDMENT 1 — 2026-12-06, research (Fable), before D's rows exist
+
+Recorded by implementation from research's ruling; zero games of
+research's own. Its read of D's first 4,366 games of slice 00 against C's
+and A's games from the same starts (train starts only, 3,952 pairs) is
+in `tools/results/c71/research-dependence/` (`SHA256SUMS` there).
+
+- **Measured.** The result correlation by start is C–D 0.266 (SE about
+  0.015) and A–C 0.227 on the same starts (0.231 on all 48,299
+  validation starts): the start's own value is nearly all of it, the
+  engines' closeness adds about 0.03. The games part at once: shared
+  prefix median 1 ply, mean 1.5; 1.4% share 10 plies or more; 14 of
+  3,952 identical. 3.3% of D's sampled rows were also sampled in C,
+  mostly the start itself; 92.4% of D's sampled positions never occur in
+  C's game.
+- **Books: the reuse stands.** A shared book costs no position
+  diversity; its only cost is a label dependence of at most 0.27 between
+  the two games of a start, so C and D pooled are worth at least
+  2 / 1.27 = 1.57 corpora, not 2.
+  - Any read or fit that pools C and D takes the start as its unit (a
+    bootstrap over `start_id`, never `game_id`) and counts the pool as
+    about 1.6 corpora.
+  - The next corpus (C.7.5's, or an extension C.7.2 asks for) uses a
+    new disjoint book, which needs the maintainer's leave for `A:`. A
+    note for the close, not a PLAN edit now.
+- **The test split: not claimed here.** This replaces "D's is claimed
+  once, after the gate" above. The verdict is the SPRT, a test loss
+  decides nothing, and `claim_test.py` allows one claim a corpus. C.7.4
+  needs a test split no selection has read over C and D on these
+  starts; C.7.2 registers that claim. "A new untouched test split" is
+  met by D's split existing and staying unread.
+- **The refit as registered**, and BAS-O19's proofs kept in the record:
+  `--verify` exact on D's validation at the seed and at the bake, and the
+  played hash identical through the re-level and the bake.
+- **Pre-game flags** are not pre-authorised: a flagged band or class
+  goes to research with the tables before the SPRT. Research's prior: a
+  flag of R's size in R's places does not hold; a second loss at phases
+  0–1 on top of R's is a trend to read first.
+
+**Research's prediction, frozen 2026-12-06** (implementation's above
+stands beside it):
+- The refit lowers D's validation loss by 0.05%, 80% band 0.015% to
+  0.15%.
+- D's K pair within 6% of C's in both halves: 0.8.
+- Marginal piece values within ±5% of the head's in every band: 0.85.
+- The pre-game check flags at least one band or class: 0.6, most likely
+  phases 0–1.

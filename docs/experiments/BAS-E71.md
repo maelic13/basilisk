@@ -77,3 +77,32 @@ Implementation's (Opus), before corpus D or any fit exists.
   head stays at 3,781,256. D's test split stays unclaimed.
 - The estimate at a stop is a first-crossing estimate. Never extended or
   re-run on the same pair.
+
+#### AMENDMENT 1 — 2026-12-06, research (Fable), before any fit or game
+
+Recorded by implementation from research's ruling.
+
+- **The cap: 30,000 pairs, if the maintainer grants it before the first
+  game; otherwise 20,000 stands.** PLAN §4's drift model at this clock
+  (about 1.77 nElo an Elo): +3 Elo stops near 15,600 pairs, +2 Elo near
+  28,800, and at 0 Elo H0 needs about 39,400. At 20,000 about half of
+  research's prior ends unresolved, which the cycle rule reads as a
+  stop. 30,000 pairs is about 10 h at C.6.4's rate (99.5 games a minute)
+  against 6.7 h. At 20,000, a true +2 is likelier unresolved than
+  accepted. The cap in force is written in the pre-game record before
+  the first game.
+- **At the cap:** not baked, recorded unresolved; C.7.4's whole-surface
+  fit on C and D is the retry, and C.7.5 does not run on it.
+- **The test split:** D's is not claimed at the close, whatever the
+  verdict (BAS-O24, Amendment 1). This replaces the claim in the
+  registered rule's first item.
+- Everything else stands: bounds, clock, book, seed 710071, the
+  pre-game checks, and the standing audit at C.5.7's swap line.
+
+**Research's prediction, frozen 2026-12-06** (implementation's above
+stands beside it): +3 Elo, 80% band −2 to +9; structure says +1 to +2,
+since D replaces C's sampling noise rather than adding rows, and
+research's +4 for the first cycle read +14.3, so it shades up. At cap
+30,000: H1 0.50, H0 0.15, the cap 0.35. At cap 20,000: H1 0.42, H0
+0.08, the cap 0.50. The standing audit flags a family against the
+candidate: 0.18.
