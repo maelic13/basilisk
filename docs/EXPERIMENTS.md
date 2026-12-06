@@ -451,6 +451,7 @@ future work needs to re-open either cluster is now counted rather than guessed.
 - [BAS-E67](experiments/BAS-E67.md) — C.3.6: Basilisk's own forms, the screen's candidate against the base, one cluster SPRT `[0,3]`, cap 20,000 pairs — withdrawn before any game (maintainer, 2026-11-27)
 - [BAS-E69](experiments/BAS-E69.md) — C.6: the nonlinear HCE surface, its activation read and curvature sweep, then one rule-7c tune — COMPLETE 2026-12-06: all 53 coordinates live; the sweep decides nothing; STOP_QUIET at 2,000 (60,000 games), 46 of 53 moved and none by a whole step; theta baked whole, `bench 13` 3,781,256, kept by BAS-E70; the 53 labelled fitted
 - [BAS-E70](experiments/BAS-E70.md) — C.6.4's gate: C.6's baked theta against the head, SPRT `[0,3]`, release against release, cap 20,000 pairs — ACCEPTED 2026-12-06: H1 at 8,162 pairs (16,324 games, LLR +2.95), +4.9 ± 3.0 Elo (4374-7808-4142, first-crossing), one host-stall time loss; bracket 440/456/459 vs base 443/448/457, no hard failure; the audit's KRPP-KR line (17 against 14) and C.5.3's retry trigger read by research and holding nothing; theta kept, `bench 13` 3,781,256
+- [BAS-E71](experiments/BAS-E71.md) — C.7.1's gate: the second cycle's refit against the head, SPRT `[0,3]`, release against release, cap 20,000 pairs — REGISTERED 2026-12-06
 
 - [BAS-X11](experiments/BAS-X11.md) — current standing, 12,000-game Colosseum round robin — see entry
 
