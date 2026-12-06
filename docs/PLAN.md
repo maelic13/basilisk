@@ -415,7 +415,7 @@ derivations are in the linked records.
 | Protocol: `ponderhit` owned by the UCI thread; setup work done before `readyok`, never on the clock; a rejected `position` exits with status 1; tablebase PV lines time-boxed the Stockfish way | BAS-C10–BAS-C13; `tests/test_engine_ponder.cpp`, `tests/test_uci_protocol.cpp` |
 | Search parameters have one source (the X-macro table) | `src/search_params.h` |
 | Endgame measurement layers (truth, move quality, conversion, strength) | `analysis/endgame_measurement_layers_v1.md`; `DESIGN.md` §4 |
-| Every later evaluation gate's games, both arms, and every frontier or field read's are audited against Syzygy by family, beside the truth bracket; a family three or more half points worse than the base arm, or over its retry trigger, goes to research before the verdict is recorded | `tools/diag/endgame_game_audit.py`; BAS-D25; C.5.7 |
+| Every later evaluation gate's games, both arms, and every frontier or field read's are audited against Syzygy by family, beside the truth bracket; a family the tool flags against the candidate (it discards more half points there than the base arm, at a swap probability under 0.05), or a retry trigger that fires, goes to research before the verdict is recorded | `tools/diag/endgame_game_audit.py --candidate`; BAS-D25; C.5.7; BAS-E70 |
 | Behaviour-neutral change = exact fingerprint plus targeted checks plus pooled NPS | `agents/implementation.md`, *Qualifying a change* |
 | Diagnostic counters: one table, each counter with its unit and denominator; names and units are the cross-engine contract, extended at the end and never renamed | `src/search_diagnostics.h`; `tools/diag/run_suite.py` |
 | Cross-engine board timings are compared only on the `cross-engine-board-v1` profile and its five-position corpus | `tests/board_performance.cpp` |
@@ -3560,6 +3560,26 @@ has lost games in both engines (BAS-X02).
         discards three or more half points more than the base arm, or a
         trigger that fires, goes to research before the gate's verdict
         is recorded. It takes about a minute.
+      - **The family line, changed 2026-12-06** (maintainer, on
+        BAS-E70's research read). A fixed three half points flagged
+        some family in 89% of gates of that size with the arms' labels
+        swapped at random, and counted three discards in one ending as
+        three.
+        - The line is now the tool's flag: with
+          `--candidate <the candidate's name>` added to the command
+          above, a family is flagged when the candidate discards more
+          half points in it than the base and a margin that large
+          comes with probability under 0.05 when each game's two
+          engines trade places at random. A game is the unit.
+        - On BAS-E70's games that flags some family in 16% of such
+          draws, and none as played (KRPP-KR reads 0.32).
+        - What it gives up: a family needs five games one way to reach
+          the line (four read 0.06), and on BAS-E70's games only 6 of
+          the 49 families with a discard could reach it. The retry
+          triggers, which are counts and not margins, stay the cover
+          for rare families.
+        - The tool also prints each arm's won and drawn positions to
+          move in a family, so discards read as rates.
       - **No evaluation form changed**, so C.6's second cycle has no
         endgame form change to follow (C.6, *What is left for a plain
         cycle*).
@@ -3761,8 +3781,8 @@ has lost games in both engines (BAS-X02).
         defences go at the same rate, and by result the family's games
         cost the candidate 9 half points and the base 13.
       - The line of three half points flags some family in about nine
-        gates of ten at this sample: an input for the standing audit's
-        rule, which the maintainer owns.
+        gates of ten at this sample. The maintainer changed the line
+        the same day (C.5.7, *The family line*; §2).
       - C.5.3's trigger is the head's, not theta's: both arms fire it,
         on moves played at a winning score. It is met, and the five
         positions do not make C.5.3's case. C.7.1's gate is read by

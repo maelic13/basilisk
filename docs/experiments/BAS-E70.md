@@ -267,6 +267,13 @@ Zero games. The scripts, the probe's source and its outputs are in
 - **Calibration:** the frozen 0.15 for a flagged family was far too
   low. A fixed line of three half points flags some family in about
   nine gates of ten at this sample.
+- **The line after this gate** (maintainer, 2026-12-06; PLAN C.5.7):
+  the audit flags a family against the candidate at a swap
+  probability under 0.05, a game the unit. On these games the tool
+  flags none (KRPP-KR 0.32; the smallest is KNPP-KN's 0.06, against
+  the base), and some family in 16% of draws with the labels swapped
+  (100,000 draws, seed 640070; the old line 89%).
+  `tools/results/c64-gate/research-read/endgame-audit-swap.{txt,json}`.
 
 **ACCEPTED 2026-12-06.** H1 with no hold: theta is kept, `bench 13`
 is 3,781,256, and the 53 coordinates are fitted.
