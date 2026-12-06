@@ -1,0 +1,77 @@
+# BAS-E70
+
+**BAS-E70 — C.6.4's gate: C.6's baked theta against the head, SPRT `[0,3]`, release against release**
+
+- Date / owner / category: registered 2026-12-06, before the pre-game
+  bracket and before any game; maintainer-run; evaluation, parameter fit.
+- Base: the head before the bake, `69fd194` (engine as `73ae43b`),
+  `bench 13` 3,525,148:
+  `tools/test_engines/basilisk-c64-base-pext-pgo.exe`, SHA-256
+  8F7584F6F72B40FF3A70A35F82B2A51AABCBF77A6F2658D8B20B446F43C73729.
+- Candidate: theta baked (`bb522d9`), built at `da8b563`, `bench 13`
+  3,781,256 (equal to the tune binary's with theta set):
+  `tools/test_engines/basilisk-c64-cand-pext-pgo.exe`, SHA-256
+  D4CBA0EECFE57954148238F6ACA3926DBF25914A2080C35D71D3E025E97D665E.
+- Both: clean final-PGO PEXT release builds by `tools/build_test.ps1
+  -Flavor Release`, Clang 23.1.6 for both, manifests clean.
+- Research question: does BAS-E69's theta, one rule-7c night over the
+  rebuilt evaluation's 53 unfitted magnitudes, gain strength?
+- Interacting mechanisms: the C.6.1 packet's §5; the fitted-constant
+  analysis (`analysis/c64_constants_2026-12-06.md`).
+- Competing hypotheses: the tune read quiet and its own gain read was
+  +3.8 Elo against a null SD of 4.0, so theta may be noise around the
+  seed.
+
+#### CONDITIONS
+
+- **A registered departure** from PROCESS's go/no-go item 6, which gates
+  theta on the tune binary and then bakes: here theta is baked first and
+  the gate is release against release (the C.6.1 packet's A1.7). The lazy
+  thresholds were fitted to the tune build's evaluation cost, so only the
+  release builds price them honestly.
+- **The instrument**, by item 6: the tune's own gain read is under +10,
+  so SPRT `[0,3]` nElo. Colosseum CLI `sprt` through `tools/colosseum.ps1`,
+  `3+0.03`, margin 20 ms, 1T, Hash 64, `UHO_Lichess_4852_v1.epd` in
+  random order, paired and colour-reversed, no adjudication, no
+  tablebases, fault cap 0, seed 640070. Nothing else runs on the host.
+- **Cap 20,000 pairs**, sized by PLAN §4's drift model (8.3e-6 per game
+  per bracket width per nElo from the midpoint): at the tune's read,
+  about +3.8 Elo (some +6.6 nElo), the test is expected to stop near
+  11,500 pairs; at the frozen prior of +6 Elo, near 7,000; at +2 Elo the
+  cap binds first.
+- **Pre-game checks**, before the first game, each a hold if it fails:
+  release CTest green at the candidate (59 of 59); `test_endgames
+  --conversion` 24 of 24; the lazy-exit audit at theta beside the seed's;
+  and the C.2.7 endgame bracket at 21,000, 64,000 and 190,000 nodes,
+  base and candidate. In the bracket a hard failure
+  (`new_rule50_failure`, `engine_anomaly`, `malformed_record`) holds the
+  gate for research. Clean-win discards are recorded and handed to the
+  standing audit's family read; they hold nothing (C.5 closed with the
+  audit as its standing read).
+- **The standing endgame audit** (PLAN §2): both arms' games read by
+  `tools/diag/endgame_game_audit.py` before the verdict is recorded. A
+  family where the candidate discards three or more half points more than
+  the base, or a trigger that fires, goes to research first.
+- No bound, cap, book, clock or adjudication changes after a game is seen.
+
+#### PRE-REGISTERED PREDICTION — frozen 2026-12-06
+
+- BAS-E69's P8 stands: +6 Elo, 80% band −2 to +15; theta accepted 0.55.
+- Given the tune's read since (+3.8 against a null SD of 4.0): H1 inside
+  the cap 0.45; H0 0.15; the cap reached unresolved 0.40.
+- The standing audit flags a family: 0.15.
+
+#### Registered rule
+
+- **H1 with no hold:** theta is kept; the bake stays; `bench 13`
+  3,781,256 becomes the fingerprint; the 53 coordinates are labelled
+  fitted (the vector the gate accepts).
+- **H0 or the cap:** theta is not kept; the bake is reverted and the head
+  stays at 3,525,148; the 53 are labelled tune-held. C.6 closes on that
+  record.
+- The estimate at a stop is a first-crossing estimate. Never extended or
+  re-run on the same pair.
+
+#### PRE-GAME RECORD — append before the first game
+
+#### RESULT — append after exposure

@@ -449,6 +449,7 @@ future work needs to re-open either cluster is now counted rather than guessed.
 - [BAS-E68](experiments/BAS-E68.md) — C.5.1.1: the head with the king's and the passers' slots at the reference's seed values against the head, three reads of 3,000 games in Basilisk's own search; diagnostic arms, never shipped. — COMPLETE 2026-11-28: both −5.2 [−12.8, +2.4], the passers −5.1 [−12.2, +2.0], the king −4.9 [−12.5, +2.8]; the falsifier fired, the seed's values gain nothing in this search and both candidates close; 1 of 3 predictions held
 - [BAS-E67](experiments/BAS-E67.md) — C.3.6: Basilisk's own forms, the screen's candidate against the base, one cluster SPRT `[0,3]`, cap 20,000 pairs — withdrawn before any game (maintainer, 2026-11-27)
 - [BAS-E69](experiments/BAS-E69.md) — C.6: the nonlinear HCE surface, its activation read and curvature sweep, then one rule-7c tune — registered
+- [BAS-E70](experiments/BAS-E70.md) — C.6.4's gate: C.6's baked theta against the head, SPRT `[0,3]`, release against release, cap 20,000 pairs — registered
 
 - [BAS-X11](experiments/BAS-X11.md) — current standing, 12,000-game Colosseum round robin — see entry
 
