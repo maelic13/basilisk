@@ -309,6 +309,38 @@ class SurfaceTests(unittest.TestCase):
             with self.assertRaises(ValueError, msg=text):
                 surface.b67_parameters(header, literals, text)
 
+    def test_c6_surface_is_the_registered_53(self):
+        parameters = surface.c6_parameters(surface.EVAL_STRUCTURE.read_text(encoding="utf-8"),
+                                           surface.EVAL_PARAMS_HEADER.read_text(encoding="utf-8"))
+        self.assertEqual(len(parameters), 53)
+        by_name = {p[0]: p[1:] for p in parameters}
+        # The packet's Amendment 1 ranges, at C.6's baked theta (BAS-E69).
+        self.assertEqual(by_name["EvalMidgameLimit"], (15205, 9000, 16604))
+        self.assertEqual(by_name["EvalCxOffset"], (838, 440, 1760))
+        self.assertEqual(by_name["EvalSfQueenBase"], (288, 144, 512))
+        self.assertEqual(by_name["EvalPawnlessLow"], (15, 4, 32))
+        self.assertEqual(by_name["EvalKingAttackWeight4"], (10, 5, 20))
+        self.assertEqual(by_name["EvalKdFlankAttack"], (31, 0, 64))
+        self.assertEqual(by_name["EvalKdShelter"], (84, 0, 128))
+        self.assertEqual(by_name["EvalKdOffset"], (106, -100, 200))
+        self.assertEqual(by_name["EvalSpaceWeight"], (14, 7, 30))
+
+    def test_c6_room_names_kdblockers_alone(self):
+        parameters = surface.c6_parameters(surface.EVAL_STRUCTURE.read_text(encoding="utf-8"),
+                                           surface.EVAL_PARAMS_HEADER.read_text(encoding="utf-8"))
+        _, report = surface.render_rule7c(parameters, 6000, "c6")
+        self.assertEqual(len(report), 1)
+        self.assertIn("EvalKdBlockers", report[0])
+        self.assertIn("under one step", report[0])
+
+    def test_c6_surface_rejects_a_seed_outside_its_range(self):
+        structure = "    E(midgame_limit, EvalMidgameLimit, 20000, 9000, 16604)\n"
+        with self.assertRaises(ValueError):
+            surface.c6_parameters(structure, "")
+        knob = "    KS(EvalKdOffset, kd_offset, -100, 200)\n"
+        with self.assertRaises(ValueError):
+            surface.c6_parameters(knob, "    int kd_offset = 250;\n")
+
     def test_rule7c_head_room_matches_the_recorded_count(self):
         # BAS-S57 counted 10 of the head's 74 coordinates short of two steps of
         # room at their seeds, 3 of them of one. B.6.7's rails (BAS-S61 section 5)

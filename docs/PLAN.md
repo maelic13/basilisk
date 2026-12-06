@@ -415,7 +415,7 @@ derivations are in the linked records.
 | Protocol: `ponderhit` owned by the UCI thread; setup work done before `readyok`, never on the clock; a rejected `position` exits with status 1; tablebase PV lines time-boxed the Stockfish way | BAS-C10–BAS-C13; `tests/test_engine_ponder.cpp`, `tests/test_uci_protocol.cpp` |
 | Search parameters have one source (the X-macro table) | `src/search_params.h` |
 | Endgame measurement layers (truth, move quality, conversion, strength) | `analysis/endgame_measurement_layers_v1.md`; `DESIGN.md` §4 |
-| Every later evaluation gate's games, both arms, and every frontier or field read's are audited against Syzygy by family, beside the truth bracket; a family three or more half points worse than the base arm, or over its retry trigger, goes to research before the verdict is recorded | `tools/diag/endgame_game_audit.py`; BAS-D25; C.5.7 |
+| Every later evaluation gate's games, both arms, and every frontier or field read's are audited against Syzygy by family, beside the truth bracket; a family the tool flags against the candidate (it discards more half points there than the base arm, at a swap probability under 0.05), or a retry trigger that fires, goes to research before the verdict is recorded | `tools/diag/endgame_game_audit.py --candidate`; BAS-D25; C.5.7; BAS-E70 |
 | Behaviour-neutral change = exact fingerprint plus targeted checks plus pooled NPS | `agents/implementation.md`, *Qualifying a change* |
 | Diagnostic counters: one table, each counter with its unit and denominator; names and units are the cross-engine contract, extended at the end and never renamed | `src/search_diagnostics.h`; `tools/diag/run_suite.py` |
 | Cross-engine board timings are compared only on the `cross-engine-board-v1` profile and its five-position corpus | `tests/board_performance.cpp` |
@@ -3560,11 +3560,240 @@ has lost games in both engines (BAS-X02).
         discards three or more half points more than the base arm, or a
         trigger that fires, goes to research before the gate's verdict
         is recorded. It takes about a minute.
+      - **The family line, changed 2026-12-06** (maintainer, on
+        BAS-E70's research read). A fixed three half points flagged
+        some family in 89% of gates of that size with the arms' labels
+        swapped at random, and counted three discards in one ending as
+        three.
+        - The line is now the tool's flag: with
+          `--candidate <the candidate's name>` added to the command
+          above, a family is flagged when the candidate discards more
+          half points in it than the base and a margin that large
+          comes with probability under 0.05 when each game's two
+          engines trade places at random. A game is the unit.
+        - On BAS-E70's games that flags some family in 16% of such
+          draws, and none as played (KRPP-KR reads 0.32).
+        - What it gives up: a family needs five games one way to reach
+          the line (four read 0.06), and on BAS-E70's games only 6 of
+          the 49 families with a discard could reach it. The retry
+          triggers, which are counts and not margins, stay the cover
+          for rare families.
+        - The tool also prints each arm's won and drawn positions to
+          move in a family, so discards read as rates.
       - **No evaluation form changed**, so C.6's second cycle has no
         endgame form change to follow (C.6, *What is left for a plain
         cycle*).
-- [ ] **C.6** `[V]` Refit cycles
-  It was C.5.2 until 2026-11-28 and C.8 until 2026-11-18.
+- [x] **C.6** Nonlinear HCE SPSA or a written skip
+  Nonlinear HCE SPSA (archived 8.10): only live, frequent terms Texel cannot
+  price, such as the king-danger map, from a zero-game activation and
+  curvature screen; a written skip if the surface is flat.
+  It was C.7 until 2026-12-04, C.6 until 2026-11-28 and C.9 until
+  2026-11-25.
+  Ahead of the second refit cycle since 2026-12-04 (maintainer): the
+  first cycle is done (BAS-E66), so this leaf's screen reads its
+  constants around Basilisk's own fitted linear values, and the
+  second cycle (C.7) then refits that surface to whatever this leaf
+  moves.
+  Scope since 2026-11-25 (maintainer; the rebuild packet's §8 and §13):
+  the rebuilt evaluation's structure constants, which no static fit
+  prices: the phase limits, the lazy thresholds, king danger's
+  threshold and divisors, the complexity and scale-factor numbers.
+  They ship at the donor's values until this leaf fits them, so a
+  written skip is not open while one of them is unfitted.
+  C.3.5's inventory of them is this leaf's surface list, and the
+  constants become tune-build options here.
+  From C.3.6, 2026-11-27 (the packet's R8 and Amendment 2):
+  - The first refit cycle froze the 22 king-danger knobs
+    (`KingAttackWeight`, `SafeCheck`, `Kd*`) and `SpaceWeight`, and
+    routed them here. They join this leaf's candidate surface, read by
+    its activation and curvature screen like any other coordinate.
+  - The null refits' stage vectors (`tools/results/c36-screen-A/N/fit`,
+    `c36-screen-A2/N/fit`) show how far a static stage walks them.
+  - The 36 imbalance knobs are not on this surface: games cannot price
+    them, and C.7 holds their pin.
+  - The scale-factor and complexity numbers stay on this surface: C.5.2
+    sent them to no static fit (its packet's §7), and C.5.3 closed
+    without one (maintainer, 2026-12-04). C.5.3's retry trigger includes
+    this leaf's screen finding a scale number active.
+  From C.5.6 (2026-12-04, BAS-D26; information for this leaf's screen,
+  not a decision). Two endgame-layer terms that are not on the surface
+  list move the search far more than they move its answers:
+  - `mate_drive_eg` (`src/eval_endgame.h`; its 5 and 4 frozen and
+    untraced, C-36) shut in rook endings with pawns: `bench 13` −7.9%
+    (3,247,714), 141 of BAS-E53's 841 frozen moves changed, and the same
+    share of only-moves found (155 against 156 of 161). Fewer nodes for
+    the same answers there; whether the saved nodes buy depth that wins
+    games is not measured. A switch or coordinate for it alters moves, so
+    its gate is a strength gate.
+  - The Lucena lift in `krpkr_scale` (up to 128/64) held to 300 cp:
+    `bench 13` +6.7%, 95 moves changed, the same 156. A constructed
+    Lucena position scores 2,170 on the head against KQ-KR's median of
+    448: the join is not monotone, and no cost of it is measured.
+  Rarog audit inputs (2026-10-24, `analysis/rarog_audit_2026-10-24.md`; IDs
+  are its items):
+  - The nonlinear sweep (C-122); initiative and mop-up are untraced (C-47,
+    C-36); the king-danger clamp (C-113).
+  - The lazy thresholds' refit (C-98, moved from C.7 on 2026-11-26): the
+    two exits' thresholds and their npm divisor are on this surface. A
+    runtime threshold clears the caches (C-42) once they are tune-build
+    options.
+  Split 2026-12-04 (maintainer, at the leaf's opening): it held a
+  design step and an engine change besides its measurements.
+  **Closed 2026-12-06** with C.6.4 (BAS-E69, BAS-E70): one rule-7c
+  tune over the 53 coordinates, its theta baked whole and kept at H1
+  (+4.9 ± 3.0 Elo, a first-crossing estimate). `bench 13` is
+  3,781,256 and the 53 are labelled fitted; no written skip.
+    - [x] **C.6.1** `[R2]` Surface, activation rule and registration
+      Zero games; written from Basilisk's code and its existing reads.
+      - **The candidate list:** every numeric constant of C.3.5's
+        inventory and the 23 knobs, each with its site, what it gates
+        and what it interacts with. The categorical ones (the outpost
+        and mobility-area ranks) and the gauges are held fixed, each
+        with its reason.
+      - **The activation measure and the selection rule**, frozen
+        before any read: which coordinates rule 8's sweep takes and
+        which the tune may take, in rule 7c's shape.
+      - **The own-value rule** for a constant the sweep reads flat or
+        the tune leaves quiet. It settles the lead text's "a written
+        skip is not open while one of them is unfitted".
+      - **The sweep's classification and the prediction**, frozen, and
+        the registration.
+      **Closed 2026-12-04** (BAS-E69;
+      `analysis/c61_hce_surface_2026-12-04.md`):
+      - **The surface:** 58 coordinates, 35 structure constants and
+        the 23 knobs (§2). The gauges, the material-class definitions,
+        the categorical masks, the imbalance knobs, the Lucena lift and
+        every search coordinate stay fixed (§3). Three knob divisors
+        are re-gauged exactly, so a step resolves (§4).
+      - **No selection by screen.** The activation read proves each
+        coordinate live and drops only an inert one (§7). The sweep
+        decides the skip and the rails; a flat WAC column drops nothing
+        (§8; BAS-S61's Amendment 2).
+      - **The tune** is registered in rule 7c's shape, seed 69001, held
+        at 2,000 (§9); C.6.4 registers the gate.
+      - **The own-value rule** (§10) is a recommendation: a constant is
+        Basilisk's own when a Basilisk measurement set or confirmed it.
+        The maintainer rules on it before C.6.4's bake.
+      - **Amended the same day, before any read** (the packet's
+        Amendment 1, an independent review): the surface is 53. The
+        passer king-proximity cap left (it is the passer tables'
+        width), and four staircases left as form. The small weights
+        are re-gauged exactly and seven knob ranges narrowed, so every
+        coordinate but `KdBlockers` has two steps of room. Two false
+        invariants were restated. The sweep sets no rails and its loss
+        column decides nothing. The own-value rule became three labels
+        (fitted, tune-held, unmeasured). The gate is release against
+        release after the bake, a departure C.6.4 registers.
+      - **Ruled 2026-12-05** (maintainer, on research's
+        recommendation, before C.6.3's reads): the own-value labels
+        stand (fitted, tune-held, unmeasured; theta baked whole), and
+        C.6.3's sweep reports and skips nothing, B.6's form. So C.6
+        closes on the tune's labels, not on a written skip.
+    - [x] **C.6.2** `[I2]` The constants as tune-build options
+      The coordinates C.6.1 names become `BASILISK_TUNE` options, with
+      the activation instrument C.6.1 specifies. The release build's
+      `bench 13` stays 3,525,148 exactly. A runtime lazy threshold
+      clears the caches (C-42).
+      **Closed 2026-12-04** (`73ae43b`, `7f851df`; BAS-E69):
+      - **The options.** The 30 structure coordinates and the 23 knobs
+        are Tune-build UCI options `Eval*` from `src/eval_structure.h`;
+        a release build reads each as a constant at its seed.
+      - **The re-gauges are exact** (the packet's A1 prediction hit):
+        release `bench 13` 3,525,148, and the served and verdict hashes
+        over corpus C's 209,444 validation rows (fb1ed67763bb0dac and
+        270adb10f69078c5) are equal in the base, the release and the
+        Tune build at its defaults.
+      - **The vector schema is v2.** The engine's loader, the tuner's
+        `--init` and `bake.py` refuse a v1 vector, where two knobs were
+        eighths; `seed_transplant.py` converts an older header's (from
+        `060e0ee`: 0 slots moved).
+      - **Tests** in CTest and CI's Tune step: `test_eval_tune` (the
+        wire, the caches, colour symmetry at moved values, A1.4 at every
+        range end and three corners) and `eval_tune_reuse` and
+        `eval_tune_box` (a reused process searches as a fresh one; the
+        box's corners and two first-iteration arms exit 0). The wire
+        test failed first on two coordinates the tracked suites never
+        reach, so it can fail; three corpus positions now reach them.
+      - **The screen driver**, `tools/diag/c6_screen.py`, reproduces
+        L_C(R) = 0.08880492 on the tuner's 197,304 rows before any read
+        and refuses otherwise (proven on a truncated row list). It was
+        dry-run on two coordinates' activation and one's sweep, as
+        instrument checks; C.6.3 reads every point itself.
+      - `generate_spsa_surface.py --rule7c c6` writes the 53-coordinate
+        surface; `KdBlockers` alone is under one step.
+    - [x] **C.6.3** `[V]` Activation read and curvature sweep
+      C.6.1's activation read, then rule 8's sweep (`bench 13` and WAC
+      at 100k nodes, 0.5× to 2×) under its frozen classification. Both
+      count fixed nodes, so a busy host changes only the wall time.
+      It reports and skips nothing (maintainer, 2026-12-05): WAC is a
+      tactical suite that cannot see most of these positional
+      coordinates, and the loss column decides nothing.
+      **Closed 2026-12-05** (BAS-E69; `tools/results/c63/`, agent-run,
+      zero games, on the Tune build of `73ae43b` archived with its
+      hashes: `bench 13` 3,525,148 and both validation hashes):
+      - **Activation: all 53 live, none inert.** Every range end moves
+        `bench 13` (105 of 105); the fewest rows moved is
+        `EvalPawnlessLow` at 4, 271 rows.
+      - **WAC is chaotic here.** Solved runs 254 to 272 over the 208
+        points (the seed 269); a coordinate's five points spread 0 to
+        15. The frozen rule reads 7 flat, 34 curved and 12 monotone,
+        but the seed is at or above every point on 43 of 53: curved
+        mostly says the seed solves most. It decides nothing.
+      - **The loss column** (beside, deciding nothing): 17 intervals
+        above 0 of 208, against about 5 by chance. Smaller complexity
+        weights for passers, outflanking and infiltration; a larger
+        middlegame offset; a larger pawnless low step and a smaller
+        high one; smaller mate-drive weights; a higher first lazy
+        threshold (accuracy side only). No scale factor improves it.
+      - **No skip** (ruled 2026-12-05); no rail (Amendment 1). The
+        tune runs on all 53.
+    - [x] **C.6.4** `[V]` The tune and its gate
+      One rule-7c SPSA over the coordinates C.6.3 passes, then theta's
+      gate: both on an idle host, both the maintainer's runs, and the
+      gate's games read by §2's standing endgame audit. The lazy
+      thresholds' trade of accuracy for speed is priced only here.
+      **Prepared 2026-12-05** (`174da1a`; BAS-E69's pre-run record):
+      the final-PGO Tune binary (`bench 13` 3,525,148, manifest clean),
+      the 53-coordinate rule 7c tune file, the reuse and box checks on
+      that binary, and the wrapper's dry run. The maintainer starts
+      the tune; it pauses at 2,000 for the read.
+      **The tune, 2026-12-06** (BAS-E69): STOP_QUIET at 2,000, no fault;
+      theta held, 46 of 53 moved and none by a whole step
+      (`analysis/c64_constants_2026-12-06.md`), baked whole in `bb522d9`
+      (`bench 13` 3,781,256, equal to the tune binary's at theta).
+      **The gate** is registered (BAS-E70) and prepared: SPRT `[0,3]`,
+      release against release, cap 20,000 pairs; its pre-game checks
+      pass, the bracket with no hard failure.
+      **The gate, 2026-12-06:** H1 at 8,162 pairs, +4.9 ± 3.0 Elo, one
+      time loss to a host stall. The verdict is held: the standing audit
+      puts KRPP-KR at the line (the candidate 17 half points, the base
+      14) and C.5.3's retry trigger fires for both arms (pawn and
+      opposite-bishop endings), so both go to research first (BAS-E70).
+      **The research read, 2026-12-06** (BAS-E70's ruling; zero games):
+      no hold, theta is kept.
+      - Theta rescales KRPP-KR nearly uniformly: the general factor is
+        50 and 52 of 64 at every position of the gate's games, the
+        pawn-up side's value about 5% higher, and no flag or sign
+        differs. Won and drawn positions are told apart as before.
+      - The count is what exchangeable arms give. The candidate had
+        more winning plies to move (4,335 against 3,196); with that
+        exposure its conversions read 0.22 to 0.56, both arms let
+        defences go at the same rate, and by result the family's games
+        cost the candidate 9 half points and the base 13.
+      - The line of three half points flags some family in about nine
+        gates of ten at this sample. The maintainer changed the line
+        the same day (C.5.7, *The family line*; §2).
+      - C.5.3's trigger is the head's, not theta's: both arms fire it,
+        on moves played at a winning score. It is met, and the five
+        positions do not make C.5.3's case. C.7.1's gate is read by
+        the same audit; no leaf is added.
+      **Closed 2026-12-06: theta is kept** (BAS-E70, ACCEPTED).
+      `bench 13` is 3,781,256, and the 53 coordinates are labelled
+      fitted, as the vector the gate accepts (the C.6.1 packet's
+      A1.6).
+- [ ] **C.7** Refit cycles and relational forms
+  It was C.6 until 2026-12-04, C.5.2 until 2026-11-28 and C.8 until
+  2026-11-18. Split on 2026-12-05 (below, before C.7.1).
   Refit cycles (archived 8.9): regenerate data with the accepted
   head, refit the whole surface with a new untouched test split, and
   gate each cycle; repeat while a cycle accepts; stop at the first
@@ -3593,7 +3822,7 @@ has lost games in both engines (BAS-X02).
   - **The knob stage, before the second cycle's method is
     registered.** The first cycle froze its 59 knobs (the packet's
     R8).
-    - The 22 king-danger knobs and `SpaceWeight` are C.7's.
+    - The 22 king-danger knobs and `SpaceWeight` are C.6's.
     - The 36 imbalance knobs are pinned at C.3.4's values. Their
       retry trigger is the stage on the whole training set
       (`--ks-positions 0`), from small first steps, with a bootstrap
@@ -3608,54 +3837,156 @@ has lost games in both engines (BAS-X02).
     them a tool.
   - A loss delta does not size a cycle's Elo: R moved the loss by
     0.13% and `bench 13` by 9%.
-- [ ] **C.7** `[V]` Nonlinear HCE SPSA or a written skip
-  Nonlinear HCE SPSA (archived 8.10): only live, frequent terms Texel cannot
-  price, such as the king-danger map, from a zero-game activation and
-  curvature screen; a written skip if the surface is flat.
-  It was C.6 until 2026-11-28 and C.9 until 2026-11-25.
-  Scope since 2026-11-25 (maintainer; the rebuild packet's §8 and §13):
-  the rebuilt evaluation's structure constants, which no static fit
-  prices: the phase limits, the lazy thresholds, king danger's
-  threshold and divisors, the complexity and scale-factor numbers.
-  They ship at the donor's values until this leaf fits them, so a
-  written skip is not open while one of them is unfitted.
-  C.3.5's inventory of them is this leaf's surface list, and the
-  constants become tune-build options here.
-  From C.3.6, 2026-11-27 (the packet's R8 and Amendment 2):
-  - The first refit cycle froze the 22 king-danger knobs
-    (`KingAttackWeight`, `SafeCheck`, `Kd*`) and `SpaceWeight`, and
-    routed them here. They join this leaf's candidate surface, read by
-    its activation and curvature screen like any other coordinate.
-  - The null refits' stage vectors (`tools/results/c36-screen-A/N/fit`,
-    `c36-screen-A2/N/fit`) show how far a static stage walks them.
-  - The 36 imbalance knobs are not on this surface: games cannot price
-    them, and C.6 holds their pin.
-  - The scale-factor and complexity numbers stay on this surface: C.5.2
-    sent them to no static fit (its packet's §7), and C.5.3 closed
-    without one (maintainer, 2026-12-04). C.5.3's retry trigger includes
-    this leaf's screen finding a scale number active.
-  From C.5.6 (2026-12-04, BAS-D26; information for this leaf's screen,
-  not a decision). Two endgame-layer terms that are not on the surface
-  list move the search far more than they move its answers:
-  - `mate_drive_eg` (`src/eval_endgame.h`; its 5 and 4 frozen and
-    untraced, C-36) shut in rook endings with pawns: `bench 13` −7.9%
-    (3,247,714), 141 of BAS-E53's 841 frozen moves changed, and the same
-    share of only-moves found (155 against 156 of 161). Fewer nodes for
-    the same answers there; whether the saved nodes buy depth that wins
-    games is not measured. A switch or coordinate for it alters moves, so
-    its gate is a strength gate.
-  - The Lucena lift in `krpkr_scale` (up to 128/64) held to 300 cp:
-    `bench 13` +6.7%, 95 moves changed, the same 156. A constructed
-    Lucena position scores 2,170 on the head against KQ-KR's median of
-    448: the join is not monotone, and no cost of it is measured.
-  Rarog audit inputs (2026-10-24, `analysis/rarog_audit_2026-10-24.md`; IDs
-  are its items):
-  - The nonlinear sweep (C-122); initiative and mop-up are untraced (C-47,
-    C-36); the king-danger clamp (C-113).
-  - The lazy thresholds' refit (C-98, moved from C.7 on 2026-11-26): the
-    two exits' thresholds and their npm divisor are on this surface. A
-    runtime threshold clears the caches (C-42) once they are tune-build
-    options.
+  **Decided 2026-12-04** (maintainer, on the leaf's opening review;
+  it supersedes "is not run on unchanged forms" above):
+  - **The second cycle runs, after C.6 and from its head.** A plain
+    cycle has something to refit with no form changed. BAS-O20's null
+    is a second pass on the corpus R was fitted on, so it moves
+    nothing by construction and says nothing of a new corpus; corpus
+    C was played by the shipped vector, never by R. C.6's constants
+    move the linear optimum, so one cycle after C.6 covers both.
+  - **The imbalance pin stands** as a decision: the 36 knobs stay at
+    C.3.4's values, with the retry trigger above.
+  - **The pre-game check is built here, with the cycle that consumes
+    it**, and proven live by reproducing Amendment 2's tables exactly
+    (phases 0 and 1: −2.60e-4 [−4.13e-4, −1.08e-4]).
+  - **The conversion to centipawns stays a gauge** (`CONVERSION_S`).
+    Folding it into the values would cost precision and a gate for no
+    strength case, and the network's output takes a scale of its own
+    in Phase F.
+  - The cycle's gate is read by §2's standing endgame audit, both
+    arms.
+  **Split 2026-12-05** (maintainer): the leaf held one measurement and
+  gains a form cluster.
+  - The plain second cycle is C.7.1, exactly as decided on 2026-12-04.
+  - C.7.2 to C.7.4 ask whether the evaluation lacks relational forms:
+    terms that price two things together (a pawn and a pawn, a king
+    and a pawn, a piece and its own king) where the surface prices
+    each alone. No measured defect names them, so the first of the
+    three is research and may refuse.
+  - C.7.5 keeps the rule above: a cycle follows whatever was accepted,
+    and cycles repeat while one accepts.
+  - The target does not move: the best hand-crafted evaluation, and
+    Stockfish 16 with `Use NNUE=false` beaten (§1).
+    - [ ] **C.7.1** `[V]` The second cycle, on unchanged forms
+      The plain cycle of the parent's 2026-12-04 decisions: a new
+      corpus played by C.6's head, the whole surface refitted with a
+      new untouched test split, the pre-game check built and proven
+      here, then the gate, read by §2's standing endgame audit. No form
+      changes. Its corpus is also C.7.4's second corpus, so the form
+      cluster is fitted on twice the rows and against this leaf's
+      vector.
+    - [ ] **C.7.2** `[R3]` Relational forms: design and registration (ANY TIME)
+      Added 2026-12-05 (maintainer). Zero games; the design is written
+      from Basilisk's own code and its measured evidence. Due before
+      C.7.3. It may run during C.6.4's tune and C.7.1's corpus
+      generation, and it loads no host those runs need idle.
+      - **The question.** The fitted surface is 1,244 slots, and most
+        price one piece or one pawn: twelve 64-square tables, the
+        mobility tables, the single pawn-structure slots. A relation
+        is read in few places: `ConnectedMg/Eg`, `ShelterStrength`
+        and the storm tables, `KingPawnDistanceEg`, `KingProtector`
+        and the passers' king tables. Does a wider relational surface,
+        fitted on game results, hold strength the present one cannot
+        express?
+      - **The candidate families**, cheapest in time first. The leaf
+        completes, prunes or replaces the list:
+        1. A slope of the tempo by non-pawn material, beside the kept
+           flat tempo (`Tempo`; `served` in `src/eval_rb.h`). BAS-O18
+           and BAS-O20 read a tempo that fades to nothing with the
+           phase as worse on both corpora (pooled z −5.9): that form
+           moved the offset and the slope together, so the leaf says
+           what those reads leave open. A tempo meets every margin
+           the search compares a static evaluation with, so the leaf
+           also says whether this is a static form or a coordinate
+           for C.8.5.
+        2. Pawn-to-pawn tables: an own pair and an own-enemy pair by
+           file distance and both ranks. They belong with the pawn
+           structure in `PawnEntry.score`, so they cost time only on
+           a pawn-table miss. They overlap the connected tables and
+           the isolated, backward, doubled and lever slots.
+        3. King-to-pawn geometry: a pawn by its file and rank offset
+           from its own king and from the enemy's, and pawn pairs on
+           the king's wing. They belong where the entry keeps the
+           shelter (`PawnEntry.king_safety`, valid for a king square
+           and castling rights). They overlap shelter, storm, the
+           king-pawn distance and the passers' king tables, and feed
+           nothing to king danger unless the design says so.
+        4. The mobility tables split by queens on or off the board.
+        5. A piece's placement relative to its own king's wing.
+        6. Piece-square corrections by a material regime (queens on or
+           off, and the piece count). They do what the taper and
+           C.6's phase limits do, in another form.
+        The last two sit in the piece loop or need further incremental
+        sums, so they pay in nodes a second.
+      - **The boundary** (maintainer, 2026-12-05; `docs/DESIGN.md` §2).
+        The evaluation stays hand-crafted:
+        - every table is indexed by a chess relation a person names
+          and can read (a file distance, a rank, the king's wing,
+          queens on or off);
+        - no piece-square table is selected by the king's square or by
+          a zone of king squares;
+        - no index, zone or grouping is derived from a network;
+        - no engine-evaluation label enters a corpus: the values come
+          from game results in Basilisk's own corpora.
+        A family that needs more than this is refused, whatever it
+        would gain.
+      - **What it must answer first.** The evidence in hand is against
+        an easy gain:
+        - C.4.1 opened no form change, and the reference's king and
+          passer values gain nothing in Basilisk's search (BAS-E68);
+        - BAS-O20's two added forms read below δ on both corpora;
+        - a static screen is a weak predictor of games (BAS-O14);
+        - result labels are noisy and shared by a whole game, and a
+          wide table has sparse cells: C.3.6's refit of 1,244 slots
+          moved the loss by 0.13%.
+        So the leaf names the cheapest read that can kill each family
+        before engine code exists, and says whether that read runs in
+        the tools alone, ahead of C.7.3.
+      - **It registers**, per family: the four questions with file and
+        symbol; where the term is computed, its place relative to the
+        two lazy exits and its budget in ns a node, priced at 1.5 Elo
+        a percent (BAS-M31); the admission rule on held-out rows, split
+        by game, with a bootstrap over games; the falsifier; and the
+        gate. For the fit: a prior toward zero on the new slots whose
+        strength is chosen on validation (C-68), a least count of
+        observations under which a cell stays at zero, and a test
+        split no selection has read. Forms and corpus do not change
+        together: the gate's base is the head C.7.1 leaves, fitted on
+        the same corpora.
+      - **For the maintainer at its opening:** whether a network may
+        serve as a measuring instrument here, as C.9's zero-game
+        reading against Stockfish 19 does. A static copy of that
+        reading, by family, would locate missing forms and label no
+        corpus. It accepts nothing either way.
+      - An independent review is recorded as an amendment before any
+        read, as C.6.1's was. The leaf closes with a handoff, or with
+        `NOT_WORTH_PURSUING`, which drops C.7.3 and C.7.4.
+    - [ ] **C.7.3** `[I2]` Relational forms: build behind a switch
+      Added 2026-12-05 with C.7.2, as the expected shape: C.7.2's
+      handoff confirms, splits or replaces it. The admitted families
+      behind one build switch, with their tuner slots on vector schema
+      v2 and in the surface file. With the switch off the release
+      `bench 13` and the validation hashes are unchanged. The pawn
+      entry's validity (pawns, king square, castling rights) is tested
+      for every cached term. Reviewed independently before any
+      diagnostic.
+    - [ ] **C.7.4** `[V]` Relational forms: screen, fit and gate
+      Added 2026-12-05 with C.7.2. Runs C.7.2's registration: the
+      static screen on held-out rows of corpus C and C.7.1's corpus;
+      the fit of the admitted families with the whole surface; C.7.1's
+      pre-game check; the cost in nodes a second, priced before any
+      game; then the gate against the head C.7.1 leaves, read by §2's
+      standing endgame audit, and the frontier pair at `3+0.03` and
+      `10+0.1` (BAS-M32, BAS-M33) at the close. It closes `NO_CHANGE`
+      when no family is admitted or the gate reads H0, and the switch
+      stays off.
+    - [ ] **C.7.5** `[V]` Further cycles while one accepts
+      Added 2026-12-05, to hold the parent's rule. A cycle from the
+      head, on a corpus that head played, when C.7.1 or C.7.4 was
+      accepted; then again while a cycle accepts, stopping at the
+      first that does not. It closes without a run when neither was
+      accepted.
 - [ ] **C.8** Joint re-fit on the new evaluation
   It was C.10 until 2026-11-25.
   One joint SPSA over the registered cp-valued search coordinates, including
@@ -3746,6 +4077,16 @@ has lost games in both engines (BAS-X02).
         restart as a higher gain by another name, with no unlock (its
         §4 and §7): an input here, not a ruling;
       - the gate's bracket and cap for a fit of this size.
+      From C.7's split (2026-12-05, maintainer), two questions that
+      open only if C.7.4 lands a form change or C.7.2 hands a
+      coordinate here:
+      - C.6.4 tuned king danger, the phase limits and the lazy
+        thresholds on the forms of its day, and C.6.1's packet (§15)
+        plans no second tune. Do C.6's 53 options stand, take one more
+        rule-7c night alone (no code: C.6.2 built them), or join the
+        joint surface?
+      - the tempo's slope by material, if C.7.2 rules it a coordinate
+        the search must be fitted with and not a static form.
       Rarog import input (2026-11-30,
       `analysis/rarog_import_2026-11-30.md` §3.4 and §5 C, after Rarog's
       E.5): mechanisms priced both ways before the surface is chosen.
@@ -3784,7 +4125,7 @@ has lost games in both engines (BAS-X02).
     C (B-108); the qsearch margins as coordinates (B-25).
   - The lazy items (C-98, C-42) were written for the retired evaluation's
     `LAZY_MARGIN`, which no longer exists. On the rebuilt evaluation they
-    are C.7's (corrected 2026-11-26), and below. C-42 applies here only if
+    are C.6's (corrected 2026-11-26), and below. C-42 applies here only if
     C.8.5 puts the thresholds on the joint surface: a runtime threshold
     clears the caches.
   - Code audit 2026-10-27 (§6.3 E7; C.5.2's until 2026-11-05): first the
@@ -3809,8 +4150,8 @@ has lost games in both engines (BAS-X02).
       plus a 64th of the non-pawn material;
     - an exit skips the families after it. Winnable, the scale factors,
       the endgame layer and the mate drive still run.
-    They ship at the donor's values and are on C.7's surface (C.3.5's
-    inventory, `tools/diag/rb_structure_constants.tsv`), so C.7 fits
+    They ship at the donor's values and are on C.6's surface (C.3.5's
+    inventory, `tools/diag/rb_structure_constants.tsv`), so C.6 fits
     them and C.9 freezes them. This leaf reads them again only if
     C.8.5 puts evaluation coordinates on the joint surface.
 - [ ] **C.9** `[V]` Freeze the classical evaluation
@@ -4074,8 +4415,11 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.6 | RESEARCH | V | Not started |
-| C.7 | RESEARCH | V | Not started |
+| C.7.1 | RESEARCH | V | Not started; runs after C.6, from its head (2026-12-04) |
+| C.7.2 | RESEARCH | R3 | Not started; held `(ANY TIME)`, due before C.7.3 |
+| C.7.3 | RESEARCH | I2 | Not started; C.7.2's handoff confirms, splits or replaces it |
+| C.7.4 | RESEARCH | V | Not started; dropped with C.7.3 if C.7.2 closes `NOT_WORTH_PURSUING` |
+| C.7.5 | RESEARCH | V | Not started; runs only if C.7.1 or C.7.4 was accepted |
 | C.8.3 | RESEARCH | R3 | Not started |
 | C.8.4 | RESEARCH | I2 | Not started; C.8.3's handoff confirms, splits or replaces it |
 | C.8.5 | RESEARCH | R2 | Not started |
@@ -4285,7 +4629,7 @@ leaf's tag. Later phases carry only a class until they open.
     it, on this leaf's entry head, where the census is taken again.
   - **Its place among the levers.** After the speed pass no measured
     lever closes the gap to Stockfish 16 HCE. This candidate is one of
-    three unpriced ones, with C.7's fit in games and C.8's.
+    three unpriced ones, with C.6's fit in games and C.8's.
 - [ ] **D.2** `[R2]` Lazy SMP quality
   Self-relative scaling before any design: each engine against itself at
   4T against 1T, and against twice its time at 1T, so that four threads

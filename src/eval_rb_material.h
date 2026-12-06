@@ -14,10 +14,11 @@
 namespace rb {
 
 // The phase from both sides' non-pawn material: PHASE_MIDGAME at or above
-// MIDGAME_LIMIT, 0 at or below ENDGAME_LIMIT, linear and truncated between.
+// the midgame limit, 0 at or below the endgame limit, linear and truncated
+// between.
 inline int game_phase(const Board& b) {
-    const int npm = std::clamp(non_pawn_material(b), ENDGAME_LIMIT, MIDGAME_LIMIT);
-    return (npm - ENDGAME_LIMIT) * PHASE_MIDGAME / (MIDGAME_LIMIT - ENDGAME_LIMIT);
+    const int npm = std::clamp(non_pawn_material(b), EVS(endgame_limit), EVS(midgame_limit));
+    return (npm - EVS(endgame_limit)) * PHASE_MIDGAME / (EVS(midgame_limit) - EVS(endgame_limit));
 }
 
 // One side's second-degree imbalance polynomial. `ours` and `theirs` are the
@@ -76,12 +77,16 @@ inline const ImbalanceEntry& material_entry(const Board& b,
             entry.pawns[c] = int8_t(counts[c][1]);
         }
         entry.npm = npm[WHITE] + npm[BLACK];
-        const int clamped = std::clamp(entry.npm, ENDGAME_LIMIT, MIDGAME_LIMIT);
-        entry.phase = int16_t((clamped - ENDGAME_LIMIT) * PHASE_MIDGAME / (MIDGAME_LIMIT - ENDGAME_LIMIT));
+        const int clamped = std::clamp(entry.npm, EVS(endgame_limit), EVS(midgame_limit));
+        entry.phase = int16_t((clamped - EVS(endgame_limit)) * PHASE_MIDGAME
+                              / (EVS(midgame_limit) - EVS(endgame_limit)));
         entry.piece_phase = int8_t(std::min(phase24, TOTAL_PHASE));
         if (counts[WHITE][5] + counts[BLACK][5] == 1) {
             const int minors = counts[WHITE][5] == 1 ? BLACK : WHITE;
-            entry.queen_sf = int8_t(37 + 3 * (counts[minors][3] + counts[minors][2]));
+            // In eighths (the form's 37 and 3 were 296 and 24). At the range ends and
+            // ten minors it is 124, inside the int8_t.
+            entry.queen_sf = int8_t((EVS(sf_queen_base)
+                                     + EVS(sf_queen_minor) * (counts[minors][3] + counts[minors][2])) / 8);
         } else {
             entry.queen_sf = -1;
         }

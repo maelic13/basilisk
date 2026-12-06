@@ -11,7 +11,7 @@ in `docs/PROCESS.md`; where the engine stands is PLAN §1.
 | Item | Value |
 |---|---|
 | Released baseline | **1.11.0** on `master`, tagged `v1.11.0` (2026-11-18), `bench 13` 4,777,412 |
-| Bench fingerprint | **3,525,148** (`bench 13`, since C.3.6's refit R on corpus C, baked in `1f07c8e` and kept by BAS-E66; 3,880,333 after C.3.5's flip of `EVAL_REBUILD` to default `ON` (`e60aa45`); `3,359,329` after C.2.8's whole-surface refit `cbc3676`; 4,392,040 after the top-tier repair `cd4e453`; 4,777,412 before it; HISTORY's 1.11.0 record lists the earlier counts) |
+| Bench fingerprint | **3,781,256** (`bench 13`, since C.6's tuned structure constants, baked in `bb522d9` and kept by BAS-E70; 3,525,148 after C.3.6's refit R on corpus C, baked in `1f07c8e` and kept by BAS-E66; 3,880,333 after C.3.5's flip of `EVAL_REBUILD` to default `ON` (`e60aa45`); `3,359,329` after C.2.8's whole-surface refit `cbc3676`; 4,392,040 after the top-tier repair `cd4e453`; 4,777,412 before it; HISTORY's 1.11.0 record lists the earlier counts) |
 | Active experiment | None |
 | Long job | None |
 | Next release | **1.12.0** after C (C.10), then 1.13.0 after E; **2.0.0** is the first NNUE release |
@@ -36,7 +36,11 @@ not measured rankings.
 
 <!-- BEGIN GENERATED FROM docs/PLAN.md by `python tools/diag/check_roadmap.py --write-guide`; edit PLAN, not this block -->
 
-**Next step:** **C.6** `[V]` Refit cycles — Claude Sonnet
+**Next step:** **C.7.1** `[V]` The second cycle, on unchanged forms — Claude Sonnet
+
+**Held `(ANY TIME)` steps**, done between steps when asked:
+
+- **C.7.2** `[R3]` Relational forms: design and registration (ANY TIME) — Claude Fable
 
 ### Phase A — Reset: documents, harness, instruments, baselines (EXTENDED)
 
@@ -109,8 +113,17 @@ the six-stage gating shape), are in
     - [x] **C.5.5** `[R2]` Lower-yield remainder
     - [x] **C.5.6** `[R2]` Rook-ending only-move precision: three questions
     - [x] **C.5.7** `[V]` Endgame closure record and the standing audit
-- [ ] **C.6** `[V]` Refit cycles
-- [ ] **C.7** `[V]` Nonlinear HCE SPSA or a written skip
+- [x] **C.6** Nonlinear HCE SPSA or a written skip
+    - [x] **C.6.1** `[R2]` Surface, activation rule and registration
+    - [x] **C.6.2** `[I2]` The constants as tune-build options
+    - [x] **C.6.3** `[V]` Activation read and curvature sweep
+    - [x] **C.6.4** `[V]` The tune and its gate
+- [ ] **C.7** Refit cycles and relational forms
+    - [ ] **C.7.1** `[V]` The second cycle, on unchanged forms
+    - [ ] **C.7.2** `[R3]` Relational forms: design and registration (ANY TIME)
+    - [ ] **C.7.3** `[I2]` Relational forms: build behind a switch
+    - [ ] **C.7.4** `[V]` Relational forms: screen, fit and gate
+    - [ ] **C.7.5** `[V]` Further cycles while one accepts
 - [ ] **C.8** Joint re-fit on the new evaluation
     - [ ] **C.8.3** `[R3]` The quiet stage's unread work: design
     - [ ] **C.8.4** `[I2]` The quiet stage: build and gate

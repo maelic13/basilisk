@@ -1,7 +1,7 @@
 /// A digest of the evaluator over a position file: the proof that a
 /// restructure of the evaluation left every score where it was.
 ///
-///     eval_hash FILE [--lazy-audit]
+///     eval_hash FILE [--lazy-audit] [--set NAME=VALUE]... [--scores OUT]
 ///
 /// FILE is a CSV whose header names a `fen` column, or one position per line
 /// with anything after a ';' ignored. One warm evaluator reads the positions in
@@ -19,6 +19,11 @@
 /// printed. Exit status: 0 on success, 1 when the audit changed a served
 /// score, 2 on a harness error.
 ///
+/// --set (Tune builds) applies an evaluation tune option (src/eval_structure.h)
+/// before any position is read, as `setoption` would; an unknown name is a
+/// harness error. --scores writes one line per position, `index score`, the
+/// served score from White's view, for the C.6 screen's loss and activation.
+///
 /// --rest (TEXEL_TRACE builds) reports the tuner's untraced remainder, the
 /// served score less the trace's reconstruction, by source: each frozen term
 /// tapered alone, the taper's rounding, apply_endgame, and the rule-50
@@ -32,6 +37,7 @@
 #include "eval.h"
 #include "zobrist.h"
 
+#include <cctype>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -39,6 +45,7 @@
 #include <memory>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -106,16 +113,60 @@ bool read_fens(const std::string& path, std::vector<std::string>& out) {
 
 int main(int argc, char* argv[]) {
     if (argc < 2) {
-        std::fprintf(stderr, "usage: eval_hash FILE [--lazy-audit]\n");
+        std::fprintf(stderr, "usage: eval_hash FILE [--lazy-audit] [--set NAME=VALUE]... [--scores OUT]\n");
         return 2;
     }
-    const bool lazy_audit = argc > 2 && std::string(argv[2]) == "--lazy-audit";
-    [[maybe_unused]] const bool rest_report = argc > 2 && std::string(argv[2]) == "--rest";
+    bool lazy_audit = false;
+    [[maybe_unused]] bool rest_report = false;
+    std::vector<std::pair<std::string, int>> settings;
+    std::string scores_path;
+    for (int i = 2; i < argc; ++i) {
+        const std::string a = argv[i];
+        if (a == "--lazy-audit") {
+            lazy_audit = true;
+        } else if (a == "--rest") {
+            rest_report = true;
+        } else if (a == "--scores" && i + 1 < argc) {
+            scores_path = argv[++i];
+        } else if (a == "--set" && i + 1 < argc) {
+            const std::string kv = argv[++i];
+            const size_t eq = kv.find('=');
+            if (eq == std::string::npos || eq == 0) {
+                std::fprintf(stderr, "--set needs NAME=VALUE: %s\n", kv.c_str());
+                return 2;
+            }
+            try {
+                settings.emplace_back(kv.substr(0, eq), std::stoi(kv.substr(eq + 1)));
+            } catch (const std::exception&) {
+                std::fprintf(stderr, "--set value is not an integer: %s\n", kv.c_str());
+                return 2;
+            }
+        } else {
+            std::fprintf(stderr, "unknown argument: %s\n", a.c_str());
+            return 2;
+        }
+    }
 
     init_bitboards();
     init_attacks();
     Zobrist::init();
     init_eval_tables();
+#ifdef BASILISK_TUNE
+    for (const auto& [name, value] : settings) {
+        std::string lower = name;
+        for (char& c : lower)
+            c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        if (!set_eval_tune_option(lower, value)) {
+            std::fprintf(stderr, "unknown evaluation tune option: %s\n", name.c_str());
+            return 2;
+        }
+    }
+#else
+    if (!settings.empty()) {
+        std::fprintf(stderr, "--set needs a Tune build\n");
+        return 2;
+    }
+#endif
 
     std::vector<std::string> fens;
     if (!read_fens(argv[1], fens))
@@ -130,6 +181,15 @@ int main(int argc, char* argv[]) {
 
     auto ev = std::make_unique<Evaluator>();
     Fnv served, verdict;
+    std::FILE* scores = nullptr;
+    if (!scores_path.empty()) {
+        scores = std::fopen(scores_path.c_str(), "wb");
+        if (!scores) {
+            std::fprintf(stderr, "cannot write %s\n", scores_path.c_str());
+            return 2;
+        }
+    }
+    size_t index = 0;
 #ifdef TEXEL_TRACE
     Fnv trace;
     RestStat rest_total{"total"}, rest_passer{"passer_rank"}, rest_mate{"mate_drive"},
@@ -143,6 +203,9 @@ int main(int argc, char* argv[]) {
 #endif
         const int score = ev->evaluate(b);
         served.add(score);
+        if (scores)
+            std::fprintf(scores, "%zu %d\n", index, b.turn() == WHITE ? score : -score);
+        ++index;
 #ifdef TEXEL_TRACE
         trace.add(g_trace.phase);
         for (int i = 0; i < EVAL_PARAM_FLAT_SIZE; ++i) {
@@ -153,6 +216,10 @@ int main(int argc, char* argv[]) {
         verdict.add(ev->draw_verdict(b) ? 1 : 0);
     }
 
+    if (scores && std::fclose(scores) != 0) {
+        std::fprintf(stderr, "cannot finish %s\n", scores_path.c_str());
+        return 2;
+    }
     std::printf("positions: %zu\n", boards.size());
     std::printf("served_hash: %016llx\n", static_cast<unsigned long long>(served.h));
     std::printf("verdict_hash: %016llx\n", static_cast<unsigned long long>(verdict.h));

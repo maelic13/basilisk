@@ -7,6 +7,7 @@
 #include "board.h"
 #include "constants.h"
 #include "eval_params.h"
+#include "eval_structure.h"
 
 // The rebuilt evaluation's pawn entry: each side's pawn-structure score and
 // what the later families read from the structure, and each king's pawn
@@ -248,24 +249,26 @@ inline int Evaluator::evaluate(const Board& b) {
 
 // The pawnless scaler, in Stockfish's form (material.cpp): `strong`, without
 // pawns and at most a minor piece ahead in the donor's middlegame values,
-// as a rule cannot force mate. The scale, of 64: 0 below a rook's worth, 4
-// against at most a bishop's worth, otherwise 14; 64 where the rule does not
-// apply. The 4 and the 14 are one number for a whole material class, a
+// as a rule cannot force mate. The scale, of 256: 0 below a rook's worth,
+// pawnless_low against at most a bishop's worth, otherwise
+// pawnless_high; 256 where the rule does not apply. The two steps are
+// one number each for a whole material class, a
 // discount and not a claim of a draw: the tables give the stronger side 6%
 // of quiet KR-KB positions, 19% of KR-KN and 41% of KQ-KRN.
 // Counted in middlegame values, a queen against two minors is not "a minor
 // ahead"; the endgame table would make it one.
+inline constexpr int PAWNLESS_SCALE_NORMAL = 256;
 [[nodiscard]] inline int pawnless_scale(const Board& b, Color strong) {
     if (b.piece_bb(strong, PAWN))
-        return 64;
+        return PAWNLESS_SCALE_NORMAL;
     auto material = [&](Color c) {
         return popcount(b.piece_bb(c, KNIGHT)) * 781 + popcount(b.piece_bb(c, BISHOP)) * 825
              + popcount(b.piece_bb(c, ROOK)) * 1276 + popcount(b.piece_bb(c, QUEEN)) * 2538;
     };
     const int ours = material(strong), theirs = material(~strong);
     if (ours - theirs > 825)
-        return 64;
-    return ours < 1276 ? 0 : theirs <= 825 ? 4 : 14;
+        return PAWNLESS_SCALE_NORMAL;
+    return ours < 1276 ? 0 : theirs <= 825 ? EVS(pawnless_low) : EVS(pawnless_high);
 }
 
 // Exactly one bishop each, on opposite colours. Says nothing about the rest of

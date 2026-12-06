@@ -178,7 +178,7 @@ struct EvalParams {
     // ---- Attack maps, pieces and mobility (ticket 3) -------------------------
     // King danger's attacker weights by PieceType (knobs; the king family
     // reads their sum).
-    int king_attack_weight[7] = { 0, 0, 51, 23, 10, 42, 0 };
+    int king_attack_weight[7] = { 0, 0, 51, 24, 10, 43, 0 };
     // Mobility by the count of attacked squares in the mobility area.
     int mob_n_mg[9] = { -48, -80, -37, -14, 2, 18, 29, 44, 53 };
     int mob_n_eg[9] = { -54, -86, -34, -11, 4, 17, 21, 23, 15 };
@@ -222,17 +222,17 @@ struct EvalParams {
 
     // ---- King danger (ticket 4; knobs: the index is squared) ---------------
     // A safe check by PieceType * 2 + whether there are several.
-    int safe_check[14] = { 0, 0, 0, 0, 574, 1027, 669, 436, 733, 948, 541, 856, 0, 0 };
-    int kd_weak_ring = 104;        // per weak square in the king ring
-    int kd_unsafe_checks = 163;    // per square an unsafe check could come from
-    int kd_blockers = 0;          // per piece shielding our king from a slider
-    int kd_king_attacks = 100;      // per attack on a square next to our king
-    int kd_flank_attack = 4;       // times the flank attack's square, over 8
-    int kd_no_queen = 1097;         // subtracted when they have no queen
-    int kd_knight_defender = 225;  // subtracted when our knight defends next to our king
-    int kd_shelter = 11;            // times the shelter's middlegame value, over 8, subtracted
-    int kd_flank_defence = 19;      // per square we defend in our flank, subtracted
-    int kd_offset = 99;
+    int safe_check[14] = { 0, 0, 0, 0, 589, 1092, 725, 443, 793, 917, 574, 861, 0, 0 };
+    int kd_weak_ring = 109;        // per weak square in the king ring
+    int kd_unsafe_checks = 170;    // per square an unsafe check could come from
+    int kd_blockers = 2;          // per piece shielding our king from a slider
+    int kd_king_attacks = 99;      // per attack on a square next to our king
+    int kd_flank_attack = 31;      // times the flank attack's square, over 64
+    int kd_no_queen = 1002;         // subtracted when they have no queen
+    int kd_knight_defender = 227;  // subtracted when our knight defends next to our king
+    int kd_shelter = 84;            // times the shelter's middlegame value, over 64, subtracted
+    int kd_flank_defence = 18;      // per square we defend in our flank, subtracted
+    int kd_offset = 106;
     // ---- The king's flank (ticket 4; linear) ----------------------------------
     int pawnless_flank_mg = -93;
     int pawnless_flank_eg = 116;
@@ -284,7 +284,7 @@ struct EvalParams {
 
     // ---- Space (ticket 5; a knob) ---------------------------------------------
     // The space count times the weight squared, times this, over 256.
-    int space_weight = 15;
+    int space_weight = 14;
 
     // ---- Tempo, in units; converted with the value --------------------------
     int tempo = 36;

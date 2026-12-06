@@ -150,7 +150,9 @@ def format_2d_block(base, rows, cols, row_values, comments):
     return "\n".join(lines)
 
 
-VECTOR_SCHEMA = "basilisk-texel-vector-v1"
+# v2: KdFlankAttack and KdShelter in 64ths (v1 held them in eighths). A v1
+# vector read as v2 would apply an eighth of each, so every reader refuses it.
+VECTOR_SCHEMA = "basilisk-texel-vector-v2"
 
 
 def header_vector(header_text, params):
@@ -197,7 +199,7 @@ def dump_root_and_seed(dump_text):
 
 
 def format_vector(vector, root, seed=None):
-    """Format a complete basilisk-texel-vector-v1 file."""
+    """Format a complete VECTOR_SCHEMA file."""
     lines = [f"# {VECTOR_SCHEMA}", f"# root {root}"]
     if seed:
         lines.append(f"# seed {seed}")

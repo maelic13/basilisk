@@ -4,7 +4,7 @@
 A test arm for a diagnostic match: the current `src/eval_rb_params.h` with
 the slots of one or more families replaced by another revision's values,
 the reference's seed for instance. The output is a tuner vector
-(`basilisk-texel-vector-v1`) rooted at the current header, which
+(`basilisk-texel-vector-v2`) rooted at the current header, which
 `tools/texel/bake.py` writes into the header. Nothing here is a fit, and an
 arm built this way is not a release.
 
@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import pathlib
+import re
 import subprocess
 import sys
 
@@ -55,10 +56,34 @@ def vector_of(header_text: str) -> tuple[list, list[tuple[str, int, int]]]:
     return params, bake.header_vector(header_text, params)
 
 
+# The two king-danger knobs whose divisor C.6.2 moved from 8 to 64: a header
+# says its divisor on the knob's line (`over 8` or `over 64`).
+REGAUGED = {"KdFlankAttack": "kd_flank_attack", "KdShelter": "kd_shelter"}
+
+
+def knob_divisor(header_text: str, member: str) -> int:
+    match = re.search(rf"int {member} = -?\d+;\s*//[^\n]*?over (\d+)", header_text)
+    if not match:
+        raise Refused(f"the header does not say {member}'s divisor (`over 8` or `over 64`).")
+    return int(match.group(1))
+
+
+def regauged(current_text: str, donor_text: str, donor: list[tuple[str, int, int]]) -> list[tuple[str, int, int]]:
+    """The donor's values in the current header's gauge: an older header's eighths times 8."""
+    factor = {}
+    for name, member in REGAUGED.items():
+        have, give = knob_divisor(current_text, member), knob_divisor(donor_text, member)
+        if have % give:
+            raise Refused(f"{name}: the donor's divisor {give} does not divide the current {have}.")
+        factor[name] = have // give
+    return [(name, index, value * factor.get(name, 1)) for name, index, value in donor]
+
+
 def transplant(current_text: str, donor_text: str, families: list[str]) -> tuple[list[tuple[str, int, int]], dict[str, int]]:
     """The current vector with the families' groups taken from the donor header, and the slots moved per group."""
     params, current = vector_of(current_text)
     donor_params, donor = vector_of(donor_text)
+    donor = regauged(current_text, donor_text, donor)
     if params != donor_params:
         raise Refused("the two headers do not hold the same registry; a transplant needs the same slots in both.")
     names = {name for name, _, _ in params}

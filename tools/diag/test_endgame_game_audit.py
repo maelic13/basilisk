@@ -258,6 +258,68 @@ class SummaryTests(unittest.TestCase):
         records = self.records()
         self.assertEqual(audit.summarize(records), audit.summarize(list(reversed(records))))
 
+    def test_positions_to_move_are_counted_by_engine_and_verdict(self):
+        report = audit.summarize(self.records())
+        # Game 1: White moves from a win, Black from a draw. Game 2: White
+        # moves from a win, Black from a loss, which holds nothing to discard.
+        self.assertEqual(report["families"]["KRP-KR"]["to_move"],
+                         {"Us": {"win": 2, "draw": 0}, "Them": {"win": 0, "draw": 1}})
+
+
+class SwapTests(unittest.TestCase):
+    def thrown(self, number, white="Cand", black="Base"):
+        tables = FakeTables({
+            chess.Board(START).epd(): 2,
+            epd_after(START, "Ra7"): 0,
+            epd_after(START, "Ra7", "Rh6+"): 0,
+        })
+        return audit.audit_game(game_of(START, "1. Ra7 Rh6+", "1/2-1/2", white, black, str(number)), tables)
+
+    def test_the_probability_is_exact(self):
+        self.assertEqual(audit.swap_probability([]), 1.0)
+        self.assertEqual(audit.swap_probability([1, 1, 1, 1, 1]), 1 / 32)
+        # +-1 +-1 +-2 gives 4, 2, 2, 0, 0, -2, -2, -4: three of eight reach 2.
+        self.assertEqual(audit.swap_probability([1, -1, 2]), 3 / 8)
+        # A game where both discard the same holds no margin.
+        self.assertEqual(audit.swap_probability([0, 0, 1]), 1 / 2)
+        # +-3 +-1 gives 4, 2, -2, -4: two of four reach 2, three of four reach -1.
+        self.assertEqual(audit.swap_probability([3, -1]), 1 / 2)
+        self.assertEqual(audit.swap_probability([-2, 1]), 3 / 4)
+
+    def test_five_games_one_way_are_flagged_and_four_are_not(self):
+        four = audit.summarize([self.thrown(n) for n in range(4)], candidate="Cand")
+        self.assertEqual(four["families"]["KRP-KR"]["swap"],
+                         {"engine": "Cand", "margin": 4, "games": 4, "probability": 1 / 16})
+        self.assertEqual(four["flagged"], [])
+        five = audit.summarize([self.thrown(n) for n in range(5)], candidate="Cand")
+        self.assertEqual(five["families"]["KRP-KR"]["swap"]["probability"], 1 / 32)
+        self.assertEqual(five["flagged"], ["KRP-KR"])
+
+    def test_a_family_the_base_is_behind_in_is_not_the_candidates_flag(self):
+        records = [self.thrown(n, white="Base", black="Cand") for n in range(5)]
+        self.assertEqual(audit.summarize(records, candidate="Cand")["flagged"], [])
+        self.assertEqual(audit.summarize(records)["flagged"], ["KRP-KR"])
+        self.assertEqual(audit.summarize(records, candidate="Base")["flagged"], ["KRP-KR"])
+
+    def test_a_line_can_be_moved_and_a_level_family_has_no_swap(self):
+        records = [self.thrown(n) for n in range(4)]
+        self.assertEqual(audit.summarize(records, candidate="Cand", swap_line=0.1)["flagged"], ["KRP-KR"])
+        level = [self.thrown(1), self.thrown(2, white="Base", black="Cand")]
+        self.assertIsNone(audit.summarize(level)["families"]["KRP-KR"]["swap"])
+
+    def test_discards_in_one_game_are_one_margin(self):
+        # Three half points thrown in a single game: one game's margin, not three events.
+        tables = FakeTables({
+            chess.Board(START).epd(): 2,
+            epd_after(START, "Ra7"): 2,                  # the win handed to Black: two half points
+            epd_after(START, "Ra7", "Rh6+"): 0,          # and Black gives one back
+        })
+        rec = audit.audit_game(game_of(START, "1. Ra7 Rh6+", "1/2-1/2", "Cand", "Base"), tables)
+        self.assertEqual([(e["engine"], e["kind"], e["half_points"]) for e in rec["events"]],
+                         [("Cand", "WL", 2), ("Base", "WD", 1)])
+        swap = audit.summarize([rec], candidate="Cand")["families"]["KRP-KR"]["swap"]
+        self.assertEqual(swap, {"engine": "Cand", "margin": 1, "games": 1, "probability": 1 / 2})
+
 
 if __name__ == "__main__":
     unittest.main()

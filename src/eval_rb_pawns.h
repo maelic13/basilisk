@@ -117,7 +117,7 @@ Score pawn_structure(const Board& b, PawnEntry& e) {
 // build always recomputes, and counts nothing: it has no cache to size.
 inline PawnEntry& pawn_probe(const Board& b, PawnEntry (&table)[PAWN_TABLE_SIZE],
                              [[maybe_unused]] int64_t& probes, [[maybe_unused]] int64_t& hits) {
-    const Key key = b.pawn_key_value() ^ eval_ablation_key() ^ 0x5D1C4F0A7E3B9286ULL;
+    const Key key = b.pawn_key_value() ^ eval_ablation_key() ^ eval_tune_key() ^ 0x5D1C4F0A7E3B9286ULL;
     PawnEntry& e = table[key & (PAWN_TABLE_SIZE - 1)];
     if constexpr (!TRACED) {
         DIAG_COUNT(++probes);

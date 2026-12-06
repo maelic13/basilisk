@@ -322,8 +322,10 @@ jobs:
         run: |
           cmake --preset ${{ matrix.preset }} ${{ matrix.isa }} -DPORTABLE_BUILD=ON -DCOMP=${{ matrix.compiler || 'clang' }} \
             -DTUNE=ON -DDIAGNOSTIC=OFF -DABLATION=OFF -DTEXEL=OFF
-          cmake --build --preset ${{ matrix.preset }} --target basilisk test_uci_protocol
-          ctest --test-dir build/${{ matrix.preset }} -R test_uci_protocol --output-on-failure --no-tests=error
+          cmake --build --preset ${{ matrix.preset }} --target basilisk test_uci_protocol test_eval_tune
+          # The evaluation's tune options: the wire, the caches, symmetry, the
+          # A1.4 invariants, and a process reused across settings.
+          ctest --test-dir build/${{ matrix.preset }} -R "test_uci_protocol|eval_tune" --output-on-failure --no-tests=error
 
   # ---- Build flavors (Linux x86_64 PEXT): diagnostic, ablation, TEXEL -----
   # Kept out of the test matrix, as Rarog keeps its feature builds, so a flavor

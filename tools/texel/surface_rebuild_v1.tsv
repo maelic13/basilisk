@@ -1050,9 +1050,9 @@ index	group	sub	seed	class	stage	anchor	lo	hi	step	reason
 1047	KingAttackWeight	0	0	fixed						never read: only a knight, bishop, rook or queen attacks the king ring
 1048	KingAttackWeight	1	0	fixed						never read: only a knight, bishop, rook or queen attacks the king ring
 1049	KingAttackWeight	2	51	free	kingsafety		0	200	20	a king-danger knob: an attacker's weight
-1050	KingAttackWeight	3	23	free	kingsafety		0	200	20	a king-danger knob: an attacker's weight
+1050	KingAttackWeight	3	24	free	kingsafety		0	200	20	a king-danger knob: an attacker's weight
 1051	KingAttackWeight	4	10	free	kingsafety		0	200	20	a king-danger knob: an attacker's weight
-1052	KingAttackWeight	5	42	free	kingsafety		0	200	20	a king-danger knob: an attacker's weight
+1052	KingAttackWeight	5	43	free	kingsafety		0	200	20	a king-danger knob: an attacker's weight
 1053	KingAttackWeight	6	0	fixed						never read: only a knight, bishop, rook or queen attacks the king ring
 1054	MobNMg	0	-48	free	linear	mean:MobNMg				a traced linear term; every such piece reads exactly one entry, so the table's level is its piece's PST level and its mean is held
 1055	MobNMg	1	-80	free	linear	mean:MobNMg				a traced linear term; every such piece reads exactly one entry, so the table's level is its piece's PST level and its mean is held
@@ -1226,26 +1226,26 @@ index	group	sub	seed	class	stage	anchor	lo	hi	step	reason
 1223	SafeCheck	1	0	fixed						never read: only a knight, bishop, rook or queen checks
 1224	SafeCheck	2	0	fixed						never read: only a knight, bishop, rook or queen checks
 1225	SafeCheck	3	0	fixed						never read: only a knight, bishop, rook or queen checks
-1226	SafeCheck	4	574	free	kingsafety		0	1148	114	a king-danger knob: a safe check's weight
-1227	SafeCheck	5	1027	free	kingsafety		0	2054	205	a king-danger knob: a safe check's weight
-1228	SafeCheck	6	669	free	kingsafety		0	1338	133	a king-danger knob: a safe check's weight
-1229	SafeCheck	7	436	free	kingsafety		0	872	87	a king-danger knob: a safe check's weight
-1230	SafeCheck	8	733	free	kingsafety		0	1466	146	a king-danger knob: a safe check's weight
-1231	SafeCheck	9	948	free	kingsafety		0	1896	189	a king-danger knob: a safe check's weight
-1232	SafeCheck	10	541	free	kingsafety		0	1082	108	a king-danger knob: a safe check's weight
-1233	SafeCheck	11	856	free	kingsafety		0	1712	171	a king-danger knob: a safe check's weight
+1226	SafeCheck	4	589	free	kingsafety		0	1178	117	a king-danger knob: a safe check's weight
+1227	SafeCheck	5	1092	free	kingsafety		0	2184	218	a king-danger knob: a safe check's weight
+1228	SafeCheck	6	725	free	kingsafety		0	1450	145	a king-danger knob: a safe check's weight
+1229	SafeCheck	7	443	free	kingsafety		0	886	88	a king-danger knob: a safe check's weight
+1230	SafeCheck	8	793	free	kingsafety		0	1586	158	a king-danger knob: a safe check's weight
+1231	SafeCheck	9	917	free	kingsafety		0	1834	183	a king-danger knob: a safe check's weight
+1232	SafeCheck	10	574	free	kingsafety		0	1148	114	a king-danger knob: a safe check's weight
+1233	SafeCheck	11	861	free	kingsafety		0	1722	172	a king-danger knob: a safe check's weight
 1234	SafeCheck	12	0	fixed						never read: only a knight, bishop, rook or queen checks
 1235	SafeCheck	13	0	fixed						never read: only a knight, bishop, rook or queen checks
-1236	KdWeakRing	0	104	free	kingsafety		0	400	40	a king-danger knob; the index is squared, so no linear trace reaches it
-1237	KdUnsafeChecks	0	163	free	kingsafety		0	300	30	a king-danger knob; the index is squared, so no linear trace reaches it
-1238	KdBlockers	0	0	free	kingsafety		0	200	20	a king-danger knob; the index is squared, so no linear trace reaches it
-1239	KdKingAttacks	0	100	free	kingsafety		0	150	15	a king-danger knob; the index is squared, so no linear trace reaches it
-1240	KdFlankAttack	0	4	free	kingsafety		0	8	1	a king-danger knob; the index is squared, so no linear trace reaches it
-1241	KdNoQueen	0	1097	free	kingsafety		0	1800	180	a king-danger knob; the index is squared, so no linear trace reaches it
-1242	KdKnightDefender	0	225	free	kingsafety		0	500	50	a king-danger knob; the index is squared, so no linear trace reaches it
-1243	KdShelter	0	11	free	kingsafety		0	16	1	a king-danger knob; the index is squared, so no linear trace reaches it
-1244	KdFlankDefence	0	19	free	kingsafety		0	40	4	a king-danger knob; the index is squared, so no linear trace reaches it
-1245	KdOffset	0	99	free	kingsafety		-200	200	40	a king-danger knob; the index is squared, so no linear trace reaches it
+1236	KdWeakRing	0	109	free	kingsafety		0	400	40	a king-danger knob; the index is squared, so no linear trace reaches it
+1237	KdUnsafeChecks	0	170	free	kingsafety		0	300	30	a king-danger knob; the index is squared, so no linear trace reaches it
+1238	KdBlockers	0	2	free	kingsafety		0	200	20	a king-danger knob; the index is squared, so no linear trace reaches it
+1239	KdKingAttacks	0	99	free	kingsafety		0	150	15	a king-danger knob; the index is squared, so no linear trace reaches it
+1240	KdFlankAttack	0	31	free	kingsafety		0	64	6	a king-danger knob; the index is squared, so no linear trace reaches it
+1241	KdNoQueen	0	1002	free	kingsafety		0	1800	180	a king-danger knob; the index is squared, so no linear trace reaches it
+1242	KdKnightDefender	0	227	free	kingsafety		0	500	50	a king-danger knob; the index is squared, so no linear trace reaches it
+1243	KdShelter	0	84	free	kingsafety		0	128	12	a king-danger knob; the index is squared, so no linear trace reaches it
+1244	KdFlankDefence	0	18	free	kingsafety		0	40	4	a king-danger knob; the index is squared, so no linear trace reaches it
+1245	KdOffset	0	106	free	kingsafety		-200	200	40	a king-danger knob; the index is squared, so no linear trace reaches it
 1246	PawnlessFlankMg	0	-93	free	linear					a traced linear term
 1247	PawnlessFlankEg	0	116	free	linear					a traced linear term
 1248	FlankAttacksMg	0	8	free	linear					a traced linear term
@@ -1448,5 +1448,5 @@ index	group	sub	seed	class	stage	anchor	lo	hi	step	reason
 1445	PassedPathEg	29	238	fixed						never read: on the seventh rank the block square is the queening square, so an attacked queening path attacks the block square
 1446	PassedPathEg	30	90	free	linear					a traced linear term
 1447	PassedPathEg	31	337	free	linear					a traced linear term
-1448	SpaceWeight	0	15	free	kingsafety		0	64	6	the space knob; the count is squared and truncated, so no linear trace reaches it
+1448	SpaceWeight	0	14	free	kingsafety		0	64	6	the space knob; the count is squared and truncated, so no linear trace reaches it
 1449	Tempo	0	36	free	linear					a traced linear term

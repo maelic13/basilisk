@@ -8,8 +8,8 @@
 
 namespace rb {
 
-// Space counts only while this much non-pawn material is on the board.
-inline constexpr int SPACE_THRESHOLD = 12222;
+// Space counts only while EVS(space_threshold) of non-pawn material is on
+// the board.
 
 template<Color Us>
 Score threat_terms(const Board& b, const Maps& m) {
@@ -156,7 +156,7 @@ Score passer_terms(const Board& b, const PawnEntry& e, const Maps& m) {
 
 template<Color Us>
 Score space_terms(const Board& b, const PawnEntry& e, const Maps& m, int npm) {
-    if (npm < SPACE_THRESHOLD)
+    if (npm < EVS(space_threshold))
         return {};
     constexpr Color Them = Us == WHITE ? BLACK : WHITE;
     constexpr Bitboard SPACE_MASK = Us == WHITE ? CENTER_FILES & (rank_bb(1) | rank_bb(2) | rank_bb(3))
