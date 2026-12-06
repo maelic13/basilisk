@@ -41,8 +41,8 @@ inline Winnable winnable(const Board& b, const PawnEntry& e, const ImbalanceEntr
     const bool almost_unwinnable = outflanking < 0 && !both_flanks;
     const bool infiltration = rank_of(wk) > RANK_4 || rank_of(bk) < RANK_5;
 
-    // In eighths, summed and divided once: at the seed every weight is 8
-    // times the form's, so the sum is 8k and the division exact.
+    // In eighths, summed and divided once (the re-gauge multiplied the form's
+    // weights by 8, so the division was exact there).
     const int complexity = (EVS(cx_passed) * popcount(e.passed[WHITE] | e.passed[BLACK])
                           + EVS(cx_pawns) * (me.pawns[WHITE] + me.pawns[BLACK])
                           + EVS(cx_outflanking) * outflanking
@@ -61,7 +61,7 @@ inline Winnable winnable(const Board& b, const PawnEntry& e, const ImbalanceEntr
 
 // The general scale-factor heuristics for the strong side; what they read
 // from the piece counts comes from the material entry. The bases and
-// weights are in eighths, exact at the seed.
+// weights are in eighths.
 inline int general_scale_factor(const Board& b, const PawnEntry& e, const ImbalanceEntry& me,
                                 Color strong) {
     const Color weak = ~strong;

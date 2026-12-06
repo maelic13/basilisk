@@ -314,16 +314,16 @@ class SurfaceTests(unittest.TestCase):
                                            surface.EVAL_PARAMS_HEADER.read_text(encoding="utf-8"))
         self.assertEqual(len(parameters), 53)
         by_name = {p[0]: p[1:] for p in parameters}
-        # The packet's Amendment 1 table, a few rows of each kind.
-        self.assertEqual(by_name["EvalMidgameLimit"], (15258, 9000, 16604))
-        self.assertEqual(by_name["EvalCxOffset"], (880, 440, 1760))
-        self.assertEqual(by_name["EvalSfQueenBase"], (296, 144, 512))
-        self.assertEqual(by_name["EvalPawnlessLow"], (16, 4, 32))
+        # The packet's Amendment 1 ranges, at C.6's baked theta (BAS-E69).
+        self.assertEqual(by_name["EvalMidgameLimit"], (15205, 9000, 16604))
+        self.assertEqual(by_name["EvalCxOffset"], (838, 440, 1760))
+        self.assertEqual(by_name["EvalSfQueenBase"], (288, 144, 512))
+        self.assertEqual(by_name["EvalPawnlessLow"], (15, 4, 32))
         self.assertEqual(by_name["EvalKingAttackWeight4"], (10, 5, 20))
-        self.assertEqual(by_name["EvalKdFlankAttack"], (32, 0, 64))
-        self.assertEqual(by_name["EvalKdShelter"], (88, 0, 128))
-        self.assertEqual(by_name["EvalKdOffset"], (99, -100, 200))
-        self.assertEqual(by_name["EvalSpaceWeight"], (15, 7, 30))
+        self.assertEqual(by_name["EvalKdFlankAttack"], (31, 0, 64))
+        self.assertEqual(by_name["EvalKdShelter"], (84, 0, 128))
+        self.assertEqual(by_name["EvalKdOffset"], (106, -100, 200))
+        self.assertEqual(by_name["EvalSpaceWeight"], (14, 7, 30))
 
     def test_c6_room_names_kdblockers_alone(self):
         parameters = surface.c6_parameters(surface.EVAL_STRUCTURE.read_text(encoding="utf-8"),

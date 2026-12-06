@@ -926,7 +926,7 @@ static int mate_drive_eg(const Board& b, int score_approx, int phase) {
                 int lk_center = std::max(3 - file_of(lksq), file_of(lksq) - 4)
                               + std::max(3 - rank_of(lksq), rank_of(lksq) - 4);
                 int king_dist = KING_DIST[wksq][lksq];
-                // The weights in eighths: 40 and 32 are the 5 and 4.
+                // The weights in eighths (the form's 5 and 4 were 40 and 32).
                 eg += sign * ((EVS(drive_centre) * lk_center
                                + (14 - king_dist) * EVS(drive_distance)) / 8);
                 // Frozen: not traced; captured in rest by the tuner.

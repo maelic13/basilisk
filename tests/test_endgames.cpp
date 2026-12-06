@@ -627,8 +627,8 @@ static void test_kpk_matches_syzygy() {
 // a queen against two minors (950 - 650 <= 330) was "a minor ahead" and
 // scaled toward a draw, though Syzygy wins 71-83% of those classes for the
 // queen; and the near-draw factor was 4 against any material, where the
-// donor gives 14 against more than a bishop. The scale is in 256ths, so
-// those are 16 and 56 here.
+// donor gives 14 against more than a bishop. The scale is in 256ths, and
+// its two steps are C.6's tune's values.
 // ---------------------------------------------------------------------------
 // White is the side the scaler asks about; Black to move throughout.
 struct PawnlessRow { const char* fen; int scale; const char* note; };
@@ -637,11 +637,11 @@ static const PawnlessRow PAWNLESS_ROWS[] = {
         { "4k3/8/8/2bb4/8/8/8/3QK3 b - - 0 1", 256, "KQ-KBB unscaled" },
         { "4k3/8/8/2nn4/8/8/8/3QK3 b - - 0 1", 256, "KQ-KNN unscaled" },
         { "4k3/8/8/2r5/8/8/8/3QK3 b - - 0 1",  256, "KQ-KR unscaled" },
-        { "4k3/8/8/2b5/8/8/8/3RK3 b - - 0 1",  16, "KR-KB near draw, 16 of 256" },
+        { "4k3/8/8/2b5/8/8/8/3RK3 b - - 0 1",  15, "KR-KB near draw, the low step of 256" },
         { "4k3/8/8/2n5/8/8/8/3BK3 b - - 0 1",   0, "KB-KN dead draw" },
-        { "4k3/8/8/2r5/8/8/8/2BRK3 b - - 0 1", 56, "KRB-KR near draw, 56 of 256" },
-        { "4k3/8/8/2r5/8/8/8/2NRK3 b - - 0 1", 56, "KRN-KR near draw, 56 of 256" },
-        { "4k3/8/8/2rb4/8/8/8/3QK3 b - - 0 1", 56, "KQ-KRB near draw, 56 of 256" },
+        { "4k3/8/8/2r5/8/8/8/2BRK3 b - - 0 1", 58, "KRB-KR near draw, the high step of 256" },
+        { "4k3/8/8/2r5/8/8/8/2NRK3 b - - 0 1", 58, "KRN-KR near draw, the high step of 256" },
+        { "4k3/8/8/2rb4/8/8/8/3QK3 b - - 0 1", 58, "KQ-KRB near draw, the high step of 256" },
 };
 
 static void test_pawnless_scale_truth_table() {

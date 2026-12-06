@@ -12,7 +12,7 @@ namespace rb {
 
 // King danger: at or below EVS(kd_threshold) the index costs nothing; above
 // it the middlegame pays its square over 4096 and the endgame
-// EVS(kd_eg_scale) 1024ths of it (64, a sixteenth, at the seed). The flank
+// EVS(kd_eg_scale) 1024ths of it (64 is the form's sixteenth). The flank
 // attack's square and the shelter enter over 64, their knobs in that unit.
 
 template<Color Us>

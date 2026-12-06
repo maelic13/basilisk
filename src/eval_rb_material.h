@@ -83,7 +83,7 @@ inline const ImbalanceEntry& material_entry(const Board& b,
         entry.piece_phase = int8_t(std::min(phase24, TOTAL_PHASE));
         if (counts[WHITE][5] + counts[BLACK][5] == 1) {
             const int minors = counts[WHITE][5] == 1 ? BLACK : WHITE;
-            // In eighths: 296 and 24 are the 37 and 3. At the range ends and
+            // In eighths (the form's 37 and 3 were 296 and 24). At the range ends and
             // ten minors it is 124, inside the int8_t.
             entry.queen_sf = int8_t((EVS(sf_queen_base)
                                      + EVS(sf_queen_minor) * (counts[minors][3] + counts[minors][2])) / 8);

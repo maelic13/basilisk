@@ -8,8 +8,8 @@ NPM_KNIGHT	npm	src/eval_rb_common.h	inline constexpr int NPM_KNIGHT = 781;	781	F
 NPM_BISHOP	npm	src/eval_rb_common.h	inline constexpr int NPM_BISHOP = 825;	825	Fixed middlegame bishop weight for NPM/phase/space/scale
 NPM_ROOK	npm	src/eval_rb_common.h	inline constexpr int NPM_ROOK   = 1276;	1276	Fixed middlegame rook weight for NPM/phase/space/scale
 NPM_QUEEN	npm	src/eval_rb_common.h	inline constexpr int NPM_QUEEN  = 2538;	2538	Fixed middlegame queen weight for NPM/phase/space/scale
-MIDGAME_LIMIT	phase	src/eval_structure.h	E(midgame_limit,         EvalMidgameLimit,          15258,  9000, 16604)	15258	Phase upper non-pawn material clamp (C.6 tune coordinate)
-ENDGAME_LIMIT	phase	src/eval_structure.h	E(endgame_limit,         EvalEndgameLimit,           3915,  1958,  7830)	3915	Phase lower non-pawn material clamp (C.6 tune coordinate)
+MIDGAME_LIMIT	phase	src/eval_structure.h	E(midgame_limit,         EvalMidgameLimit,          15205,  9000, 16604)	15205	Phase upper non-pawn material clamp (C.6 tune coordinate)
+ENDGAME_LIMIT	phase	src/eval_structure.h	E(endgame_limit,         EvalEndgameLimit,           3645,  1958,  7830)	3645	Phase lower non-pawn material clamp (C.6 tune coordinate)
 PHASE_MIDGAME	phase	src/eval_rb_common.h	inline constexpr int PHASE_MIDGAME = 128;	128	Tapered phase full-midgame denominator
 IMBALANCE_DIVISOR	imbalance	src/eval_rb_material.h	- imbalance_polynomial(counts[BLACK], counts[WHITE], p)) / 16;	16	Second-degree imbalance polynomial divisor
 SHELTER_BASE	shelter	src/eval_rb_pawns.h	Score bonus{5, 5};	5	Base shelter bonus per candidate king square (mg and eg)
@@ -18,42 +18,42 @@ MOBILITY_AREA_LOW_RANKS	mobility	src/eval_rb_pieces.h	constexpr Bitboard LOW_RAN
 OUTPOST_RANKS	outpost	src/eval_rb_pieces.h	constexpr Bitboard OUTPOST_RANKS = Us == WHITE ? rank_bb(3) | rank_bb(4) | rank_bb(5)	3,4,5	White outpost rank mask (relative ranks 4-6)
 OUTPOST_RANKS_BLACK	outpost	src/eval_rb_pieces.h	: rank_bb(4) | rank_bb(3) | rank_bb(2);	4,3,2	Black outpost rank mask (relative ranks 4-6)
 TRAPPED_ROOK_MOB_MAX	pieces	src/eval_rb_pieces.h	} else if (mob <= 3) {	3	Maximum mobility threshold for trapped-rook test
-KING_DANGER_THRESHOLD	king	src/eval_structure.h	E(kd_threshold,          EvalKdThreshold,             100,     0,   200)	100	King danger activation threshold (C.6 tune coordinate)
+KING_DANGER_THRESHOLD	king	src/eval_structure.h	E(kd_threshold,          EvalKdThreshold,              98,     0,   200)	98	King danger activation threshold (C.6 tune coordinate)
 KD_FLANK_ATTACK_DIV	king	src/eval_rb_king.h	+ p.kd_flank_attack * flank_attack * flank_attack / 64	64	King danger flank-attack quadratic divisor (KdFlankAttack in 64ths)
 KD_SHELTER_DIV	king	src/eval_rb_king.h	- p.kd_shelter * score.mg / 64	64	King danger shelter divisor (KdShelter in 64ths)
 KING_DANGER_DIVISORS	king	src/eval_rb_king.h	const int eg = danger * EVS(kd_eg_scale) / 1024;	1024	King danger endgame scale denominator; the middlegame's 4096 is KING_DANGER_MG_DIVISOR
-SPACE_THRESHOLD	space	src/eval_structure.h	E(space_threshold,       EvalSpaceThreshold,        12222,  6111, 16604)	12222	Minimum non-pawn material required for space term (C.6 tune coordinate)
+SPACE_THRESHOLD	space	src/eval_structure.h	E(space_threshold,       EvalSpaceThreshold,        11678,  6111, 16604)	11678	Minimum non-pawn material required for space term (C.6 tune coordinate)
 PASSER_KING_PROXIMITY_CAP	passed	src/eval_rb_threats.h	auto king_proximity = [&](Color c, Square s) { return std::min(distance(b.king_square(c), s), 5); };	5	Passed-pawn king proximity distance clamp
 SPACE_WEIGHT_BASE_CAP	space	src/eval_rb_threats.h	const int weight = popcount(b.occupancy_bb(Us)) - 3 + std::min(e.blocked_count, 9);	3,9	Space weight piece offset (3) and blocked-pawn cap (9)
 SPACE_WEIGHT_DIV	space	src/eval_rb_threats.h	return Score{p.space_weight * bonus * weight * weight / 256, 0};	256	Space weight quadratic divisor (16 * 16)
 CONVERSION_DEN	gauge	src/eval_rb.h	inline int to_centipawns(int v) { return v * CONVERSION_S / 1024; }	1024	Fixed unit denominator in cp = v * S / 1024
-LAZY_THRESHOLD_1	lazy	src/eval_structure.h	E(lazy_threshold_1,      EvalLazyThreshold1,         1400,   700,  2800)	1400	First lazy-eval base threshold (L1) (C.6 tune coordinate)
-LAZY_THRESHOLD_2	lazy	src/eval_structure.h	E(lazy_threshold_2,      EvalLazyThreshold2,         1300,   650,  2600)	1300	Second lazy-eval base threshold (L2) (C.6 tune coordinate)
+LAZY_THRESHOLD_1	lazy	src/eval_structure.h	E(lazy_threshold_1,      EvalLazyThreshold1,         1428,   700,  2800)	1428	First lazy-eval base threshold (L1) (C.6 tune coordinate)
+LAZY_THRESHOLD_2	lazy	src/eval_structure.h	E(lazy_threshold_2,      EvalLazyThreshold2,         1368,   650,  2600)	1368	Second lazy-eval base threshold (L2) (C.6 tune coordinate)
 LAZY_NPM_DIV	lazy	src/eval_rb.h	return std::abs(s.mg + s.eg) / 2 > threshold + npm / EVS(lazy_npm_div);	2	Lazy checkpoint half-sum divisor
-WINNABLE_PASSED_W	complexity	src/eval_structure.h	E(cx_passed,             EvalCxPassed,                 72,    36,   144)	72	Complexity passed-pawn count weight, in eighths (C.6 tune coordinate)
-WINNABLE_PAWNS_W	complexity	src/eval_structure.h	E(cx_pawns,              EvalCxPawns,                  96,    48,   192)	96	Complexity total-pawn count weight, in eighths (C.6 tune coordinate)
-WINNABLE_OUTFLANKING_W	complexity	src/eval_structure.h	E(cx_outflanking,        EvalCxOutflanking,            72,    36,   144)	72	Complexity king-outflanking weight, in eighths (C.6 tune coordinate)
-WINNABLE_BOTH_FLANKS_W	complexity	src/eval_structure.h	E(cx_both_flanks,        EvalCxBothFlanks,            168,    84,   336)	168	Complexity pawns-on-both-flanks weight, in eighths (C.6 tune coordinate)
-WINNABLE_INFILTRATION_W	complexity	src/eval_structure.h	E(cx_infiltration,       EvalCxInfiltration,          192,    96,   384)	192	Complexity king-infiltration weight, in eighths (C.6 tune coordinate)
-WINNABLE_ALMOST_UNWINNABLE_W	complexity	src/eval_structure.h	E(cx_almost_unwinnable,  EvalCxAlmostUnwinnable,      344,   172,   688)	344	Complexity almost-unwinnable penalty magnitude, in eighths (C.6 tune coordinate)
-WINNABLE_OFFSET	complexity	src/eval_structure.h	E(cx_offset,             EvalCxOffset,                880,   440,  1760)	880	Complexity base offset magnitude, in eighths (C.6 tune coordinate)
-WINNABLE_MG_OFFSET	complexity	src/eval_structure.h	E(cx_mg_offset,          EvalCxMgOffset,               50,    25,   100)	50	Middlegame complexity adjustment offset (C.6 tune coordinate)
-GENERAL_SF_ROOKS_SINGULAR	scale	src/eval_structure.h	E(sf_rooks_one_flank,    EvalSfRooksOneFlank,          36,    18,    64)	36	Rooks-only same-flank pawn-protected scale of 64 (C.6 tune coordinate)
+WINNABLE_PASSED_W	complexity	src/eval_structure.h	E(cx_passed,             EvalCxPassed,                 76,    36,   144)	76	Complexity passed-pawn count weight, in eighths (C.6 tune coordinate)
+WINNABLE_PAWNS_W	complexity	src/eval_structure.h	E(cx_pawns,              EvalCxPawns,                  99,    48,   192)	99	Complexity total-pawn count weight, in eighths (C.6 tune coordinate)
+WINNABLE_OUTFLANKING_W	complexity	src/eval_structure.h	E(cx_outflanking,        EvalCxOutflanking,            73,    36,   144)	73	Complexity king-outflanking weight, in eighths (C.6 tune coordinate)
+WINNABLE_BOTH_FLANKS_W	complexity	src/eval_structure.h	E(cx_both_flanks,        EvalCxBothFlanks,            174,    84,   336)	174	Complexity pawns-on-both-flanks weight, in eighths (C.6 tune coordinate)
+WINNABLE_INFILTRATION_W	complexity	src/eval_structure.h	E(cx_infiltration,       EvalCxInfiltration,          198,    96,   384)	198	Complexity king-infiltration weight, in eighths (C.6 tune coordinate)
+WINNABLE_ALMOST_UNWINNABLE_W	complexity	src/eval_structure.h	E(cx_almost_unwinnable,  EvalCxAlmostUnwinnable,      334,   172,   688)	334	Complexity almost-unwinnable penalty magnitude, in eighths (C.6 tune coordinate)
+WINNABLE_OFFSET	complexity	src/eval_structure.h	E(cx_offset,             EvalCxOffset,                838,   440,  1760)	838	Complexity base offset magnitude, in eighths (C.6 tune coordinate)
+WINNABLE_MG_OFFSET	complexity	src/eval_structure.h	E(cx_mg_offset,          EvalCxMgOffset,               52,    25,   100)	52	Middlegame complexity adjustment offset (C.6 tune coordinate)
+GENERAL_SF_ROOKS_SINGULAR	scale	src/eval_structure.h	E(sf_rooks_one_flank,    EvalSfRooksOneFlank,          37,    18,    64)	37	Rooks-only same-flank pawn-protected scale of 64 (C.6 tune coordinate)
 TAPER_SF_DEN	scale	src/eval_rb.h	return (s.mg * ph + s.eg * (PHASE_MIDGAME - ph) * sf / 64) / PHASE_MIDGAME;	64	Endgame scale-factor denominator in taper
-WINNABLE_PAWN_ENDING_W	complexity	src/eval_structure.h	E(cx_pawn_ending,        EvalCxPawnEnding,            408,   204,   816)	408	Complexity pawn-ending bonus (no pieces on the board), in eighths (C.6 tune coordinate)
-GENERAL_SF_OCB_BISHOPS_BASE	scale	src/eval_structure.h	E(sf_ocb_alone_base,     EvalSfOcbAloneBase,          144,    72,   288)	144	OCB-only scale base, of 64 in eighths (C.6 tune coordinate)
-GENERAL_SF_OCB_BISHOPS_PASSER	scale	src/eval_structure.h	E(sf_ocb_alone_passer,   EvalSfOcbAlonePasser,         32,    16,    64)	32	OCB-only strong-passer weight, of 64 in eighths (C.6 tune coordinate)
-GENERAL_SF_OCB_OTHER_BASE	scale	src/eval_structure.h	E(sf_ocb_pieces_base,    EvalSfOcbPiecesBase,         176,    88,   352)	176	OCB+pieces scale base, of 64 in eighths (C.6 tune coordinate)
+WINNABLE_PAWN_ENDING_W	complexity	src/eval_structure.h	E(cx_pawn_ending,        EvalCxPawnEnding,            429,   204,   816)	429	Complexity pawn-ending bonus (no pieces on the board), in eighths (C.6 tune coordinate)
+GENERAL_SF_OCB_BISHOPS_BASE	scale	src/eval_structure.h	E(sf_ocb_alone_base,     EvalSfOcbAloneBase,          139,    72,   288)	139	OCB-only scale base, of 64 in eighths (C.6 tune coordinate)
+GENERAL_SF_OCB_BISHOPS_PASSER	scale	src/eval_structure.h	E(sf_ocb_alone_passer,   EvalSfOcbAlonePasser,         34,    16,    64)	34	OCB-only strong-passer weight, of 64 in eighths (C.6 tune coordinate)
+GENERAL_SF_OCB_OTHER_BASE	scale	src/eval_structure.h	E(sf_ocb_pieces_base,    EvalSfOcbPiecesBase,         190,    88,   352)	190	OCB+pieces scale base, of 64 in eighths (C.6 tune coordinate)
 GENERAL_SF_OCB_OTHER_PIECE	scale	src/eval_structure.h	E(sf_ocb_pieces_piece,   EvalSfOcbPiecesPiece,         24,    12,    48)	24	OCB+pieces strong-piece weight, of 64 in eighths (C.6 tune coordinate)
-GENERAL_SF_ONE_QUEEN_BASE	scale	src/eval_structure.h	E(sf_queen_base,         EvalSfQueenBase,             296,   144,   512)	296	Single-queen scale base, of 64 in eighths (C.6 tune coordinate)
+GENERAL_SF_ONE_QUEEN_BASE	scale	src/eval_structure.h	E(sf_queen_base,         EvalSfQueenBase,             288,   144,   512)	288	Single-queen scale base, of 64 in eighths (C.6 tune coordinate)
 GENERAL_SF_ONE_QUEEN_MINOR	scale	src/eval_structure.h	E(sf_queen_minor,        EvalSfQueenMinor,             24,    12,    48)	24	Single-queen minor-count weight, of 64 in eighths (C.6 tune coordinate)
-GENERAL_SF_DEFAULT_BASE	scale	src/eval_structure.h	E(sf_default_base,       EvalSfDefaultBase,           288,   144,   512)	288	Normal scale base, of 64 in eighths (C.6 tune coordinate)
-GENERAL_SF_DEFAULT_PAWN	scale	src/eval_structure.h	E(sf_default_pawn,       EvalSfDefaultPawn,            56,    28,   112)	56	Normal scale strong-pawn weight, of 64 in eighths (C.6 tune coordinate)
-PAWNLESS_SCALE_STEP_LOW	scale	src/eval_structure.h	E(pawnless_low,          EvalPawnlessLow,              16,     4,    32)	16	Pawnless scaler step against at most a bishop's worth, of 256 (C.6 tune coordinate)
-PAWNLESS_SCALE_STEP_HIGH	scale	src/eval_structure.h	E(pawnless_high,         EvalPawnlessHigh,             56,    28,   112)	56	Pawnless scaler step otherwise, of 256 (C.6 tune coordinate)
+GENERAL_SF_DEFAULT_BASE	scale	src/eval_structure.h	E(sf_default_base,       EvalSfDefaultBase,           303,   144,   512)	303	Normal scale base, of 64 in eighths (C.6 tune coordinate)
+GENERAL_SF_DEFAULT_PAWN	scale	src/eval_structure.h	E(sf_default_pawn,       EvalSfDefaultPawn,            58,    28,   112)	58	Normal scale strong-pawn weight, of 64 in eighths (C.6 tune coordinate)
+PAWNLESS_SCALE_STEP_LOW	scale	src/eval_structure.h	E(pawnless_low,          EvalPawnlessLow,              15,     4,    32)	15	Pawnless scaler step against at most a bishop's worth, of 256 (C.6 tune coordinate)
+PAWNLESS_SCALE_STEP_HIGH	scale	src/eval_structure.h	E(pawnless_high,         EvalPawnlessHigh,             58,    28,   112)	58	Pawnless scaler step otherwise, of 256 (C.6 tune coordinate)
 MATE_DRIVE_CENTRE_W	drive	src/eval_structure.h	E(drive_centre,          EvalDriveCentre,              40,    20,    80)	40	Mate drive's bare-king centre weight, in eighths (C.6 tune coordinate)
 MATE_DRIVE_DISTANCE_W	drive	src/eval_structure.h	E(drive_distance,        EvalDriveDistance,            32,    16,    64)	32	Mate drive's king-distance weight, in eighths (C.6 tune coordinate)
-LAZY_NPM_DIVISOR	lazy	src/eval_structure.h	E(lazy_npm_div,          EvalLazyNpmDiv,               64,    32,   128)	64	Lazy checkpoint non-pawn material margin divisor (C.6 tune coordinate)
+LAZY_NPM_DIVISOR	lazy	src/eval_structure.h	E(lazy_npm_div,          EvalLazyNpmDiv,               66,    32,   128)	66	Lazy checkpoint non-pawn material margin divisor (C.6 tune coordinate)
 KING_DANGER_EG_SCALE	king	src/eval_structure.h	E(kd_eg_scale,           EvalKdEgScale,                64,    32,   128)	64	King danger's endgame part, in 1024ths of the index (C.6 tune coordinate)
 PAWNLESS_SCALE_NORMAL	gauge	src/eval.h	inline constexpr int PAWNLESS_SCALE_NORMAL = 256;	256	Pawnless scaler's unscaled value: its steps are 256ths
 KING_DANGER_MG_DIVISOR	king	src/eval_rb_king.h	score -= Score{danger * danger / 4096, eg};	4096	King danger quadratic middlegame divisor

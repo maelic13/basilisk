@@ -250,8 +250,8 @@ inline int Evaluator::evaluate(const Board& b) {
 // The pawnless scaler, in Stockfish's form (material.cpp): `strong`, without
 // pawns and at most a minor piece ahead in the donor's middlegame values,
 // as a rule cannot force mate. The scale, of 256: 0 below a rook's worth,
-// pawnless_low (16) against at most a bishop's worth, otherwise
-// pawnless_high (56); 256 where the rule does not apply. The two steps are
+// pawnless_low against at most a bishop's worth, otherwise
+// pawnless_high; 256 where the rule does not apply. The two steps are
 // one number each for a whole material class, a
 // discount and not a claim of a draw: the tables give the stronger side 6%
 // of quiet KR-KB positions, 19% of KR-KN and 41% of KQ-KRN.

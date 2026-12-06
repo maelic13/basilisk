@@ -9,50 +9,51 @@
 // `analysis/c61_hce_surface_2026-12-04.md` (Amendment 1).
 //
 // Some coordinates are written in a finer unit than the form they replace,
-// so that one tune step resolves; each such unit is exact at the seed:
+// so that one tune step resolves; each re-gauge was exact when it was made:
 // the complexity weights and the scale-factor bases and weights in eighths,
 // the mate drive's weights in eighths, the pawnless scaler's steps in 256ths
 // and king danger's endgame scale in 1024ths.
 //
-// E(field, UciName, seed, min, max)
+// E(field, UciName, value, min, max): the values are C.6's tune's theta
+// (BAS-E69), the ranges its registration's.
 
 #define BASILISK_EVAL_STRUCTURE(E)                                                  \
     /* The phase: non-pawn material at or above the first is all middlegame,  */  \
     /* at or below the second all endgame. The ranges are disjoint.            */  \
-    E(midgame_limit,         EvalMidgameLimit,          15258,  9000, 16604)        \
-    E(endgame_limit,         EvalEndgameLimit,           3915,  1958,  7830)        \
+    E(midgame_limit,         EvalMidgameLimit,          15205,  9000, 16604)        \
+    E(endgame_limit,         EvalEndgameLimit,           3645,  1958,  7830)        \
     /* The lazy exits: half the halves' sum against threshold + npm / div.     */  \
-    E(lazy_threshold_1,      EvalLazyThreshold1,         1400,   700,  2800)        \
-    E(lazy_threshold_2,      EvalLazyThreshold2,         1300,   650,  2600)        \
-    E(lazy_npm_div,          EvalLazyNpmDiv,               64,    32,   128)        \
+    E(lazy_threshold_1,      EvalLazyThreshold1,         1428,   700,  2800)        \
+    E(lazy_threshold_2,      EvalLazyThreshold2,         1368,   650,  2600)        \
+    E(lazy_npm_div,          EvalLazyNpmDiv,               66,    32,   128)        \
     /* King danger: the index above which it is paid, and its endgame part.   */  \
-    E(kd_threshold,          EvalKdThreshold,             100,     0,   200)        \
+    E(kd_threshold,          EvalKdThreshold,              98,     0,   200)        \
     E(kd_eg_scale,           EvalKdEgScale,                64,    32,   128)        \
     /* Space: the non-pawn material below which it is not counted.            */  \
-    E(space_threshold,       EvalSpaceThreshold,        12222,  6111, 16604)        \
+    E(space_threshold,       EvalSpaceThreshold,        11678,  6111, 16604)        \
     /* winnable()'s complexity, in eighths; the middlegame offset in units.   */  \
-    E(cx_passed,             EvalCxPassed,                 72,    36,   144)        \
-    E(cx_pawns,              EvalCxPawns,                  96,    48,   192)        \
-    E(cx_outflanking,        EvalCxOutflanking,            72,    36,   144)        \
-    E(cx_both_flanks,        EvalCxBothFlanks,            168,    84,   336)        \
-    E(cx_infiltration,       EvalCxInfiltration,          192,    96,   384)        \
-    E(cx_pawn_ending,        EvalCxPawnEnding,            408,   204,   816)        \
-    E(cx_almost_unwinnable,  EvalCxAlmostUnwinnable,      344,   172,   688)        \
-    E(cx_offset,             EvalCxOffset,                880,   440,  1760)        \
-    E(cx_mg_offset,          EvalCxMgOffset,               50,    25,   100)        \
+    E(cx_passed,             EvalCxPassed,                 76,    36,   144)        \
+    E(cx_pawns,              EvalCxPawns,                  99,    48,   192)        \
+    E(cx_outflanking,        EvalCxOutflanking,            73,    36,   144)        \
+    E(cx_both_flanks,        EvalCxBothFlanks,            174,    84,   336)        \
+    E(cx_infiltration,       EvalCxInfiltration,          198,    96,   384)        \
+    E(cx_pawn_ending,        EvalCxPawnEnding,            429,   204,   816)        \
+    E(cx_almost_unwinnable,  EvalCxAlmostUnwinnable,      334,   172,   688)        \
+    E(cx_offset,             EvalCxOffset,                838,   440,  1760)        \
+    E(cx_mg_offset,          EvalCxMgOffset,               52,    25,   100)        \
     /* The general scale factors, of 64, their bases and weights in eighths.  */  \
-    E(sf_ocb_alone_base,     EvalSfOcbAloneBase,          144,    72,   288)        \
-    E(sf_ocb_alone_passer,   EvalSfOcbAlonePasser,         32,    16,    64)        \
-    E(sf_ocb_pieces_base,    EvalSfOcbPiecesBase,         176,    88,   352)        \
+    E(sf_ocb_alone_base,     EvalSfOcbAloneBase,          139,    72,   288)        \
+    E(sf_ocb_alone_passer,   EvalSfOcbAlonePasser,         34,    16,    64)        \
+    E(sf_ocb_pieces_base,    EvalSfOcbPiecesBase,         190,    88,   352)        \
     E(sf_ocb_pieces_piece,   EvalSfOcbPiecesPiece,         24,    12,    48)        \
-    E(sf_rooks_one_flank,    EvalSfRooksOneFlank,          36,    18,    64)        \
-    E(sf_queen_base,         EvalSfQueenBase,             296,   144,   512)        \
+    E(sf_rooks_one_flank,    EvalSfRooksOneFlank,          37,    18,    64)        \
+    E(sf_queen_base,         EvalSfQueenBase,             288,   144,   512)        \
     E(sf_queen_minor,        EvalSfQueenMinor,             24,    12,    48)        \
-    E(sf_default_base,       EvalSfDefaultBase,           288,   144,   512)        \
-    E(sf_default_pawn,       EvalSfDefaultPawn,            56,    28,   112)        \
+    E(sf_default_base,       EvalSfDefaultBase,           303,   144,   512)        \
+    E(sf_default_pawn,       EvalSfDefaultPawn,            58,    28,   112)        \
     /* The pawnless scaler's two non-draw steps, of 256.                      */  \
-    E(pawnless_low,          EvalPawnlessLow,              16,     4,    32)        \
-    E(pawnless_high,         EvalPawnlessHigh,             56,    28,   112)        \
+    E(pawnless_low,          EvalPawnlessLow,              15,     4,    32)        \
+    E(pawnless_high,         EvalPawnlessHigh,             58,    28,   112)        \
     /* The mate drive's centre and king-distance weights, in eighths.         */  \
     E(drive_centre,          EvalDriveCentre,              40,    20,    80)        \
     E(drive_distance,        EvalDriveDistance,            32,    16,    64)
