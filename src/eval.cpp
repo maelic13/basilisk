@@ -190,7 +190,8 @@ const char* Evaluator::material_entry_mismatch(const Board& b) {
     const int queens = popcount(pieces(b, QUEEN));
     if (queens == 1) {
         const Color minors = count(b, WHITE, QUEEN) == 1 ? BLACK : WHITE;
-        if (me.queen_sf != 37 + 3 * (count(b, minors, BISHOP) + count(b, minors, KNIGHT)))
+        if (me.queen_sf != (EVS(sf_queen_base)
+                            + EVS(sf_queen_minor) * (count(b, minors, BISHOP) + count(b, minors, KNIGHT))) / 8)
             return "queen_sf";
     } else if (me.queen_sf != -1) {
         return "queen_sf";
