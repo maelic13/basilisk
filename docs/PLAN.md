@@ -3739,7 +3739,12 @@ has lost games in both engines (BAS-X02).
       (`bench 13` 3,781,256, equal to the tune binary's at theta).
       **The gate** is registered (BAS-E70) and prepared: SPRT `[0,3]`,
       release against release, cap 20,000 pairs; its pre-game checks
-      pass, the bracket with no hard failure. The maintainer starts it.
+      pass, the bracket with no hard failure.
+      **The gate, 2026-12-06:** H1 at 8,162 pairs, +4.9 ± 3.0 Elo, one
+      time loss to a host stall. The verdict is held: the standing audit
+      puts KRPP-KR at the line (the candidate 17 half points, the base
+      14) and C.5.3's retry trigger fires for both arms (pawn and
+      opposite-bishop endings), so both go to research first (BAS-E70).
 - [ ] **C.7** Refit cycles and relational forms
   It was C.6 until 2026-12-04, C.5.2 until 2026-11-28 and C.8 until
   2026-11-18. Split on 2026-12-05 (below, before C.7.1).
@@ -4364,7 +4369,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.6.4 | GAME_GATE | V | Theta baked; the gate (BAS-E70) waits for the maintainer's idle host |
+| C.6.4 | GAME_GATE | V | H1 at 8,162 pairs (BAS-E70); the verdict waits for the standing audit's research read |
 | C.7.1 | RESEARCH | V | Not started; runs after C.6, from its head (2026-12-04) |
 | C.7.2 | RESEARCH | R3 | Not started; held `(ANY TIME)`, due before C.7.3 |
 | C.7.3 | RESEARCH | I2 | Not started; C.7.2's handoff confirms, splits or replaces it |

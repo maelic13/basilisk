@@ -119,3 +119,40 @@ Recorded 2026-12-06, before any game.
   engines were still playing; the gate's own command does not.
 
 #### RESULT — append after exposure
+
+Recorded 2026-12-06. The verdict is held: the standing audit flags a
+family at the line and a retry trigger fires, so by the registered rule
+both go to research before the verdict is recorded.
+
+- **The SPRT accepts H1** at 8,162 pairs (16,324 games, 2 h 44 min):
+  LLR +2.95 against +2.94, +4.9 ± 3.0 Elo, +8.8 ± 5.3 nElo (a
+  first-crossing estimate). W/D/L 4,374 / 7,808 / 4,142; pentanomial
+  [121, 1,935, 3,879, 2,045, 182]. Sixteen post-terminal pairs are kept
+  as evidence outside the sample (`tools/results/c64-gate/`).
+- **One fault**, a time loss by the candidate (round 5,874, ply 108):
+  its search ended at 47 ms and the move arrived at 120 ms, with 61 ms
+  charged while its process was not running. A host stall, inside the
+  policy (one of three).
+- **Search cost** is level: 136,258 against 136,894 nodes a move, 1.95M
+  against 1.96M nodes a second, the same 69.8 ms a move.
+- **The standing audit** (`endgame_game_audit.py`, both Syzygy sets,
+  `tools/results/c64-gate/endgame-audit.{txt,json}`): 10,238 games reach
+  seven men; the candidate discards 277 half points, the base 285, and
+  neither leaves an undropped draw.
+  - **KRPP-KR at the line:** the candidate 17 half points, the base 14,
+    in 949 games: three more, the rule's threshold exactly. The split is
+    17 of 31; with equal rates a split this uneven or more comes 36% of
+    the time. Five of the 949 games hold discards by both arms
+    (back-and-forth in one ending). The candidate's 17 are 10 failed
+    conversions and 7 defences let go; the base's 14 are 4 and 10.
+  - **C.5.3's retry trigger fires** for both arms: pawn and
+    opposite-bishop endings lose verdict half points. Pawn endings: the
+    candidate 2 (KPP-KPP, KPPP-KP), the base 1 (KPP-KP); opposite
+    bishops with pawns (KBPP-KB): 1 each.
+  - No other family is three half points worse for the candidate; the
+    largest moves the other way are KRP-KR (18 against 25), KNPP-KN (0
+    against 4) and KQPP-KQ (8 against 11). No KBN-K game is lost (V5's
+    trigger), and C.5.6's trigger, BAS-D25's family read against a
+    foreign engine, has no foreign engine here.
+- **Against the prediction:** H1 inside the cap (0.45) and the audit
+  flagging a family (0.15) both happened.
