@@ -166,3 +166,23 @@ registered skip rule of the packet's section 8 no longer applies.
     through the complexity weights; no scale factor did.
   - P5 a lazy threshold improves the loss at 2x (0.5): hit, the first.
   - A2 at most one of the 53 inert (0.7): hit.
+- **C.6.4, the tune** (maintainer-run 2026-12-05 20:46 to 2026-12-06,
+  `tools/results/c64-spsa/`, 12 h 16 min): **STOP_QUIET at 2,000**,
+  60,000 games, no engine, time or infrastructure fault.
+  - Window 1,000 to 2,000: largest |z| 2.99 (`EvalSafeCheck8`; the line
+    3.30), none over it; sum z^2 - n +13.7 (+1.3 SD; line 20.6). No rail
+    and no rail candidate. `EvalKdBlockers`'s low arm clamped on over 1%
+    of iterations, as its floor makes it.
+  - The tune's own read of its gain: +3.8 Elo (null SD 4.0), not a gate.
+    Floor: no coordinate above 3.7 Elo across a perturbation. Forecast
+    for 2,000 to 4,000: at most +2.5 +/- 1.9 Elo.
+  - Theta: the 2,000 checkpoint's rounded centres (`theta-2000.toml`).
+    46 of 53 moved, none by a whole step and none to a bound; the
+    largest are `EvalKdNoQueen` 1097 to 1002, `EvalSpaceThreshold`
+    12222 to 11678, `EvalSfOcbPiecesBase` 176 to 190 and
+    `EvalEndgameLimit` 3915 to 3645 (0.74 to 0.84 of a step).
+  - Labels before the gate: all 53 tune-held (no z past the line). If
+    the gate accepts theta, they become fitted by that clause.
+  - The gate's instrument: the gain read is under +10, so SPRT `[0,3]`
+    (PROCESS item 6), release against release after the bake.
+  - P6 the tune runs (0.95): hit. P7 quiet at 2,000 (0.55): hit.
