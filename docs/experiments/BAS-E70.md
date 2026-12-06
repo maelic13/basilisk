@@ -33,7 +33,13 @@
   so SPRT `[0,3]` nElo. Colosseum CLI `sprt` through `tools/colosseum.ps1`,
   `3+0.03`, margin 20 ms, 1T, Hash 64, `UHO_Lichess_4852_v1.epd` in
   random order, paired and colour-reversed, no adjudication, no
-  tablebases, fault cap 0, seed 640070. Nothing else runs on the host.
+  tablebases, seed 640070, the runner's `sprt-default` fault policy
+  (stop at three engine faults or three time losses, or a rate of 5 per
+  1,000 games). Nothing else runs on the host.
+  (Clerical correction, 2026-12-06, before any game: first written as
+  "fault cap 0", copied from BAS-E66; the dry run resolves the policy
+  above from `tools/colosseum/sprt-default.toml`, the run file BAS-E66's
+  command also named.)
 - **Cap 20,000 pairs**, sized by PLAN §4's drift model (8.3e-6 per game
   per bracket width per nElo from the midpoint): at the tune's read,
   about +3.8 Elo (some +6.6 nElo), the test is expected to stop near
@@ -73,5 +79,43 @@
   re-run on the same pair.
 
 #### PRE-GAME RECORD — append before the first game
+
+Recorded 2026-12-06, before any game.
+
+- **Arms** as registered: the candidate's and the base's manifests are
+  clean, their `bench 13` reproduce 3,781,256 and 3,525,148, and their
+  SHA-256 are the registered ones. Clang 23.1.6 for both.
+- **CTest** at the candidate's source: 59 of 59 (release); the Tune
+  build's three option tests pass at theta. `test_endgames --conversion`
+  24 of 24.
+- **The lazy-exit audit** on C's validation at theta: 34,958 exits, 4
+  sign flips, 686 margin crossings (1.96%), largest change 2,003; the
+  seed read 36,257, 3, 702 (1.94%) and 1,889 (BAS-E66).
+- **The C.2.7 bracket** (`tools/results/c64-gate-bracket/`, 8 workers,
+  fixed nodes). Converted of 480 won Cohort positions at 21,000 / 64,000
+  / 190,000 nodes: candidate **440 / 456 / 459**, base **443 / 448 /
+  457**.
+  - No hard failure: the tool's confirmed `new_rule50_failure`,
+    `engine_anomaly` and `malformed_record` sets are empty.
+  - Three clean-win discards at two of three budgets (the tool's verdict
+    BLOCK, exit 2): KBPP-KB/EG0745 (64k, 190k), KNN-KP/EG0455 (21k,
+    190k), KR-KN/EG0353 (21k, 64k). By the registered rule they hold
+    nothing and go to the standing audit's family read.
+  - Provisional, one budget each: 14 clean-win discards and two rule-50
+    failures, KNN-KP/EG0458 and KR-KN/EG0331, both at 21,000 only. A
+    one-budget failure is the tool's provisional class, not its
+    confirmed one; BAS-E66 recorded the same class beside an empty
+    confirmed set. They hold nothing and are recorded here.
+  - Families where the arms differ (base to candidate, the three
+    budgets): KNN-KP 4/4/7 to 4/9/10, KQ-KR 24/23/24 to 24/24/24, KP-KP
+    23/23/23 to 24/24/24, KR-KN 20/22/23 to 21/21/23, KRP-KR 20/23/24 to
+    21/23/23, KRP-KB 23/23/24 to 22/24/24, KBP-KB 23/23/24 to 21/23/24,
+    KBP-KN 23/22/23 to 21/24/23, KBPP-KB 21/22/22 to 20/21/21.
+- **The dry run** is accepted
+  (`tools/results/colosseum_sprt_c64-gate_20261206_100047.manifest.txt`):
+  `[0,3]` at alpha = beta = 0.05, cap 20,000 pairs, `3+0.03` margin 20
+  ms, UHO in random order, no adjudication, no tablebases, 15 at once,
+  seed 640070. It ran with `-AllowBusyHost` because the bracket's
+  engines were still playing; the gate's own command does not.
 
 #### RESULT — append after exposure

@@ -3733,6 +3733,13 @@ has lost games in both engines (BAS-X02).
       the 53-coordinate rule 7c tune file, the reuse and box checks on
       that binary, and the wrapper's dry run. The maintainer starts
       the tune; it pauses at 2,000 for the read.
+      **The tune, 2026-12-06** (BAS-E69): STOP_QUIET at 2,000, no fault;
+      theta held, 46 of 53 moved and none by a whole step
+      (`analysis/c64_constants_2026-12-06.md`), baked whole in `bb522d9`
+      (`bench 13` 3,781,256, equal to the tune binary's at theta).
+      **The gate** is registered (BAS-E70) and prepared: SPRT `[0,3]`,
+      release against release, cap 20,000 pairs; its pre-game checks
+      pass, the bracket with no hard failure. The maintainer starts it.
 - [ ] **C.7** Refit cycles and relational forms
   It was C.6 until 2026-12-04, C.5.2 until 2026-11-28 and C.8 until
   2026-11-18. Split on 2026-12-05 (below, before C.7.1).
@@ -4357,7 +4364,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.6.4 | GAME_GATE | V | Prepared; the tune waits for the maintainer's idle night |
+| C.6.4 | GAME_GATE | V | Theta baked; the gate (BAS-E70) waits for the maintainer's idle host |
 | C.7.1 | RESEARCH | V | Not started; runs after C.6, from its head (2026-12-04) |
 | C.7.2 | RESEARCH | R3 | Not started; held `(ANY TIME)`, due before C.7.3 |
 | C.7.3 | RESEARCH | I2 | Not started; C.7.2's handoff confirms, splits or replaces it |
