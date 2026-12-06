@@ -3745,6 +3745,24 @@ has lost games in both engines (BAS-X02).
       puts KRPP-KR at the line (the candidate 17 half points, the base
       14) and C.5.3's retry trigger fires for both arms (pawn and
       opposite-bishop endings), so both go to research first (BAS-E70).
+      **The research read, 2026-12-06** (BAS-E70's ruling; zero games):
+      no hold, theta is kept.
+      - Theta rescales KRPP-KR nearly uniformly: the general factor is
+        50 and 52 of 64 at every position of the gate's games, the
+        pawn-up side's value about 5% higher, and no flag or sign
+        differs. Won and drawn positions are told apart as before.
+      - The count is what exchangeable arms give. The candidate had
+        more winning plies to move (4,335 against 3,196); with that
+        exposure its conversions read 0.22 to 0.56, both arms let
+        defences go at the same rate, and by result the family's games
+        cost the candidate 9 half points and the base 13.
+      - The line of three half points flags some family in about nine
+        gates of ten at this sample: an input for the standing audit's
+        rule, which the maintainer owns.
+      - C.5.3's trigger is the head's, not theta's: both arms fire it,
+        on moves played at a winning score. It is met, and the five
+        positions do not make C.5.3's case. C.7.1's gate is read by
+        the same audit; no leaf is added.
 - [ ] **C.7** Refit cycles and relational forms
   It was C.6 until 2026-12-04, C.5.2 until 2026-11-28 and C.8 until
   2026-11-18. Split on 2026-12-05 (below, before C.7.1).
@@ -4369,7 +4387,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.6.4 | GAME_GATE | V | H1 at 8,162 pairs (BAS-E70); the verdict waits for the standing audit's research read |
+| C.6.4 | GAME_GATE | V | H1 at 8,162 pairs (BAS-E70); the research read rules no hold, theta kept |
 | C.7.1 | RESEARCH | V | Not started; runs after C.6, from its head (2026-12-04) |
 | C.7.2 | RESEARCH | R3 | Not started; held `(ANY TIME)`, due before C.7.3 |
 | C.7.3 | RESEARCH | I2 | Not started; C.7.2's handoff confirms, splits or replaces it |

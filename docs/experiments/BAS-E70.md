@@ -156,3 +156,117 @@ both go to research before the verdict is recorded.
     foreign engine, has no foreign engine here.
 - **Against the prediction:** H1 inside the cap (0.45) and the audit
   flagging a family (0.15) both happened.
+
+#### RESEARCH READ AND RULING — 2026-12-06
+
+**Ruling: no hold; theta is kept.** By the registered rule H1 stands:
+the bake stays, `bench 13` 3,781,256 is the fingerprint and the 53
+coordinates are labelled fitted. The KRPP-KR line is what exchangeable
+arms give at this sample, and theta gives it no mechanism. C.5.3's
+trigger reads the head, not theta.
+
+Zero games. The scripts, the probe's source and its outputs are in
+`tools/results/c64-gate/research-read/` (`SHA256SUMS` there).
+
+- **The instrument.** The release binaries print no static evaluation,
+  so the read is `Evaluator::rebuild_record` in a probe compiled from
+  each arm's `src/` (`69fd194` and `bb522d9`, the manifests' sources;
+  Clang 23.1.6, `-O2`). Each probe's 53 compiled constants equal the
+  seed and the theta columns of
+  `tools/results/c64-spsa/constants-analysis.txt`. The counts are from
+  the gate's PGN through the audit's own walker, which reproduces the
+  stored report (16,324 games, 562 events, the KRPP-KR row).
+- **What theta does to KRPP-KR.** It acts on every position, as one
+  nearly uniform rescale.
+  - Of the 31 discard positions, 6 have the mover in check, where the
+    search takes no static evaluation. At the other 25 both arms read
+    phase 0, a silent endgame layer, no lazy exit and the mate drive
+    on at the same 22. The general scale factor is 50 of 64 in the
+    base and 52 in the candidate at all 25 (`EvalSfDefaultBase` and
+    `EvalSfDefaultPawn` at two pawns), and the complexity gives the
+    pawn-up side 8 or 9 units more (`EvalCxOffset`, `EvalCxPawns`,
+    `EvalCxPassed`). The pawn-up side's value rises 7 to 25 cp on 114
+    to 520: by 2% to 9%, 5% at the median.
+  - At all 13,961 distinct KRPP-KR positions of the gate's games not
+    in check: the factor is 50 and 52 at every one, the phase 0 and
+    the layer silent at every one in both arms, and no value changes
+    sign. The pawn-up side's value is 1.047 times the base's at the
+    median (1.035 to 1.065 from the 5th to the 95th percentile, over
+    the 13,877 positions the base scores at 100 or more). The king
+    family differs by 5 units on average and 17 at most (king
+    danger's queenless subtraction, 1097 to 1002). The second lazy
+    exit is taken at 1,627 positions against 1,436, and the mate
+    drive's 200 cp gate differs at 62.
+  - Against the tables: won positions average 530 in the base and 555
+    in the candidate, drawn ones 312 and 328. A won position outscores
+    a drawn one with probability 0.793 and 0.794.
+  - Not reaching the family: the phase limits (its 2,552 of non-pawn
+    material is under both endgame limits), the space threshold, the
+    pawnless steps, the opposite-bishop and queen factors, and the
+    rooks' one-flank factor, which needs a majority of at most one
+    pawn.
+  - The neighbours move the same way: KRP-KR's factor is 43 and 45 at
+    9,313 of its 9,476 positions (1.053 at the median where the layer
+    is silent; won against drawn 0.884 in both), and a pawn ending's
+    with two pawns 50 and 52. No border of the family moved against
+    it.
+  - A static read cannot exclude a search effect of a score 5% larger
+    against fixed pruning margins. The counts below read that.
+- **The counts, with exposure.**
+  - The candidate held the pawn-up side at a tablebase win more
+    often: 409 games against 343, and 4,335 winning plies to move
+    against 3,196. Its 10 failed conversions are in 8 games (three in
+    game 7829, where the base twice handed the win back), the base's 4
+    in 4. Games with one: 8 of 409 against 4 of 343 (Fisher,
+    two-sided, 0.56). Per 1,000 winning plies: 2.31 against 1.25
+    (one-sided 0.22 at that exposure; at equal exposure 0.09
+    one-sided and 0.18 two-sided).
+  - Defences let go per 1,000 drawn plies to move: 11.4 (7 in 616)
+    against 11.2 (10 in 896). The same rate; the base defended more.
+  - By result, games that enter KRPP-KR end 9 half points under their
+    entry verdict for the candidate (6 won entries drawn, 3 drawn
+    entries lost) and 13 for the base (4 and 9).
+  - All 14 failed conversions, both arms', were played at a score of
+    +227 to +758 by the mover. They are wrong moves in positions the
+    evaluation already calls won: only-move precision, BAS-D25's
+    kind, which no scale repairs.
+  - **The line's false-alarm rate.** 49 families hold a discard. With
+    the arms' labels swapped game by game (20,000 draws, seed 640070),
+    KRPP-KR reads three or more against the candidate in 33% of
+    draws, and at least one family does in 89% (1.9 families on
+    average). Here one family does, and three read three or more
+    against the base (KRP-KR, KNPP-KN and KQPP-KQ). Rook against
+    rook, every family together: 140 half points against 142.
+- **C.5.3's retry trigger** fires as written and holds nothing here.
+  - Both arms fire it, and the base is the head before the bake:
+    reverting theta would leave it firing.
+  - At the five positions the layer is silent and no flag differs
+    between the arms. The factors are 50 and 52 in KPP-KP and KPP-KPP,
+    57 and 59 in KPPP-KP, and 26 and 25 in both opposite-bishop
+    positions (`EvalSfOcbAloneBase` 144 to 139): 3 to 20 cp on 89 to
+    384.
+  - Four of the five were played at a winning score (252, 475, 525
+    and 594), the fifth at 0 from a won position at depth 21. Wrong
+    moves again, not a wrong scale. The rate: 3 half points in 1,930
+    games that reach a pawn ending, 2 in 605 that reach opposite
+    bishops.
+  - The trigger's other clause did not fire: no scale factor improved
+    C.6.3's loss column or passed the tune's line (the largest z is
+    `EvalSfOcbAlonePasser`'s +2.18 against 3.30).
+  - So C.5.3's question may be proposed again, and these five do not
+    make its case. C.7.1's gate is read by the same audit and says
+    whether the classes lose again; whether the five positions enter
+    C.7.2's design is the maintainer's call. No leaf is added.
+- **What would change the ruling:** KRPP-KR conversions failing again
+  at this rate against a fixed base. The standing audit reads the
+  family on C.7.1's gate; this gate's rates are 2.3 and 1.3 per 1,000
+  winning plies. `endgame_budget_bracket.py` on won KRPP-KR positions
+  from these games, both binaries at fixed nodes, would separate the
+  arms directly (the C.2.7 cohort holds no KRPP-KR position). Not
+  run: the read was asked static.
+- **Calibration:** the frozen 0.15 for a flagged family was far too
+  low. A fixed line of three half points flags some family in about
+  nine gates of ten at this sample.
+
+**ACCEPTED 2026-12-06.** H1 with no hold: theta is kept, `bench 13`
+is 3,781,256, and the 53 coordinates are fitted.
