@@ -147,8 +147,8 @@ guard fired before any result was seen, and the method is unchanged.
   rebuild of the same source is not byte-identical, so the pre-game
   check could not run on that same binary. `7d86bb5` lets it accept a
   rebuilt tuner only if it reproduces the run's played hashes of the
-  seed and the final vector on validation (it did, `e3d8a1da984f4c9e`
-  and `a2cbfda6c7f187ee`); the exact loss checks stand.
+  seed and the final vector on validation (it did, e3d8a1da984f4c9e
+  and a2cbfda6c7f187ee); the exact loss checks stand.
 - "R on D at D's K" is read with a tuner built at R's own commit
   (`b5b8817`, where 50 is R's own offset), which passes `--verify` on
   all of D's validation: the head's tuner compiles C.6's 30 non-slot
@@ -191,7 +191,7 @@ audit beside C's:
   and the middlegame and is level in the endgames (deep endgame
   0.03374680 to 0.03368698).
 - `--verify` exact at the seed and on the baked build; the played hash
-  `a2cbfda6c7f187ee` is the same for the final vector, the re-levelled
+  a2cbfda6c7f187ee is the same for the final vector, the re-levelled
   one and the bake. The re-level moves no material value by more than 1.
   `bench 13` at the bake is 3,473,672; `test_eval` 2,076 of 2,076.
 - **Marginal piece values** (`piece_values.py`, 6,000 pairs a piece,
