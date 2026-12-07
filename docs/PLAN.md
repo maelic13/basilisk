@@ -3893,25 +3893,14 @@ has lost games in both engines (BAS-X02).
         pre-game check (`tools/texel/pregame_check.py`). A repair of the
         tuner's model, which held a constant C.6 had tuned, with rows in
         CI that fail on the old form.
-      - **From C.7.1, for C.7.2** (2026-12-07, research's read; information
-        and not a decision):
-        - This leaf leaves no vector of its own. C.7.4's base is the
-          unchanged head, fitted on corpus C, and it has not seen D. So
-          forms and corpus change together at C.7.4's gate unless a
-          control separates them.
-        - The controls in hand are BAS-E71, as the game-level measure of
-          the corpus alone, and a fit with no new forms on the same C and
-          D pool, for the static admission rule, bootstrapped by start.
-        - Whether C.7.4 frees the whole surface is C.7.2's to design.
-          BAS-E71 is evidence on it.
-        - The maintainer wants a shorter gate than BAS-E71's 20,000 pairs.
-          The registration sizes it for a null as well as for the expected
-          gain, and puts the bracket and the cap to the maintainer.
-    - [ ] **C.7.2** `[R3]` Relational forms: design and registration (ANY TIME)
+      - **Routed at the close** (2026-12-07): the inputs to the form cluster
+        are in C.7.2, the next corpus's book in C.7.5, the gate's size in
+        C.7.2 and C.8.5, the drawn queen ending in H.1 and the stopped
+        iteration in H.2.
+    - [ ] **C.7.2** `[R3]` Relational forms: design and registration
       Added 2026-12-05 (maintainer). Zero games; the design is written
       from Basilisk's own code and its measured evidence. Due before
-      C.7.3. It may run during C.6.4's tune and C.7.1's corpus
-      generation, and it loads no host those runs need idle.
+      C.7.3. It was held `(ANY TIME)` until C.7.1 closed on 2026-12-07.
       - **The question.** The fitted surface is 1,244 slots, and most
         price one piece or one pawn: twelve 64-square tables, the
         mobility tables, the single pawn-structure slots. A relation
@@ -3990,6 +3979,45 @@ has lost games in both engines (BAS-X02).
         reading against Stockfish 19 does. A static copy of that
         reading, by family, would locate missing forms and label no
         corpus. It accepts nothing either way.
+      - **From C.7.1** (2026-12-07; BAS-O24, BAS-E71). Information for the
+        design and not a decision. Where it contradicts the text above,
+        which was written before C.7.1 ran, the leaf settles the point:
+        - **The base.** C.7.1 leaves no vector of its own. The gate's base
+          is the unchanged head (`bench 13` 3,781,256), fitted on corpus C
+          alone. So "fitted on the same corpora" above does not hold, and
+          forms and corpus change together at C.7.4's gate unless a
+          control separates them.
+        - **The controls in hand.** BAS-E71 is the game-level measure of
+          the corpus alone (−0.5 ± 1.9 Elo). A fit with no new forms on
+          the same C and D pool is the one for the static admission rule.
+        - **The free surface.** Whether C.7.4 frees the whole surface, or
+          holds the head's values where the new forms do not overlap them,
+          is this leaf's to design. On unchanged forms the whole-surface
+          refit moved 1,021 of 1,450 values, lowered D's validation loss
+          by 0.057% and gave no strength the gate could see.
+        - **The unit is the start, not the game.** C and D share their
+          opening books, so a read or fit that pools them bootstraps over
+          `start_id` and counts the pool as about 1.6 corpora.
+        - **The splits.** D's test split is unclaimed, and this leaf
+          registers its claim over C and D. D's validation split has been
+          read by a fit, for K and for the stages' stop.
+        - **An extension of the corpus** needs a new disjoint book, as in
+          C.7.5.
+        - **The gate's size.** The maintainer found BAS-E71's 20,000 pairs
+          far too long and wants a shorter gate. It was sized at +5 Elo
+          alone, and with no difference between the arms `[0,3]` needs
+          about 39,400 pairs to reach H0. The registration sizes the gate
+          at zero as well as at the expected gain, and puts the bracket
+          and the cap to the maintainer before any game. One option was
+          offered and is not approved: `[0,10]` nElo with a cap of 5,000
+          pairs, under two hours. A quick simulation, not a registered
+          read, accepts a true +8 Elo 97% of the time there, +5 69% and
+          +3 29%.
+        - **The endgame bracket's log** prints the candidate's failures
+          and not the base's, and a position that fails at three budgets
+          may be one search event (BAS-E71, *Research read of the hold*).
+          If the gate uses the bracket, its registration says how both
+          arms are read. The veto's tolerance is still open from C.2.8.4.
       - An independent review is recorded as an amendment before any
         read, as C.6.1's was. The leaf closes with a handoff, or with
         `NOT_WORTH_PURSUING`, which drops C.7.3 and C.7.4.
@@ -4018,6 +4046,10 @@ has lost games in both engines (BAS-X02).
       accepted; then again while a cycle accepts, stopping at the
       first that does not. It closes without a run when neither was
       accepted.
+      From C.7.1 (2026-12-07): its refit was not kept, so this leaf runs
+      only if C.7.4 is accepted. Its corpus takes a new opening book,
+      disjoint from the one corpora C and D share (BAS-O24). Building it
+      reads `A:/`, which needs the maintainer's permission first.
 - [ ] **C.8** Joint re-fit on the new evaluation
   It was C.10 until 2026-11-25.
   One joint SPSA over the registered cp-valued search coordinates, including
@@ -4107,7 +4139,10 @@ has lost games in both engines (BAS-X02).
         horizon's games against the drift model. B.5.6's packet read a
         restart as a higher gain by another name, with no unlock (its
         §4 and §7): an input here, not a ruling;
-      - the gate's bracket and cap for a fit of this size.
+      - the gate's bracket and cap for a fit of this size. From C.7.1
+        (2026-12-07, maintainer): BAS-E71's 20,000 pairs were far too
+        long. The cap is sized at zero gain as well as at the expected
+        one, and the maintainer chooses the bracket and the cap.
       From C.7's split (2026-12-05, maintainer), two questions that
       open only if C.7.4 lands a form change or C.7.2 hands a
       coordinate here:
@@ -4446,7 +4481,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.7.2 | RESEARCH | R3 | Not started; held `(ANY TIME)`, due before C.7.3 |
+| C.7.2 | RESEARCH | R3 | Not started; next |
 | C.7.3 | RESEARCH | I2 | Not started; C.7.2's handoff confirms, splits or replaces it |
 | C.7.4 | RESEARCH | V | Not started; dropped with C.7.3 if C.7.2 closes `NOT_WORTH_PURSUING` |
 | C.7.5 | RESEARCH | V | Not started; runs only if C.7.4 is accepted (C.7.1's refit was not kept) |
@@ -5232,6 +5267,12 @@ already repairing or a form it must choose anyway, and says so.
   mechanism known, here or in the donor: 73 of the head's 318 half
   points discarded in tablebase endings (KQP-KQ 57), level with
   Stockfish 16 HCE in the frontier games, and at most 1.0 Elo.
+  From C.7.1 (2026-12-07; BAS-E71, *Research read of the trigger*), one
+  position and not a rate: from `3k4/8/4K2P/3P4/8/6p1/8/8 b` the only
+  drawing move leads to a drawn KQP-KQ, and the head scores that line −323 to
+  −459 for the defender at 106,567 to 2,000,000 nodes, so the defender
+  cannot tell the draw from a loss. The first reading is how often drawn
+  KQP-KQ positions score so, before any scale rule is proposed.
   Opens when F.10 and G.3 have closed, or earlier by maintainer decision
   once two consecutive programme steps have each read under +5 Elo.
   Re-ranks the backlog of H.2 and H.3 against the NNUE head: which items its
@@ -5325,6 +5366,21 @@ already repairing or a form it must choose anyway, and says so.
       split by whether the capturing side's king is under attack.
     - The figure belongs to this evaluation: re-read after C.3 rebuilds
       king safety, and again on the network.
+  B.5 input, listed here from 2026-12-07
+  (`analysis/b5_cluster4_research_2026-11-08.md` §14 sent it here):
+  - **An iteration a stop interrupts.** Basilisk discards it whole
+    (`src/search_worker.cpp`, the `stopped` break before the iteration's
+    result is taken). The donor keeps a new best move the iteration had
+    finished searching.
+    - A case from C.7.1 (BAS-E71, KP-KP/EG0663) shows how long one
+      iteration can run: the eleventh ends at node 5,007 and the twelfth
+      at node 362,368 with the winning move. Budgets of 21,000, 64,000
+      and 190,000 nodes all play the eleventh's drawing move. Whether the
+      winning move was already the best at those stops was not read.
+    - First a zero-game count: how often a stop discards a finished new
+      best, and how often that move is the better one.
+    - It meets the fail-high stop, which plays the previous best, so it
+      is read on the clock D.1 leaves.
   B.6.4 inputs (2026-11-12, `analysis/b64_engine_audit_2026-11-12.md`
   §5; each is the donor's behaviour, copied faithfully, with its
   counter on the four-cluster head):

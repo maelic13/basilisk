@@ -36,11 +36,7 @@ not measured rankings.
 
 <!-- BEGIN GENERATED FROM docs/PLAN.md by `python tools/diag/check_roadmap.py --write-guide`; edit PLAN, not this block -->
 
-**Next step:** **C.7.3** `[I2]` Relational forms: build behind a switch — Claude Opus
-
-**Held `(ANY TIME)` steps**, done between steps when asked:
-
-- **C.7.2** `[R3]` Relational forms: design and registration (ANY TIME) — Claude Fable
+**Next step:** **C.7.2** `[R3]` Relational forms: design and registration — Claude Fable
 
 ### Phase A — Reset: documents, harness, instruments, baselines (EXTENDED)
 
@@ -120,7 +116,7 @@ the six-stage gating shape), are in
     - [x] **C.6.4** `[V]` The tune and its gate
 - [ ] **C.7** Refit cycles and relational forms
     - [x] **C.7.1** `[V]` The second cycle, on unchanged forms
-    - [ ] **C.7.2** `[R3]` Relational forms: design and registration (ANY TIME)
+    - [ ] **C.7.2** `[R3]` Relational forms: design and registration
     - [ ] **C.7.3** `[I2]` Relational forms: build behind a switch
     - [ ] **C.7.4** `[V]` Relational forms: screen, fit and gate
     - [ ] **C.7.5** `[V]` Further cycles while one accepts
