@@ -3859,21 +3859,28 @@ has lost games in both engines (BAS-X02).
   **Split 2026-12-05** (maintainer): the leaf held one measurement and
   gains a form cluster.
   - The plain second cycle is C.7.1, exactly as decided on 2026-12-04.
-  - C.7.2 to C.7.4 ask whether the evaluation lacks relational forms:
+  - C.7.2 to C.7.6 ask whether the evaluation lacks relational forms:
     terms that price two things together (a pawn and a pawn, a king
     and a pawn, a piece and its own king) where the surface prices
     each alone. No measured defect names them, so the first of the
     three is research and may refuse.
-  - C.7.5 keeps the rule above: a cycle follows whatever was accepted,
+  - C.7.7 keeps the rule above: a cycle follows whatever was accepted,
     and cycles repeat while one accepts.
   - The target does not move: the best hand-crafted evaluation, and
     Stockfish 16 with `Use NNUE=false` beaten (§1).
+  **Renumbered 2026-12-07** (maintainer, at C.7.2's opening): every
+  family can be read in the tools alone, so the static screen moves
+  ahead of the build. C.7.3 builds the screen's instruments and C.7.4
+  runs the network read and the screen. The build, the fit and gate,
+  and the further cycles, which were C.7.3 to C.7.5, are C.7.5 to
+  C.7.7. This section's references carry the new numbers; BAS-O24 and
+  BAS-E71 carry the old ones (HISTORY's map).
     - [x] **C.7.1** `[V]` The second cycle, on unchanged forms
       The plain cycle of the parent's 2026-12-04 decisions: a new
       corpus played by C.6's head, the whole surface refitted with a
       new untouched test split, the pre-game check built and proven
       here, then the gate, read by §2's standing endgame audit. No form
-      changes. Its corpus is also C.7.4's second corpus, so the form
+      changes. Its corpus is also C.7.6's second corpus, so the form
       cluster is fitted on twice the rows and against this leaf's
       vector.
       **Closed 2026-12-07: the refit is not kept** (BAS-O24, BAS-E71). The
@@ -3889,12 +3896,12 @@ has lost games in both engines (BAS-X02).
         own games and a whole-surface refit moved `bench 13` by 8% and
         gave no strength the gate could see. A loss delta does not size a
         cycle's Elo: a second datum.
-      - **What stays.** Corpus D, for C.7.4, its test split unclaimed. The
+      - **What stays.** Corpus D, for C.7.6, its test split unclaimed. The
         pre-game check (`tools/texel/pregame_check.py`). A repair of the
         tuner's model, which held a constant C.6 had tuned, with rows in
         CI that fail on the old form.
       - **Routed at the close** (2026-12-07): the inputs to the form cluster
-        are in C.7.2, the next corpus's book in C.7.5, the gate's size in
+        are in C.7.2, the next corpus's book in C.7.7, the gate's size in
         C.7.2 and C.8.5, the drawn queen ending in H.1 and the stopped
         iteration in H.2.
     - [ ] **C.7.2** `[R3]` Relational forms: design and registration
@@ -3962,7 +3969,7 @@ has lost games in both engines (BAS-X02).
           moved the loss by 0.13%.
         So the leaf names the cheapest read that can kill each family
         before engine code exists, and says whether that read runs in
-        the tools alone, ahead of C.7.3.
+        the tools alone, ahead of the build.
       - **It registers**, per family: the four questions with file and
         symbol; where the term is computed, its place relative to the
         two lazy exits and its budget in ns a node, priced at 1.5 Elo
@@ -3972,25 +3979,31 @@ has lost games in both engines (BAS-X02).
         strength is chosen on validation (C-68), a least count of
         observations under which a cell stays at zero, and a test
         split no selection has read. Forms and corpus do not change
-        together: the gate's base is the head C.7.1 leaves, fitted on
-        the same corpora.
+        together: the candidate is the head with the new slots, and
+        every existing value is held (settled 2026-12-07, below; the
+        first text had the base "fitted on the same corpora", which
+        C.7.1 left no vector to be).
       - **For the maintainer at its opening:** whether a network may
         serve as a measuring instrument here, as C.9's zero-game
         reading against Stockfish 19 does. A static copy of that
         reading, by family, would locate missing forms and label no
         corpus. It accepts nothing either way.
+        **Answered 2026-12-07** (maintainer): yes, to locate forms.
+        Stockfish 19's residuals may propose families beyond the
+        listed six. The values still come from game results, and the
+        boundary above stands (BAS-O25).
       - **From C.7.1** (2026-12-07; BAS-O24, BAS-E71). Information for the
         design and not a decision. Where it contradicts the text above,
         which was written before C.7.1 ran, the leaf settles the point:
         - **The base.** C.7.1 leaves no vector of its own. The gate's base
           is the unchanged head (`bench 13` 3,781,256), fitted on corpus C
           alone. So "fitted on the same corpora" above does not hold, and
-          forms and corpus change together at C.7.4's gate unless a
+          forms and corpus change together at C.7.6's gate unless a
           control separates them.
         - **The controls in hand.** BAS-E71 is the game-level measure of
           the corpus alone (−0.5 ± 1.9 Elo). A fit with no new forms on
           the same C and D pool is the one for the static admission rule.
-        - **The free surface.** Whether C.7.4 frees the whole surface, or
+        - **The free surface.** Whether C.7.6 frees the whole surface, or
           holds the head's values where the new forms do not overlap them,
           is this leaf's to design. On unchanged forms the whole-surface
           refit moved 1,021 of 1,450 values, lowered D's validation loss
@@ -4002,7 +4015,7 @@ has lost games in both engines (BAS-X02).
           registers its claim over C and D. D's validation split has been
           read by a fit, for K and for the stages' stop.
         - **An extension of the corpus** needs a new disjoint book, as in
-          C.7.5.
+          C.7.7.
         - **The gate's size.** The maintainer found BAS-E71's 20,000 pairs
           far too long and wants a shorter gate. It was sized at +5 Elo
           alone, and with no difference between the arms `[0,3]` needs
@@ -4019,35 +4032,101 @@ has lost games in both engines (BAS-X02).
           If the gate uses the bracket, its registration says how both
           arms are read. The veto's tolerance is still open from C.2.8.4.
       - An independent review is recorded as an amendment before any
-        read, as C.6.1's was. The leaf closes with a handoff, or with
-        `NOT_WORTH_PURSUING`, which drops C.7.3 and C.7.4.
-    - [ ] **C.7.3** `[I2]` Relational forms: build behind a switch
-      Added 2026-12-05 with C.7.2, as the expected shape: C.7.2's
-      handoff confirms, splits or replaces it. The admitted families
+        read, as C.6.1's was. The leaf closes with its handoff once
+        that review is recorded. `NOT_WORTH_PURSUING` is C.7.4's
+        verdict, by BAS-O26's rule, and drops C.7.5 and C.7.6.
+      - **Designed 2026-12-07**
+        (`analysis/c72_relational_forms_2026-12-07.md`; BAS-O25,
+        BAS-O26, BAS-E72). Zero games and nothing read. Open until the
+        independent review is recorded as the packet's Amendment 1.
+        - **The maintainer's answers at the opening.** A network may
+          locate forms (above). The static screen moves ahead of the
+          build, as C.7.3 and C.7.4.
+        - **Worth building?** Not known yet, and nothing is built on a
+          guess. Every family can be read in the tools alone, so the
+          screen runs first, under a frozen rule. Research expects it
+          to close the cluster: a cluster admitted, 0.25.
+        - **The families.** Ten: the tempo's slope; two pawn-pair
+          tables; two tables of a pawn's offset from a king; a mobility
+          correction without queens; pieces by file distance to their
+          own king (the list's item 5); and three added, pieces by file
+          distance to the enemy king, the opposition and a passer's
+          blocker. Item 6, the regime tables, is pruned to a ceiling
+          read, and pawn pairs on the king's wing are pruned.
+        - **Forms and corpus.** The candidate is the head with the new
+          slots, and every existing value is held: the fit frees the
+          new slots only. In the screen a nested control prices what a
+          refit of the overlapped terms alone would gain, and a family
+          must add over it.
+        - **The fit.** The start is the unit. A ridge prior toward
+          zero, its strength chosen on validation. A cell seen in under
+          2,000 train rows or 1,000 starts stays at zero. C's and D's
+          test splits are claimed once, in C.7.6, before any game.
+        - **The gate.** Three options go to the maintainer (BAS-E72): a
+          fixed 8,000 pairs, 2.7 hours, research's pick; SPRT `[0,5]`
+          with a cap of 10,000 pairs, 3.3 hours; a fixed 6,000 pairs,
+          2.0 hours. The maintainer chooses before any game.
+        - **The tempo's level** goes to C.8.5 as a candidate
+          coordinate, whatever the screen says of the slope.
+    - [ ] **C.7.3** `[I1]` Relational forms: the screen's instruments
+      Added 2026-12-07 (maintainer, at C.7.2's opening). It starts only
+      after C.7.2's review is recorded. Tools only: no file under
+      `src/` changes and `bench 13` stays 3,781,256. Builds the
+      packet's §14:
+      - the tuner's two dumps, the tail weights and named coefficient
+        columns;
+      - the ten families' features from a FEN;
+      - the offset-model screen with its three method gates, each
+        proven on a known-bad input;
+      - the network read's sampling, labelling and regressions, with
+        its two refusals.
+      It closes as built, with the one command for the labelling run.
+    - [ ] **C.7.4** `[V]` Relational forms: network read and static screen
+      Added 2026-12-07 (maintainer, at C.7.2's opening). Zero games.
+      - The labelling run is the maintainer's: Stockfish 19 at 200,000
+        nodes on 200,000 train rows, well under an hour (BAS-O25).
+      - The network read orders the families and may add up to four,
+        by one amendment of the packet. It admits and drops nothing.
+      - The static screen then runs once, and BAS-O26's rule is applied
+        as registered.
+      - A cluster admitted: the close goes to research for the build's
+        handoff. None admitted: the cluster closes
+        `NOT_WORTH_PURSUING`, C.7.5 and C.7.6 are dropped, and the
+        passing families go to H.1's list.
+    - [ ] **C.7.5** `[I2]` Relational forms: build behind a switch
+      It was C.7.3 until 2026-12-07. Added 2026-12-05 with C.7.2. It
+      runs only if C.7.4 admits a cluster, on the handoff research then
+      writes as an amendment of the packet. The admitted families
       behind one build switch, with their tuner slots on vector schema
       v2 and in the surface file. With the switch off the release
       `bench 13` and the validation hashes are unchanged. The pawn
       entry's validity (pawns, king square, castling rights) is tested
-      for every cached term. Reviewed independently before any
-      diagnostic.
-    - [ ] **C.7.4** `[V]` Relational forms: screen, fit and gate
-      Added 2026-12-05 with C.7.2. Runs C.7.2's registration: the
-      static screen on held-out rows of corpus C and C.7.1's corpus;
-      the fit of the admitted families with the whole surface; C.7.1's
-      pre-game check; the cost in nodes a second, priced before any
-      game; then the gate against the head C.7.1 leaves, read by §2's
-      standing endgame audit, and the frontier pair at `3+0.03` and
-      `10+0.1` (BAS-M32, BAS-M33) at the close. It closes `NO_CHANGE`
-      when no family is admitted or the gate reads H0, and the switch
-      stays off.
-    - [ ] **C.7.5** `[V]` Further cycles while one accepts
-      Added 2026-12-05, to hold the parent's rule. A cycle from the
-      head, on a corpus that head played, when C.7.1 or C.7.4 was
-      accepted; then again while a cycle accepts, stopping at the
-      first that does not. It closes without a run when neither was
-      accepted.
+      for every cached term, and the caches' misses are counted in a
+      Diag build against the packet's budgets. Reviewed independently
+      before any diagnostic.
+    - [ ] **C.7.6** `[V]` Relational forms: fit and gate
+      It was C.7.4 until 2026-12-07; its static screen is the new
+      C.7.4. Added 2026-12-05 with C.7.2. Runs C.7.2's registration
+      (the packet's §9 to §11; BAS-E72):
+      - the fit of the admitted families' slots, every existing value
+        held;
+      - C.7.1's pre-game check, and the one claim of C's and D's test
+        splits;
+      - the cost in nodes a second, priced before any game;
+      - the gate against the head, on the instrument the maintainer
+        chose, read by §2's standing endgame audit;
+      - the frontier pair at `3+0.03` and `10+0.1` (BAS-M32, BAS-M33)
+        at the close.
+      It closes `NO_CHANGE` when the gate does not keep the cluster,
+      and the switch stays off.
+    - [ ] **C.7.7** `[V]` Further cycles while one accepts
+      It was C.7.5 until 2026-12-07. Added 2026-12-05, to hold the
+      parent's rule. A cycle from the head, on a corpus that head
+      played, when C.7.6 was accepted; then again while a cycle
+      accepts, stopping at the first that does not. It closes without
+      a run when C.7.6 was not accepted or was dropped.
       From C.7.1 (2026-12-07): its refit was not kept, so this leaf runs
-      only if C.7.4 is accepted. Its corpus takes a new opening book,
+      only if C.7.6 is accepted. Its corpus takes a new opening book,
       disjoint from the one corpora C and D share (BAS-O24). Building it
       reads `A:/`, which needs the maintainer's permission first.
 - [ ] **C.8** Joint re-fit on the new evaluation
@@ -4144,15 +4223,17 @@ has lost games in both engines (BAS-X02).
         long. The cap is sized at zero gain as well as at the expected
         one, and the maintainer chooses the bracket and the cap.
       From C.7's split (2026-12-05, maintainer), two questions that
-      open only if C.7.4 lands a form change or C.7.2 hands a
+      open only if C.7.6 lands a form change or C.7.2 hands a
       coordinate here:
       - C.6.4 tuned king danger, the phase limits and the lazy
         thresholds on the forms of its day, and C.6.1's packet (§15)
         plans no second tune. Do C.6's 53 options stand, take one more
         rule-7c night alone (no code: C.6.2 built them), or join the
         joint surface?
-      - the tempo's slope by material, if C.7.2 rules it a coordinate
-        the search must be fitted with and not a static form.
+      - the tempo. C.7.2 ruled on 2026-12-07 (its packet's §5): the
+        slope by material is a static form, read by BAS-O26; the level
+        is what the search must be fitted with, and is a candidate
+        coordinate here whatever the screen says of the slope.
       Rarog import input (2026-11-30,
       `analysis/rarog_import_2026-11-30.md` §3.4 and §5 C, after Rarog's
       E.5): mechanisms priced both ways before the surface is chosen.
@@ -4481,10 +4562,12 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.7.2 | RESEARCH | R3 | Not started; next |
-| C.7.3 | RESEARCH | I2 | Not started; C.7.2's handoff confirms, splits or replaces it |
-| C.7.4 | RESEARCH | V | Not started; dropped with C.7.3 if C.7.2 closes `NOT_WORTH_PURSUING` |
-| C.7.5 | RESEARCH | V | Not started; runs only if C.7.4 is accepted (C.7.1's refit was not kept) |
+| C.7.2 | RESEARCH | R3 | Designed 2026-12-07; open until the independent review is recorded as its packet's Amendment 1 |
+| C.7.3 | RESEARCH | I1 | Not started; waits for C.7.2's review |
+| C.7.4 | RESEARCH | V | Not started; applies BAS-O26's rule, and closes the cluster `NOT_WORTH_PURSUING` if none is admitted |
+| C.7.5 | RESEARCH | I2 | Not started; runs only if C.7.4 admits a cluster |
+| C.7.6 | RESEARCH | V | Not started; dropped with C.7.5 if C.7.4 admits none; the gate's instrument is the maintainer's choice (BAS-E72) |
+| C.7.7 | RESEARCH | V | Not started; runs only if C.7.6 is accepted |
 | C.8.3 | RESEARCH | R3 | Not started |
 | C.8.4 | RESEARCH | I2 | Not started; C.8.3's handoff confirms, splits or replaces it |
 | C.8.5 | RESEARCH | R2 | Not started |

@@ -1,0 +1,83 @@
+# BAS-E72
+
+**BAS-E72 — C.7.6's gate: the head with the admitted relational forms against the head, release against release; the instrument is the maintainer's choice of three**
+
+- Date / owner / category: registered 2026-12-07 as a design, before any
+  instrument, fit or candidate exists; maintainer-run; evaluation, new
+  forms. **It runs only if BAS-O26 admits a cluster**, and not before
+  the maintainer has chosen its instrument below.
+- Base: the head after C.6, `bench 13` 3,781,256.
+- Candidate: the head with the admitted families' slots at the values
+  C.7.6 fits on corpora C and D, every existing value held
+  (`analysis/c72_relational_forms_2026-12-07.md` §4 and §9). Its hash and
+  `bench 13` are recorded in the pre-game record.
+- Both: clean final-PGO PEXT release builds, one compiler, manifests
+  clean.
+- Research question: do the admitted relational forms, at their fitted
+  values and their cost in time, play better than the head?
+- Interacting mechanisms: the terms each family overlaps (the packet's
+  §5); the lazy thresholds, fitted to the head's scale; for F1 and F9,
+  every margin the search compares a static evaluation with.
+- Competing hypotheses: the static gain is real and the search already
+  resolves what the table says (BAS-E68's lesson); or the cost in time
+  eats a real gain.
+
+#### CONDITIONS
+
+- Colosseum CLI through `tools/colosseum.ps1`, `3+0.03`, margin 20 ms,
+  1T, Hash 64, `UHO_Lichess_4852_v1.epd` in random order, paired and
+  colour-reversed, no adjudication, no tablebases, seed 720072, the run
+  file's fault policy. Nothing else runs on the host.
+- **The instrument, one of three, chosen by the maintainer before any
+  game** (the packet's §10; the chance each keeps a cluster of a given
+  true worth, from `tools/results/c72/gate_options.py`):
+
+  | Option | Longest | True 0 | +2 Elo | +3 | +5 |
+  |---|---:|---:|---:|---:|---:|
+  | 1. Fixed 8,000 pairs, kept when the 95% lower bound is above 0 | 2.7 h | 5% | 37% | 62% | 95% |
+  | 2. SPRT `[0,5]` nElo, cap 10,000 pairs | 3.3 h | 2% | 25% | 51% | 92% |
+  | 3. Fixed 6,000 pairs, same rule as 1 | 2.0 h | 5% | 30% | 52% | 88% |
+
+  Research's pick is option 1. `[0,10]` with a cap of 5,000 pairs was
+  offered earlier and is not approved. The choice is recorded here as an
+  amendment before the candidate is built; no option changes after a
+  game.
+- **Pre-game checks**, each a hold if it fails:
+  - C.7.6's test-split read (the packet's §9): a lower bound at or under
+    zero goes to research;
+  - `tools/texel/pregame_check.py` on the fit: a band or class losing
+    with its whole interval below 0 goes to research;
+  - release CTest green at the candidate; `test_endgames --conversion`
+    24 of 24; the lazy-exit audit beside the head's;
+  - the cost in pooled nodes a second, read with the maintainer's leave:
+    over 1.0% goes to research;
+  - the C.2.7 endgame bracket, both arms at 21,000, 64,000 and 190,000
+    nodes, read as the packet's §11 says.
+- **The standing endgame audit** (PLAN §2): both arms' games, before the
+  verdict is recorded.
+
+#### PRE-REGISTERED PREDICTION — frozen 2026-12-07
+
+Research's, conditional on an admitted cluster (the packet's §12).
+
+- +3.5 Elo net of its time cost, 80% band −1 to +8.
+- Kept under option 1: 0.55.
+- The standing audit flags a family against the candidate: 0.15.
+- Most likely failure mode: the static gain is real and the search
+  already resolved what the table says.
+
+#### Registered rule
+
+- **Fixed match (options 1 and 3):** kept when the one-sided 95% lower
+  bound of the Elo estimate, from the match's own pentanomial, is above
+  0, with no hold. Otherwise not kept.
+- **SPRT (option 2):** kept at H1 with no hold. H0 or the cap: not kept.
+- **Kept:** the switch's default flips, the bake stays, its `bench 13`
+  becomes the fingerprint, and C.7.7 runs a cycle from the new head.
+- **Not kept:** the switch stays off, the head's fingerprint stands, and
+  C.7.7 closes without a run.
+- A flagged family, or a retry trigger that fires, goes to research
+  before the verdict is recorded.
+- One run. Never extended, replaced or re-scored.
+
+#### RESULT — append after exposure

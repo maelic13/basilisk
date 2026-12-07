@@ -117,9 +117,11 @@ the six-stage gating shape), are in
 - [ ] **C.7** Refit cycles and relational forms
     - [x] **C.7.1** `[V]` The second cycle, on unchanged forms
     - [ ] **C.7.2** `[R3]` Relational forms: design and registration
-    - [ ] **C.7.3** `[I2]` Relational forms: build behind a switch
-    - [ ] **C.7.4** `[V]` Relational forms: screen, fit and gate
-    - [ ] **C.7.5** `[V]` Further cycles while one accepts
+    - [ ] **C.7.3** `[I1]` Relational forms: the screen's instruments
+    - [ ] **C.7.4** `[V]` Relational forms: network read and static screen
+    - [ ] **C.7.5** `[I2]` Relational forms: build behind a switch
+    - [ ] **C.7.6** `[V]` Relational forms: fit and gate
+    - [ ] **C.7.7** `[V]` Further cycles while one accepts
 - [ ] **C.8** Joint re-fit on the new evaluation
     - [ ] **C.8.3** `[R3]` The quiet stage's unread work: design
     - [ ] **C.8.4** `[I2]` The quiet stage: build and gate

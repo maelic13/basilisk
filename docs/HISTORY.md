@@ -640,6 +640,19 @@ included, and the C.3.6 packet.
 | C.6 | C.7 | refit cycles, after the SPSA and from its head |
 | C.7 | C.6 | nonlinear HCE SPSA or a written skip |
 
+Renumbered in Phase C on 2026-12-07 (the maintainer's decision at
+C.7.2's opening): the relational forms' static screen moves ahead of
+the build, as two new leaves, C.7.3 (its instruments) and C.7.4 (the
+network read and the screen). A reference to C.7.3, C.7.4 or C.7.5 made
+before this renumber uses the earlier numbering: BAS-O24 and BAS-E71
+included.
+
+| Was | Now | Note |
+|---|---|---|
+| C.7.3 | C.7.5 | relational forms: build behind a switch |
+| C.7.4 | C.7.6 | relational forms: fit and gate; its static screen is the new C.7.4 |
+| C.7.5 | C.7.7 | further cycles while one accepts |
+
 ## Completed current-roadmap work (dated records; PLAN owns IDs)
 
 - **2026-09-28 — PLAN A.1 CLOSED: document reset.** The roadmap was rewritten
