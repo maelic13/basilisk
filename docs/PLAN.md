@@ -3868,7 +3868,7 @@ has lost games in both engines (BAS-X02).
     and cycles repeat while one accepts.
   - The target does not move: the best hand-crafted evaluation, and
     Stockfish 16 with `Use NNUE=false` beaten (§1).
-    - [ ] **C.7.1** `[V]` The second cycle, on unchanged forms
+    - [x] **C.7.1** `[V]` The second cycle, on unchanged forms
       The plain cycle of the parent's 2026-12-04 decisions: a new
       corpus played by C.6's head, the whole surface refitted with a
       new untouched test split, the pre-game check built and proven
@@ -3876,6 +3876,37 @@ has lost games in both engines (BAS-X02).
       changes. Its corpus is also C.7.4's second corpus, so the form
       cluster is fitted on twice the rows and against this leaf's
       vector.
+      **Closed 2026-12-07: the refit is not kept** (BAS-O24, BAS-E71). The
+      head stays at `bench 13` 3,781,256.
+      - **The corpus and the fit.** Corpus D is 1,000,000 games by C.6's
+        head. The refit moves 1,021 of 1,450 values, by 2 units at the
+        median, and lowers D's validation loss by 0.057%.
+      - **The gate** reached its cap of 20,000 pairs unresolved: −0.5 ±
+        1.9 Elo, LLR −2.30, no fault. The standing audit flags no family.
+        C.5.3's trigger fires, and research's read of it holds nothing
+        (BAS-E71).
+      - **What it says.** On unchanged forms, a new corpus of the head's
+        own games and a whole-surface refit moved `bench 13` by 8% and
+        gave no strength the gate could see. A loss delta does not size a
+        cycle's Elo: a second datum.
+      - **What stays.** Corpus D, for C.7.4, its test split unclaimed. The
+        pre-game check (`tools/texel/pregame_check.py`). A repair of the
+        tuner's model, which held a constant C.6 had tuned, with rows in
+        CI that fail on the old form.
+      - **From C.7.1, for C.7.2** (2026-12-07, research's read; information
+        and not a decision):
+        - This leaf leaves no vector of its own. C.7.4's base is the
+          unchanged head, fitted on corpus C, and it has not seen D. So
+          forms and corpus change together at C.7.4's gate unless a
+          control separates them.
+        - The controls in hand are BAS-E71, as the game-level measure of
+          the corpus alone, and a fit with no new forms on the same C and
+          D pool, for the static admission rule, bootstrapped by start.
+        - Whether C.7.4 frees the whole surface is C.7.2's to design.
+          BAS-E71 is evidence on it.
+        - The maintainer wants a shorter gate than BAS-E71's 20,000 pairs.
+          The registration sizes it for a null as well as for the expected
+          gain, and puts the bracket and the cap to the maintainer.
     - [ ] **C.7.2** `[R3]` Relational forms: design and registration (ANY TIME)
       Added 2026-12-05 (maintainer). Zero games; the design is written
       from Basilisk's own code and its measured evidence. Due before
@@ -4415,11 +4446,10 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.7.1 | RESEARCH | V | Not started; runs after C.6, from its head (2026-12-04) |
 | C.7.2 | RESEARCH | R3 | Not started; held `(ANY TIME)`, due before C.7.3 |
 | C.7.3 | RESEARCH | I2 | Not started; C.7.2's handoff confirms, splits or replaces it |
 | C.7.4 | RESEARCH | V | Not started; dropped with C.7.3 if C.7.2 closes `NOT_WORTH_PURSUING` |
-| C.7.5 | RESEARCH | V | Not started; runs only if C.7.1 or C.7.4 was accepted |
+| C.7.5 | RESEARCH | V | Not started; runs only if C.7.4 is accepted (C.7.1's refit was not kept) |
 | C.8.3 | RESEARCH | R3 | Not started |
 | C.8.4 | RESEARCH | I2 | Not started; C.8.3's handoff confirms, splits or replaces it |
 | C.8.5 | RESEARCH | R2 | Not started |

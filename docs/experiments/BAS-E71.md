@@ -207,3 +207,83 @@ evaluation.
   Research's expectation, frozen now: no pawn-ending flag against the
   candidate, 0.8. The three majority clean-win discards go to the
   audit's family read.
+
+#### RESULT — append after exposure
+
+Recorded 2026-12-07.
+
+- **The SPRT reaches its cap unresolved:** 20,000 pairs (40,000 games,
+  6 h 39 min of play), LLR −2.30 in [−2.94, +2.94], −0.5 ± 1.9 Elo,
+  −0.8 ± 3.4 nElo. W/D/L 10,426 / 19,095 / 10,479; pentanomial [395,
+  4,811, 9,643, 4,754, 397]. No engine fault and no time loss
+  (`tools/results/c71-gate/`; `games.pgn` SHA-256
+  d643f368d03eacfe1bd33ff5a975ac065000fde10848b5cef7614fcaa3cbebc6).
+- **One stop and resume.** At 16,320 checkpointed games the agent's run
+  was stopped at the maintainer's request, and the maintainer resumed it
+  in their own console from the checkpoint: the same command, seed and
+  run directory. Nothing registered changed. The four `EngineCrash` files
+  in `failed-games` are the games the stop killed; none is in the sample.
+- **Search cost** is level: 137,207 against 137,773 nodes a move, 1.96M
+  against 1.97M nodes a second, 69.9 against 69.8 ms a move.
+- **The standing audit** (`endgame_game_audit.py --candidate`, both
+  Syzygy sets, `tools/results/c71-gate/endgame-audit.{txt,json}`) flags
+  no family. 25,064 games reach seven men; the candidate discards 618
+  half points, the base 643, with 1 and 2 undropped draws.
+  - The nearest line against the candidate is KRP-KR, 29 half points
+    against 21 (swap 0.067).
+  - KR-KN, named in the hold's ruling: 2 against 1 (swap 0.5).
+  - KRPP-KR, which BAS-E70's ruling asked this gate to read again: 57
+    against 57. Failed conversions per 1,000 winning plies to move are
+    3.2 (28 in 8,857) against 3.2 (30 in 9,258), so BAS-E70's 2.3
+    against 1.3 does not repeat.
+  - **C.5.3's retry trigger fires**, and so goes to research first
+    (below). Opposite bishops, all KBPP-KB: the candidate 3, the base 2.
+    Pawn endings: the candidate 1 (KPP-KP, one game of 972), the base 0.
+- **How much the refit changed.** 1,021 of the header's 1,450 values
+  move, by 2 at the median and 6 at most, in units where a pawn is 138
+  and 234. The validation loss fell by 0.057% (BAS-O24).
+- **Against the predictions.** Implementation's +5 Elo (band −2 to +12)
+  and research's +3 (band −2 to +9) are both above the interval's top
+  (+1.4); both bands hold the estimate near their lower end. The cap
+  unresolved was 0.3 and 0.50. An audit flag (0.2 and 0.18) did not come,
+  and neither did a pawn-ending flag (research's 0.8 against one).
+- **The gate's size.** It was sized at +5 Elo. With no difference between
+  the arms `[0,3]` needs about 39,400 pairs to reach H0 (Amendment 1), so
+  a null could only run to the cap. The maintainer asks for a shorter
+  gate next time (2026-12-07).
+
+#### RESEARCH READ OF THE TRIGGER — 2026-12-07
+
+Research (Fable), zero games. Ruling: **nothing holds the close and no
+leaf is added.**
+
+- **The audit** reads as exchangeable arms: the candidate discards 306
+  wins and 312 draws, the base 272 and 371. KRP-KR's excess is above the
+  line, and on the defending side (draws discarded 18 against 8, wins 11
+  against 13).
+- **C.5.3's trigger is met, and it is the head's again**, as in BAS-E70.
+  It does not make C.5.3's case, and C.5.3 stays closed. The two gates
+  since it closed hold eleven such positions in 56,324 games.
+  - Opposite bishops: five events in three games, all KBPP-KB. Game
+    16343 holds three of them, where the arms hand the win back and
+    forth. By game the candidate is short 2 half points and the base 1,
+    in 1,447 games that reach the class.
+  - Pawn endings, the candidate alone: one move, in game 26570 at
+    `3k4/8/4K2P/3P4/8/6p1/8/8 b`, where only g3g2 draws. From an empty
+    hash both arms play g3g2 at the game's 106,567 nodes, at 400,000 and
+    at 2,000,000, and both score it between −271 and −482. They read the
+    drawn queen ending behind it as lost. So the candidate chose between
+    two lines it read as lost: one move's chance, not a property of the
+    refit (`tools/results/c71/research-gate/`, `SHA256SUMS` there).
+- **No extension.** At this drift about 11,000 more games would most
+  likely read H0, and H0 and the cap have the same consequence.
+- **The retry.** Amendment 1 names C.7.4's whole-surface fit on C and D.
+  Research no longer confirms that clause: whether C.7.4 frees the whole
+  surface or holds the head's values where the new forms do not overlap
+  is C.7.2's design question. This gate is evidence on it.
+
+**NEUTRAL/INCONCLUSIVE 2026-12-07.** The cap is reached unresolved, so by
+Amendment 1 the refit is not kept. `09b6a64` and `4080325` are reverted
+(`a5ac65d`, `ce5a91a`): `src/` and `tests/` are those of `a98869d`,
+`bench 13` is 3,781,256 again and CTest passes 59 of 59. D's test split is
+not claimed.

@@ -216,3 +216,10 @@ audit beside C's:
   (`K_mg` +7.3%, at 0.8); piece values within ±5%, yes (0.85); a flag
   (0.6) did not come.
 - The refit goes to BAS-E71 as registered.
+
+**COMPLETE 2026-12-07: the refit is not kept.** BAS-E71 reached its cap
+unresolved at −0.5 ± 1.9 Elo, and the bake is reverted. Corpus D stays, as
+C.7.4's second corpus. Its test split is unclaimed; its validation split
+has been read by a fit, for K and for the stages' stop. The fitted vector
+and its fit directory (`tools/results/c71/refit-D/`) are kept for C.7.2 and
+C.7.4. The tuner repair and its CI rows, and the pre-game check, stay.
