@@ -367,6 +367,9 @@ jobs:
             -DTUNE=OFF -DDIAGNOSTIC=OFF -DABLATION=OFF -DTEXEL=ON
           cmake --build build/texel-pext --target basilisk-texel
           ./build/texel-pext/basilisk-texel --verify tools/texel/test_positions.csv
+          # Positions where a structure constant the model must read changes
+          # the served score (BAS-O24's tuner repair).
+          ./build/texel-pext/basilisk-texel --verify tools/texel/test_model_positions.csv
 
       - name: Reject invalid build combinations
         run: |

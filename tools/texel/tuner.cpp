@@ -818,10 +818,11 @@ static bool model_row(const Board& b, int served_stm, RowModel& out, std::string
 
     const long c = g_rest.complexity;
     auto sign = [](long x) { return (x > 0) - (x < 0); };
-    const long amg = mg + sign(mg) * std::clamp(c + 50, -std::abs(mg), 0L);
+    const long mg_offset = EVS(cx_mg_offset);
+    const long amg = mg + sign(mg) * std::clamp(c + mg_offset, -std::abs(mg), 0L);
     const long aeg = eg + sign(eg) * std::max(c, -std::abs(eg));
     // Whether a small change of a half moves it after winnable.
-    const bool pass_mg = c + 50 >= 0 || (mg != 0 && c + 50 >= -std::abs(mg));
+    const bool pass_mg = c + mg_offset >= 0 || (mg != 0 && c + mg_offset >= -std::abs(mg));
     const bool pass_eg = eg != 0 ? c >= -std::abs(eg) : c >= 0;
 
     const int ph = g_rest.ph;
