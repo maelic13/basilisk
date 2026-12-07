@@ -106,3 +106,55 @@ research's +4 for the first cycle read +14.3, so it shades up. At cap
 30,000: H1 0.50, H0 0.15, the cap 0.35. At cap 20,000: H1 0.42, H0
 0.08, the cap 0.50. The standing audit flags a family against the
 candidate: 0.18.
+
+#### PRE-GAME RECORD — append before the first game
+
+Recorded 2026-12-07, before any game. **The gate is held for research:
+the bracket has a hard failure.**
+
+- **Arms.** The candidate is `09b6a64`'s bake (BAS-O24's refit), built
+  at `4080325` (its golden regenerated in its own commit):
+  `tools/test_engines/basilisk-c71-cand-4080325-pext-pgo.exe`, SHA-256
+  2F8B22DBD4F42D2263B340665DFFC1AC1DC36835A68827C0C5A3B9C046DFC4B7,
+  `bench 13` **3,473,672**. The base is as registered, 3,781,256. Both
+  manifests clean, Clang 23.1.6.
+- **The cap in force: 20,000 pairs.** The maintainer has not granted
+  30,000 (Amendment 1).
+- **BAS-O24's pre-game check passes** (`tools/results/c71/pregame/`): no
+  phase band or ending class loses.
+- **CTest** at the candidate: 59 of 59 (release), after the
+  endgame-verdict golden moved with the weights (KRvKR's static misreads
+  295 to 288; one KRvKB row from the estimate to the scale-4 site).
+  `test_endgames --conversion` 24 of 24.
+- **The lazy-exit audit** on C's validation: the candidate 34,772 exits,
+  3 sign flips, 689 margin crossings (1.98%), largest change 1,999; the
+  base 34,958, 4, 686 (1.96%) and 2,003, the same as BAS-E70's theta.
+- **The C.2.7 bracket** (`tools/results/c71/bracket/`, fixed nodes).
+  The base's 21,000-node run, replayed, is identical family by family to
+  BAS-E70's candidate (the same source), so its 64,000 and 190,000 runs
+  are reused (`base/PROVENANCE.txt`). Converted of 480 at 21,000 /
+  64,000 / 190,000: candidate **439 / 448 / 458**, base **440 / 456 /
+  459**.
+  - **Hard failure:** `new_rule50_failure` KR-KN/EG0338
+    (`8/8/8/8/n7/8/3R4/2K3k1 w`, DTZ 36) at 21,000 and 190,000: the
+    candidate reaches the fifty-move draw at ply 99 both times and mates
+    at 64,000; the base mates at all three budgets after a discard at
+    21,000. By the registered rule the gate is held for research.
+  - Clean-win discards at a majority of budgets (BLOCK, exit 2):
+    KP-KP/EG0663 (`8/8/8/p7/4P3/8/8/5K1k w`, DTZ 3) at all three, ending
+    in insufficient material by ply 11 at 21,000 and 64,000, where the
+    base mates every time; KBP-KN/EG0613 (64,000, 190,000); KNN-KP/EG0457
+    (64,000, 190,000).
+  - Provisional, one budget each: 21 clean-win discards and one rule-50
+    failure (KQ-KR/EG0433 at 21,000).
+  - Families where the arms differ (base to candidate): KP-KP 24/24/24
+    to 21/23/23, KQ-KR 24/24/24 to 21/23/24, KRP-KR 21/23/23 to
+    21/21/23, KNN-KP 4/9/10 to 5/7/10, KBP-KN 21/24/23 to 22/22/23,
+    KR-KN 21/21/23 to 22/23/22, KR-KP and KR-KB 24/24/24 to 23/24/24,
+    KRP-KB 22/24/24 to 23/23/23, KBP-KB 21/23/24 to 22/23/23, KQ-KRP
+    22/23/23 to 23/22/24, KBPP-KB 20/21/21 to 21/21/23.
+- **The dry run** is accepted
+  (`tools/results/colosseum_sprt_c71-gate_20261207_053423.manifest.txt`),
+  with `-AllowBusyHost` because the bracket was playing: `[0,3]`, cap
+  20,000 pairs, `3+0.03` margin 20 ms, UHO, no adjudication, 15 at
+  once, seed 710071.
