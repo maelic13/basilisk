@@ -160,3 +160,50 @@ the bracket has a hard failure.**
   with `-AllowBusyHost` because the bracket was playing: `[0,3]`, cap
   20,000 pairs, `3+0.03` margin 20 ms, UHO, no adjudication, 15 at
   once, seed 710071.
+
+#### RESEARCH READ OF THE HOLD — 2026-12-07, before any game
+
+Research (Fable) ran zero games; its reads are in
+`tools/results/c71/research-bracket/` (`SHA256SUMS` there). Ruling:
+**the hold is cleared, and the SPRT runs as registered at the cap in
+force (20,000)**. Neither held position shows a defect of the refit's
+evaluation.
+
+- **KR-KN/EG0338** is a rule-50 failure by how the drawn game ended,
+  not in substance. The candidate held a won position to move for five
+  plies, the last at ply 8, then discarded the win with one rook move
+  (ply 4 at 21,000, ply 8 at 190,000; only-move positions at DTZ 36).
+  The remaining 91 plies are a tablebase draw, which in KR-KN ends at the
+  fifty-move rule unless the rook goes. The base discards the same
+  position at two of three budgets. The family converts as often (base
+  21/21/23, candidate 22/23/22). Fifty-move endings over the cohort are
+  2/0/0 against 2/0/1.
+- **KP-KP/EG0663** is one search event counted at three budgets. Only Ke2
+  and Ke1 win; e5 draws, since a1=Q comes with check.
+  - Asked for Ke2 alone, the candidate scores it +607 at 21,000 nodes.
+  - In the free search, iterations 9 to 11 keep e5 at 0 and end at node
+    5,007. Iteration 12 runs to node 362,368 and ends with Ke2 at a won
+    score.
+  - All three budgets stop inside that iteration, and a stopped
+    iteration is discarded (`src/search_worker.cpp:718`). The base's
+    search turns to Ke2 at depth 9 (node 12,564), before its first
+    budget.
+  - Implementation reproduced the turn: at 21,000 nodes the last
+    completed iteration is depth 11 at node 5,007 with e5 at 0, and at
+    400,000 nodes the candidate plays Ke2 (Hash 16).
+  - The other two KP-KP failures (EG0654, EG0669) are 21,000-only.
+- **The bracket as a whole** reads as exchangeable arms. Converted
+  cells: candidate 1,345 of 1,440, base 1,355; R had 1,348 and the
+  shipped vector 1,346 in BAS-E66. Cells where one arm fails and the
+  other converts: candidate 36, base 26. Positions failed at two
+  budgets or more: candidate 6, base 3 (KNN-KP/EG0460, KNN-KP/EG0468,
+  KRP-KR/EG0501), which the one-sided veto log does not print.
+- **In force:** the standing audit reads the games before the verdict.
+  Either of the following goes to research first:
+  - a pawn-ending or KR-KN family against the candidate at C.5.7's
+    swap line (under 0.05);
+  - C.5.3's trigger firing for the candidate and not for the base.
+
+  Research's expectation, frozen now: no pawn-ending flag against the
+  candidate, 0.8. The three majority clean-win discards go to the
+  audit's family read.
