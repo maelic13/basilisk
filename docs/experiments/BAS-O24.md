@@ -123,3 +123,96 @@ stands beside it):
 - Marginal piece values within ±5% of the head's in every band: 0.85.
 - The pre-game check flags at least one band or class: 0.6, most likely
   phases 0–1.
+
+#### DEVIATION BEFORE THE FIT — 2026-12-07, an instrument repair
+
+The registered fit stopped at its surface rank, before any slot was
+fitted: `basilisk-texel --count-support` found 54,151 rows of D's train
+where the tuner's model disagreed with the engine (37,526 at the taper
+at 64, 16,625 at the endgame layer). C.6 (`373d3fa`) made winnable's
+midgame offset a tuned constant, `EVS(cx_mg_offset)`, baked at 52; the
+tuner's model still added 50, in the value and in the gradient's pass
+test. `ec8b556` reads the engine's constant in both places and adds a
+five-row fixture of rows the stale model failed, verified in CI. The
+fixture fails on the old tuner (5 of 5) and passes on the repaired one.
+Research ruled it an instrument repair, not a Return (2026-12-07): the
+guard fired before any result was seen, and the method is unchanged.
+
+- The repaired tuner, SHA-256 1C45CB65B879B6B477C480F3B7F85A915CDF4F7639
+  20277D75CAA24FA2C19E62 (the run's `binaries.tuner_sha256`): `--verify`
+  exact on all 197,274 rows of D's validation at the seed, and 0
+  mismatches on train (3,551,001 rows used).
+- The stopped run is kept in `tools/results/c71/refit-D-stopped-stale-model/`.
+- fit.py rebuilds its tuner on the baked header after the fit, and a
+  rebuild of the same source is not byte-identical, so the pre-game
+  check could not run on that same binary. `7d86bb5` lets it accept a
+  rebuilt tuner only if it reproduces the run's played hashes of the
+  seed and the final vector on validation (it did, `e3d8a1da984f4c9e`
+  and `a2cbfda6c7f187ee`); the exact loss checks stand.
+- "R on D at D's K" is read with a tuner built at R's own commit
+  (`b5b8817`, where 50 is R's own offset), which passes `--verify` on
+  all of D's validation: the head's tuner compiles C.6's 30 non-slot
+  constants, so R through it would be a hybrid, not R.
+
+#### RESULT — append after exposure
+
+2026-12-07, at `ec8b556` (`tools/results/c71/refit-D/run.json`).
+
+**Corpus D.** Ten slices of 100,000 games, all 0 faults and every game
+ending by the rules, on corpus A's books at A's seeds; the extractor's
+audit beside C's:
+
+| | C | D |
+|---|---|---|
+| rejected games | 0 | 0 |
+| no candidate position | 3,608 | 3,671 |
+| candidates | 6,078,148 | 6,075,329 |
+| quiet rejected | 1,714,661 | 1,731,151 |
+| duplicates | 20,988 | 20,863 |
+| validation games with rows, W / D / L | 18,735 / 15,837 / 14,488 | 18,748 / 15,841 / 14,485 |
+| tablebase mislabel rate, slice 00, 20,000 games | 1.96% | 2.20% |
+
+- **The splits.** No start lies in different splits of C and D: the
+  overlap is 0 for all six cross-split pairs, so the start assignment is
+  C's. Games by split differ only by the 63 games with no candidate
+  position (C 896,715 / 49,759 / 49,918, D 896,663 / 49,758 / 49,908),
+  and the row-level start sets only by sampling (validation 49,060 in C,
+  49,074 in D).
+- Every phase quota is met: 3,770,000 train rows, 209,444 validation and
+  209,444 test. D's test split is not read.
+
+**The fit.** Linear then polish, both converged; the 59 knobs and C.6's
+30 non-slot constants held.
+
+- K, fitted on D's validation at the seed: `K_eg` 3.030287, `K_mg`
+  1.197007, against C's 3.1886 and 1.115073 (−5.0% and +7.3%).
+- D's validation loss at that K: the head 0.08786705, the refit
+  0.08781682, **−0.057%**. By phase band, the refit gains in the opening
+  and the middlegame and is level in the endgames (deep endgame
+  0.03374680 to 0.03368698).
+- `--verify` exact at the seed and on the baked build; the played hash
+  `a2cbfda6c7f187ee` is the same for the final vector, the re-levelled
+  one and the bake. The re-level moves no material value by more than 1.
+  `bench 13` at the bake is 3,473,672; `test_eval` 2,076 of 2,076.
+- **Marginal piece values** (`piece_values.py`, 6,000 pairs a piece,
+  `tools/results/c71/piece_values.json`): every band within 1% of the
+  head's, the largest the queen at phases 0–7 (938 to 943, 35 pairs).
+  The ±15% stop does not fire.
+- **The pre-game check passes** (`tools/results/c71/pregame/`): no band
+  or class loses. The whole: +5.02e-05 [+1.62e-05, +8.51e-05]. The
+  opening band gains (+1.40e-04 [+5.9e-05, +2.2e-04]), and so do phases
+  2–4 (+6.8e-05 [+2.0e-05, +1.1e-04]) and the class "phase 2 other"
+  (+1.52e-04 [+9.5e-05, +2.2e-04]). Phases 0–1 are level (−2.0e-06
+  [−1.09e-04, +1.04e-04]), and every class's interval reaches above 0.
+- **Reported beside it** (`tools/results/c71/R-on-D/`): at D's K, R
+  0.08791351, the head 0.08786705, the refit 0.08781682; at C's K pair,
+  0.08790169, 0.08788670 and 0.08783706. The head already predicts D
+  better than R (+4.6e-05 [+1.6e-05, +7.9e-05] at D's K); R is better
+  only at phases 2–4 (−1.77e-04 [−2.46e-04, −9.3e-05]).
+- **Against the predictions.** Implementation's: the loss change (0.10%,
+  band 0.03–0.40%) inside its band, low; K within 10%, yes (0.75); piece
+  values within ±15%, yes (0.9); the check passes, yes (0.45).
+  Research's: 0.05% (band 0.015–0.15%) the nearer; K within 6%, no
+  (`K_mg` +7.3%, at 0.8); piece values within ±5%, yes (0.85); a flag
+  (0.6) did not come.
+- The refit goes to BAS-E71 as registered.
