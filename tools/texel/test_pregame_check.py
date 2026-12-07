@@ -126,5 +126,47 @@ class Arguments(unittest.TestCase):
             self.assertEqual(code, 2)
 
 
+class TunerIdentity(unittest.TestCase):
+    """A run's tuner is accepted by its hash or, rebuilt, by the run's played
+    hashes; a tuner that plays another function is refused."""
+
+    def setUp(self):
+        import json
+        self.tmp = tempfile.TemporaryDirectory()
+        root = Path(self.tmp.name)
+        self.rows = root / "validation.csv"
+        self.rows.write_text("\n".join(corpus(1, 6)) + "\n", encoding="utf-8")
+        self.tuner = root / "tuner.exe"
+        self.tuner.write_bytes(b"a rebuilt tuner")
+        self.run = root / "run"
+        self.run.mkdir()
+        (self.run / "00-seed.txt").write_text("seed\n", encoding="utf-8")
+        (self.run / "02-polish.txt").write_text("final\n", encoding="utf-8")
+        (self.run / "run.json").write_text(json.dumps({
+            "result": "fitted", "binaries": {"tuner_sha256": "00" * 32},
+            "corpus": {"dir": str(root), "output": {"validation": {
+                "file": "validation.csv", "sha256": pc.sha256_file(self.rows)}}},
+            "stages": [{"vector": "02-polish.txt"}], "K_eg": 3.0, "K_mg": 1.0,
+            "seed_loss": {"loss": 0.1}, "final_loss": {"loss": 0.1},
+            "played_hash_seed": "seedhash", "played_hash_final": "finalhash"}), encoding="utf-8")
+        self.saved = pc.played_hash
+
+    def tearDown(self):
+        pc.played_hash = self.saved
+        self.tmp.cleanup()
+
+    def test_a_rebuilt_tuner_playing_the_run_is_accepted(self):
+        pc.played_hash = lambda tuner, vector, rows: (
+            "seedhash" if vector.name == "00-seed.txt" else "finalhash")
+        inputs = pc.from_run(self.run, self.tuner)
+        self.assertIn("not the run's", inputs["identity"])
+
+    def test_a_tuner_playing_another_function_is_refused(self):
+        pc.played_hash = lambda tuner, vector, rows: (
+            "seedhash" if vector.name == "00-seed.txt" else "otherhash")
+        with self.assertRaises(pc.Refused):
+            pc.from_run(self.run, self.tuner)
+
+
 if __name__ == "__main__":
     unittest.main()

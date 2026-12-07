@@ -14,8 +14,12 @@ research before the SPRT.
 
 ``--run`` reads the corpus, K, the seed vector (the base) and the last
 stage's vector (the candidate) from the fit's ``run.json``. It checks the
-tuner's hash against the run's, and both losses against the run's seed and
-final losses: a dump of other rows or another model cannot pass. Without
+tuner's hash against the run's; fit.py rebuilds that tuner on the baked
+header after the fit and builds are not byte-reproducible, so a tuner with
+another hash is accepted only if it reproduces the run's played hashes of the
+seed and the final vector on validation. Both losses are then checked against
+the run's seed and final losses: a dump of other rows or another model cannot
+pass. Without
 ``--run``, give ``--rows``, ``--base``, ``--candidate``, ``--k-eg`` and
 ``--k-mg``.
 
@@ -242,17 +246,36 @@ def from_run(run_dir: Path, tuner: Path) -> dict:
     run = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
     if run.get("result") != "fitted":
         raise Refused(f"{run_dir} did not fit (result {run.get('result')!r})")
-    actual = sha256_file(tuner)
-    if actual != run["binaries"]["tuner_sha256"].upper():
-        raise Refused(f"the tuner {tuner} is not the run's ({actual} against {run['binaries']['tuner_sha256']})")
     corpus = Path(run["corpus"]["dir"])
     rows = corpus / run["corpus"]["output"]["validation"]["file"]
     if sha256_file(rows) != run["corpus"]["output"]["validation"]["sha256"].upper():
         raise Refused(f"{rows} is not the run's validation split")
-    return {"rows": rows, "base": run_dir / "00-seed.txt",
-            "candidate": run_dir / run["stages"][-1]["vector"],
-            "k_eg": float(run["K_eg"]), "k_mg": float(run["K_mg"]),
+    base = run_dir / "00-seed.txt"
+    candidate = run_dir / run["stages"][-1]["vector"]
+    actual = sha256_file(tuner)
+    if actual == run["binaries"]["tuner_sha256"].upper():
+        identity = "the run's tuner by hash"
+    else:
+        for vector, key in ((base, "played_hash_seed"), (candidate, "played_hash_final")):
+            got = played_hash(tuner, vector, rows)
+            if got != run[key]:
+                raise Refused(f"the tuner {tuner} is not the run's: hash {actual} against "
+                              f"{run['binaries']['tuner_sha256']}, and {vector.name}'s played hash "
+                              f"{got} against the run's {run[key]}")
+        identity = (f"hash {actual}, not the run's; its played hashes of the seed and the final "
+                    f"vector are the run's ({run['played_hash_seed']}, {run['played_hash_final']})")
+    return {"rows": rows, "base": base, "candidate": candidate,
+            "k_eg": float(run["K_eg"]), "k_mg": float(run["K_mg"]), "identity": identity,
             "expect": (float(run["seed_loss"]["loss"]), float(run["final_loss"]["loss"]))}
+
+
+def played_hash(tuner: Path, vector: Path, rows: Path) -> str:
+    """The tuner's played-score hash of a vector on rows, as fit.py records it."""
+    done = subprocess.run([str(tuner), "--init", str(vector), "--played-hash", str(rows)],
+                          capture_output=True, text=True)
+    if done.returncode != 0 or not done.stdout.split():
+        raise Refused(f"the tuner exited {done.returncode} hashing {vector.name}")
+    return done.stdout.split()[-1]
 
 
 def main(argv=None) -> int:
