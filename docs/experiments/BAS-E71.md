@@ -139,7 +139,7 @@ the bracket has a hard failure.**
     (`8/8/8/8/n7/8/3R4/2K3k1 w`, DTZ 36) at 21,000 and 190,000: the
     candidate reaches the fifty-move draw at ply 99 both times and mates
     at 64,000; the base mates at 21,000 (after a discard at ply 2) and
-    at 190,000, and at 64,000 lets the knight go and draws by
+    at 190,000, and at 64,000 discards at ply 0 and ends in
     insufficient material, as BAS-E70's bracket recorded for the head.
     By the registered rule the gate is held for research.
   - Clean-win discards at a majority of budgets (BLOCK, exit 2):
