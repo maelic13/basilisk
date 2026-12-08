@@ -98,6 +98,7 @@ struct TuneOptions {
     KSchedule K_phase;    // linear-in-phase K(phase) = K_eg + (K_mg - K_eg) * phase / 24
     int patience = 20;    // stop when the holdout has not improved for this many epochs; 0 = off
     double min_delta = 0.0;  // a gain counts for patience only above this; 0 = any gain
+    bool white_constant = false;  // fit a constant for White beside the slots, and write none of it
 };
 
 // ---------------------------------------------------------------------------
@@ -354,6 +355,9 @@ static void usage(const char* exe) {
         << "  --patience N          stop when the holdout has not improved for N epochs (default 20; 0 = off)\n"
         << "  --min-delta X         count a holdout gain for --patience only when it exceeds X (default 0);\n"
         << "                        a run stopped by patience has converged, and the best vector is kept\n"
+        << "  --white-constant      fit a middlegame and an endgame constant for White beside the\n"
+        << "                        slots, so that a pool that favours White moves no slot; the\n"
+        << "                        constants carry no penalty and are never written\n"
         << "  --max-positions N     cap positions loaded from each file (default 5000000; 0 = all)\n"
         << "  A fit whose holdout still improved at its last epoch, or whose largest move\n"
         << "  reached 0.9 x lr x epochs, exits 3: its schedule, not the data, stopped it.\n";
@@ -393,6 +397,8 @@ static TuneOptions parse_tune_options(int argc, char* argv[]) {
             opts.K_phase = parse_k_phase_arg(argv[argi++], "--K-phase");
         } else if (opt == "--patience" && argi < argc) {
             opts.patience = parse_int_arg(argv[argi++], "--patience");
+        } else if (opt == "--white-constant") {
+            opts.white_constant = true;
         } else if (opt == "--min-delta" && argi < argc) {
             opts.min_delta = parse_nonneg_double_arg(argv[argi++], "--min-delta");
         } else {
@@ -883,7 +889,15 @@ static bool model_row(const Board& b, int served_stm, RowModel& out, std::string
 }
 
 // A row's coefficient of slot idx: d played / d weight at the seed.
+// The two indices past the slots are the constant for White (--white-constant):
+// a middlegame and an endgame unit added to White's sum before the first exit.
+static constexpr int WHITE_CONSTANT_MG = EVAL_PARAM_FLAT_SIZE;
+static constexpr int WHITE_CONSTANT_EG = EVAL_PARAM_FLAT_SIZE + 1;
+static constexpr int FIT_SIZE = EVAL_PARAM_FLAT_SIZE + 2;
+
 static double row_coeff(const RowModel& model, int idx) {
+    if (idx >= EVAL_PARAM_FLAT_SIZE)
+        return idx == WHITE_CONSTANT_MG ? model.scale_mg : model.scale_eg;
     return model.trace->mg[idx] * model.scale_mg + model.trace->eg[idx] * model.scale_eg
          + (idx == eval_param_offset(EPG_Tempo) ? model.tempo : 0.0);
 }
@@ -1730,10 +1744,17 @@ static void cmd_tune(const TuneOptions& opts) {
     constexpr double BETA2 = 0.999;
     constexpr double EPS = 1e-8;
 
-    std::vector<int> active = active_indices_for_group(opts.group);
+    const std::vector<int> fitted = active_indices_for_group(opts.group);
+    // What the optimiser moves: the fitted slots, then the constant for White.
+    std::vector<int> active = fitted;
+    if (opts.white_constant) {
+        active.push_back(WHITE_CONSTANT_MG);
+        active.push_back(WHITE_CONSTANT_EG);
+    }
 
     std::cout << "Tune group: " << opts.group
-              << " (" << active.size() << " active params)\n";
+              << " (" << fitted.size() << " active params)"
+              << (opts.white_constant ? ", with a constant for White" : "") << "\n";
 
     std::cout << "Loading train dataset from " << opts.train_path << " ...\n";
     TuneSet train = load_tune_dataset(opts.train_path, active, opts.max_positions);
@@ -1759,10 +1780,10 @@ static void cmd_tune(const TuneOptions& opts) {
         ks = KSchedule::constant(fit_K(holdout));
     }
 
-    double base_w[EVAL_PARAM_FLAT_SIZE];
-    double w[EVAL_PARAM_FLAT_SIZE];
+    double base_w[FIT_SIZE] = {};
+    double w[FIT_SIZE];
     read_weights(g_eval_params, base_w);
-    std::copy(base_w, base_w + EVAL_PARAM_FLAT_SIZE, w);
+    std::copy(base_w, base_w + FIT_SIZE, w);
 
     // The second-difference penalty (--smooth, off by default): for each run
     // of three consecutive active entries of an ordered table -- the mobility
@@ -1817,10 +1838,10 @@ static void cmd_tune(const TuneOptions& opts) {
         }
     }
     std::vector<char> is_active(EVAL_PARAM_FLAT_SIZE, 0);
-    for (int idx : active)
+    for (int idx : fitted)
         is_active[static_cast<size_t>(idx)] = 1;
     std::vector<char> held(EVAL_PARAM_FLAT_SIZE, 1);
-    for (int idx : active)
+    for (int idx : fitted)
         held[static_cast<size_t>(idx)] = 0;
     // A `mean:<set>` anchor holds the mean of its set at the seed: a set whose
     // level the data cannot see (each king PST, each mobility table) moves
@@ -1855,7 +1876,7 @@ static void cmd_tune(const TuneOptions& opts) {
     };
     auto l2_penalty = [&](const double* x) {
         double sum = 0.0;
-        for (int idx : active)
+        for (int idx : fitted)
             sum += (x[idx] - base_w[idx]) * (x[idx] - base_w[idx]);
         return opts.l2 * sum;
     };
@@ -1865,8 +1886,8 @@ static void cmd_tune(const TuneOptions& opts) {
     std::cout << "Initial train loss  = " << initial_train_loss << "\n";
     std::cout << "Initial holdout loss= " << initial_holdout_loss << "\n";
 
-    double best_w[EVAL_PARAM_FLAT_SIZE];
-    std::copy(w, w + EVAL_PARAM_FLAT_SIZE, best_w);
+    double best_w[FIT_SIZE];
+    std::copy(w, w + FIT_SIZE, best_w);
     double best_holdout = initial_holdout_loss;
     int best_epoch = 0;
     int last_epoch = 0;
@@ -1905,7 +1926,7 @@ static void cmd_tune(const TuneOptions& opts) {
 
         std::vector<double> smooth_grad;
         if (!triples.empty()) {
-            smooth_grad.assign(EVAL_PARAM_FLAT_SIZE, 0.0);
+            smooth_grad.assign(FIT_SIZE, 0.0);
             for (const auto& tri : triples) {
                 const double d = w[tri[0]] - 2.0 * w[tri[1]] + w[tri[2]];
                 smooth_grad[static_cast<size_t>(tri[0])] += 2.0 * opts.smooth * d;
@@ -1918,7 +1939,7 @@ static void cmd_tune(const TuneOptions& opts) {
             // weights; a guard for sparse/suspect terms, off by default) + the
             // optional smoothness penalty.
             double g = grad[j] / n;
-            if (opts.l2 > 0.0)
+            if (opts.l2 > 0.0 && active[j] < EVAL_PARAM_FLAT_SIZE)
                 g += 2.0 * opts.l2 * (w[active[j]] - base_w[active[j]]);
             if (!smooth_grad.empty())
                 g += smooth_grad[static_cast<size_t>(active[j])];
@@ -1946,7 +1967,7 @@ static void cmd_tune(const TuneOptions& opts) {
         if (holdout_loss < best_holdout) {
             best_holdout = holdout_loss;
             best_epoch = epoch;
-            std::copy(w, w + EVAL_PARAM_FLAT_SIZE, best_w);
+            std::copy(w, w + FIT_SIZE, best_w);
         }
         if (holdout_loss < gain_holdout - opts.min_delta) {
             gain_holdout = holdout_loss;
@@ -2001,7 +2022,7 @@ static void cmd_tune(const TuneOptions& opts) {
     }
 
     if (best_epoch != last_epoch) {
-        std::copy(best_w, best_w + EVAL_PARAM_FLAT_SIZE, w);
+        std::copy(best_w, best_w + FIT_SIZE, w);
         std::cout << "Restored best holdout epoch " << best_epoch
                   << " (holdout=" << best_holdout << ").\n";
     } else {
@@ -2009,6 +2030,15 @@ static void cmd_tune(const TuneOptions& opts) {
                   << " (holdout=" << best_holdout << ").\n";
     }
 
+    if (opts.white_constant) {
+        // The constants leave with the pool: the vector is read without them.
+        double without[FIT_SIZE];
+        std::copy(w, w + FIT_SIZE, without);
+        without[WHITE_CONSTANT_MG] = without[WHITE_CONSTANT_EG] = 0.0;
+        std::printf("Constant for White: %+.3f %+.3f units, not written; holdout without it %.8f\n",
+                    w[WHITE_CONSTANT_MG], w[WHITE_CONSTANT_EG],
+                    traced_loss(holdout, active, base_w, without, ks));
+    }
     report_phase_buckets(holdout, active, base_w, w, ks);
 
     for (int i = 0; i < EVAL_PARAM_FLAT_SIZE; ++i) {
@@ -2020,7 +2050,7 @@ static void cmd_tune(const TuneOptions& opts) {
 
     write_weights(g_eval_params, w);
     print_material_delta(base_w, w);
-    print_active_deltas(active, base_w, w);
+    print_active_deltas(fitted, base_w, w);
     write_eval_params_file(opts.out_path);
     std::cout << "Tuned weights written to " << opts.out_path << "\n";
 }
