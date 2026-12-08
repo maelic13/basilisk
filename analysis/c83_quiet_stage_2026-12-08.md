@@ -1781,3 +1781,104 @@ Mechanical, and frozen here:
 
 **State.** C.8.3 `RESEARCH`, waiting on the count. BAS-S68 is registered
 with this amendment, before the count is read.
+
+## Amendment 3 — research, 2026-12-08, before any read: five counter definitions settled
+
+The implementer, building the shadow count from A2.12, asked three
+questions and stated two readings. Each was checked against the source.
+Nothing was built, run or read. Points 1, 2, 4 and 5 move no input of
+`net`. **Point 3, as ruled here, does**, and the reason is given.
+
+### A3.1 `LOST` with no stored move (part 10, row 2)
+
+- **The question.** As written, a `CUT` stage with `n = 0` and `A <= 0`
+  counts as `LOST`, though the form would deliver nothing there.
+- **Checked.** `A <= 0` can happen. After a capture raises alpha below
+  beta, `depth` falls by the fail-high reduction (`search_one`,
+  `depth -= KLIT(fh_red_by)`), and the limit with it. The skip is called
+  only at the next fetch, which comes after the picker has reached
+  `QuietInit`. The rule's unmodelled conditions do the same.
+- **Rule.** `LOST` needs `n >= 1` and `n >= A`. A stage that is not
+  `PRESKIP` always delivers its first quiet, so the quiet that sets the
+  skip is the `A`-th or the first, whichever is later.
+- **Completes** part 10's second row, which reads: *`CUT`, the cutting
+  move is no `ok` slot, `n >= 1` and `n >= A`*; and part 8's "(the quiet
+  that would set the skip is the `A`-th)", which reads: *the `A`-th, or
+  the first when `A` is under 1*.
+- `MISS` and `LEGAL` are the same either way: a stage with `n = 0` was
+  never a `MISS`, and `LEGAL` takes `t` in both rows.
+
+### A3.2 `C83_CM_EQ_KILLER` (part 11)
+
+- **The question.** With every slot empty, `MOVE_NONE` equals
+  `MOVE_NONE`.
+- **Rule.** Counted when the copied countermove is not `MOVE_NONE` and
+  equals the copied killer 1 or killer 2, whether or not it passes the
+  tests.
+- **Completes** part 11's "`C83_CM_EQ_KILLER`, the countermove equal to
+  a killer".
+
+### A3.3 What "reaches" means, and `C83_SHADOW_LEGAL` (part 6)
+
+- **The question.** "The call in 5" can be the `table_move_usable` call
+  or the `is_legal` call inside it. The implementer proposed to count
+  the `is_legal` calls in `C83_SHADOW_LEGAL` and to leave the subsets'
+  `LEGAL` on tests 1 to 4.
+- **Checked.** `table_move_usable` (`src/move_picker_core.h`) calls
+  `Board::is_legal` only when a piece of the side to move stands on the
+  move's origin. C.4.5's `LEGAL` counts inside `is_legal`, and its
+  12.4 ns is the time of one such call. A slot stopped at the origin
+  costs two loads.
+- **Rule, a clerical correction of part 6.** A slot **reaches** when
+  tests 1 to 4 hold *and a piece of the side to move stands on its
+  origin*: exactly when `is_legal` is called for it. "Tested in a
+  subset", and so every `C83_S_LEGAL`, follow that.
+- **Why this and not the proposal.** Section 6.1 froze `LEGAL(M)` as "the
+  slots of `M` that reach `is_legal`". Part 6's "reaches when 1 to 4
+  hold" was my restatement, and it dropped the origin test. Left as it
+  was, the count would charge 12.4 ns for calls the build never makes,
+  and section 6.2's `saved`, which reads the real `LEGAL`, would not be
+  measuring the same thing as its own shadow.
+- **What it does to the figure.** It lowers every `C83_S_LEGAL` by the
+  tested slots whose origin holds no piece of the side to move, and
+  raises `net` by 12.4 ns for each, over `MADE`. My guess is 0.2 to
+  0.5 ns. It is a guess, the line does not move, and A2.9's prediction
+  stands as registered.
+- **`C83_SHADOW_LEGAL`** is the `is_legal` calls the shadow itself
+  makes, the ones C.4.5's `LEGAL` would otherwise have counted. Each of
+  the three copied slots is tested once a stage, duplicates included.
+  So `C83_SHADOW_LEGAL` is at least `C83_KKC_LEGAL`, which is one more
+  identity for part 12.
+- **Completes** part 6's two bullets, which read: *the slot reaches when
+  1 to 4 hold and a piece of the side to move stands on its origin, and
+  passes when all five do*; *the `is_legal` call inside test 5 must not
+  count in C.4.5's `LEGAL`; it counts in `C83_SHADOW_LEGAL`*.
+
+### A3.4 The store's counters (part 11): the reading is right
+
+- A store call in check with a move that is not a plain quiet encoding
+  counts in `C83_STORE_IN_CHECK` alone: the reasons are tested in the
+  order part 4 gives them.
+- `C83_STORED` is every call not refused, also when killer 1 already is
+  that move. The countermove may still be written by such a call.
+
+### A3.5 The slot counters' population (part 11): the reading is right
+
+`C83_PASS_K1`, `C83_PASS_K2`, `C83_PASS_CM`, `C83_CM_EQ_KILLER` and
+`C83_OK0` to `C83_OK3` run over every eligible stage, `PRESKIP` among
+them. So `C83_OK0` + `C83_OK1` + `C83_OK2` + `C83_OK3` = `C83_ELIGIBLE`.
+
+### A3.6 What moves and what does not
+
+| Point | `AVOIDED` | `LEGAL` | `MADE` | `net` |
+|---|---|---|---|---|
+| 1, `LOST` | same | same | same | same |
+| 2, `C83_CM_EQ_KILLER` | same | same | same | same |
+| 3, "reaches" | same | lower | same | higher, by my guess 0.2 to 0.5 ns |
+| 4 and 5, the readings | same | same | same | same |
+
+The implementer's claim holds for the three points as they proposed
+them. It does not hold for point 3 as ruled.
+
+**State.** C.8.3 `RESEARCH`, waiting on the count. A2.12 with this
+amendment is the specification.
