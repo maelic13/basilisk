@@ -4178,9 +4178,8 @@ has lost games in both engines (BAS-X02).
       It was C.7.4 until 2026-12-07; its static screen is the new
       C.7.4. Added 2026-12-05 with C.7.2. Runs C.7.2's registration
       (the packet's §9 to §11; BAS-E72):
-      - the fit of the admitted families' slots and of the existing
-        slots they overlap, as the screen's joint fit freed them (the
-        packet's Amendment 8, A8.3, made after the screen);
+      - the fit of the admitted families' slots, every existing value
+        held;
       - C.7.1's pre-game check, and the one claim of C's and D's test
         splits;
       - the cost in nodes a second, priced before any game;
