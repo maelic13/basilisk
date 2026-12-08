@@ -215,4 +215,54 @@ gate"**.
   figures the expected net falls to about +2.
 - A kept cluster carries its cost to a speed leaf afterwards.
 
+#### PRE-GAME RECORD — 2026-12-08, before the first game
+
+**Every hold passes, the cost apart, which the maintainer waived
+(Amendment 6).** The order is the packet's A8.3, the lines Amendment 3's.
+
+- **The fit.** The first one returned under its check and is not used; the
+  second, with the screen's anchors in the tuner (the packet's Amendment
+  16), correlates with the stored cluster at 1.0000
+  (`tools/results/c76/fit2`). Vector SHA-256 1D64402A…1861.
+- **Arms**, both `c44cd86`, clean manifests, Clang 23.1.6, final-PGO PEXT
+  release builds by `build_test.ps1`:
+  - the candidate, `EVAL_RELATIONAL` on:
+    `tools/test_engines/basilisk-c76-cand-c44cd86-pext-pgo.exe`, SHA-256
+    93C408653B44FE46D83451B0069841270CFA290F5DBD626A5DF31021B66EC903,
+    `bench 13` **3,429,355**, the same as the build without PGO;
+  - the base, off: `basilisk-c76-base-c44cd86-pext-pgo.exe`, SHA-256
+    BDBBF8E7FF4632090952DD5615C195E267410EC9AF9946D46AE9009648CE76E1,
+    `bench 13` **3,781,256**, the head's.
+- **The served scores** of the release build are the tuner's on the pooled
+  validation (c65869bd5d882adb).
+- **The pre-game check**, "all" row against a line of 8.0e-5: +3.00e-4 on
+  C's validation, +2.76e-4 on D's. No band or class loses on either
+  (`tools/results/c76/pregame-C`, `pregame-D`). Pooled +2.88e-4, which is
+  what the screen's stored cluster reads on the same rows (ratio 1.00).
+- **The test splits**, claimed once for this vector
+  (`read_test_split.py`, `tools/results/c76/test-split`): 394,322 rows of
+  49,905 starts, +2.88e-4, standard deviation 3.0e-5, bound **+2.38e-4**.
+  C +2.61e-4, D +3.16e-4.
+- **CTest** 59 of 59 with the option off and on. The option's arm has its
+  own endgame-verdict golden: KRvKR's static misreads are 283 against
+  295, and 33 of 20,001 KRvKB positions leave the scale-4 site, 10 for
+  the scale of 0 and 23 for the estimate.
+  `test_endgames --conversion` 24 of 24.
+- **The lazy-exit audit** on C's validation: 35,276 exits, 4 sign flips
+  (at most 10), 662 margin crossings, 1.88% (at most 2.9%), the largest
+  change 2,004. The head: 34,958, 4, 686 (1.96%) and 2,003.
+- **The cost:** 2.07%, over the 1.0%, waived by the maintainer.
+- **The bracket** (`tools/results/c76/bracket`), both arms played at all
+  three budgets. Converted of 480 at 21,000 / 64,000 / 190,000: candidate
+  442 / 453 / 460, base 440 / 456 / 459. Failed at two budgets or more:
+  candidate 27, base 26; alone, 5 against 4, one-sided 0.50. No anomaly,
+  no malformed record, **no hold**. Two clean `ply_limit` records at one
+  budget go to the standing audit's family read with their moves
+  (`read.json`): KRP-KB/EG0554 at 21,000 and KQ-KRP/EG0698 at 64,000. The
+  base's 21,000 games are BAS-E71's move for move.
+- **The dry run** is accepted on an idle host
+  (`tools/results/colosseum_match_c76-gate_20261208_194504.manifest.txt`):
+  16,000 games, `3+0.03` margin 20 ms, UHO in random order, no
+  adjudication, 15 at once, seed 720072.
+
 #### RESULT — append after exposure
