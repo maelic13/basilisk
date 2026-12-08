@@ -1793,3 +1793,31 @@ it.
 - F13 and F14 wait for the maintainer's ruling and are in no candidate.
 - The pool's White bias goes to C.7.7 with the next corpus's book.
 - The pawn-only reading of r (Step 3) goes to Phase C's defect list.
+
+### A8.6 The label column, and two points of the build confirmed — 2026-12-08
+
+- **The label column** (BAS-O25, 1,000,000 rows of 300,000 starts) ran
+  after the screen was recorded. Its live control reads +2.36e-4
+  [2.11e-4, 2.62e-4] and its null −1.8e-8 across zero.
+  - The nine families that pass the screen read as visible in results.
+  - F1, F7, F8 and F9 are **not shown label-limited at this sample**:
+    nothing says the result labels hid them.
+  - The thirteen together read 6.5e-5, bound 5.5e-5, under the line of
+    8.0e-5. A2.4's 0.6 for 8.0e-5 or more and 0.5 for two label-limited
+    families both missed. H3's falsifier, under 4.0e-5, did not fire.
+  - So the labels were not the limit for any family read here, and the
+    label question of `docs/DESIGN.md` §2 gets no support from this
+    read.
+- **The build option.** The five tables sit behind `EVAL_RELATIONAL`,
+  off by default. A8.2's item 1 holds on both arms: off is the head, on
+  with every slot at 0 gives the head's bench. The gate's candidate is
+  the option on with the fitted values; the default flips at a kept
+  gate.
+- **Rails.** The registry gives a linear table no bound. The mate band
+  is proved with every new slot at plus and minus 1,000 units. Before
+  the bake research sees the twenty largest new-slot values; any over
+  300 units is named.
+- **Fixed cells.** F15's one cell under the least count is the knight
+  on h8. F11 has 26 and F12 38; F6 and F10 none. The engine's fixed
+  slots are exactly `tools/texel/relational_fixed_cells.tsv`, and a
+  test says so.
