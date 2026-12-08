@@ -142,4 +142,21 @@ alone. The maintainer's leave for the speed read is from 2026-12-07.
 - A disturbed read by PROCESS's own rule is repeated once, and that is
   recorded. A read is not repeated for its value.
 
+#### THE COST READ — 2026-12-08: a hold
+
+**The tables at 0 cost 2.07%, 95% interval [1.86%, 2.27%], over the 1.0%.
+The work goes to research, and no fit has run.** Read as Amendment 4 says
+(`tools/results/c76/nps`, `nps_read.log` beside it).
+
+| Arm | Mean of build medians | The four builds |
+|---|---:|---|
+| the head, the option off | 2.4090M nodes a second | 2.413, 2.408, 2.408, 2.406 |
+| the tables on, every value 0 | 2.3592M | 2.358, 2.357, 2.363, 2.359 |
+
+- About 8.8 ns a node, against A3.4's budget of 5.0 and the build's
+  own estimate of 5.4.
+- Six cycles, none disturbed; step 1 read the same, 2.04%. The builds of
+  an arm agree within 0.3%, and the arms' ranges do not meet.
+- Every build benches 3,781,256, so both arms searched the same tree.
+
 #### RESULT — append after exposure

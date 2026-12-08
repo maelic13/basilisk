@@ -2288,3 +2288,25 @@ Taken from it, before the fit:
 - **For C.7.7, not changed here.** F15's one fixed cell, the knight on
   h8, reads 0 beside cells that carry the knight's level. It is the
   screen's model and was read so.
+
+## Implementation record — C.7.6's preparation, 2026-12-08
+
+**The build review's points** (`tools/results/c75/review/build-review.md`,
+accepted with no blocking finding), closed by `854d790`:
+
+- **N1.** The fit's driver derives a manifest with every old slot fixed,
+  and refuses unless the tuner itself says it would move 1,750 linear
+  slots, with no king-safety slot free.
+- **N2.** The `pgo` target refuses a tree whose `EVAL_RELATIONAL` and PGO
+  arm disagree.
+- **N3.** `test_eval` compares the served value with the record's at
+  random table values; the bake compares the release build's scores with
+  the tuner's.
+- **N4.** Both sanitizer suites pass 58 of 58 at 4 jobs. The log of the
+  earlier run with the option on ends with the tail of an overlapping run
+  in which `uci_whitespace` failed at 322.93 s, so the flake is on both
+  arms and reads as load.
+
+**The cost read is a hold:** the tables at 0 cost 2.07% [1.86%, 2.27%],
+about 8.8 ns a node, against a line of 1.0% (BAS-E72, *The cost read*).
+No fit has run.

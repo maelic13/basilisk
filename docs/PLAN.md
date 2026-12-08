@@ -4632,8 +4632,8 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.7.5 | IMPLEMENTED | I2 | Built behind `EVAL_RELATIONAL`, every value 0; the ten checks pass at `5fc154e` (the packet's implementation record). Waits for the independent review |
-| C.7.6 | RESEARCH | V | Waits for C.7.5's review; the fit and the holds are the packet's A8.3 and A8.4, the gate a fixed 8,000 pairs (BAS-E72) |
+| C.7.5 | RESEARCH | I2 | Built behind `EVAL_RELATIONAL`; the ten checks pass and the review accepts it. The tables at 0 cost 2.07% of speed against a hold at 1.0% (BAS-E72, *The cost read*): back to research, with no fit run |
+| C.7.6 | RESEARCH | V | Its tools are ready and no fit has run; waits for research's answer to the cost read. The fit and the holds are the packet's Amendments 8 to 12, the gate a fixed 8,000 pairs (BAS-E72) |
 | C.7.7 | RESEARCH | V | Not started; runs only if C.7.6 is accepted |
 | C.8.3 | RESEARCH | R3 | Not started |
 | C.8.4 | RESEARCH | I2 | Not started; C.8.3's handoff confirms, splits or replaces it |
