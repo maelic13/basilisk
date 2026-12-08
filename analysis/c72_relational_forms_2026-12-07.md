@@ -2251,3 +2251,40 @@ rows at Amendment 11's options all 3,000 epochs ran with the best at
   an epoch could still outlast 6,000 epochs and end in an exit 3. 1e-8
   leaves at most 3 parts in 100,000 of the expected gain in each 200
   epochs. The kept vector is the best epoch's either way.
+
+## Amendment 13 — research, 2026-12-08, before any fit: the build's review and what it changes
+
+The build of C.7.5 (`5fc154e`) was reviewed by the separate session
+that wrote Amendments 1, 4 and 9
+(`tools/results/c75/review/build-review.md`, read from the commits,
+nothing built or run). **Verdict: accept, no blocking finding.** The
+five tables count what the screen counted, stand where the contract
+puts them, reach neither king danger nor the endgame layer's values,
+and are the head with the option off. Each of the ten checks can fail
+for the fault it names.
+
+Taken from it, before the fit:
+
+- **N1.** The tracked manifest leaves old slots free. The fit's driver
+  derives a manifest with every old row fixed and refuses to run unless
+  the tuner reports 1,750 free linear slots and no free king-safety
+  slot.
+- **N2.** A PGO build can carry the arm's name and be the head. Every
+  gate and speed binary is built by `tools/build_test.ps1 -ArmOption
+  EVAL_RELATIONAL -Arm On`. The pre-game record requires the baked
+  candidate's `bench 13` to differ from 3,781,256 and equal the
+  non-PGO arm's.
+- **N3.** The release arm's evaluation is compared with the tuner's
+  played hash at the baked values.
+- **N4.** The sanitizer flake is on both arms and reads as load; the
+  suites are run once at 4 jobs and recorded.
+- **N5, the speed read is moved before the fit.** With every new slot
+  at 0 both arms search the same tree, so the pooled read of the option
+  on against the head is the code's cost alone. It is BAS-E72's
+  registered cost read, with its registered hold at 1.0%, taken before
+  the fit and before the test splits are claimed. The counts by family
+  depart from §5's estimates: F11 with F12 0.40 lookups a node against
+  2.6, F15 3.38 against 2.0, F6 1.10 against 0.
+- **For C.7.7, not changed here.** F15's one fixed cell, the knight on
+  h8, reads 0 beside cells that carry the knight's level. It is the
+  screen's model and was read so.
