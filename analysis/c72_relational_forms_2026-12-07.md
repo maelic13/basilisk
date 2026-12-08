@@ -2405,3 +2405,10 @@ the first exit, which the lazy-exit test and all three hashes catch.
   slot at plus and minus 1,000 on both validations, before the fit. A
   fitted slot past the limit is a Return, not a clamp. The one read may
   be timed.
+
+**The one read, 2026-12-08: over the line.** The rewritten tables at 0
+cost 2.46% [2.26%, 2.65%], about 10.5 ns a node, more than the 2.07%
+before the rewrite (BAS-E72, *The second cost read*). The record above
+expected the fewer reads to be cheaper; that was wrong. The work stops
+and goes to the maintainer. No fit has run. The review's R1 was to run
+before the fit and has not run.

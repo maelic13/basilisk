@@ -173,4 +173,27 @@ do not change.
 - At or under 1.0% the fit runs. Over 1.0% the work stops and goes to
   the maintainer: no second rewrite and no third read.
 
+#### THE SECOND COST READ — 2026-12-08: over the line, and the work stops
+
+**The rewritten tables at 0 cost 2.46%, 95% interval [2.26%, 2.65%], over
+the 1.0%.** By Amendment 5 the work stops and goes to the maintainer: no
+second rewrite, no third read, and no fit has run. Read as Amendment 4
+says (`tools/results/c76/nps-rewrite`, `nps_read_rewrite.log` beside it).
+
+| Arm, `5fa93ad` | Mean of build medians | The four builds |
+|---|---:|---|
+| the head, the option off | 2.4098M nodes a second | 2.411, 2.411, 2.410, 2.408 |
+| the tables on, every value 0 | 2.3506M | 2.348, 2.353, 2.348, 2.354 |
+
+- About 10.5 ns a node, against a budget of 5.0 and 8.8 before the
+  rewrite. Six cycles, none disturbed.
+- **The rewrite did not help, and the reading is worse than the first.**
+  The intervals of the two reads, [1.86%, 2.27%] and [2.26%, 2.65%],
+  barely touch. The arms without the tables read alike in both, 2.4090M
+  and 2.4098M.
+- Fewer table reads a node (5.4 to about 3.8, by the counts) did not buy
+  speed, so the count of reads does not explain the cost. What does has
+  not been measured: no profile of the rewritten code was taken, by the
+  ruling's order.
+
 #### RESULT — append after exposure
