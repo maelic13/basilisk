@@ -11,6 +11,7 @@ named by BASILISK_TEXEL_RELATIONAL, and is skipped without it.
 from __future__ import annotations
 
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -21,6 +22,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+import bake  # noqa: E402
 import fit_relational as tool  # noqa: E402
 import relational as rel  # noqa: E402
 import surface  # noqa: E402
@@ -240,11 +242,20 @@ class Stage(unittest.TestCase):
                                  "--patience", "30", "--min-delta", "1e-5")
             stage = tool.read_stage(text)
             tool.check_free(text, manifest)
-            wide = rel.run_tuner(tuner, "--surface", str(surface.RELATIONAL_MANIFEST), "--tune", "surface",
-                                 str(train), str(validation), str(root / "wide.txt"), "--K-phase",
-                                 "3.035776,1.140313", "--epochs", "2", "--patience", "1", "--min-delta", "1")
-            with self.assertRaises(tool.FitError):
-                tool.check_free(wide, manifest)
+            # The driver's probe, on the right surface and on the tracked one.
+            seed = root / "seed.txt"
+            slots = rel.slot_table(tuner)
+            seed.write_text(bake.format_vector(slots, bake.vector_hash(slots)), encoding="utf-8", newline="\n")
+            for chosen, refused in ((manifest, False), (surface.RELATIONAL_MANIFEST, True)):
+                done = subprocess.run(tool.probe_command(tuner, seed, chosen, train, root / "probe.txt",
+                                                         ["--K-phase", "3.035776,1.140313"]),
+                                      capture_output=True, text=True, check=False)
+                self.assertIn(done.returncode, (0, 3), done.stderr)
+                if refused:
+                    with self.assertRaises(tool.FitError):
+                        tool.check_free(done.stdout, chosen)
+                else:
+                    tool.check_free(done.stdout, chosen)
             self.assertGreater(stage["epoch_kept"], 0)
             self.assertLess(stage["epochs_run"], 6000)
             vector = tool.driver.read_vector(out)
