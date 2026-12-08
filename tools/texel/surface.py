@@ -4,8 +4,9 @@
 The manifest (basilisk-texel-surface-v1, ``tools/texel/surface_v1.tsv``) has one
 row per slot of the tuner's registry, in its order. The rebuilt evaluation's
 registry (EVAL_REBUILD) has its own, ``tools/texel/surface_rebuild_v1.tsv``,
-under its own rules (``classify_rebuild``); a tuner built on either arm picks
-its manifest by default. Each row gives:
+under its own rules (``classify_rebuild``), and with the relational tables
+(EVAL_RELATIONAL) a third, ``tools/texel/surface_relational_v1.tsv``; a tuner
+picks its registry's manifest by default. Each row gives:
 
 * its class: **free** (a stage fits it), **fixed** (held at its value: dead,
   a gauge anchor, or a duplicate of another slot's feature) or **excluded**
@@ -75,6 +76,10 @@ DEFAULT_MANIFEST = ROOT / "tools" / "texel" / "surface_v1.tsv"
 # The rebuilt evaluation's registry (EVAL_REBUILD) has its own manifest and
 # rules, chosen by the registry the tuner lists.
 REBUILD_MANIFEST = ROOT / "tools" / "texel" / "surface_rebuild_v1.tsv"
+# The same registry with the relational tables after it (EVAL_RELATIONAL), and
+# the tables' cells too thinly seen to fit, from the static screen's counts.
+RELATIONAL_MANIFEST = ROOT / "tools" / "texel" / "surface_relational_v1.tsv"
+RELATIONAL_FIXED_CELLS = ROOT / "tools" / "texel" / "relational_fixed_cells.tsv"
 
 PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING = 1, 2, 3, 4, 5, 6
 MOBILITY_GROUPS = [f"Mob{piece}{phase}" for piece in "NBRQ" for phase in ("Mg", "Eg")]
@@ -146,8 +151,48 @@ def is_rebuild(rows: list[Row]) -> bool:
     return any(row.group == "ImbOurs" for row in rows)
 
 
+def is_relational(rows: list[Row]) -> bool:
+    """Whether the registry holds the relational tables."""
+    return any(row.group == "PawnPairOwnMg" for row in rows)
+
+
 def manifest_for(rows: list[Row]) -> Path:
+    if is_relational(rows):
+        return RELATIONAL_MANIFEST
     return REBUILD_MANIFEST if is_rebuild(rows) else DEFAULT_MANIFEST
+
+
+# ---- The relational tables' rules (src/eval_rb_relational.h) -------------------
+RELATIONAL_TABLES = ("PawnPairOwn", "PawnPairEnemy", "PasserBlocker", "MobQueenless", "PstQueenless")
+
+
+def relational_fixed_cells(path: Path = RELATIONAL_FIXED_CELLS) -> dict[tuple[str, int], tuple[int, int]]:
+    """(table, cell) to its train rows and starts, for the cells under the
+    static screen's least count."""
+    lines = [line for line in path.read_text(encoding="utf-8").splitlines() if not line.startswith("#")]
+    if lines[0] != "table\tcell\tname\trows\tstarts":
+        raise SystemExit(f"error: {path} has the wrong header")
+    out = {}
+    for line in lines[1:]:
+        table, cell, _, rows, starts = line.split("\t")
+        out[table, int(cell)] = (int(rows), int(starts))
+    return out
+
+
+def classify_relational(row: Row, under: dict[tuple[str, int], tuple[int, int]]) -> None:
+    table, half, s = row.group[:-2], row.group[-2:], row.sub
+    if (table, s) in under:
+        rows, starts = under[table, s]
+        row.fixed(f"dead by support: {rows} train rows of {starts} starts on corpora C and D, under the "
+                  f"static screen's 2,000 rows or 1,000 starts; held at 0")
+    elif table == "PasserBlocker" and half == "Eg" and s % 6 == 4:
+        row.fixed("dead as a duplicate: their king on the block square is PassedTheirKingEg at distance 0 "
+                  "on the same rank; held at 0")
+    elif table == "MobQueenless" or (table == "PstQueenless" and s >= 48 + 3 * 64):
+        row.reason = ("a traced linear term, its table's level free: the penalty toward the seed holds a "
+                      "direction the score cannot see")
+    else:
+        row.reason = "a traced linear term"
 
 
 # ---- The rebuilt evaluation's rules (analysis/c31_rebuild_2026-11-25.md §8) ----
@@ -171,10 +216,13 @@ def rb_connected_cell(sub: int) -> tuple[int, int, int, int]:
 
 def classify_rebuild(rows: list[Row]) -> list[Row]:
     """The rebuilt registry's rules. Free linear unless a rule says otherwise."""
+    under = relational_fixed_cells() if is_relational(rows) else {}
     for row in rows:
         g, s = row.group, row.sub
         row.reason = "a traced linear term"
-        if g in ("MgVal", "EgVal"):
+        if g[:-2] in RELATIONAL_TABLES:
+            classify_relational(row, under)
+        elif g in ("MgVal", "EgVal"):
             if s in (0, KING):
                 row.fixed("structural zero: no piece type, and the king has no material value")
             else:

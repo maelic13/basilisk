@@ -361,6 +361,13 @@ jobs:
           cmake --build build/ablate-pext --target basilisk test_uci_protocol test_eval
           ctest --test-dir build/ablate-pext -R "^(test_uci_protocol|test_eval)$" --output-on-failure --no-tests=error
 
+      - name: Build and test the relational tables' arm
+        run: |
+          cmake --preset release -B build/relational-pext -DUSE_PEXT=ON -DPORTABLE_BUILD=ON -DCOMP=clang \
+            -DTUNE=OFF -DDIAGNOSTIC=OFF -DABLATION=OFF -DTEXEL=OFF -DEVAL_RELATIONAL=ON
+          cmake --build build/relational-pext --target basilisk test_eval
+          ctest --test-dir build/relational-pext -R "^test_eval$" --output-on-failure --no-tests=error
+
       - name: Build and verify TEXEL flavor
         run: |
           cmake --preset release -B build/texel-pext -DUSE_PEXT=ON -DPORTABLE_BUILD=ON -DCOMP=clang \
@@ -460,13 +467,17 @@ jobs:
         run: |
           cmake --preset release -B build/texel -DCOMP=clang -DPORTABLE_BUILD=ON -DTEXEL=ON
           cmake --build build/texel --target basilisk-texel
+          cmake --preset release -B build/texel-relational -DCOMP=clang -DPORTABLE_BUILD=ON -DTEXEL=ON \
+            -DEVAL_RELATIONAL=ON
+          cmake --build build/texel-relational --target basilisk-texel
 
       - name: Texel tests
         env:
           BASILISK_TEXEL: ${{ github.workspace }}/build/texel/basilisk-texel
+          BASILISK_TEXEL_RELATIONAL: ${{ github.workspace }}/build/texel-relational/basilisk-texel
         run: |
           python="$RUNNER_TEMP/texel-venv/bin/python"
-          for t in test_extract test_surface test_bake test_sample_fens test_fit test_k_phase test_relabel test_piece_values test_pregame_check test_relational test_relational_screen; do
+          for t in test_extract test_surface test_bake test_sample_fens test_fit test_k_phase test_relabel test_piece_values test_pregame_check test_relational test_relational_screen test_relational_build; do
             echo "== $t"
             "$python" "tools/texel/$t.py" || exit 1
           done

@@ -44,6 +44,30 @@ class BakeProvenanceTests(unittest.TestCase):
         self.assertTrue(any("schema" in e for e in self.errors(bare)))
 
 
+class RelationalVector(unittest.TestCase):
+    """A vector that names the relational tables bakes into their slots too."""
+
+    def setUp(self):
+        self.header = HEADER.read_text(encoding="utf-8")
+        self.params = bake.params_for(self.header, {"Tempo", "PawnPairOwnMg"})
+        self.vector = bake.header_vector(self.header, self.params)
+
+    def test_the_tables_slots_follow_the_rest(self):
+        base = bake.parse_param_list(self.header)
+        self.assertEqual(bake.params_for(self.header, {"Tempo"}), base)
+        self.assertEqual(self.params[:len(base)], base)
+        self.assertEqual(len(self.vector), 1450 + 1884)
+
+    def test_a_partial_vector_is_refused(self):
+        root = bake.vector_hash(self.vector)
+        text = bake.format_vector(self.vector, root)
+        self.assertEqual(bake.check_dump(text, self.params, self.header), [])
+        self.assertEqual(bake.dump_names(text), {name for name, _, _ in self.params})
+        short = bake.format_vector([v for v in self.vector if v[0] != "PstQueenlessEg"], root)
+        params = bake.params_for(self.header, bake.dump_names(short))
+        self.assertTrue(any("304 slots missing" in e for e in bake.check_dump(short, params, self.header)))
+
+
 class BakeFormattingTests(unittest.TestCase):
     def test_2d_span_includes_existing_indentation(self):
         header = (

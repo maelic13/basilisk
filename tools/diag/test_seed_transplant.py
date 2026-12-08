@@ -25,8 +25,12 @@ def shifted(header_text: str, by: int) -> str:
 
 
 def members_read_by(path: str, function: str) -> set[str]:
-    """The registry members a function's body names, from its definition to the next top-level one."""
+    """The registry members a function's body names, from its definition to the next top-level one.
+    The relational tables' own lines are left out: the tool moves the registry without them."""
     text = (REPO / path).read_text(encoding="utf-8")
+    text = re.sub(r"#ifdef BASILISK_EVAL_RELATIONAL
+.*?#endif
+", "", text, flags=re.S)
     start = re.search(r"\n[A-Za-z].*\b%s\s*\(" % re.escape(function), text)
     if start is None:
         raise AssertionError(f"no {function} in {path}")
