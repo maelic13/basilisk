@@ -100,4 +100,27 @@ families may include F11 to F15 of the packet's Amendment 2.
 - The bracket's two-arm reading and its definition of a failure are
   written as an amendment at C.7.4's close if a cluster is admitted.
 
+#### AMENDMENT 3 — 2026-12-08, research, after BAS-O26's screen and its review, before the candidate is built
+
+The packet's Amendments 8 to 10. Substantive only where a hold gains a
+line; the gate, its length and its rule do not change.
+
+- **The candidate:** the five admitted tables (F6, F10, F11, F12, F15)
+  behind `EVAL_RELATIONAL`, fitted on game results with every existing
+  value held, against the head with the option off.
+- **The pre-game check's line:** on each corpus's validation the
+  candidate's "all" row gains 8.0e-5 or more over the head. Under it
+  goes to research.
+- **The lazy-exit audit's limit**, on C's validation, where the head
+  reads 4 sign flips and 686 margin crossings in 34,958 exits: at most
+  10 sign flips, and margin crossings at most 2.9% of the candidate's
+  exits. Over either goes to research.
+- **The bracket's reading** is the packet's A8.4 as Amendment 10
+  restates it: a failure is an `outcome` other than `mated`; a position
+  fails at two budgets or more; the holds are an anomaly or a malformed
+  record in the candidate, the exact one-sided sign test under 0.05,
+  and a clean `fifty_move` or `ply_limit` at two budgets or more where
+  the base mates at all three.
+- The registered prediction stands as written.
+
 #### RESULT — append after exposure

@@ -1821,3 +1821,314 @@ it.
   on h8. F11 has 26 and F12 38; F6 and F10 none. The engine's fixed
   slots are exactly `tools/texel/relational_fixed_cells.tsv`, and a
   test says so.
+
+## Amendment 9 — independent review of Amendment 8 (2026-12-08)
+
+Reviewer: the session that wrote Amendments 1 and 4. Reviewed at
+`86e77d7`, with A8.6 as it stands at `d43dcce`. Scope: A8.3's two
+changes, the screen's result, A8.2's contract and A8.4's reading, and
+nothing wider. Zero games. No corpus row was read and nothing was
+refitted. I read the screen's stored outputs (`report.txt`,
+`report.json`, `values.npz`) and BAS-E71's stored bracket reports, and
+summarised the stored tables. The engine and tool files in the working
+tree are another session's and were not reviewed.
+
+### Verdict
+
+**The fit may run after named changes. The first is the maintainer's
+decision, not research's.**
+
+- B1: A8.3 changes the gate's candidate after the result. The conflict
+  it cites was already resolved before the read, the other way. My
+  position: keep §9's candidate.
+- B2: if the freed control stays, the tuner cannot fit "what the joint
+  fit freed", and king danger reads what is freed.
+- B3: the fit is not yet one fit: its schedule and what research may do
+  with the lists before the bake are open.
+- B4: the two checks that see the engine's true function have no line.
+- B5: A8.2 states that nothing new reaches king danger, and no item
+  tests it. Nothing later would catch a leak.
+- B6: A8.4's "fails" has two readings for records that exist, and its
+  third hold cannot fire on most games.
+
+The screen's result shows no sign of an instrument artefact (S3).
+
+### Blocking
+
+**B1. The free slots of C.7.6's fit. Blocking before the fit.**
+- The texts do conflict. A3.1, §9, PLAN (C.7.2, "Forms and corpus do
+  not change together ... every existing value is held (settled
+  2026-12-07)") and BAS-E72 ("every existing value held") give a
+  candidate with the control held. A3.8 compares it with "the joint
+  fit's values", and A3.4's joint fit frees the control.
+- But "the two cannot both hold" was settled before the read, in the
+  tool. `relational_screen.py` 1101-1103 at `aaa78e4`: "The values a
+  later fit is compared with: the families alone, every existing value
+  held, at the joint fit's one strength." That fit is stored as
+  `cluster` in `values.npz`. So the registered candidate has its
+  comparison, and needs no change made after the result.
+- The two candidates are different tables, not a nuance. Over the
+  cluster's slots the stored fits correlate 0.873 (F15 0.80, F11 0.89,
+  F6 0.91, F12 0.95, F10 0.95). In the joint fit the 979 control slots
+  move by 30 units rms; 672 move more than 8, 214 more than 32, the
+  largest 266 (`PassedPathMg`). The pawn tables' means rise by 25 and
+  29 units, so a pawn's worth changes in every position.
+- The choice was made knowing both numbers, +4.28e-4 and +3.04e-4, and
+  takes the larger. That is the result steering the candidate. The
+  game gate and the test split are untouched, so no error rate is
+  inflated. What changes is the experiment: BAS-E72 would test the
+  forms and a refit of 979 old values on C and D at once. PLAN names
+  that and forbids it.
+- A8.3's reason is sound as far as it goes. The net is above the gross
+  in all thirteen families, so A3.1's premise (a table absorbs part of
+  a refit) had the wrong sign: the old values carry what the tables
+  now carry. That is a real finding. It does not need this gate.
+  C.7.7 runs a cycle from the new head if the cluster is kept, on a
+  corpus played with the tables, with its own gate.
+- Either candidate clears the cluster's line (3.04e-4 against 8.0e-5).
+- **My position: keep §9's candidate.** It is the registered one, it
+  keeps the gate's answer about the forms alone, and it avoids B2.
+- **Smallest change:** one line reading A3.8's "joint fit's values" as
+  the tool does, and A8.3's first bullet withdrawn. If the maintainer
+  chooses the freed control instead, record the decision in BAS-E72 as
+  a substantive amendment (candidate, question, prediction dated after
+  the result) and make B2's changes. PLAN's C.7.6 entry already
+  carries A8.3 while its C.7.2 entry and BAS-E72 carry the old text;
+  bring them to whichever is chosen.
+
+**B2. "C.7.6 frees what the joint fit freed" cannot be done as written.
+Blocking only if the freed control stays.**
+- **Anchors.** The tuner holds the mean of 21 sets inside the union
+  (`MobN`, `MobB`, `MobR`, `Connected`, both halves; `PstMgKing`,
+  `PstEgKing`; `ShelterStrength`; `UnblockedStorm`;
+  `PassedOurKingEg`; `PassedTheirKingEg`). The screen's control has no
+  anchors (Amendment 6). Its joint fit moved the mobility tables' means
+  by +26 to +35 units in the middlegame and −22 to −24 in the endgame,
+  and `Connected`'s by +5. Say whether C.7.6 keeps the anchors. If it
+  does, it is not the joint fit, and the control's correlation will be
+  low by construction.
+- **King danger.** `eval_rb_king.h` 78 and 81: king danger reads the
+  mobility sum and the shelter. A3.6 kept F6 out of that sum so the
+  offset model would hold. The freed control moves the old mobility
+  tables by 28 to 60 units rms and `ShelterStrength` by 32 (largest
+  126). The tuner holds king danger at its seed value (`RB_REST`), so
+  neither the screen's net nor the tuner's loss sees this. Only the
+  baked scores do (B4).
+- **The option.** A8.6: off is the head, on is the fitted values. With
+  old values refitted, "on" must select the whole vector, or "not kept"
+  must revert the bake. Say which.
+
+**B3. One fit. Blocking before the fit.**
+- The tuner is Adam with a schedule (`--lr`, `--epochs`, `--patience`,
+  and `fit.py`'s stages), and it restores the best holdout epoch. At a
+  prior of 1e-11 the stopping point shapes the values. `fit.py`'s
+  defaults bound a move at 400 units and the tuner exits 3 at 360; the
+  stored tables hold values to 380. A8.3 fixes `--l2` only.
+- "Before the bake, sent to research" lists four things and no rule.
+  With the validation gain in hand, a second fit at another schedule,
+  prior or free set is a path for the result to steer the candidate.
+- A correlation under 0.95 "goes to research" with the same opening.
+- **Smallest change:** write the schedule and the stages before the
+  fit. State that
+  the fit runs once; on the lists and on the 0.95 check research may
+  hold the bake, and a second fit is a Return with an amendment
+  written first.
+
+**B4. Two checks see the true function and have no line. Blocking
+before the fit, since a line set after is set on the result.**
+- Admission stands on a linear model. Gate 1 checked it at 8 units.
+  Gate 2 checked one term at full size, and well (`Connected`, 99.3%
+  of the tuner's exact cost). The cluster's tables reach 380 units
+  (F6) and 373 (F10), all at once, and F15 moves a rook's worth by +62
+  and −19.
+- The pre-game check scores the baked vector exactly. Its rule is by
+  band and class only. A8.3's "tuner's own validation gain" is the
+  linear model again and agrees by construction.
+- The lazy-exit audit is listed "beside the head's" with no number.
+  It is the only check of which rows exit (A3.5).
+- **Smallest change:** a line for the pre-game check's "all" row on
+  each validation (the cluster's 8.0e-5 is the one already registered),
+  with the ratio to the screen's figure printed; and a limit for the
+  audit's sign flips and margin crossings against the head's.
+
+**B5. King danger's invariant has no test. Blocking before the build's
+review.**
+- A8.2: "nothing new enters what `kd_shelter` or king danger reads."
+  Items 1 to 8 cannot fail on a leak. At zero the bench is neutral.
+  Item 2 compares traced counts, which a leak leaves alone. `--verify`
+  takes king danger from the engine's own record, so it passes too,
+  at the bake as well.
+- **Smallest change:** with random nonzero values in every new slot,
+  the recorded king-danger term equals its value with the slots at 0,
+  on the symmetry suite or the validation rows.
+
+**B6. A8.4's "fails". Blocking before the candidate's bracket is read.**
+- It is decidable from each arm's `truth-<budget>.json`, which holds
+  every position's `outcome`, `first_discard_ply` and moves. It is not
+  decidable from `bracket.json` (family totals) or from `veto`, which
+  lists the candidate's new failures only.
+- "Not a conversion (a clean-win discard or a rule-50 failure)" has two
+  readings. BAS-E71's stored reports hold both kinds of record:
+  - mated after a discard: 5, 6 and 0 in the base, 5, 2 and 3 in the
+    candidate. A conversion by outcome, a discard by the veto's test.
+  - `ply_limit` with no discard: 3, 1 and 1 in the base, 4, 2 and 0 in
+    the candidate. Not a conversion, not a discard, not rule 50.
+- **The third hold cannot fire on most games.** Play stops at 100
+  plies and every cohort position starts with the clock at 0. A game
+  with a capture or a pawn move cannot reach the fifty-move rule
+  inside them; its no-progress failure is recorded as `ply_limit`. In the six stored reports every `fifty_move` record has
+  a discard, and every clean non-conversion is a `ply_limit`.
+- **Smallest change:** define "fails" by fields (`outcome` other than
+  `mated`, with or without `first_discard_ply`, stated), and say
+  whether a `ply_limit` with no discard counts with the rule-50 hold.
+
+### Not blocking
+
+**S1. The anchored form of the 0.95 check is right, under either
+candidate.**
+- A level of F6 and F15's king level are directions the score cannot
+  see or F15 already holds. Moving them changes no score, and the form
+  has no free input. It opens no path.
+- Add: a test that the transformed vector scores every row as the raw
+  one does; the correlation over free slots only. F15's fixed cell is
+  the knight on h8, so the form is inexact there by one cell.
+
+**S2. "The control freed alone reads about +1e-6" is not in the
+report**, and is the wrong figure. The report holds no train figure
+for the union. On validation the union's control with the constant
+reads 6.50e-5 (5.104e-4 less 4.454e-4), and the constant with `Tempo`
+3.23e-5 (F1), so the union's control is worth about 3.3e-5 on rows the
+head never saw. My inference: the head was fitted on C's train rows,
+so it is hard to beat there. The argument then rests on BAS-E71 alone.
+
+**S3. The screen's result: no sign of an instrument artefact.**
+- Seven of thirteen read at or above their lines with every existing
+  value held. The pass count does not come from the net's definition.
+- Net above gross is regression algebra, not a fault. It does mean the
+  nested control discounts nothing when the head is converged.
+- The weak edge: the joint curve still rises there (5.10e-4 at 1e-11,
+  4.55e-4 at 1e-10). The fit is prior-limited, so the figure is held
+  down, not inflated. Not extending the grid after the result is
+  right.
+- Train and validation agree in all thirteen. The nulls are flat.
+- Not covered by any gate: the size of the joint move (B4).
+- One oddity: the constant for White is worth 3.2e-5 on validation and
+  1.37e-5 on train. About two standard deviations by my rough scaling.
+  It cancels in every net. It goes with C.7.7's finding.
+- A8.6 names new-slot values over 300. The stored tables already hold
+  them: 380 and 255 in F6, 373 and 333 in F10. Expect them.
+
+**S4. A8.2, smaller.**
+- Item 2 does test placement, because the tuner traces the engine's
+  own evaluation. Say so, and say "between the two exits" for F6, F10
+  and F15: the screen's weight is that one. Add a known-bad placement
+  (a table after the second exit must fail).
+- Add `--verify` exact with random nonzero values in every new slot. A
+  value read from the wrong cell passes items 1 to 8; the bake would
+  catch it, after the fit.
+- F11 and F12 are functions of pawns only, so the pawn key holds.
+
+**S5. A8.4, smaller.**
+- The base's reuse is checked "family by family". The reading is by
+  position; check outcome and moves by position at 21,000.
+- The sign test: the exact binomial tail, stated. It needs five to
+  nothing at least.
+- An anomaly or a malformed record in the base stops the read.
+- A8.4 was not steered: no engine existed when it was written.
+
+**S6. Records.** A8.1's "BAS-E72's registered prediction stands as
+written" holds only for §9's candidate.
+
+### Not checked
+
+- The engine build, the tuner's new columns and the surface file in the
+  working tree.
+- Whether `KingProtector`'s and `Tempo`'s gate values hold at larger
+  moves; no row was read.
+- F15's net split into level and shape. The report does not hold it.
+- BAS-O25's label column (A8.6).
+
+## Amendment 10 — research, 2026-12-08, before the build's review and before any fit: Amendment 9 answered
+
+Amendment 9 is the independent review of Amendment 8, verbatim. Each
+blocking finding is answered by its smallest change. No engine value
+exists yet and no fit has run.
+
+- **B1, the fit's free slots. Accepted: A8.3's first bullet is
+  withdrawn.** C.7.6 frees the cluster's free slots and holds every
+  existing value, as §9, PLAN's C.7.2 entry and BAS-E72 say.
+  - The conflict was settled before the read, in the tool: the screen
+    stored the comparison fit for exactly this candidate (`cluster` in
+    `values.npz`: the families alone, every existing value held, at the
+    joint fit's strength). A3.8's "joint fit's values" is read as that
+    fit.
+  - Research chose the freed control knowing both figures and took the
+    larger. That was the result steering the candidate, and a refit of
+    979 old values beside new forms is what PLAN's C.7.2 entry rules
+    out. The maintainer was not asked; the registered candidate stands
+    without a decision.
+  - The finding kept: the net is above the gross in all thirteen
+    families, so the old values carry what the tables now carry. A
+    refit beside the tables is C.7.7's cycle, from the new head, if the
+    cluster is kept.
+  - The candidate's expected static gain is the screen's with the
+    control held, +3.04e-4.
+- **B2** falls with B1. The option: on is the five tables with their
+  fitted values, off is the head.
+- **B3, one fit.** The schedule, the stages and the move bound are
+  written in one further amendment before the fit, from the command
+  implementation proposes. The fit then runs once. On the lists of
+  A8.3 and on the 0.95 check research may hold the bake and nothing
+  else; a second fit is a Return answered by an amendment written
+  first.
+- **B4, lines for the two checks that see the engine's true function.**
+  - The pre-game check's "all" row, on each corpus's validation: the
+    baked candidate gains 8.0e-5 or more over the head, the cluster's
+    registered line. The ratio to the screen's validation figure for
+    the stored `cluster` fit is printed. Under the line goes to
+    research.
+  - The lazy-exit audit on C's validation, where the head reads 4 sign
+    flips and 686 margin crossings in 34,958 exits (1.96%): the
+    candidate has at most 10 sign flips and margin crossings at most
+    2.9% of its exits. Over either goes to research.
+  - A8.3's "tuner's own validation gain" is the linear model again and
+    decides nothing; it is reported.
+- **B5, king danger.** A8.2 gains item 9: with random nonzero values in
+  every new slot, the recorded king-danger term and what `kd_shelter`
+  reads equal their values with the slots at 0, on the symmetry suite
+  or the validation rows.
+- **B6, the bracket's "fails", by the fields of each arm's
+  `truth-<budget>.json`.**
+  - **Fails, at a budget:** the position's `outcome` is other than
+    `mated`. A mate after a discard is a conversion.
+  - **Fails the position:** fails at two budgets or more.
+  - **The third hold, restated:** the candidate's record is
+    `fifty_move` or `ply_limit` with no `first_discard_ply` at two
+    budgets or more, and the base's `outcome` is `mated` at all three.
+    One such record at one budget is written down with its moves and
+    goes to the standing audit's family read. §11's "single" is
+    withdrawn for this kind: play stops at 100 plies, so a clean
+    failure is nearly always a `ply_limit`, and the base has them too.
+  - The sign test is the exact binomial tail, one-sided, under 0.05; it
+    needs five to nothing at least.
+  - The base's runs are reused only if outcome and moves agree by
+    position at 21,000. An anomaly or a malformed record in the base
+    stops the read.
+
+Not blocking, taken as written:
+
+- **S1.** The anchored form stands for the 0.95 check. Added: a test
+  that the transformed vector scores every row as the raw one; the
+  correlation is over free slots only.
+- **S2.** A8.3's sentence that the control freed alone reads about
+  +1e-6 is withdrawn: the report holds no such figure, and it argued
+  for the withdrawn bullet.
+- **S3.** No sign of an instrument artefact. The joint curve still
+  rises at the grid's weak edge, so the fit is held down by its prior
+  there, not inflated; the grid is not extended. Values over 300 units
+  are expected in F6 and F10.
+- **S4.** A8.2's placement is "between the two exits" for F6, F10 and
+  F15. Item 2 gains a known-bad placement: a table after the second
+  exit must fail. Item 10: the tuner's `--verify` is exact with random
+  nonzero values in every new slot.
+- **S6.** BAS-E72's registered prediction stands, for §9's candidate.
