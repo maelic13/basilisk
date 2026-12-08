@@ -1586,3 +1586,53 @@ and no gate was adjusted. Evidence: `tools/results/c73/null_spread.txt`,
   book is C.7.7's question; this goes with it.
 - These rules were changed after the nulls' results were seen. No
   family's gain exists yet.
+
+## Step 3 — research, 2026-12-08, after the reading of r and before the screen: no further family
+
+The reading of r is recorded in BAS-O25 (`c6227f1`), behind a live
+control that passes (`KingProtector` at 0 explains 0.458% of r, interval
+[0.379%, 0.537%]). No family's gain on results exists yet.
+
+- **The order, recorded before BAS-O26 is read.** By share of r out of
+  fold: F11 0.440%, F12 0.328%, F4 0.280%, F2 0.278%, F3 0.175%, F8
+  0.094%, F10 0.050%, F15 0.040%, F5 0.026%, F7 0.018%, F6 0.010%, F9
+  0.005%, F1 0.000%. The thirteen together 1.282% [1.140%, 1.424%]. F13
+  and F14 are held and not read.
+- **No amendment names a family.** The registered tables point at none
+  in whole chess units.
+  - r is largest in the middlegame bands, 0.063 at phase 15-19 and 0.054
+    at 20-24, against about 0.026 below phase 10. The candidates there
+    are relations to the king's zone, which the leaf's boundary forbids,
+    and threats, which the head carries.
+  - Among endings the pawn-only class is highest, 0.037. A search of
+    200,000 nodes decides a pawn race by calculation; no table of this
+    packet would.
+  - The thirteen together explain about three times what one existing
+    term does. r at this depth is mostly what a search sees and a static
+    score cannot, so a family named from its size by phase would be a
+    guess.
+- **The predictions of BAS-O25, scored.**
+  - *The ten together 3%, band 1% to 8%:* missed low. The tool reads the
+    thirteen together, 1.28%, and the ten are nested in them. The ten
+    alone are not read: the rule allows one read on this sample. Whether
+    they clear 1% is left undecided and counted against the prediction.
+  - *F2 or F4 explains most:* holds among the ten. F4 leads F2 by 0.002
+    points, inside both intervals. F11, which is F2 by file, is above
+    both.
+  - *Rank agreement with the screen:* waits for BAS-O26.
+  - *Research proposes a family beyond the ten:* did not happen after
+    the read. F11 to F15 were named before any label, in Amendment 2.
+- **Three details of the instruments, confirmed to implementation
+  before the labelling run and recorded here.**
+  - The 120-minute rule of BAS-O25's Amendment 1 is read on the dry run
+    of 16,000 positions. The registered 200 are mostly engine start-up.
+  - On the label side the White constant is an intercept by phase band
+    and by sample. On the result side the two tail-weight columns are
+    fitted with the table's scale, in both arms.
+  - The regression on r takes the least count of the label column: 300
+    rows and 150 starts.
+- **A finding outside this leaf, for the maintainer.** The pawn-only
+  class reads the highest r among the ending classes. Whether the head
+  misjudges pawn races statically (the rule of the square is the
+  classical term) is a question for Phase C's defect list, not for
+  C.7. Nothing is built from it here.
