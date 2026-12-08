@@ -25,6 +25,12 @@ struct Maps {
     int      king_attackers_weight[NCOLORS];
     int      king_attacks_count[NCOLORS];     // c's attacks on squares next to the enemy king
     Score    mobility[NCOLORS];
+#ifdef BASILISK_EVAL_RELATIONAL
+    // No queen on the board: the mobility tables' correction, kept apart
+    // from the sum king danger reads.
+    bool     queenless;
+    Score    mobility_queenless[NCOLORS];
+#endif
 };
 
 // The pieces of either colour that alone stand between s and one of
@@ -118,6 +124,14 @@ Score piece_terms(const Board& b, const PawnEntry& e, Maps& m) {
         else if constexpr (Pt == BISHOP) { m.mobility[Us] += Score{p.mob_b_mg[mob], p.mob_b_eg[mob]}; RB_TR2(MobB, mob, SG); }
         else if constexpr (Pt == ROOK)   { m.mobility[Us] += Score{p.mob_r_mg[mob], p.mob_r_eg[mob]}; RB_TR2(MobR, mob, SG); }
         else                             { m.mobility[Us] += Score{p.mob_q_mg[mob], p.mob_q_eg[mob]}; RB_TR2(MobQ, mob, SG); }
+#ifdef BASILISK_EVAL_RELATIONAL
+        if constexpr (Pt != QUEEN)
+            if (m.queenless) {
+                const int i = queenless_mobility_index<Pt>(mob);
+                m.mobility_queenless[Us] += Score{p.mob_queenless_mg[i], p.mob_queenless_eg[i]};
+                RB_TR2(MobQueenless, i, SG);
+            }
+#endif
 
         if constexpr (Pt == BISHOP || Pt == KNIGHT) {
             // An outpost: a square on ranks 4 to 6 our pawns defend and theirs

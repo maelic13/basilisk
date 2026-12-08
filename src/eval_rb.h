@@ -106,6 +106,8 @@ struct Counters {
     int64_t& clamps;
     int64_t& pawn_probes;
     int64_t& pawn_hits;
+    int64_t& queenless;   // evaluations past the first exit without a queen
+    int64_t& passers;     // passers of either side, past the first exit
 };
 
 // One evaluation's working state. Rec builds also fill an EvalRebuildRecord
@@ -200,6 +202,11 @@ int Evaluation<Rec, Exits>::value(bool& verdict) {
         Maps m;
         m.blockers_for_king[WHITE] = slider_blockers(b, b.occupancy_bb(BLACK), b.king_square(WHITE));
         m.blockers_for_king[BLACK] = slider_blockers(b, b.occupancy_bb(WHITE), b.king_square(BLACK));
+#ifdef BASILISK_EVAL_RELATIONAL
+        m.queenless = !pieces(b, QUEEN);
+#endif
+        DIAG_COUNT(counters_.queenless += !pieces(b, QUEEN));
+        DIAG_COUNT(counters_.passers += popcount(pe.passed[WHITE] | pe.passed[BLACK]));
         init_maps<WHITE>(b, pe, m);
         init_maps<BLACK>(b, pe, m);
         const Score knights = piece_terms<WHITE, KNIGHT>(b, pe, m) - piece_terms<BLACK, KNIGHT>(b, pe, m);
@@ -207,7 +214,14 @@ int Evaluation<Rec, Exits>::value(bool& verdict) {
         const Score rooks   = piece_terms<WHITE, ROOK  >(b, pe, m) - piece_terms<BLACK, ROOK  >(b, pe, m);
         const Score queens  = piece_terms<WHITE, QUEEN >(b, pe, m) - piece_terms<BLACK, QUEEN >(b, pe, m);
         const Score piece_sum = knights + bishops + rooks + queens;
-        const Score mobility = m.mobility[WHITE] - m.mobility[BLACK];
+        Score mobility = m.mobility[WHITE] - m.mobility[BLACK];
+#ifdef BASILISK_EVAL_RELATIONAL
+        mobility += m.mobility_queenless[WHITE] - m.mobility_queenless[BLACK];
+        // Piece-square values, so like the tables never masked.
+        const Score squares = m.queenless ? queenless_squares(b) : Score{};
+        if (!lazy)
+            score += squares;
+#endif
         if (!lazy) {
             if (!eval_ablated(EVAL_ABLATE_PIECES))
                 score += piece_sum;
@@ -250,6 +264,9 @@ int Evaluation<Rec, Exits>::value(bool& verdict) {
         }
 
         if constexpr (Rec) {
+#ifdef BASILISK_EVAL_RELATIONAL
+            record_pair(rec->queenless, squares);
+#endif
             record_pair(rec->piece_type[0], knights);
             record_pair(rec->piece_type[1], bishops);
             record_pair(rec->piece_type[2], rooks);

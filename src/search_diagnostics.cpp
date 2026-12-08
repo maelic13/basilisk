@@ -386,8 +386,10 @@ void print_search_diag(const DiagCounters& d, const Evaluator& evaluator,
             evaluator.pawn_probes, evaluator.pawn_hits,
             d.gives_check_calls, d.see_ge_calls);
         emit(buf);
-        // The rebuilt evaluation's values clamped inside the known-win band.
-        buf = std::format("kv eval_clamps={}", evaluator.rebuild_clamps);
+        // The rebuilt evaluation's values clamped inside the known-win band,
+        // and what its relational tables' cost hangs on.
+        buf = std::format("kv eval_clamps={} queenless_evals={} passers_seen={}",
+            evaluator.rebuild_clamps, evaluator.queenless_evals, evaluator.passers_seen);
         emit(buf);
     }
 #ifdef BASILISK_TUNE

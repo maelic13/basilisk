@@ -515,6 +515,7 @@ SearchResult Searcher::search(Board board, SearchConfig config, const PoolResour
     evaluator_.eval_calls = 0;
     evaluator_.pawn_probes = evaluator_.pawn_hits = 0;
     evaluator_.rebuild_clamps = 0;
+    evaluator_.queenless_evals = evaluator_.passers_seen = 0;
     for (auto& audit : evaluator_.lazy_exit_audit)
         audit = Evaluator::LazyExitAudit{};
 #ifdef BASILISK_TUNE

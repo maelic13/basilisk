@@ -135,6 +135,9 @@ function(_basilisk_dist_suffix out_var pgo)
     elseif(ABLATION)
         string(APPEND _suffix "-ablate")
     endif()
+    if(EVAL_RELATIONAL)
+        string(APPEND _suffix "-relational")
+    endif()
     if(PROFILE_SYMBOLS)
         string(APPEND _suffix "-profile")
     endif()
@@ -689,6 +692,14 @@ option(ABLATION "Expose the matched evaluation-ablation instrument (sets BASILIS
 # gate, then ON; OFF then reproduces the previous fingerprint and stays
 # compilable, unmaintained, until it is deleted. Clusters 2, 3 and 4 and the
 # coloured histories passed their gates, and their OFF arms are gone.
+# EVAL_RELATIONAL compiles in the evaluation's relational tables
+# (src/eval_rb_relational.h) and their slots (sets BASILISK_EVAL_RELATIONAL).
+# A final-PGO build of the arm also names it: BASILISK_PGO_ARM_OPTION and
+# BASILISK_PGO_ARM_STATE carry it to the child builds.
+option(EVAL_RELATIONAL "Evaluate the relational tables (sets BASILISK_EVAL_RELATIONAL)" OFF)
+if(EVAL_RELATIONAL)
+    add_compile_definitions(BASILISK_EVAL_RELATIONAL)
+endif()
 # LITERAL_SCREEN is B.6.7's screen of the kernel's literals: on a Tune build it
 # advertises each entry of src/kernel_literals.h as a UCI option (sets
 # BASILISK_LITERAL_SCREEN). Every other build reads them as compile-time constants.

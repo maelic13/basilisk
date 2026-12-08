@@ -147,6 +147,16 @@ Score passer_terms(const Board& b, const PawnEntry& e, const Maps& m) {
                 bonus += Score{p.passed_path_mg[i], p.passed_path_eg[i]};
                 RB_TR2(PassedPath, i, SG);
             }
+#ifdef BASILISK_EVAL_RELATIONAL
+            // The piece on the block square. Their pawn there is the blocked
+            // candidate above, and has no cell.
+            else if (const Piece blocker = b.piece_on(block); type_of(blocker) != PAWN) {
+                const int who = color_of(blocker) == Us ? BLOCKED_BY_OURS : int(type_of(blocker)) - int(KNIGHT);
+                const int i = passer_blocker_index(r, who);
+                bonus += Score{p.passer_blocker_mg[i], p.passer_blocker_eg[i]};
+                RB_TR2(PasserBlocker, i, SG);
+            }
+#endif
         }
         score += bonus - Score{p.passed_file_mg, p.passed_file_eg} * edge_distance(file_of(s));
         RB_TR2(PassedFile, 0, -SG * edge_distance(file_of(s)));

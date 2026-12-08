@@ -9,6 +9,7 @@
 // alone. Include it nowhere else.
 
 #include "eval_rb_common.h"
+#include "eval_rb_relational.h"
 
 namespace rb {
 
@@ -108,6 +109,14 @@ Score pawn_structure(const Board& b, PawnEntry& e) {
             score += Score{p.blocked_pawn_mg[r - RANK_5], p.blocked_pawn_eg[r - RANK_5]};
             RB_TR2(BlockedPawn, r - RANK_5, SG);
         }
+#ifdef BASILISK_EVAL_RELATIONAL
+        // `bb` holds the pawns still to come, so each pair of ours is read
+        // once. A pair with one of theirs is the whole board's: White's
+        // pass reads it for both sides.
+        score += own_pairs<Us>(s, bb);
+        if constexpr (Us == WHITE)
+            score += enemy_pairs(s, theirs);
+#endif
     }
     return score;
 }

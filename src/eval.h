@@ -69,6 +69,7 @@ struct EvalRebuildRecord {
     int psq[2] = {}, imbalance[2] = {};
     int family[7][2] = {};
     int piece_type[4][2] = {};
+    int queenless[2] = {};   // the squares' correction without queens, where it is built
     int complexity[2] = {}, adjusted[2] = {};
     int ph = 0, strong = 0, general_sf = 64, sf = 64, v = 0;
     // What the endgame layer did (0 silent, 1 scaled, 2 overridden; sf is -1
@@ -151,6 +152,10 @@ public:
     // from. Reset per `go` alongside the lazy-audit block.
     int64_t eval_calls = 0;
     int64_t pawn_probes = 0, pawn_hits = 0;
+    // Evaluations past the first lazy exit on a board without a queen, and
+    // the passers of both sides there: what the relational tables' cost
+    // hangs on, beside the pawn cache's misses.
+    int64_t queenless_evals = 0, passers_seen = 0;
     // Values the rebuilt evaluation clamped inside the known-win band.
     // Reset per `go` alongside the counters above.
     int64_t rebuild_clamps = 0;
