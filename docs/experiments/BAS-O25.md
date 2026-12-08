@@ -95,4 +95,23 @@ Design: the packet's Amendment 2, §A2.3.
   surface as a whole label-limited: 0.45. Falsifier of the packet's H3:
   a joint Δ_teacher under 4.0e-5.
 
+#### AMENDMENT 2 — 2026-12-08, research, after the independent review and before any label
+
+Substantive; the packet's Amendment 3, §A3.7.
+
+- r is taken over a baseline: a scale on the head's score and a
+  side-to-move intercept, each by eight phase bands.
+- A joint regression of all families is read beside the one a family.
+  The ridge is chosen out of fold from the packet's grid.
+- **A live control before any family:** with `KingProtector` set to 0 on
+  the head's side, its feature explains a share of r whose bound is
+  above zero. If not, the read returns to research.
+- The label column's statistic is a net over the family's control,
+  fitted to the same label.
+- Most likely failure: a difference of scale between a search and a
+  static score that the baseline does not remove. Falsifier of the
+  instrument: a failed live control.
+- No slice of r beyond the registered tables is computed before the
+  amendment that names families.
+
 #### RESULT — append after exposure

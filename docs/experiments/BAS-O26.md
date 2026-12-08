@@ -97,4 +97,34 @@ scored as written, on the ten. Design: the packet's Amendment 2, §A2.2.
   F15 0.3. Families passing of the fifteen: 3, 80% band 0 to 6. A
   cluster is admitted: 0.3.
 
+#### AMENDMENT 2 — 2026-12-08, research, after the independent review and before any read
+
+Substantive: the review (the packet's Amendment 1) found the rule could
+admit a refit of old values as a form. The packet's Amendment 3 binds
+where it differs from the text above.
+
+- **Every line is read on the net:** the loss with a family's control
+  freed alone, less the loss with the control and the family freed. A
+  family passes at a net of 2.0e-5 (4.0e-5 for F4, F5, F7, F8, F13, F14
+  and F15) with the net's bound above zero. The cluster is admitted at a
+  joint net of 8.0e-5 over the union of its families' controls.
+- **Controls** are listed in registry groups (§A3.3) and carry one fixed
+  prior, the weakest of the grid, in both arms.
+- **Anchors:** F4, F5, F9 and each piece's table of F6, F7 and F8 are
+  fitted with their free cells summing to zero by train-row count.
+- **Counts:** F3 84 slots, F10 44, F12 558, F15 608; 2,919 in all.
+- **The bound** is the statistic less z times the bootstrap's standard
+  deviation, z at one-sided 0.025 / m. The prior's grid, the folds'
+  hash, the time a family and the order of entry are fixed in §A3.4.
+- **Gates:** gate 1 is the unexplained share of the tuner's change, at
+  most 0.05 by exit class, and `Tempo` apart; gate 2 gains `Tempo`;
+  gate 3's known-bad input is `Connected`; gate 4, a duplicate, reads
+  |net| under 5e-6 (§A3.5, §A3.3). The implementer saw gate 1's values
+  on the three control terms before the limit was set; no family was
+  read.
+- **Predictions, made 2026-12-08:** families passing on the net: 2 of
+  15, 80% band 0 to 4. A cluster is admitted: 0.2. Falsifier of the
+  leading hypothesis: a joint net of 8.0e-5 or more; the 2e-4 above is
+  withdrawn. All gates and BAS-O25's live control pass: 0.75.
+
 #### RESULT — append after exposure

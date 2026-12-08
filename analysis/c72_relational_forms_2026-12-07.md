@@ -466,6 +466,332 @@ admits a cluster, for the families it admits.
 An independent review of this design, from a separate session, recorded
 here as Amendment 1. Research does not review its own design.
 
+## Amendment 1 — independent review (2026-12-08)
+
+Reviewer: a separate session that did not write the design and does not
+implement it. Reviewed at `ecdfd3e`: the packet, BAS-O25, BAS-O26, BAS-E72,
+PLAN's C.7 and C.8.5 text. Zero games. No corpus row was scored, no family
+was fitted, Stockfish was not run. Rules read in full: `AGENTS.md`,
+`agents/research.md`, `agents/measurement.md`, `agents/records.md`.
+
+### Verdict
+
+**Accept with named changes.** The shape is sound: read every family in the
+tools before any engine code, cross-fit by start over both corpora, price the
+overlap with a nested control, freeze the rule first. Seven findings are
+blocking. Each is a missing or wrong line in the frozen rule or the handoff,
+not a new design. They are answered by a research amendment before C.7.3
+closes and before any read. The other findings do not hold a read.
+
+The main reason: as written, the size lines are read on the gross Δ, the
+controls leave out the directions a new table shares with existing values,
+and several inputs of the rule are still free. Together these let a refit of
+old values pass as a form, which is the outcome BAS-E71 priced at nothing.
+
+### Blocking findings
+
+**1. The size lines are read on the gross Δ, not on the net.**
+- Evidence: §8, "A family passes when Δ ≥ 2.0e-5 … and the lower bounds of Δ
+  and of its net are above zero"; the cluster is "admitted when the joint Δ
+  … is at least 8.0e-5". The net has to be positive only. The cluster has no
+  net at all.
+- The screen is strong enough that "positive" is a low bar. BAS-O24's whole
+  refit read ±1.76e-5 (sd) on 49,074 starts. Scaled to 896,663 train starts,
+  two games a start at correlation 0.27:
+  1.76e-5 × √(49,074 / 896,663) × √(1.27 / 2) ≈ 3.3e-6. At one-sided
+  0.0025 (z 2.81) a net of about 1e-5 clears zero.
+- So a family with a control gain of 6e-5 and a net of 2e-5 passes at a
+  gross 8e-5 and can be admitted alone. Three quarters of that is a refit of
+  old values through a new table. A whole refit worth 5.0e-5 bought nothing
+  in games (BAS-E71). The candidate keeps that absorbed part, because §9
+  frees the new slots only.
+- Smallest change: read each family line and the cluster line on the net
+  (or on the smaller of Δ and the net), and define the cluster's control as
+  the union of the entering families' controls.
+
+**2. Most tables contain a direction the surface already holds, and no
+control prices it.**
+- F4, F5: every own pawn falls in exactly one cell, so a table's cells sum
+  to the pawn count difference. F7, F8: every piece falls in one cell, so
+  the cells sum to the piece count difference, by type.
+- That sum is the material direction. The surface holds it fixed as a gauge
+  anchor: `tools/texel/surface_rebuild_v1.tsv` lines 3 to 16, "a piece's
+  material and the level of its PST are one direction".
+- Consequences:
+  - each of the four can carry a piece-value refit on the pool, and §5's
+    lists free neither material nor a piece-square table, so the net does
+    not remove it;
+  - F4 with F5, and F7 with F8, fitted together are exactly collinear in
+    that direction (2 and 8 directions). PROCESS, *Texel procedure* rule 3,
+    wants full rank under the anchors.
+- F9: every row has exactly one cell, signed by the side to move. Its level
+  is a tempo in the endgame half: F1's direction, `Tempo`'s, and the form
+  BAS-O18 and BAS-O20 read as worse (b01).
+- F6: the level of each correction table is "this piece is worth more or
+  less without queens". That is PLAN's item 6, which §5 prunes.
+- F10: the (enemy king, rank) cells in the endgame half are exact copies of
+  `PassedTheirKingEg[(r − 3) × 6 + 0]`. Their king's distance to the block
+  square is 0 exactly when it stands on it (`src/eval_rb_threats.h` lines
+  124 to 127). Four slots of the 48 are not identified.
+- Smallest change: state each table's anchor; put the slots that carry its
+  level into its control, or say why not; drop or tie F10's four copies; say
+  in §5 that F9's level is F1's and how the two are read together.
+
+**3. The nested control is not defined in slots, and §5's lists are
+incomplete against the source.**
+- §5's column mixes three kinds of name. Functions (`pawn_structure`,
+  `connected_index`, `shelter`, `king_pawns`, `mobility_area`,
+  `passer_terms`, `king_attackers_count`, `served`) are not slots. The
+  king-danger knobs (`kd_shelter`, `kd_knight_defender`,
+  `kd_flank_defence`, `kd_flank_attack`) and C.6's constants (`cx_pawns`,
+  `cx_outflanking`) are not linear, so an offset model cannot free them.
+- Existing linear slots that overlap and are not listed:
+  - F3: `WeakUnopposed`, `Backward`, `Doubled`'s opposed branch
+    (`src/eval_rb_pawns.h` lines 54, 76 to 92), `UnblockedStorm` and
+    `BlockedStorm` (lines 159 to 162, own against enemy pawns by file),
+    `PassedRank` and `PassedFile` (a passer is the absence of such pairs);
+  - F4: `PassedOurKingEg`, `PassedOurKingNextEg` (`src/eval_rb_threats.h`
+    lines 125 to 132);
+  - F5: `PawnlessFlank` (`src/eval_rb_king.h` line 92 counts both sides'
+    pawns);
+  - F8: `FlankAttacks` (`src/eval_rb_king.h` line 98, a linear slot);
+  - F10: `PassedTheirKingEg`, `PassedOurKingEg`;
+  - F2, F4, F5: the pawn table; F4, F7, F8: the king's and the pieces'
+    tables. With kings mostly on the g and c files, a file distance to the
+    king is close to a file profile.
+- "The same prior" is not defined for control slots. With one strength on
+  both, a direction offered twice pays half the penalty, so a pure
+  duplicate reads a positive net, not zero.
+- Smallest change: one table in §8 with each family's control as registry
+  groups, a line that knobs and constants stay fixed, and the control
+  slots' own prior, equal in both arms.
+
+**4. Parts of the admission rule are still free, and each could be set
+after exposure.**
+- The bound. "One-sided 0.025 / m" from 2,000 resamples is the 0.0025 tail
+  at m = 10: five resamples. A percentile bound cannot be read there, and
+  the method is not named. BAS-O18 already recorded 2e-6 of Monte Carlo
+  error at the 2.5% tail.
+  Smallest change: the bound is Δ less z(0.025 / m) times the bootstrap's
+  sd, or the resamples rise to 40,000 or more.
+- The time estimates. The table gives 2.6 for F2 and F3, 4.5 for F4 and F5,
+  3.8 for F7 and F8, "under 0.5" twice and 0 once. The cluster rule divides
+  by a family's estimate and sums to 5. If F4 alone is 4.5, F2 and F4
+  cannot both enter (2.6 + 4.5); if it is 2.25, they can (1.3 + 2.25). F4
+  and F5's estimate is also above their own budget of 4.
+  Smallest change: one number a family; F6 at 0 enters first; say whether a
+  family that does not fit is skipped or ends the list.
+- The joint fit: its ridge strength, its statistic and whether a bound
+  applies are not given.
+- Not given: how starts are assigned to folds (hash and seed); whether a
+  cell is "seen" by its net count or by either side's; the bands of gate
+  3's "phase"; the ridge grid, which is left to C.7.3.
+- A family added by amendment has no line (2.0e-5 or 4.0e-5) and no
+  estimate until the amendment gives both.
+
+**5. Gate 1 can be made to pass or to fail by what it leaves open.**
+- "Three existing groups" are not named, and the error is a mean over all
+  100,000 rows.
+- The played score is a whole number of centipawns after several
+  truncating divisions (`src/eval_rb.h` lines 18 and 100, S = 620). A real-valued
+  prediction of the change misses by a third of a centipawn on average on
+  the rows where a group acts. `Tempo` moved by 8 gives +5 in the engine
+  (21 to 26) and +4.84 in the model: 0.16 on every row.
+- So 0.25 cp can fail a correct instrument on common groups. On rare groups
+  it passes a wrong one: a group on 5% of rows may be 4 cp wrong and read
+  0.2.
+- It may also test the wrong path. If the prediction is the tuner's own
+  coefficient columns times 8, the gate tests a linearisation the tuner
+  already has (`tools/texel/tuner.cpp` at `ecdfd3e`, lines 882 to 885 and
+  1341 to 1352). The
+  families take another path: counts from the FEN times the dumped tail
+  weights.
+- Smallest change: name the groups, one for each placement; count them
+  from the FEN in `relational.py`; take the error over rows where the count
+  is not zero; set the line above truncation, or test the mean signed
+  error. Say the same of gate 2's controls.
+
+**6. Gate 3's known-bad input reads F2 before the screen.**
+- §14: "an unpermuted 'null' fails gate 3". Gate 3 is F2's feature rows.
+  Unpermuted, that is F2's Δ on the corpus rows, computed in C.7.3.
+- §8 says "One run", and BAS-O26 says the gates come "before any family is
+  read".
+- Smallest change: the known-bad input is a control, `KingProtector` or
+  `Connected`, offered unpermuted.
+
+**7. Two placements are not fixed.**
+- F6 is "a correction added to each table's value". The mobility sum is
+  read by king danger (`src/eval_rb_king.h` line 78), a squared path that
+  none of the three placements carries. §5's invariants name `kd_shelter`
+  only. Say whether the correction enters `m.mobility` or stands beside it.
+- F9 shares a row with F1 that says "at `served`", its lazy column says
+  "before the first exit", and its index says "endgame half only". `served`
+  has no halves (`src/eval_rb.h` lines 302 to 305). Say in words that F9 is
+  added to the endgame sum before the first exit, if that is meant.
+
+### Findings that do not hold a read
+
+**8. The cluster line's reason is wrong by arithmetic.** The midpoint of
+5.0e-5 and 1.19e-4 is 8.45e-5. The line, 8.0e-5, is below it, not above.
+Correct the number or the sentence before the read.
+
+**9. Predictions (§12).**
+- H1 says the families gain "under 8e-5 together" (§3). Its falsifier is
+  2e-4. Between the two H1 is false and not falsified.
+- The per-family chances sum to 2.85 passes; the point is 2.
+- "The ten families together explain 3%" needs a joint regression. §7's
+  reading has one regression a family.
+- "Research proposes at least one family" predicts research's own act.
+- "Kept under option 1" cannot be scored if another option is chosen.
+
+**10. The offset model and the lazy exits.** Sound, with one limit to
+state.
+- The tuner's own fit is the same model: the played score plus coefficient
+  times the change, linearised at the seed (`tuner.cpp` at `ecdfd3e`,
+  lines 737 to 739 and 871 to 876). The tail weights are its `scale_mg`, `scale_eg` and `tempo`.
+  They carry the taper, the scale factor, the layer's scale, winnable's two
+  clamps, the known-win clamp and the rule-50 slope. Override and verdict
+  rows are outside the loss.
+- Neither the screen nor C.7.6's fit sees a term change which rows exit, a
+  half cross zero, or the strong side change. 17.7% of C's validation rows
+  take an exit (34,958 of 197,277, BAS-E71).
+- §9's 0.95 correlation compares two fits of one linear model, so it cannot
+  catch this. The checks that can are `--verify` at the bake, the pre-game
+  check on the baked scores, and the lazy audit. Say so in §9.
+- Gate 2 on `Connected` is the only check at full size before the first
+  exit. Nothing checks `served` at size.
+
+**11. §9 against the tools.**
+- `--l2` is one strength for every active slot (`tuner.cpp` at `ecdfd3e`,
+  lines 1770 to 1774), added to the mean squared error. "The strength the screen chose"
+  is one a family. Say which one the fit takes, in the tuner's units.
+- `pregame_check.py` reads one corpus's validation and resamples
+  `game_id` (lines 141 to 152, 250). Say whether it runs once a corpus, and
+  how a class that loses on one corpus only is read.
+- The test-split read has no tool, and its level, seed and resamples are
+  not registered. Freeze the level now.
+- Say which screen values the 0.95 correlation uses.
+
+**12. The gate (BAS-E72).**
+- Verified. The script reruns to the kept output byte for byte, and both
+  hashes match `SHA256SUMS`. 40,000 games in 23,922.9 s is 100.3 a minute
+  (`tools/results/c71-gate/run-record.json`). The pentanomial gives 1.772
+  nElo an Elo and ±1.92 Elo at 20,000 pairs. The drift is PLAN §4's, and at
+  no difference `[0,3]` needs about 39,500 pairs. Every figure in §10's table and
+  in BAS-E72's is the script's.
+- Not registered: alpha and beta for option 2 (the script uses 0.05); the
+  concurrency (the rate is at 15; PLAN rule 7 says 14); the run file for a
+  fixed match.
+- §10 says "95% lower bound". BAS-E72 and the script mean one-sided
+  (z 1.645). Say one-sided in §10.
+- All three options leave PLAN rule 5 and §4 ("Registered final-PGO SPRT,
+  bracket per rule 5": `[0,3]`, or `[0,10]` for a large prior) and
+  `agents/measurement.md` ("a strength claim: the SPRT bracket above").
+  The maintainer may grant that. The packet should name it, so the choice
+  is recorded as the exception it is.
+
+**13. §11, the endgame bracket.**
+- "Fails" is not defined, and the rule speaks of "a single"
+  `new_rule50_failure` only.
+- The bracket's log is one-sided (BAS-E71), so reading both arms needs a
+  tool that no leaf builds yet.
+- The sign test can fire: 5 against 0 holds (0.031), 4 against 0 does not
+  (0.0625). BAS-E71's 6 against 3 reads 0.25 and would not have held,
+  which agrees with research's read then.
+
+**14. The network read (BAS-O25).** It stays an instrument.
+- No value, label or cell can reach the engine or a corpus by the
+  registered route: the labels live outside `tools/texel/data/`, both
+  refusals are mechanical, and the read admits and drops nothing.
+- It has no live control. Nothing shows it can find a form that is
+  missing, so a read of nothing proves little.
+- r is a 200,000-node search at Stockfish's own win-draw-loss scale less a
+  static evaluation at Basilisk's K. A family that follows phase or
+  material (F1, F6, F9) can explain variance for that reason alone.
+- The regression's ridge strength is not given.
+- State that no slice of r beyond the registered tables is computed before
+  the amendment that names families. "One read" implies it.
+
+**15. Handoff (§14).**
+- The dump list omits the taper's phase, which F1's feature needs. C.6
+  tuned the phase limits (`src/eval_rb_material.h` line 81), so a tool
+  cannot recount it safely.
+- F1's unit is not said (as `Tempo`'s, times S / 1024).
+- "Every gate of §8 passes on the head" is C.7.3's qualification. Say that
+  a gate failing for a reason other than a coding fault is a Return, not
+  something to adjust until it passes, and which run BAS-O26 records.
+- A permuted null cannot show a start shared across folds. An assertion
+  that no start lies in two folds, over both corpora, would.
+
+**16. Records.**
+- `check_roadmap.py` exits 0. HISTORY's map holds the renumber (lines 643
+  to 654). The three index lines are present and end "registered". PLAN's
+  C.7.2 to C.7.7 text agrees with the packet.
+- PLAN's C.7 lead still says "the first of the three" of C.7.2 to C.7.6.
+- BAS-O25 has no failure mode and no falsifier.
+- "1.5 Elo a percent (BAS-M31)" is PLAN's figure. BAS-M31's own 129 Elo a
+  doubling is 1.86 a percent at the margin, so the 5 ns budget is nearer
+  1.9 Elo.
+
+**17. State of the checkout, seen during the review.**
+- C.7.3's instruments were being written while this review ran, and were
+  committed before it was recorded: `8b7be60` (the tuner's `--dump-tail`
+  and `--dump-columns`) and `394a035` (`tools/texel/relational.py` and its
+  tests). PLAN says C.7.3 starts only after this review is recorded. I did
+  not review that code. Findings 2, 3, 5 and 7 bear on it.
+- The packet was amended at `71e4d94` (five wider families, the network
+  read's label column) while I worked. That amendment is not reviewed
+  here.
+
+### Checked and found sound
+
+- **Placements.** Before the first exit: `PawnEntry.score` enters the sum
+  ahead of the exit's test (`src/eval_rb.h` lines 162 to 193), keyed by
+  pawns alone. After it: pieces, king and passers all enter before the
+  second exit's test, so the weight is zero only on rows that took exit 1.
+  At `served`: the tempo's weight, zero on an override, a verdict or the
+  clamp. Beside `king_pawns`: its cache is keyed by pawns, one king square
+  and castling rights, so F4 fits under its own king's key and F5 under the
+  enemy's. No family sits after the second exit.
+- **Slot counts.** F2: 15 + 21 + 21 cells, 114. F3: 36 cells a distance,
+  6 with r + q = 9 vanish, 30 pair into 15, 90 in all. F4, F5: 5 × 7 × 2.
+  F6: (9 + 14 + 15) × 2. F7, F8: 4 × 8 × 2. F9: 64 less 4 cells no two
+  kings can hold. F10: 6 × 4 × 2. The sum is 657.
+- **Symmetry.** F3's pairing is right: a pair is (r, q) for White and
+  (9 − q, 9 − r) for Black with the other sign. A ram on the middle ranks
+  and a lever score nothing, as they must. F9's use of the side to move is
+  the only way a symmetric relation scores.
+- **The boundary.** No table is selected by a king's square or a zone. F4,
+  F5, F7 to F9 are indexed by an offset or a distance, which the boundary
+  names. Nothing is derived from a network. No engine label enters a
+  corpus.
+- **Time.** 0.472 × (1 − 0.9445) is 0.026 misses a node; 510 ns a node and
+  5.1 ns a percent agree with BAS-E71's 1.96M nodes a second.
+- **The statistic's unit.** Folds and the bootstrap by start, over both
+  corpora, answer the 0.27 dependence. The ridge is chosen on validation,
+  whose starts are disjoint from train's, and the statistic is read on
+  train out of fold. Noise cannot reach a 2e-5 line at this size.
+- **Forms against the corpus.** Holding every existing value is the right
+  separation after BAS-E71. What remains is finding 1.
+- **The evidence in §2.** Every figure checked against its record agrees:
+  BAS-O18, O20, O24, E68, E71, O14, and the cited lines of O19, M32, M33
+  and the speed packet.
+- **No retry rule is broken.** F1 is the slope beside a kept tempo, which
+  PLAN lists; the four spent forms are not re-proposed.
+
+### Not checked
+
+- The amendment at `71e4d94` and the instrument code of `8b7be60` and
+  `394a035`.
+- Any statistic on rows. Nothing was computed on a corpus.
+- The time estimates beyond their arithmetic. No code exists to time.
+- The layer's internals (`src/eval_endgame.h`) and the mate drive, beyond
+  how the tuner's model records them.
+- The Brownian model against Colosseum's own likelihood ratio. Only its
+  drift, its null length and its inputs were checked.
+- `tools/texel/HANDBOOK.md`, `fit.py`, GUIDE beyond the checker's pass, and
+  the packets the design cites but does not lean on.
+
 ## Amendment 2 — research, 2026-12-08, before any read: the label question, and PLAN's forms as listed
 
 Written while Amendment 1's review ran, from the design as committed.
@@ -641,3 +967,209 @@ BAS-O25's column:
 - Overlaps for the nested control: F11 as F2 and the pawns' piece-square
   values; F12 as F3; F13 and F14 as F7 and F8 and the four pieces'
   piece-square values; F15 the piece-square values of its five pieces.
+
+## Amendment 3 — research, 2026-12-08, before any read: the review's findings answered
+
+Amendment 1 returned "accept with named changes", seven of them
+blocking. Each is answered here. Where this section and an earlier one
+differ, this one binds, for the ten families and for Amendment 2's five.
+The same reviewing session reads Amendments 2 and 3 as a delta
+(Amendment 4) before any read.
+
+**What happened in the checkout (finding 17).** The maintainer cleared
+research and implementation to finish C.7 together on 2026-12-07.
+Research directed the instruments to be built while the review ran: a
+tool is not a read. No family's Δ exists. C.7.3's code is checked by its
+own tests and gates, and by this packet's method gates.
+
+### A3.1 The lines are read on the net (finding 1)
+
+- A family's **net** is the out-of-fold loss with its control freed
+  alone, less the loss with the control and the family freed.
+- **A family passes** when its net is at least its line (2.0e-5 or
+  4.0e-5) and the net's bound is above zero. The gross Δ is printed and
+  decides nothing.
+- **The cluster's control** is the union of the entering families'
+  controls. The cluster is admitted when its joint net is at least
+  8.0e-5 and that net's bound, at one-sided 0.025, is above zero.
+- **The candidate is unchanged** (§4): the head plus the new slots, the
+  new slots fitted with every existing value held. It keeps whatever a
+  table absorbs of old values. That part is the kind of gain BAS-E71
+  priced at nothing, so it is not counted towards admission.
+- 8.0e-5 is just under the midpoint of the two anchors, 8.45e-5 (finding
+  8). §8's "above the midpoint" was wrong.
+
+### A3.2 Anchors and copies (finding 2)
+
+- **Anchor.** A table in which every counted unit falls in exactly one
+  cell is fitted with its free cells, weighted by their train-row
+  counts, summing to zero in each half: F4, F5, F9, and each piece's
+  table of F6, F7 and F8. Such a table cannot carry a material level or
+  a tempo. The pair tables (F2, F3, F11, F12) and F10 have no such
+  level. F13 and F14 sum to zero by construction.
+- **F9's level is a tempo** in the endgame half. Under the anchor it is
+  not in F9: the level is `Tempo`'s and the slope is F1's.
+- **F6's level** ("a piece is worth more without queens") belongs to
+  F15, which Amendment 2 restored. F15 keeps its level: no existing slot
+  holds it.
+- **F10 loses four slots.** The endgame half of its (enemy king, rank)
+  cells equals `PassedTheirKingEg` at distance 0. F10 is 44 slots.
+- **Counts corrected by the tool.** On one file an own and an enemy pawn
+  cannot share a rank, so F3 has 42 free cells (84 slots) and F12 279
+  (558). F15 is 304 cells (608 slots). The fifteen: 2,919 slots.
+
+### A3.3 The controls, in slots (finding 3)
+
+Registry groups of `tools/texel/surface_rebuild_v1.tsv`, both halves of
+each, free slots only. Fixed slots, the king-danger knobs,
+`KingAttackWeight`, `SafeCheck`, the imbalance and C.6's constants are
+not linear in the score and never move.
+
+| Family | Control |
+|---|---|
+| F1 | `Tempo` |
+| F2, F11 | `Connected`, `Isolated`, `Backward`, `Doubled`, `WeakUnopposed`, `WeakLever`, `PstPawn` |
+| F3, F12 | `BlockedPawn`, `WeakLever`, `WeakUnopposed`, `Backward`, `Doubled`, `Connected`, `UnblockedStorm`, `BlockedStorm`, `PassedRank`, `PassedFile`, `PstPawn` |
+| F4 | `ShelterStrength`, `KingPawnDistanceEg`, `PawnlessFlank`, `PassedOurKingEg`, `PassedOurKingNextEg`, `PstPawn`, `PstKing` |
+| F5 | `UnblockedStorm`, `BlockedStorm`, `PassedTheirKingEg`, `PawnlessFlank`, `PstPawn`, `PstKing` |
+| F6 | `MobN`, `MobB`, `MobR` |
+| F7, F13 | `KingProtector`, `TrappedRook`, `PstKnight`, `PstBishop`, `PstRook`, `PstQueen`, `PstKing` |
+| F8, F14 | `RookOnKingRing`, `BishopOnKingRing`, `FlankAttacks`, `PstKnight`, `PstBishop`, `PstRook`, `PstQueen`, `PstKing` |
+| F9 | `Tempo`, `PstEgKing`, `KingPawnDistanceEg` |
+| F10 | `PassedPath`, `PassedRank`, `PassedTheirKingEg`, `PassedOurKingEg` |
+| F15 | `PstPawn`, `PstKnight`, `PstBishop`, `PstRook`, `PstKing` |
+
+- **The control's prior** is one fixed strength, the weakest of the
+  grid, in both arms. So a direction the control already holds gains
+  nothing from being offered again.
+- **Gate 4, a duplicate reads nothing:** `KingProtector`'s own columns
+  offered as a family with `KingProtector` in the control: |net| under
+  5e-6.
+
+### A3.4 What was still free (finding 4)
+
+- **The bound.** Every bound is the statistic less z times the
+  bootstrap's standard deviation over starts (2,000 resamples), z the
+  standard normal's at the stated one-sided level: 2.935 at 0.025 / 15.
+  No percentile is read.
+- **The prior.** The penalty is the strength times the sum of squared
+  values, added to the mean squared error, in the tuner's slot units.
+  Grid: 1e-10, 1e-9, 1e-8, 1e-7, 1e-6. A family's strength is chosen on
+  the two validations, from a fit on all train rows with its control
+  freed. The cross-fit runs at that strength.
+- **Folds.** A start's fold is the SHA-256 of "720026:" and its id, the
+  first eight bytes, modulo 5. The tool asserts that no start lies in
+  two folds over both corpora.
+- **"Seen".** A cell is seen in a row when either side's count is not
+  zero.
+- **Gate 3's phase.** Eight equal bands of the taper's phase; the
+  permutation is within corpus and band.
+- **Time, one number a family, ns a node:** F1 0.2; F2 1.3; F3 1.3; F4
+  2.25; F5 2.25; F6 0; F7 1.9; F8 1.9; F9 0.3; F10 0.4; F11 1.3; F12
+  1.3; F13 1.9; F14 1.9; F15 2.0. §5's "Budget" column is withdrawn; the
+  cluster's 5 ns stands.
+- **The order.** Passing families enter by net a nanosecond. A family
+  at 0 ns enters first. One that does not fit the 5 ns is skipped and
+  the list goes on.
+- **The joint fit** takes one strength for all entering families, chosen
+  from the grid on validation. Its statistic is the joint net of A3.1.
+- **A family added after the network read** carries its line and its
+  estimate in the amendment that names it.
+
+### A3.5 The gates (findings 5, 6, 10 and 15)
+
+- **Gate 1, restated.** `KingProtector` (after the first exit) and
+  `Connected` (before it), each moved by 8 units, counted from the FEN
+  by `relational.py` and multiplied by the dumped tail weights: the
+  families' own path. On rows whose exit is the same at both vectors, by
+  exit class, the unexplained share of the tuner's change, Σ error² /
+  Σ change², is at most 0.05, and at most 1% of rows change exit. A
+  wrong placement must fail it. `Tempo` (at `served`) is read apart:
+  the change predicted from the truncated constant, with no weight on
+  override, verdict and clamp rows, is within 1 cp on at least 99% of
+  rows.
+  - The 0.25 cp of §8 could not pass: the played score is truncated four
+    times. The implementer saw the new statistic's values on the three
+    control terms before proposing 0.05 (0.028, 0.0045 and 0.0014 right;
+    1.0 and 6.0 wrong). Research set the limit knowing that. No family
+    was read.
+- **Gate 2** gains `Tempo`, removed and offered as a one-slot family,
+  recovered at 90%: the check of `served` at size. All three controls
+  come by the FEN path.
+- **Gate 3's known-bad input** is `Connected`, unpermuted, on a base
+  where it is 0. No gate reads a candidate family.
+- **A gate that fails for a reason other than a coding fault is a
+  Return.** BAS-O26 records the gates' run at the tools' final commit.
+- **The limit of the offset model.** Neither the screen nor C.7.6's fit
+  sees a term change which rows exit, a half cross zero, or the strong
+  side change. §9's 0.95 correlation cannot catch that. The checks that
+  can are `--verify` at the bake, the pre-game check on the baked
+  scores, and the lazy audit.
+
+### A3.6 Placements (finding 7), and the handoff (finding 15)
+
+- **F6** stands beside `m.mobility`: it is added to the score after the
+  first exit and never enters the sum king danger reads.
+- **F9** is added to the endgame sum before the first exit, signed for
+  the side to move.
+- **F1**'s feature is the side to move times (ph − 64) / 64, in
+  `Tempo`'s unit and with its weight. The dump carries the taper's
+  phase.
+
+### A3.7 The network read (finding 14, and Amendment 2's column)
+
+- **Baseline.** r is taken over a scale on the head's score and a
+  side-to-move intercept, each by the eight phase bands, fitted first.
+  A family cannot then explain r by following phase or scale.
+- **A joint regression** of all families is read beside the one a
+  family; §12's "together explain 3%" is scored on it.
+- **Ridge:** the grid of A3.4, chosen out of fold.
+- **A live control, before any family:** with `KingProtector` set to 0
+  on the head's side, its feature explains a share of r whose bound is
+  above zero. If it does not, the read returns to research.
+- **Failure mode and falsifier (finding 16):** the likeliest failure is
+  a difference of scale between a search and a static score that the
+  baseline does not remove. The read is falsified as an instrument by a
+  failed live control.
+- **No slice of r** beyond the registered tables is computed before the
+  amendment that names families.
+- **Amendment 2's label column is a net too:** the family's control is
+  fitted to the label alone, then with the family; each is scored on the
+  game result with its own fitted scale; Δ_teacher is the difference.
+
+### A3.8 The fit, the test split and the gate (findings 11 to 13)
+
+- **C.7.6's fit** takes `--l2` at the joint fit's one strength. The 0.95
+  correlation is against the joint fit's values.
+- **The pre-game check** runs once on each corpus's validation. A band
+  or class losing with its whole interval below zero on either corpus
+  goes to research.
+- **The test-split read:** the pooled loss change against the head on
+  C's and D's test splits, by start; the bound is the change less 1.645
+  bootstrap standard deviations (2,000 resamples, seed 720027). C.7.6
+  builds its tool with a test before the claim.
+- **The gate is an exception.** A fixed match in place of the SPRT
+  bracket departs from PLAN §2 rule 5 and `agents/measurement.md`. The
+  maintainer granted it for BAS-E72 on 2026-12-07. Its bound is
+  one-sided. Concurrency is PLAN's rule 7; at 14 the match takes about
+  2.9 hours. C.7.6 prepares the run file.
+- **§11** needs a two-arm reading of the bracket's log and a definition
+  of "fails". Both are written as an amendment at C.7.4's close if a
+  cluster is admitted, before the candidate is built. No read depends on
+  them.
+- **The budget in Elo:** 5 ns is 1.5 Elo at PLAN's price and 1.9 at
+  BAS-M31's margin.
+
+### A3.9 Predictions (finding 9) — made 2026-12-08, after the review, before any read
+
+§12 and A2.4 stand as written and are scored as written, with these
+notes: §12's per-family chances sum to 2.85 passes against a point of 2;
+"research proposes a family" predicts research's own act and is not
+scored.
+
+On the net, which now decides:
+- Families passing of the fifteen: 2, 80% band 0 to 4.
+- A cluster is admitted: 0.2.
+- **Falsifier of H1:** a joint net of 8.0e-5 or more. §12's 2e-4 is
+  withdrawn.
+- Gates 1 to 4 and the live control all pass: 0.75.

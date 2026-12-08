@@ -87,4 +87,17 @@ The maintainer chose the instrument on 2026-12-07: **option 1**, a fixed
 is above 0 with no hold. Options 2 and 3 are not used. The candidate's
 families may include F11 to F15 of the packet's Amendment 2.
 
+#### AMENDMENT 2 — 2026-12-08, clerical, after the independent review
+
+- A fixed match in place of the SPRT bracket departs from PLAN §2 rule 5
+  and `agents/measurement.md`. The maintainer granted it for this gate
+  on 2026-12-07.
+- The bound is one-sided 95%. Concurrency is PLAN's rule 7; at 14 the
+  match takes about 2.9 hours. C.7.6 prepares the run file.
+- The test-split read's bound is the change less 1.645 bootstrap
+  standard deviations over starts (2,000 resamples, seed 720027).
+- The pre-game check runs once on each corpus's validation.
+- The bracket's two-arm reading and its definition of a failure are
+  written as an amendment at C.7.4's close if a cluster is admitted.
+
 #### RESULT — append after exposure
