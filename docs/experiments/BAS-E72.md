@@ -265,4 +265,70 @@ gate"**.
   16,000 games, `3+0.03` margin 20 ms, UHO in random order, no
   adjudication, 15 at once, seed 720072.
 
-#### RESULT — append after exposure
+#### RESULT — appended 2026-12-08, after exposure
+
+- **The match:** 16,000 of 16,000 games, **+1.5 ± 3.1 Elo**. W/D/L 4,330 /
+  7,411 / 4,259; pentanomial [191, 1,893, 3,725, 2,036, 155]. No engine
+  fault and no time loss; the wrapper's recount of the PGN agrees
+  (`tools/results/c76-gate/`; `games.pgn` SHA-256
+  7E676DCFABAABE4EE877708D9BFAB18E57CAAFA54410F189D29B018DB2D3F666).
+- **The registered bound:** score 0.502219, standard error 0.002278 from
+  the pentanomial, so the one-sided 95% lower bound is **−1.06 Elo**, not
+  above 0.
+- **One match in three stretches,** all with the same command, seed 720072
+  and run directory. No stop was made on a result. Manifests are
+  `tools/results/colosseum_match_c76-gate_20261208_<time>.manifest.txt`.
+  - `194732`: the launch, stopped at 22:04:36 on the maintainer's order.
+    Its manifest has no closing line.
+  - `222147`: resumed at 13,679 games at 22:21:48, with the resume command
+    handed to the maintainer; started by neither agent session. It stopped
+    softly after 83 games.
+  - `222642`: resumed at 13,762 games at 22:26:43 by the research session,
+    on the maintainer's order, and closed at 22:49:16 with exit 0.
+  - `194504` and `220459` are dry runs. There is no failed-games record.
+- **The cost was paid in the games as measured:** 135,511 against 138,355
+  nodes a move, −2.06%; 1.94M against 1.98M nodes a second; 69.8 ms a move
+  for both.
+- **The standing audit** (`endgame_game_audit.py --candidate`, both Syzygy
+  sets, `tools/results/c76-gate/endgame-audit.{txt,json}`) flags no family.
+  10,020 games reach seven men. The candidate discards 224 half points, the
+  base 213, with 1 undropped draw each.
+  - The nearest line against the candidate is KRP-KRP, 8 half points
+    against 3 in 7 games (swap 0.0625).
+  - The families of the bracket's two records: KQ-KRP 4 against 2 (swap
+    0.25); KRP-KB nothing from either arm in 122 games.
+  - **C.5.3's retry trigger fires**, and so goes to research first (below).
+    Opposite bishops, KBPP-KB: one event each. Pawn endings: the candidate
+    1 (KPP-KP), the base 0.
+- **Against the prediction.** Research's +3.5 Elo (band −1 to +8) holds the
+  estimate in its lower half. After the waiver the expected net was about
+  +2 (Amendment 6), close to the +1.5 read. Kept was given 0.55 and did not
+  come; an audit flag was given 0.15 and did not come. This instrument
+  keeps a cluster truly worth +2 Elo 37% of the time, so the result does
+  not show that the tables are worth nothing.
+
+#### RESEARCH READ OF THE TRIGGER — 2026-12-08
+
+Research (Fable), zero games. Ruling: **nothing holds the close and no
+leaf is added.** The registered rule already reads not kept. A trigger can
+only hold a candidate back, so it cannot change that.
+
+- **The audit** reads as exchangeable arms: the candidate discards 108
+  wins and 116 draws, the base 96 and 117. KRP-KRP is over the 0.05 line
+  and is not read further.
+- **C.5.3's trigger is met as written, and it reads the head again,** as in
+  BAS-E70 and BAS-E71. C.5.3's case is not made, and C.5.3 stays closed.
+  - Opposite bishops: the candidate in game 10863, a draw to a loss, and
+    the base in game 3891, a win to a draw.
+  - Pawn endings: the candidate alone, one move in game 13612, a win to a
+    draw.
+  - That is three events in 16,000 games, against eleven in the two
+    earlier gates' 56,324. The rate has not moved.
+- The two positions the candidate misplayed are searched afterwards. That
+  is evidence for the tables' retry record (H.1), not a condition of this
+  close.
+
+**NEUTRAL/INCONCLUSIVE 2026-12-08, not kept.** The bound is not above 0, so
+by the registered rule `EVAL_RELATIONAL` stays off and the head stays at
+`bench 13` 3,781,256. C.7.6 closes `NO_CHANGE` and C.7.7 closes without a
+run. The retry record is H.1's.
