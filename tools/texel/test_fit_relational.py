@@ -1,0 +1,225 @@
+#!/usr/bin/env python3
+"""Tests for fit_relational.py: the joined rows, the surface that frees the
+tables alone, the anchored form and the tuner's log.
+
+    python tools/texel/test_fit_relational.py
+
+One stage on made-up rows needs a basilisk-texel built with EVAL_RELATIONAL=ON,
+named by BASILISK_TEXEL_RELATIONAL, and is skipped without it.
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+import fit_relational as tool  # noqa: E402
+import relational as rel  # noqa: E402
+import surface  # noqa: E402
+import test_relational as hand  # noqa: E402
+
+FIXED = {(table, cell) for table, cell in surface.relational_fixed_cells()}
+
+
+def freedom() -> dict[str, np.ndarray]:
+    """The slots the tracked manifest frees, by family."""
+    rows = surface.read_manifest(surface.RELATIONAL_MANIFEST)
+    free = {(r.group, r.sub): r.klass == "free" for r in rows}
+    return {fid: np.array([free[name + half, c] for half in tool.HALVES
+                           for c in range(len(rel.FAMILIES[fid].cells))])
+            for fid, name in tool.TABLES.items()}
+
+
+def made_up(seed: int) -> tuple[tool.Tables, dict[str, np.ndarray]]:
+    rng = np.random.default_rng(seed)
+    free = freedom()
+    seen = {fid: rng.integers(2000, 90000, len(rel.FAMILIES[fid].cells)) for fid in tool.TABLES}
+    values = {fid: np.where(free[fid], rng.normal(0, 50, len(free[fid])), 0.0) for fid in tool.TABLES}
+    return tool.Tables(free, seen), values
+
+
+class Pool(unittest.TestCase):
+    def write(self, path: Path, rows: list[str], split: str = "train", end: str = "\n") -> Path:
+        path.write_bytes(("\n".join([f"# basilisk-texel-rows-v1 {split}", "fen,result,game_id,start_id,ply,phase",
+                                     *rows]) + end).encode())
+        return path
+
+    def test_the_rows_are_joined_in_order_under_one_header(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            one, two = self.write(Path(tmp) / "a", ["x,1", "y,0"]), self.write(Path(tmp) / "b", ["z,0.5"])
+            got = tool.join([one, two], Path(tmp) / "out")
+            lines = (Path(tmp) / "out").read_text().split("\n")
+            self.assertEqual(lines[2:], ["x,1", "y,0", "z,0.5", ""])
+            self.assertEqual(got["rows"], 3)
+            self.assertEqual(got["sha256"], tool.driver.sha256(Path(tmp) / "out"))
+
+    def test_another_split_or_a_cut_file_is_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            one = self.write(Path(tmp) / "a", ["x,1"])
+            for bad in (self.write(Path(tmp) / "b", ["y,0"], "validation"),
+                        self.write(Path(tmp) / "c", ["y,0"], end="")):
+                with self.assertRaises(tool.FitError):
+                    tool.join([one, bad], Path(tmp) / "out")
+
+
+class Surface(unittest.TestCase):
+    def test_only_the_tables_are_free(self):
+        rows = surface.read_manifest(surface.RELATIONAL_MANIFEST)
+        alone = tool.tables_alone(rows)
+        self.assertEqual(surface.invariants(alone), [])
+        free = [r for r in alone if r.klass == "free"]
+        self.assertEqual(len(free), 1750)
+        self.assertEqual({r.group[:-2] for r in free}, set(surface.RELATIONAL_TABLES))
+        for before, after in zip(rows, alone):
+            self.assertEqual((before.group, before.sub, before.seed), (after.group, after.sub, after.seed))
+            if before.group[:-2] in surface.RELATIONAL_TABLES:
+                self.assertEqual(before.cells(), after.cells())
+        for r in free:
+            self.assertNotIn((r.group[:-2], r.sub), FIXED)
+
+    def test_a_surface_with_another_count_is_refused(self):
+        rows = surface.read_manifest(surface.RELATIONAL_MANIFEST)
+        next(r for r in rows if r.group == "PawnPairOwnMg" and r.klass == "free").fixed("one fewer")
+        with self.assertRaises(tool.FitError):
+            tool.tables_alone(rows)
+
+
+class AnchoredForm(unittest.TestCase):
+    def score(self, values, pos) -> np.ndarray:
+        out = np.zeros(2)
+        for fid in ("F6", "F15"):
+            n = len(rel.FAMILIES[fid].cells)
+            for cell, count in rel.FAMILIES[fid].counts(pos).items():
+                out += count * np.array([values[fid][cell], values[fid][n + cell]])
+        return out
+
+    def test_it_scores_every_position_as_before(self):
+        tables, values = made_up(1)
+        moved = tables.anchored(values)
+        self.assertGreater(np.abs(moved["F15"] - values["F15"]).max(), 1)
+        live = apart = 0
+        for fen in hand.random_fens(600, seed=31):
+            pos = rel.Position(fen)
+            if not pos.queenless:
+                continue
+            # A knight on h8, in its own view, stands on the one fixed square.
+            corner = any(63 in side.ours[rel.N] for side in pos.sides())
+            same = np.allclose(self.score(values, pos), self.score(moved, pos), atol=1e-9)
+            self.assertTrue(same or corner, fen)
+            live += 1
+            apart += corner
+        self.assertGreater(live, 200)
+        self.assertLess(apart, live // 10)
+
+    def test_the_levels_are_gone_and_the_form_is_its_own(self):
+        tables, values = made_up(2)
+        once = tables.anchored(values)
+        for fid, runs in (("F6", rel.FAMILIES["F6"].levels), ("F15", rel.FAMILIES["F15"].levels)):
+            n = len(rel.FAMILIES[fid].cells)
+            for h in range(2):
+                for run in runs:
+                    cells = [c for c in run if tables.free[fid][h * n + c]]
+                    mean = once[fid][[h * n + c for c in cells]] @ tables.seen[fid][cells]
+                    self.assertAlmostEqual(mean / tables.seen[fid][cells].sum(), 0.0, places=9)
+        twice = tables.anchored(once)
+        for fid in tool.TABLES:
+            np.testing.assert_allclose(twice[fid], once[fid], atol=1e-9)
+            self.assertFalse(once[fid][~tables.free[fid]].any())
+
+    def test_a_shifted_level_does_not_lower_the_correlation(self):
+        tables, values = made_up(3)
+        other = {fid: v.copy() for fid, v in values.items()}
+        n6, n15 = len(rel.FAMILIES["F6"].cells), len(rel.FAMILIES["F15"].cells)
+        other["F6"][0:9] += 300                                 # the knight's mobility, middlegame
+        knights = np.arange(48, 112)
+        other["F15"][knights[tables.free["F15"][knights]]] -= 300
+        other["F15"][n15 + 240:n15 + 304] += 500                # the kings' squares, endgame
+        raw = np.corrcoef(np.concatenate([values[f] for f in tool.TABLES]),
+                          np.concatenate([other[f] for f in tool.TABLES]))[0, 1]
+        self.assertLess(raw, 0.9)
+        self.assertGreater(tables.correlation(values, other)["all"], 0.9999)
+        self.assertEqual(tables.correlation(values, other)["slots"], 1750)
+        wrong = {fid: np.where(tables.free[fid], np.random.default_rng(4).permutation(v), 0)
+                 for fid, v in values.items()}
+        self.assertLess(tables.correlation(values, wrong)["all"], 0.5)
+        self.assertEqual(n6, 38)
+
+
+class Report(unittest.TestCase):
+    LOG = ("Stopped at epoch 812: no holdout gain for 200 epochs.\n"
+           "Largest move 371.2 of the schedule's bound 812 (lr 1 x 812 epochs).\n"
+           "Restored best holdout epoch 612 (holdout=0.0875123).\n"
+           "Constant for White: +11.400 +4.100 units, not written; holdout without it 0.08753000\n")
+
+    def test_the_tuners_log_is_read(self):
+        got = tool.read_stage(self.LOG)
+        self.assertEqual((got["epoch_kept"], got["epochs_run"], got["bound"]), (612, 812, 812.0))
+        self.assertEqual(got["white_constant"], [11.4, 4.1])
+        for line in self.LOG.splitlines()[1:]:
+            with self.assertRaises(tool.FitError):
+                tool.read_stage(self.LOG.replace(line, ""))
+
+    def test_the_largest_values_name_their_cells_and_every_large_one(self):
+        _, values = made_up(5)
+        values = {fid: np.rint(v) for fid, v in values.items()}
+        values["F10"][5] = -373
+        top = tool.largest(values)
+        self.assertEqual(len(top), 20)
+        self.assertEqual((top[0]["table"], top[0]["name"], top[0]["value"]),
+                         ("PasserBlockerMg", "rank 4 ours", -373))
+        values["F12"][:30] = 301
+        self.assertGreaterEqual(len(tool.largest(values)), 31)
+
+
+@unittest.skipUnless(os.environ.get("BASILISK_TEXEL_RELATIONAL"),
+                     "BASILISK_TEXEL_RELATIONAL names no tuner with the relational tables")
+class Stage(unittest.TestCase):
+    def test_the_schedule_runs_and_moves_the_tables_alone(self):
+        tuner = Path(os.environ["BASILISK_TEXEL_RELATIONAL"])
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            manifest = root / "surface.tsv"
+            surface.write_manifest(tool.tables_alone(surface.classify(surface.registry(tuner))), manifest)
+
+            def pool(name: str, seed: int) -> Path:
+                # A made-up result: whoever has more pawns wins, whatever else stands.
+                (root / name).mkdir()
+                fens = hand.random_fens(1200, seed=seed)
+                path = hand.Rows().rows_file(root / name, fens)
+                lines = path.read_text(encoding="utf-8").splitlines()
+                for k, fen in enumerate(fens):
+                    side = rel.Position(fen).white
+                    more = len(side.ours[rel.P]) - len(side.theirs[rel.P])
+                    result = "1" if more > 0 else "0" if more < 0 else "0.5"
+                    lines[k + 2] = lines[k + 2].replace(",0.5,", f",{result},", 1)
+                path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+                return path
+
+            train, validation, out = pool("train", 41), pool("validation", 42), root / "out.txt"
+            # The schedule itself, with a shorter patience: the last of an option
+            # given twice holds, and these few rows gain a little for ever.
+            text = rel.run_tuner(tuner, "--surface", str(manifest), "--tune", "surface", str(train), str(validation),
+                                 str(out), "--K-phase", "3.035776,1.140313", *tool.SCHEDULE,
+                                 "--patience", "30", "--min-delta", "1e-5")
+            stage = tool.read_stage(text)
+            self.assertGreater(stage["epoch_kept"], 0)
+            self.assertLess(stage["epochs_run"], 3000)
+            vector = tool.driver.read_vector(out)
+            slots = rel.slot_table(tuner)
+            moved = {g[:-2] for (g, s, v), (h, t, w) in zip(vector, slots) if v != w}
+            self.assertEqual([(g, s) for g, s, _ in vector], [(g, s) for g, s, _ in slots])
+            self.assertTrue(moved and moved <= set(surface.RELATIONAL_TABLES), moved)
+            fixed = {fid: v[~freedom()[fid]] for fid, v in tool.tables_of(vector).items()}
+            self.assertFalse(any(v.any() for v in fixed.values()))
+
+
+if __name__ == "__main__":
+    unittest.main()
