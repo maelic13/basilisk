@@ -2243,3 +2243,11 @@ rows at Amendment 11's options all 3,000 epochs ran with the best at
   less than that.
 - No fit has run. The change is made on the tool's behaviour on made-up
   rows, not on a result.
+
+- **Corrected the same day, before any fit: the tolerance is 1e-8, not
+  1e-9.** The tuner compares the holdout with the loss at the last gain
+  that counted, so small gains add up, and the run stops when 200
+  epochs together gain less than the tolerance. At 1e-9 a tail of 5e-12
+  an epoch could still outlast 6,000 epochs and end in an exit 3. 1e-8
+  leaves at most 3 parts in 100,000 of the expected gain in each 200
+  epochs. The kept vector is the best epoch's either way.
