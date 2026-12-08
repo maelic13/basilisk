@@ -203,3 +203,48 @@ tree clean. Work directory `tools/results/c74-screen/`; the log is
     control, +2.3e-4.
 
 #### RESULT — append after exposure
+
+**The screen, run once, 2026-12-08: a cluster is ADMITTED.** The tools of
+`aaa78e4`, the prepared rows and the gates above, 31 minutes.
+`tools/results/c74-screen/screen/` holds `report.txt`, `report.json` and
+`values.npz`, the fitted tables. 7,100,032 train rows of 896,228 starts,
+thirteen families, F13 and F14 held. Every loss is in units of 1e-5. A
+family's bound is the net less 2.935 standard deviations, the cluster's
+the net less 1.960.
+
+| Family | Free slots | Prior | Net | Bound | Line | Control alone | Family without its control | Validation net | Verdict |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| F1 tempo by material | 1 | 1e-8 | +1.36 | +1.11 | 2.0 | +0.09 | +0.81 | +1.18 | fails |
+| F2 pawn pairs, own | 114 | 1e-11 (edge) | +8.58 | +7.59 | 2.0 | +0.25 | +5.16 | +8.76 | passes |
+| F3 pawn pairs, enemy | 82 | 1e-10 | +3.02 | +2.42 | 2.0 | +0.10 | +1.76 | +3.98 | passes |
+| F4 king and own pawns | 68 | 1e-11 (edge) | +12.00 | +10.95 | 4.0 | +0.10 | +5.49 | +12.49 | passes |
+| F5 king and enemy pawns | 66 | 1e-10 | +6.37 | +5.69 | 4.0 | -0.06 | +4.32 | +5.10 | passes |
+| F6 queenless mobility | 76 | 1e-11 (edge) | +2.64 | +2.19 | 2.0 | +0.57 | +1.43 | +3.27 | passes |
+| F7 pieces and the own king | 64 | 1e-11 (edge) | +1.21 | +0.81 | 4.0 | -0.05 | +0.53 | +1.09 | fails |
+| F8 pieces and the enemy king | 64 | 1e-9 | +3.52 | +3.02 | 4.0 | +0.09 | +2.00 | +3.62 | fails |
+| F9 opposition | 59 | 1e-10 | +1.00 | +0.81 | 2.0 | +0.17 | +0.87 | +1.10 | fails |
+| F10 passer's blocker | 44 | 1e-11 (edge) | +3.03 | +2.53 | 2.0 | +0.26 | +2.95 | +2.28 | passes |
+| F11 pawn pairs, own, by file | 542 | 1e-11 (edge) | +14.98 | +13.57 | 2.0 | +0.25 | +10.72 | +16.33 | passes |
+| F12 pawn pairs, enemy, by file | 482 | 1e-11 (edge) | +10.58 | +9.29 | 2.0 | +0.10 | +8.00 | +11.37 | passes |
+| F15 queenless square tables | 606 | 1e-11 (edge) | +13.62 | +12.54 | 4.0 | +0.11 | +6.43 | +14.31 | passes |
+
+- **The constant for White**, in both arms of every read: +11.4 and +4.1
+  units, worth 1.37.
+- **Nested pairs.** F11 over F2 reads +6.40, bound +5.29, and F12 over F3
+  +7.56, bound +6.42. Both wider families take the narrower one's place.
+- **The cluster** by the registered order: F6 (0 ns), F11, F12, F10, F15,
+  which is the whole 5.0 ns. F4 and F5 pass and do not fit.
+- **The joint net is +42.84, bound +41.35, against a line of 8.0:
+  admitted.** On validation it reads +44.54.
+- **At the edge of the grid.** The joint fit and eight of the thirteen
+  families take 1e-11, the weakest prior, and are flagged as Amendment 4
+  asks.
+- **F15's level a piece**, middlegame and endgame: P −3.9, −1.6; N +43.3,
+  −11.5; B +14.8, −13.2; R +62.3, −18.8; K 0, 0.
+
+The predictions on the net: nine of the thirteen pass, against 2 with a
+band of 0 to 4, missed high. A cluster is admitted, given 0.2. The
+joint net is over 8.0e-5, the stated falsifier of the leading
+hypothesis.
+
+The screen reads static loss on game results. It accepts no strength.

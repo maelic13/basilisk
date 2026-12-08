@@ -201,4 +201,9 @@ r's mean square over the baseline, by phase and by class:
 
 The classes' last two bands are the phase table's 15-19 and 20-24.
 
+**Rank agreement with BAS-O26**, computed after the screen: the order of
+the shares and of the nets correlates at 0.83 over the ten (0.79 over the
+thirteen), against the predicted 0.5 or more. On the gains without a
+control it is 0.81 and 0.81.
+
 The label column is not read: it waits for BAS-O26's recorded result.
