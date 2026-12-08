@@ -157,4 +157,15 @@ model. The prior's grid gains 1e-11 and controls carry it. Both changes
 were made after gate 2's result on control terms was seen; no family was
 read. A family whose strength is at an edge of the grid is flagged.
 
+#### AMENDMENT 5 — 2026-12-08, research, answering Return 2, before any read
+
+The packet's Return 2 and Amendment 7. The pool holds a constant for
+White that the head cannot express (+1.37e-5 out of fold), and a table
+whose cells do not average zero can stand in for part of it. Every read
+now carries a free constant for White in both arms, as a nuisance and
+never a slot. Gate 3 is |statistic| under 5e-6 with its lower limit not
+above zero, alone and over F2's control. Gate 2's known-bad input is the
+term's own counts shuffled. Changed after the nulls' results were seen;
+no family was read.
+
 #### RESULT — append after exposure

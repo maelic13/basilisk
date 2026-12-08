@@ -131,4 +131,11 @@ The packet's Amendment 5.
   refuses a table whose target is not the game result.
 - F13 and F14 are not read until the maintainer rules on them.
 
+#### AMENDMENT 4 — 2026-12-08, research, answering Return 2, before any label
+
+The packet's Amendment 7. r's baseline gains a White intercept in each
+phase band; the label column carries a free constant for White in both
+arms. The regression's features are multiplied by the slope of the
+expected score at the baseline, so the ridge's grid is in slot units.
+
 #### RESULT — append after exposure

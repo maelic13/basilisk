@@ -1517,3 +1517,72 @@ carried Amendment 5. No family was read. Evidence:
   linear slots without the surface's own mean anchors, so a control can
   carry a little more and the net is read the more strictly. Gate 3's
   null is read alone and over F2's control, and both must read nothing.
+
+## Return 2 — implementation, 2026-12-08: gate 3's null is not a null
+
+Reported by the implementer from development runs. No family was read
+and no gate was adjusted. Evidence: `tools/results/c73/null_spread.txt`,
+`null_cause.txt`, `null_white.txt`.
+
+- **What failed.** Gate 3 as registered (F2's rows permuted, seed
+  720026): alone +1.2e-7; net over F2's control +1.06e-6, interval
+  [+3.6e-7, +1.76e-6]. Under 5e-6, but not across zero. Two further
+  shuffles also read positive, at 5.7 and 6.0 standard deviations.
+- **Why.** The pool holds a constant for White that the head cannot
+  express. One constant for White (a middlegame and an endgame value
+  before the first exit, every existing value held) gains +1.37e-5 out
+  of fold, 7.3 standard deviations; its values are +11.4 and +4.1
+  units. On train, White's results are 0.0035 above the head's expected
+  score. F2's cells do not average zero (a mean White-less-Black count
+  of up to 0.129 a row), so a shuffled table still carries part of that
+  constant. With each shuffled row's colours turned at random the gain
+  goes: −1.3e-6, +2.8e-8 and −5e-9 on the three seeds.
+- **What it means.** 1.37e-5 is 69% of the 2.0e-5 line. The engine's
+  evaluation is colour-symmetric and cannot hold the constant, but a
+  family whose cells do not average zero can stand in for part of it,
+  and no control removes it.
+- **A second point.** The bootstrap resamples starts with the fitted
+  tables held. It does not hold the cost of fitting noise, so a true
+  null at a weak prior reads a little below zero with a narrow interval
+  (−1.26e-6 at −4.7 standard deviations on one turned shuffle). "An
+  interval across zero" can fail a sound tool from below.
+- **Gate 2's known-bad input.** A misplaced `KingProtector` or
+  `Connected` was still recovered at 99%: few rows take the first exit.
+  Placement is gate 1's test.
+- **Gates in development runs:** gate 2 under Amendment 6 reads 99.9%,
+  99.2% and 99.8%; gate 4 reads a net of +1.2e-14, and its known-bad
+  input +2.27e-4.
+
+## Amendment 7 — research, 2026-12-08, before any read: Return 2 answered
+
+- **A free constant for White in both arms of every read.** Two columns,
+  the middlegame and the endgame tail weights before the first exit,
+  with no prior. They are fitted with the control alone and with the
+  control and the family, in every fold and in the fit that chooses a
+  strength. Every gain is then read over the constant. The constant is a
+  nuisance of the corpus: never a slot, a value or part of a candidate.
+  - Tried on the null in development, three seeds: nets of −1.1e-8,
+    +1.2e-8 and −1.4e-8, every interval across zero.
+  - The label column carries the same constant beside its baseline, in
+    both arms. BAS-O25's r carries a White intercept in each phase band
+    beside the side-to-move one.
+- **Gate 3, restated:** |statistic| under 5e-6, and its lower limit not
+  above zero, alone and over F2's control. The label column's null the
+  same.
+- **What a family's bound means.** It is conditional on the fitted
+  table: the claim is that this table predicts held-out starts better,
+  which is the claim admission needs. It does not hold the fit's own
+  noise, which the nulls put at about 1e-6, small against the lines.
+- **Gate 2's known-bad input** is the term's own counts shuffled, which
+  must fail for each of the three terms.
+- **BAS-O25's regression** multiplies each tail-weighted feature by the
+  slope of the expected score at the baseline, so its values are in slot
+  units and the grid means what it means in the screen.
+- **For C.7.6, if a cluster is admitted:** its fit must carry the same
+  constant as a nuisance column, or an admitted table will take it up
+  again. The build's handoff says how.
+- **A finding for C.7.7:** the pool's games favour White by more than
+  the head's evaluation says, +11.4 and +4.1 units. The next corpus's
+  book is C.7.7's question; this goes with it.
+- These rules were changed after the nulls' results were seen. No
+  family's gain exists yet.
