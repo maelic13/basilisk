@@ -2537,3 +2537,38 @@ fit.
 - **Recorded from the first fit:** 3,174 epochs, stopped by patience;
   the constant for White +12.15 and +4.44; one value over 300, the
   endgame cell of a passer on the seventh blocked by their queen, +373.
+
+## Implementation record — the second fit, 2026-12-08: the check passes
+
+Amendment 16's fit ran once, at `10cfe64` (`tools/results/c76/fit2`).
+**The correlation with the stored `cluster` is 1.0000 over the 1,750 free
+slots, against the line of 0.95, and 1.000 in each of the five families.**
+Nothing is baked: that waits for research's word.
+
+- **The anchors in the tuner.** The manifest gains
+  `level:<set>:<weight>`; the sets and the weights are the screen's own
+  design's. The vector is projected after each step, as Amendment 16
+  asks, and **the gradient before it**. Adam steps each slot at its own
+  rate, so with unequal weights the vector's projection alone rests where
+  the rates balance and not at the least loss under the constraint.
+- **Its tests** (`test_fit_relational.py`, `PlantedLevel`): a rook worth
+  200 more without queens, at the registered prior. Without the anchor
+  the mobility cells take +151 and the squares +36; with it 0 and +139.
+  Both fits equal a separately computed optimum within 0.7, which is
+  rounding. A tuner that projects the vector alone misses it by 5.5 and
+  is refused, as are one with every weight at 1 and one that names the
+  anchor and does not hold it (`tools/results/c76/anchor_mutants.py`).
+  Without level anchors the tuner writes the vectors it wrote before.
+  `--verify` is exact on both validations.
+- **The run:** 2,846 epochs, the last one kept, stopped by patience; the
+  largest move 373 of a bound of 2,846; the constant for White +12.2 and
+  +4.4.
+- **The gain:** pooled validation, played scores at the rounded vector,
+  0.08833974 to 0.08805185, +2.88e-4. The stored vector, rounded, reads
+  +2.88e-4 on the same rows, and the first fit +3.02e-4.
+- **The levels** are the screen's within 0.2 units: middlegame N +42.5,
+  B +14.5, R +61.1; endgame −8.7, −10.3, −11.7. The mobility tables' are
+  within 0.1 of zero.
+- **Values over 300:** one, as before, the passer on the seventh blocked
+  by the enemy queen, +373 in the endgame. The next are −255 (the rook
+  with no square, endgame) and +222.
