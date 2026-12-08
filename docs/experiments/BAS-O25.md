@@ -153,3 +153,52 @@ expected score at the baseline, so the ridge's grid is in slot units.
 - 200 positions searched twice gave the same label each time.
 
 #### RESULT — append after exposure
+
+**The labelling run, 2026-12-08.** Finished in 83 minutes: 1,000,000
+labels, `labels.csv` SHA-256
+B0B0E1187FA98C8111C1963051127C2D406958D58862BD50EAA8C8F37AE310BD.
+
+**The reading of r, 2026-12-08, before BAS-O26 is read** (the tools at
+`79a7060`; `tools/results/c74-netread/read.txt` and `read.json`). 200,000
+rows of 100,000 starts. F13 and F14 are held and not read.
+
+- **The live control passes:** with `KingProtector` at 0 its feature
+  explains 0.458% of r, 95% interval [0.379%, 0.537%].
+- r's mean square is 0.042895 over the head and 0.041076 over the
+  baseline.
+
+| Family | Free slots | Prior | Share of r, out of fold | 95% interval |
+|---|---:|---:|---:|---|
+| F11 pawn pairs, own, by file | 376 | 1e-9 | 0.4396% | [0.3615%, 0.5177%] |
+| F12 pawn pairs, enemy, by file | 352 | 1e-9 | 0.3278% | [0.2568%, 0.3988%] |
+| F4 king and own pawns | 68 | 1e-9 | 0.2797% | [0.2158%, 0.3436%] |
+| F2 pawn pairs, own | 104 | 1e-9 | 0.2779% | [0.2132%, 0.3426%] |
+| F3 pawn pairs, enemy | 76 | 1e-9 | 0.1752% | [0.1211%, 0.2292%] |
+| F8 pieces and the enemy king | 64 | 1e-9 | 0.0935% | [0.0536%, 0.1333%] |
+| F10 passer's blocker | 40 | 1e-10 | 0.0499% | [0.0184%, 0.0814%] |
+| F15 queenless square tables | 556 | 1e-8 | 0.0396% | [0.0226%, 0.0566%] |
+| F5 king and enemy pawns | 62 | 1e-9 | 0.0262% | [0.0004%, 0.0520%] |
+| F7 pieces and the own king | 64 | 1e-8 | 0.0181% | [0.0017%, 0.0345%] |
+| F6 queenless mobility | 74 | 1e-11 | 0.0100% | [-0.0196%, 0.0397%] |
+| F9 opposition | 50 | 1e-8 | 0.0045% | [-0.0006%, 0.0096%] |
+| F1 tempo by material | 1 | 1e-6 | -0.0001% | [-0.0003%, 0.0000%] |
+| the thirteen together | 1,887 | 1e-9 | 1.2822% | [1.1401%, 1.4243%] |
+
+r's mean square over the baseline, by phase and by class:
+
+| Phase | Rows | Mean square | Class | Rows | Mean square |
+|---|---:|---:|---|---:|---:|
+| 20-24 | 40,915 | 0.054035 | pawns only | 8,888 | 0.037320 |
+| 15-19 | 30,816 | 0.063268 | one minor | 8,176 | 0.019476 |
+| 10-14 | 35,548 | 0.045139 | B v B, opposite | 3,777 | 0.024396 |
+| 5-9 | 39,035 | 0.026155 | B v B, same | 2,171 | 0.032915 |
+| 2-4 | 36,622 | 0.025618 | minor v minor, other | 8,177 | 0.032173 |
+| 0-1 | 17,064 | 0.028771 | phase 2, other | 4,620 | 0.021453 |
+| | | | R v R | 8,801 | 0.028259 |
+| | | | phase 3-4, other | 9,076 | 0.018033 |
+| | | | phase 5-8 | 33,823 | 0.024962 |
+| | | | phase 9-14 | 40,760 | 0.043701 |
+
+The classes' last two bands are the phase table's 15-19 and 20-24.
+
+The label column is not read: it waits for BAS-O26's recorded result.
