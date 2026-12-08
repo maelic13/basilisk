@@ -123,4 +123,23 @@ line; the gate, its length and its rule do not change.
   the base mates at all three.
 - The registered prediction stands as written.
 
+#### AMENDMENT 4 — 2026-12-08, implementation, the cost read made exact, before any timing
+
+The hold is unchanged: a cost over 1.0% goes to research. Research ruled
+on 2026-12-08 that it is read before the fit, on the tables at 0, where
+both arms search the same tree and the difference is the code's cost
+alone. The maintainer's leave for the speed read is from 2026-12-07.
+
+- **Arms:** one source, `854d790`, `EVAL_RELATIONAL` off (the head) and
+  on, a pool of four final-PGO PEXT builds each (`tools/nps_pool.ps1`),
+  every build at `bench 13` 3,781,256.
+- **Read:** `tools/nps_read.ps1 -NoRegression`, all six cycles whatever
+  step 1 says (`-Extend -Force`), so that the figure held against 1.0%
+  is the six-cycle one. Nothing else runs on the host.
+- **The figure** is the estimate of the change over the six cycles; its
+  interval is printed beside it and decides nothing. A loss over 1.0% is
+  the hold.
+- A disturbed read by PROCESS's own rule is repeated once, and that is
+  recorded. A read is not repeated for its value.
+
 #### RESULT — append after exposure
