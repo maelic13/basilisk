@@ -2445,3 +2445,51 @@ the same day.
     goes to H.1's list with its net.
   - The read runs when the host is otherwise idle and delays nothing on
     the gate's path.
+
+## Implementation record — the fit of C.7.6, 2026-12-08: a Return, the correlation is under 0.95
+
+The fit ran once, at `8122a4e`, by Amendments 11 and 12
+(`tools/results/c76/fit`). **The registered comparison with the screen
+reads 0.788, under 0.95, so the fit returns to research. Nothing is baked,
+no test split is claimed, and no second fit has run.**
+
+- **Before it:** the rewrite is reverted (`c68cae9`, `493e819`).
+  `git diff 854d790 -- src tests` is empty. The ten items pass, and the
+  served hashes at the fixed random vector are `854d790`'s.
+- **The schedule did its work.** It stopped at epoch 3,174 because 200
+  epochs had gained under 1e-8, and kept that epoch. The largest move is
+  373 of a bound of 3,174. The constant for White is +12.2 and +4.4 units.
+- **The gain is the screen's.** Pooled validation, played scores at the
+  rounded vector: 0.08833974 to 0.08803787, +3.02e-4.
+- **The correlation, anchored form, 1,750 free slots:** 0.788. F10, F11
+  and F12 1.000; F6 0.897; F15 0.794.
+- **Values over 300:** one, the passer on the seventh blocked by the enemy
+  queen, +373 in the endgame.
+
+**Where the two differ** (`tools/results/c76/why_corr.py`, its log beside
+it; it reads stored vectors and fits nothing):
+
+- Within a piece, F15's fitted and stored squares correlate at 0.98 or
+  more in every half.
+- The middlegame levels of the knight, bishop and rook differ. Their
+  anchored means in F15, fitted against stored: N +149 and +43, B +118 and
+  +15, R +221 and +61. The endgame levels differ by 8 to 14 units the
+  other way, and the pawns' middlegame level by 14.
+- F6's cells, with their means removed, correlate at 0.76 (B), 0.88 (R)
+  and 0.98 (N) in the middlegame and at 0.95 or more in the endgame. The
+  differences are at thinly seen counts: weighed by rows they are 5 to 7
+  units.
+- **The likely cause, inferred:** the prior is not the same prior. The
+  screen held F6's levels at zero, so a piece's queenless level had to be
+  carried by F15's 64 squares. The tuner leaves F6's levels free, and the
+  same level costs far less penalty on 9 to 15 mobility cells. The
+  fitted means sit there: +134, +99 and +170 in F6, +15, +20 and +51 in
+  F15. The anchored form moves levels to one place and cannot undo a
+  weaker pull toward zero.
+- **As a function they are close.** The stored vector, rounded, gains
+  +2.88e-4 on the same validation. What the tables add to the played
+  score correlates at 0.988 over the 375,426 rows either vector moves:
+  26.5 and 26.2 units rms, and 4.1 for the difference. 0.05% of rows
+  differ by more than 50 units.
+- The validation stopped the fit, so its gain leans a little the
+  fitted vector's way.
