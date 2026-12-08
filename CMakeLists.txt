@@ -695,7 +695,8 @@ option(ABLATION "Expose the matched evaluation-ablation instrument (sets BASILIS
 # EVAL_RELATIONAL compiles in the evaluation's relational tables
 # (src/eval_rb_relational.h) and their slots (sets BASILISK_EVAL_RELATIONAL).
 # A final-PGO build of the arm also names it: BASILISK_PGO_ARM_OPTION and
-# BASILISK_PGO_ARM_STATE carry it to the child builds.
+# BASILISK_PGO_ARM_STATE carry it to the child builds, and the pgo target
+# refuses a tree whose two settings disagree.
 option(EVAL_RELATIONAL "Evaluate the relational tables (sets BASILISK_EVAL_RELATIONAL)" OFF)
 if(EVAL_RELATIONAL)
     add_compile_definitions(BASILISK_EVAL_RELATIONAL)
@@ -1257,6 +1258,7 @@ add_custom_target(pgo
         -DPGO_STATIC_RUNTIME=${STATIC_RUNTIME}
         -DPGO_ARM_OPTION=${BASILISK_PGO_ARM_OPTION}
         -DPGO_ARM_STATE=${BASILISK_PGO_ARM_STATE}
+        -DPGO_EVAL_RELATIONAL=${EVAL_RELATIONAL}
         -DPGO_EXECUTABLE_SUFFIX=${CMAKE_EXECUTABLE_SUFFIX}
         -DPGO_DIST_DIR=${_basilisk_pgo_dist_dir}
         -DPGO_DIST_HEADER=${_basilisk_version_header}

@@ -948,6 +948,13 @@ void test_relational(const std::vector<Row>& rows, Evaluator& ev) {
     EXPECT(mobility_moved > 500);
     end_section();
 
+    // The exits, the traced record and the served value are three paths through
+    // one function; at values the tables do not ship with they must agree.
+    begin_section("the served value is the record's");
+    for (size_t i = 0; i < boards.size(); i++)
+        EXPECT_EQ(ev.evaluate_undamped(boards[i]), moved_value[i]);
+    end_section();
+
     begin_section("an override or a draw verdict keeps its own value");
     int overrides = 0, verdicts = 0;
     for (size_t i = 0; i < boards.size(); i++) {
