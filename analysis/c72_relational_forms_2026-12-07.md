@@ -2310,3 +2310,40 @@ accepted with no blocking finding), closed by `854d790`:
 **The cost read is a hold:** the tables at 0 cost 2.07% [1.86%, 2.27%],
 about 8.8 ns a node, against a line of 1.0% (BAS-E72, *The cost read*).
 No fit has run.
+
+## Amendment 14 — research, 2026-12-08, the ruling on the cost hold, before the rewrite exists
+
+BAS-E72's cost read, taken before the fit as Amendment 13 moved it: the
+tables at 0 cost 2.07% of nodes a second, interval [1.86%, 2.27%],
+about 8.8 ns a node against the budget of 5.0. Over 1.0% it is a hold
+and comes to research. No fit has run.
+
+- **Ruling: one behaviour-neutral rewrite, then one new read at the
+  same line.** The cluster was admitted inside 5 ns on estimates. The
+  faithful answer to 8.8 ns is to bring the same function inside the
+  budget. The line does not move and the cluster does not change after
+  a result.
+- **The rewrite.** F15's pawn part is summed on a pawn-table miss and
+  kept in the pawn entry; its knight, bishop and rook part is read in
+  the piece loop beside F6; the two kings are read directly; the
+  separate walk over the board goes. This departs from A8.2's "a sum
+  over the pieces" in how it is computed only.
+  - Placement is unchanged: every part of F15 is added between the two
+    exits and only when neither side has a queen.
+  - The pawn entry does not grow past its present cache-line footprint.
+  - The same function, proved: A8.2's ten items and the four broken
+    builds again; the served hash at one fixed random nonzero vector
+    equals `854d790`'s on the fixture rows and both validations; a
+    known-bad (the pawn part added before the first exit) fails.
+  - Reviewed by the separate session before any timing.
+- **The one read** is BAS-E72's Amendment 4 again on the rewritten
+  code. Its result stands.
+  - At or under 1.0%: the fit runs, once.
+  - Over 1.0%: the work stops and goes to the maintainer. No second
+    rewrite and no third read: that would be reading until it passes.
+- **Not taken:** moving the line, which was set before the read;
+  dropping F15, which changes the admitted cluster after a result and
+  has no stored joint fit.
+- **§5's estimates were wrong by family.** Counted: F11 with F12 0.40
+  lookups a node against 2.6 estimated, F15 3.38 against 2.0, F6 1.10
+  against 0. The entry order rested on them. Recorded for C.7.7.

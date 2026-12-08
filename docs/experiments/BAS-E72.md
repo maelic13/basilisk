@@ -159,4 +159,18 @@ The work goes to research, and no fit has run.** Read as Amendment 4 says
   an arm agree within 0.3%, and the arms' ranges do not meet.
 - Every build benches 3,781,256, so both arms searched the same tree.
 
+#### AMENDMENT 5 — 2026-12-08, research, the ruling on the cost hold, before the rewrite exists
+
+The packet's Amendment 14. The 1.0% line and the candidate's function
+do not change.
+
+- **One behaviour-neutral rewrite** of how the tables are summed, with
+  the same function proved (the build's ten items, its four broken
+  builds, and the served hash at one fixed random vector equal to
+  `854d790`'s), and reviewed by the separate session before any timing.
+- **One new read** of the rewritten code: the method of Amendment 4,
+  the tables at 0 against the head. Its result stands.
+- At or under 1.0% the fit runs. Over 1.0% the work stops and goes to
+  the maintainer: no second rewrite and no third read.
+
 #### RESULT — append after exposure
