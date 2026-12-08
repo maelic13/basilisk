@@ -332,3 +332,25 @@ only hold a candidate back, so it cannot change that.
 by the registered rule `EVAL_RELATIONAL` stays off and the head stays at
 `bench 13` 3,781,256. C.7.6 closes `NO_CHANGE` and C.7.7 closes without a
 run. The retry record is H.1's.
+
+#### THE TWO POSITIONS, SEARCHED AFTERWARDS — 2026-12-08
+
+**Neither half point is the tables'.** Both gate arms searched the two
+positions the candidate misplayed, each from an empty hash, at the game's
+nodes, at 400,000 and at 2,000,000. The candidate holds the half point in
+all six of its searches, so H.1's record does not change
+(`tools/results/c76/trigger_positions.{py,txt}`; verdicts from Syzygy).
+
+| Position | Nodes | Candidate | Base |
+|---|---:|---|---|
+| Game 13612, `8/8/8/1pp2K1P/8/k7/8/8 b - - 0 43`; c5c4 was played and draws, only b5b4 wins | 163,920 | b5b4, +395 | b5b4, +388 |
+| | 400,000 | b5b4, +485 | b5b4, +445 |
+| | 2,000,000 | b5b4, +436 | b5b4, +479 |
+| Game 10863, `8/7B/3k4/3pp3/1b6/8/4K3/8 w - - 2 38`; e2d3 was played and loses, five moves draw | 90,907 | e2e3 draws, −168 | **e2d3 loses**, −250 |
+| | 400,000 | e2e3 draws, −238 | e2f3 draws, −191 |
+| | 2,000,000 | e2e3 draws, −460 | h7d3 draws, −390 |
+
+- The only losing move in the twelve searches is the base's, the same
+  e2d3, at the game's nodes.
+- The games' moves came from a hash filled by the game, which these
+  searches do not reproduce.
