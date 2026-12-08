@@ -59,5 +59,6 @@ PAWNLESS_SCALE_NORMAL	gauge	src/eval.h	inline constexpr int PAWNLESS_SCALE_NORMA
 KING_DANGER_MG_DIVISOR	king	src/eval_rb_king.h	score -= Score{danger * danger / 4096, eg};	4096	King danger quadratic middlegame divisor
 COMPLEXITY_EIGHTHS	complexity	src/eval_rb.h	- EVS(cx_offset)) / 8;	8	Complexity weights' unit: eighths, divided once
 GENERAL_SF_DEFAULT_MAX	scale	src/eval_rb.h	return std::min(64, (EVS(sf_default_base) + EVS(sf_default_pawn) * me.pawns[strong]) / 8);	64,8	Normal scale maximum (64) and its eighths
+PACKED_LIMIT	pawns	src/eval_rb_relational.h	inline constexpr int PACKED_LIMIT = 1000;	1000	The relational tables' largest value, so that a sum over every man fits 16 bits
 PAIR_FILES	pawns	src/eval_rb_relational.h	inline constexpr int PAIR_FILES = 2;          // two pawns further apart have no cell	2	The pawn-pair tables' reach in files
 MATE_DRIVE_EIGHTHS	drive	src/eval_endgame.h	+ (14 - king_dist) * EVS(drive_distance)) / 8);	14,8	Mate drive's king-distance base (14) and its weights' eighths
