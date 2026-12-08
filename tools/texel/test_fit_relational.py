@@ -43,6 +43,15 @@ def freedom() -> dict[str, np.ndarray]:
             for fid, name in tool.TABLES.items()}
 
 
+def from_zero(tuner: Path, root: Path) -> list[str]:
+    """The options that start the tuner with every relational value at 0, where the
+    tests' optima are measured from, whatever the header holds."""
+    slots = [(g, s, 0 if g[:-2] in surface.RELATIONAL_TABLES else v) for g, s, v in rel.slot_table(tuner)]
+    path = root / "from_zero.txt"
+    path.write_text(bake.format_vector(slots, bake.vector_hash(slots)), encoding="utf-8", newline="\n")
+    return ["--init", str(path)]
+
+
 def anchors() -> dict[tuple[str, int], str]:
     """The eight anchors, from made-up counts."""
     tables, _ = made_up(8)
@@ -298,15 +307,13 @@ class Stage(unittest.TestCase):
             train, validation, out = pool("train", 41), pool("validation", 42), root / "out.txt"
             # The schedule itself, with a shorter patience: the last of an option
             # given twice holds, and these few rows gain a little for ever.
-            text = rel.run_tuner(tuner, "--surface", str(manifest), "--tune", "surface", str(train), str(validation),
-                                 str(out), "--K-phase", "3.035776,1.140313", *tool.SCHEDULE,
+            text = rel.run_tuner(tuner, *from_zero(tuner, root), "--surface", str(manifest), "--tune", "surface",
+                                 str(train), str(validation), str(out), "--K-phase", "3.035776,1.140313", *tool.SCHEDULE,
                                  "--patience", "30", "--min-delta", "1e-5")
             stage = tool.read_stage(text)
             tool.check_free(text, manifest)
             # The driver's probe, on the right surface and on the tracked one.
-            seed = root / "seed.txt"
-            slots = rel.slot_table(tuner)
-            seed.write_text(bake.format_vector(slots, bake.vector_hash(slots)), encoding="utf-8", newline="\n")
+            seed = Path(from_zero(tuner, root)[1])
             for chosen, refused in ((manifest, False), (surface.RELATIONAL_MANIFEST, True)):
                 done = subprocess.run(tool.probe_command(tuner, seed, chosen, train, root / "probe.txt",
                                                          ["--K-phase", "3.035776,1.140313"]),
@@ -320,7 +327,7 @@ class Stage(unittest.TestCase):
             self.assertGreater(stage["epoch_kept"], 0)
             self.assertLess(stage["epochs_run"], 6000)
             vector = tool.driver.read_vector(out)
-            slots = rel.slot_table(tuner)
+            slots = tool.driver.read_vector(seed)
             moved = {g[:-2] for (g, s, v), (h, t, w) in zip(vector, slots) if v != w}
             self.assertEqual([(g, s) for g, s, _ in vector], [(g, s) for g, s, _ in slots])
             self.assertTrue(moved and moved <= set(surface.RELATIONAL_TABLES), moved)
@@ -355,8 +362,9 @@ class PlantedLevel(unittest.TestCase):
                 if rel.Position(fen).queenless and "R" in fen.split()[0].upper()]
         (cls.root / "probe").mkdir()
         probe = hand.Rows().rows_file(cls.root / "probe", fens)
-        rel.run_tuner(cls.tuner, "--dump-row-lines", str(probe), str(cls.root / "lines"))
-        rel.run_tuner(cls.tuner, "--dump-coeffs", str(probe), str(cls.root / "coeffs"))
+        cls.zero = from_zero(cls.tuner, cls.root)
+        rel.run_tuner(cls.tuner, *cls.zero, "--dump-row-lines", str(probe), str(cls.root / "lines"))
+        rel.run_tuner(cls.tuner, *cls.zero, "--dump-coeffs", str(probe), str(cls.root / "coeffs"))
         lines = [line.split() for line in (cls.root / "lines").read_text().splitlines()]
         played = np.array([float(p[1]) for p in lines])
         x = np.fromfile(cls.root / "coeffs", dtype="<f8").reshape(len(lines), -1)[:, [at[s] for s in slots]]
@@ -410,8 +418,8 @@ class PlantedLevel(unittest.TestCase):
                 row.anchor = f"level:rooks:{int(n[i])}"
         manifest, out = self.root / "surface.tsv", self.root / "out.txt"
         surface.write_manifest(rows, manifest)
-        text = rel.run_tuner(self.tuner, "--surface", str(manifest), "--tune", "surface", str(self.rows), str(self.rows),
-                             str(out), "--K", str(self.K), "--l2", str(self.L2), "--lr", "1.0", "--epochs", "6000",
+        text = rel.run_tuner(self.tuner, *self.zero, "--surface", str(manifest), "--tune", "surface", str(self.rows),
+                             str(self.rows), str(out), "--K", str(self.K), "--l2", str(self.L2), "--lr", "1.0", "--epochs", "6000",
                              "--patience", "300", "--min-delta", "1e-10", "--max-positions", "0")
         self.assertEqual("Level anchor: rooks" in text, anchored)
         value = {(g, s): v for g, s, v in tool.driver.read_vector(out)}
