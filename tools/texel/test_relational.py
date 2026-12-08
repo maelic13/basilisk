@@ -134,15 +134,16 @@ class ByHand(unittest.TestCase):
 
 class Cells(unittest.TestCase):
     def test_free_cells(self):
-        # On one file two pawns cannot share a rank, which the definition's
-        # arithmetic of 15 cells a distance does not see: 12 there.
+        # On one file two pawns cannot share a rank: 12 cells there, not 15.
         want = {"F1": 1, "F2": 57, "F3": 12 + 15 + 15, "F4": 35, "F5": 35, "F6": 38, "F7": 32, "F8": 32,
                 "F9": 60, "F10": 24, "F11": 297, "F12": 4 * 12 + 3 * 36 + 15 + 3 * 36, "F13": 128,
                 "F14": 128, "F15": 48 + 4 * 64}
         self.assertEqual({fid: len(f.cells) for fid, f in rel.FAMILIES.items()}, want)
         for f in (*rel.FAMILIES.values(), *rel.CONTROLS.values()):
             self.assertEqual(len(set(f.cells)), len(f.cells), f.fid)
-            self.assertEqual(f.slots, len(f.cells) * len(f.halves))
+        self.assertEqual({fid: f.slots for fid, f in rel.FAMILIES.items() if fid in ("F3", "F10", "F12", "F15")},
+                         {"F3": 84, "F10": 44, "F12": 558, "F15": 608})
+        self.assertEqual(sum(f.slots for f in rel.FAMILIES.values()), 2919)
 
     def test_every_pair_cell_is_reachable(self):
         for grid, cells in ((rel.OWN_PAIR, rel.OWN_PAIR_CELLS), (rel.OWN_FILES, rel.OWN_FILES_CELLS),
@@ -177,11 +178,64 @@ class Cells(unittest.TestCase):
                     self.assertIsNone(narrow[a][b])
             self.assertTrue(all(len(target) == 1 for target in into.values()))
 
-    def test_overlaps_name_a_nested_family_that_exists(self):
+    def test_a_nested_family_shares_its_control(self):
         for f in rel.FAMILIES.values():
-            self.assertTrue(f.overlaps, f.fid)
+            self.assertTrue(f.control, f.fid)
+            self.assertEqual(len(set(f.control)), len(f.control))
             if f.nests:
                 self.assertEqual(rel.FAMILIES[f.nests].placement, f.placement)
+                self.assertEqual(rel.FAMILIES[f.nests].control, f.control)
+
+    def test_held_families_are_read_only_by_name(self):
+        self.assertEqual({fid for fid, f in rel.FAMILIES.items() if f.held}, {"F13", "F14"})
+        self.assertEqual(len(rel.families_read()), 13)
+        self.assertEqual(rel.families_read(("F13",)), [f for f in rel.FAMILIES if f != "F14"])
+        for wrong in ("F2", "F99"):
+            with self.assertRaises(ValueError):
+                rel.families_read((wrong,))
+
+    def test_the_copies_are_the_enemy_king_in_the_endgame(self):
+        f = rel.FAMILIES["F10"]
+        self.assertEqual(sorted((half, f.cells[cell]) for half, cell in f.copies),
+                         [("eg", f"rank {r} their K") for r in range(4, 8)])
+
+    def test_a_levelled_run_holds_every_unit_once(self):
+        # What the anchor rests on: the cells of a run sum to a quantity that
+        # does not depend on where the units stand.
+        units = {
+            "F4": lambda p, r: len(p.white.ours[rel.P]) - len(p.black.ours[rel.P]),
+            "F5": lambda p, r: len(p.white.ours[rel.P]) - len(p.black.ours[rel.P]),
+            "F6": lambda p, r: (len(p.white.ours[rel.N + r]) - len(p.black.ours[rel.N + r])) * p.queenless,
+            "F7": lambda p, r: len(p.white.ours[rel.N + r]) - len(p.black.ours[rel.N + r]),
+            "F8": lambda p, r: len(p.white.ours[rel.N + r]) - len(p.black.ours[rel.N + r]),
+            "F9": lambda p, r: 1 if p.white_to_move else -1,
+            "F15": lambda p, r: 0,
+        }
+        self.assertEqual({fid for fid, f in rel.FAMILIES.items() if f.levels}, set(units))
+        for fid, unit in units.items():
+            f = rel.FAMILIES[fid]
+            held = [c for run in f.levels for c in run]
+            self.assertEqual(len(set(held)), len(held))
+            if fid == "F15":
+                self.assertEqual({f.cells[c][0] for c in held}, {"K"})
+                self.assertEqual(len(held), 64)
+            else:
+                self.assertEqual(sorted(held), list(range(len(f.cells))))
+            for fen in Symmetry.fens[:100]:
+                pos = rel.Position(fen)
+                row = f.counts(pos)
+                for i, run in enumerate(f.levels):
+                    self.assertEqual(sum(row.get(c, 0) for c in run), unit(pos, i), (fid, fen))
+
+    def test_a_cell_both_sides_fill_is_seen(self):
+        # a2 b2 against a7 b7: one duo a side, which nets to nothing.
+        pos = rel.Position("4k3/pp6/8/8/8/8/PP6/4K3 w - - 0 1")
+        f = rel.FAMILIES["F2"]
+        self.assertEqual(f.counts(pos), {})
+        self.assertEqual({f.cells[c]: n for c, n in f.seen(pos).items()}, {"1 2 2": 0})
+        # A piece and its mirror on one side fill nothing.
+        f = rel.FAMILIES["F13"]
+        self.assertEqual(f.seen(rel.Position("2k5/8/8/8/8/2N2N2/8/6K1 w - - 0 1")), {})
 
 
 class Symmetry(unittest.TestCase):
@@ -233,7 +287,7 @@ class Rows(unittest.TestCase):
             for i, fen in enumerate((fens[0], fens[2], fens[3])):
                 part = slice(counts.start[i], counts.start[i + 1])
                 got = dict(zip(counts.cell[part].tolist(), counts.count[part].tolist()))
-                self.assertEqual(got, rel.family("F2").counts(rel.Position(fen)))
+                self.assertEqual(got, rel.family("F2").seen(rel.Position(fen)))
             with self.assertRaises(ValueError):
                 rel.count_rows(rows, np.array([3, 999], dtype=np.int32), ("F2",), jobs=1)
 
@@ -266,7 +320,7 @@ class AgainstTheEngine(unittest.TestCase):
 
     def test_a_wrong_count_is_caught(self):
         f = rel.CONTROLS["KING_PROTECTOR"]
-        broken = rel.Family(f.fid, f.name, f.cells, rel.count_tempo, f.placement, overlaps=f.overlaps)
+        broken = rel.Family(f.fid, f.name, f.cells, rel.count_tempo, f.placement, control=f.control)
         rel.CONTROLS["KING_PROTECTOR"] = broken
         try:
             status, text = self.check(random_fens(100, seed=12))

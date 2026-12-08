@@ -9,7 +9,7 @@ asks whether it should.
 
 Each family is an entry of ``FAMILIES``: its cells, how they are counted, where
 in the evaluation the term would stand (its placement), its estimated cost and
-its line, the existing slots it overlaps and the family it nests. The cells are
+its line, the existing slots that control it and the family it nests. The cells are
 enumerated from the definition over the whole board, never from a written
 count, so ``cells`` prints what the definition says:
 
@@ -301,13 +301,16 @@ CONNECTED_CELLS = [f"rank {r} phalanx {ph} opposed {op} support {sup}"
 
 
 # ---------------------------------------------------------------------------
-# Counting: each function adds (cell, count) pairs, White less Black
+# Counting: each function adds (cell, count, side) triples. The count is signed,
+# White less Black; the side is 1 for White's and -1 for Black's, and only tells
+# a cell that both sides fill from one that neither does.
 # ---------------------------------------------------------------------------
-Add = Callable[[int, int], None]
+Add = Callable[[int, int, int], None]
 
 
 def count_tempo(pos: Position, add: Add) -> None:
-    add(0, 1 if pos.white_to_move else -1)
+    sign = 1 if pos.white_to_move else -1
+    add(0, sign, sign)
 
 
 def _count_own_pairs(grid):
@@ -319,7 +322,7 @@ def _count_own_pairs(grid):
                 for b in pawns[i + 1:]:
                     hit = row[b]
                     if hit:
-                        add(hit[0], sign)
+                        add(hit[0], sign, sign)
     return count
 
 
@@ -333,7 +336,7 @@ def _count_enemy_pairs(grid):
             for b in theirs:
                 hit = row[b]
                 if hit:
-                    add(*hit)
+                    add(*hit, hit[1])
     return count
 
 
@@ -341,14 +344,14 @@ def count_king_pawn_own(pos: Position, add: Add) -> None:
     for side in pos.sides():
         row = KING_PAWN[side.our_king]
         for p in side.ours[P]:
-            add(row[p], side.sign)
+            add(row[p], side.sign, side.sign)
 
 
 def count_king_pawn_enemy(pos: Position, add: Add) -> None:
     for side in pos.sides():
         row = KING_PAWN[side.their_king]
         for p in side.ours[P]:
-            add(row[p], side.sign)
+            add(row[p], side.sign, side.sign)
 
 
 def _diagonal(s: int, occ: int) -> int:
@@ -390,7 +393,7 @@ def count_mobility_queenless(pos: Position, add: Add) -> None:
     if pos.queenless:
         for side in pos.sides():
             for pt, m in mobility(side):
-                add(MOB_BASE[pt] + m, side.sign)
+                add(MOB_BASE[pt] + m, side.sign, side.sign)
 
 
 def count_piece_king_own(pos: Position, add: Add) -> None:
@@ -398,7 +401,7 @@ def count_piece_king_own(pos: Position, add: Add) -> None:
         f = file_of(side.our_king)
         for i, pt in enumerate(PIECES):
             for s in side.ours[pt]:
-                add(8 * i + abs(file_of(s) - f), side.sign)
+                add(8 * i + abs(file_of(s) - f), side.sign, side.sign)
 
 
 def count_piece_king_enemy(pos: Position, add: Add) -> None:
@@ -406,13 +409,14 @@ def count_piece_king_enemy(pos: Position, add: Add) -> None:
         f = file_of(side.their_king)
         for i, pt in enumerate(PIECES):
             for s in side.ours[pt]:
-                add(8 * i + abs(file_of(s) - f), side.sign)
+                add(8 * i + abs(file_of(s) - f), side.sign, side.sign)
 
 
 def count_opposition(pos: Position, add: Add) -> None:
     a, b = pos.white.our_king, pos.white.their_king
     cell = _KINGS_INDEX[abs(file_of(a) - file_of(b)), abs(rank_of(a) - rank_of(b))]
-    add(cell, 1 if pos.white_to_move else -1)
+    sign = 1 if pos.white_to_move else -1
+    add(cell, sign, sign)
 
 
 def count_passer_blocker(pos: Position, add: Add) -> None:
@@ -432,7 +436,7 @@ def count_passer_blocker(pos: Position, add: Add) -> None:
                 if any(up in side.ours[pt] for pt in (N, B, R, Q, K)):
                     who = 5
             if who is not None:
-                add((rank_of(s) - 4) * 6 + who, side.sign)
+                add((rank_of(s) - 4) * 6 + who, side.sign, side.sign)
 
 
 def _count_wing(enemy: bool):
@@ -444,7 +448,7 @@ def _count_wing(enemy: bool):
             for i, pt in enumerate(PIECES):
                 for s in side.ours[pt]:
                     cell, sign = row[s]
-                    add(32 * i + cell, sign * side.sign)
+                    add(32 * i + cell, sign * side.sign, side.sign)
     return count
 
 
@@ -453,14 +457,14 @@ def count_psqt_queenless(pos: Position, add: Add) -> None:
         for side in pos.sides():
             for pt in _PSQT_PIECES:
                 for s in side.ours[pt]:
-                    add(_PSQT_INDEX[pt, s], side.sign)
+                    add(_PSQT_INDEX[pt, s], side.sign, side.sign)
 
 
 def count_king_protector(pos: Position, add: Add) -> None:
     for side in pos.sides():
         for i, pt in enumerate((N, B)):
             for s in side.ours[pt]:
-                add(i, -side.sign * chess.square_distance(side.our_king, s))
+                add(i, -side.sign * chess.square_distance(side.our_king, s), side.sign)
 
 
 def count_connected(pos: Position, add: Add) -> None:
@@ -472,7 +476,7 @@ def count_connected(pos: Position, add: Add) -> None:
             support = (neighbours & RANK[s - 8]).bit_count()
             if phalanx or support:
                 opposed = bool(theirs & FORWARD_FILE[s])
-                add((((s >> 3) - 1) * 4 + phalanx * 2 + opposed) * 3 + support, side.sign)
+                add((((s >> 3) - 1) * 4 + phalanx * 2 + opposed) * 3 + support, side.sign, side.sign)
 
 
 # ---------------------------------------------------------------------------
@@ -485,10 +489,18 @@ BOTH = (MG, EG)
 @dataclass(frozen=True)
 class Family:
     """One table. ``placement`` names the tail weight its counts take
-    (``weights`` in relational_screen.py): ``first`` before the first lazy exit,
-    ``second`` between the two, ``served`` where the tempo enters, and
+    (``tail_weights`` in relational_screen.py): ``first`` before the first lazy
+    exit, ``second`` between the two, ``served`` where the tempo enters, and
     ``served_phase``, the same times (ph - 64) / 64. A served family has one
-    value a cell, the others one for each of ``halves``."""
+    value a cell, the others one for each of ``halves``.
+
+    ``control`` is the existing groups that hold part of what the table would
+    say: the screen frees them with and without the family. ``levels`` are runs
+    of cells of which every counted unit fills exactly one; each is fitted with
+    its count-weighted sum at zero, so it cannot carry a piece's value or a
+    tempo. ``copies`` are (half, cell) pairs that repeat an existing slot and
+    are not fitted. A ``held`` family is built and tested but read only when it
+    is named: it waits for a ruling on whether the form is allowed."""
     fid: str
     name: str
     cells: list[str]
@@ -497,20 +509,30 @@ class Family:
     halves: tuple[str, ...] = BOTH
     cost_ns: float = 0.0
     line: float = 2.0e-5
-    overlaps: tuple[str, ...] = ()
+    control: tuple[str, ...] = ()
     nests: str | None = None
+    levels: tuple[range, ...] = ()
+    copies: frozenset[tuple[str, int]] = frozenset()
+    held: bool = False
 
     @property
     def slots(self) -> int:
-        return len(self.cells) * len(self.halves)
+        return len(self.cells) * len(self.halves) - len(self.copies)
+
+    def seen(self, pos: Position) -> dict[int, int]:
+        """White's count less Black's of every cell that either side fills."""
+        net: dict[int, int] = {}
+        sided: dict[tuple[int, int], int] = {}
+
+        def add(cell: int, n: int, side: int) -> None:
+            net[cell] = net.get(cell, 0) + n
+            sided[cell, side] = sided.get((cell, side), 0) + n
+        self.count(pos, add)
+        return {cell: n for cell, n in net.items()
+                if n or sided.get((cell, 1), 0) or sided.get((cell, -1), 0)}
 
     def counts(self, pos: Position) -> dict[int, int]:
-        out: dict[int, int] = {}
-
-        def add(cell: int, n: int) -> None:
-            out[cell] = out.get(cell, 0) + n
-        self.count(pos, add)
-        return {cell: n for cell, n in out.items() if n}
+        return {cell: n for cell, n in self.seen(pos).items() if n}
 
 
 def pair(*names: str) -> tuple[str, ...]:
@@ -521,57 +543,80 @@ def pst(*pieces: str) -> tuple[str, ...]:
     return tuple(f"Pst{half}{piece}" for piece in pieces for half in ("Mg", "Eg"))
 
 
-OWN_PAIR_SLOTS = pair("Connected", "Isolated", "Backward", "Doubled", "WeakUnopposed", "WeakLever")
-ENEMY_PAIR_SLOTS = pair("BlockedPawn", "WeakLever", "Connected")
-OWN_KING_SLOTS = pair("KingProtector", "TrappedRook")
-ENEMY_KING_SLOTS = pair("RookOnKingRing", "BishopOnKingRing")
 FOUR = ("Knight", "Bishop", "Rook", "Queen")
+OWN_PAIR_CONTROL = (*pair("Connected", "Isolated", "Backward", "Doubled", "WeakUnopposed", "WeakLever"),
+                    *pst("Pawn"))
+ENEMY_PAIR_CONTROL = (*pair("BlockedPawn", "WeakLever", "WeakUnopposed", "Backward", "Doubled", "Connected"),
+                      "UnblockedStorm", *pair("BlockedStorm", "PassedRank", "PassedFile"), *pst("Pawn"))
+OWN_KING_CONTROL = (*pair("KingProtector", "TrappedRook"), *pst(*FOUR, "King"))
+ENEMY_KING_CONTROL = (*pair("RookOnKingRing", "BishopOnKingRing", "FlankAttacks"), *pst(*FOUR, "King"))
+BY_PIECE = tuple(range(8 * i, 8 * i + 8) for i in range(4))
 
 FAMILIES: dict[str, Family] = {f.fid: f for f in (
-    Family("F1", "TEMPO_NPM", ["phase slope"], count_tempo, "served_phase", ("served",),
-           0.5, overlaps=("Tempo",)),
-    Family("F2", "PAWN_PAIR_OWN", OWN_PAIR_CELLS, _count_own_pairs(OWN_PAIR), "first",
-           cost_ns=2.6, overlaps=OWN_PAIR_SLOTS),
-    Family("F3", "PAWN_PAIR_ENEMY", ENEMY_PAIR_CELLS, _count_enemy_pairs(ENEMY_PAIR), "first",
-           cost_ns=2.6, overlaps=ENEMY_PAIR_SLOTS),
-    Family("F4", "KING_PAWN_OWN", KING_PAWN_CELLS, count_king_pawn_own, "second",
-           cost_ns=4.5, line=4.0e-5,
-           overlaps=("ShelterStrength", "KingPawnDistanceEg", *pair("PawnlessFlank"))),
-    Family("F5", "KING_PAWN_ENEMY", KING_PAWN_CELLS, count_king_pawn_enemy, "second",
-           cost_ns=4.5, line=4.0e-5,
-           overlaps=("UnblockedStorm", *pair("BlockedStorm"), "PassedTheirKingEg")),
-    Family("F6", "MOBILITY_QUEENLESS", MOBILITY_CELLS, count_mobility_queenless, "second",
-           overlaps=pair("MobN", "MobB", "MobR")),
-    Family("F7", "PIECE_KING_OWN", PIECE_FILE_CELLS, count_piece_king_own, "second",
-           cost_ns=3.8, line=4.0e-5, overlaps=OWN_KING_SLOTS),
-    Family("F8", "PIECE_KING_ENEMY", PIECE_FILE_CELLS, count_piece_king_enemy, "second",
-           cost_ns=3.8, line=4.0e-5, overlaps=ENEMY_KING_SLOTS),
-    Family("F9", "OPPOSITION", OPPOSITION_CELLS, count_opposition, "first", (EG,),
-           0.5, overlaps=("Tempo",)),
-    Family("F10", "PASSER_BLOCKER", BLOCKER_CELLS, count_passer_blocker, "second",
-           cost_ns=0.5, overlaps=pair("PassedPath", "PassedRank")),
-    Family("F11", "PAWN_PAIR_OWN_FILES", OWN_FILES_CELLS, _count_own_pairs(OWN_FILES), "first",
-           cost_ns=2.6, overlaps=OWN_PAIR_SLOTS + pst("Pawn"), nests="F2"),
-    Family("F12", "PAWN_PAIR_ENEMY_FILES", ENEMY_FILES_CELLS, _count_enemy_pairs(ENEMY_FILES), "first",
-           cost_ns=2.6, overlaps=ENEMY_PAIR_SLOTS, nests="F3"),
-    Family("F13", "PIECE_WING_OWN", WING_CELLS, _count_wing(False), "second",
-           cost_ns=3.8, line=4.0e-5, overlaps=OWN_KING_SLOTS + pst(*FOUR)),
-    Family("F14", "PIECE_WING_ENEMY", WING_CELLS, _count_wing(True), "second",
-           cost_ns=3.8, line=4.0e-5, overlaps=ENEMY_KING_SLOTS + pst(*FOUR)),
-    Family("F15", "PSQT_QUEENLESS", PSQT_CELLS, count_psqt_queenless, "second",
-           cost_ns=2.0, line=4.0e-5, overlaps=pst("Pawn", "Knight", "Bishop", "Rook", "King")),
+    Family("F1", "TEMPO_NPM", ["phase slope"], count_tempo, "served_phase", ("served",), 0.2,
+           control=("Tempo",)),
+    Family("F2", "PAWN_PAIR_OWN", OWN_PAIR_CELLS, _count_own_pairs(OWN_PAIR), "first", BOTH, 1.3,
+           control=OWN_PAIR_CONTROL),
+    Family("F3", "PAWN_PAIR_ENEMY", ENEMY_PAIR_CELLS, _count_enemy_pairs(ENEMY_PAIR), "first", BOTH, 1.3,
+           control=ENEMY_PAIR_CONTROL),
+    Family("F4", "KING_PAWN_OWN", KING_PAWN_CELLS, count_king_pawn_own, "second", BOTH, 2.25, 4.0e-5,
+           control=("ShelterStrength", "KingPawnDistanceEg", *pair("PawnlessFlank"),
+                    "PassedOurKingEg", "PassedOurKingNextEg", *pst("Pawn", "King")),
+           levels=(range(35),)),
+    Family("F5", "KING_PAWN_ENEMY", KING_PAWN_CELLS, count_king_pawn_enemy, "second", BOTH, 2.25, 4.0e-5,
+           control=("UnblockedStorm", *pair("BlockedStorm"), "PassedTheirKingEg", *pair("PawnlessFlank"),
+                    *pst("Pawn", "King")),
+           levels=(range(35),)),
+    # The correction stands beside the mobility sum and never enters what king
+    # danger reads, so its weight is the plain one.
+    Family("F6", "MOBILITY_QUEENLESS", MOBILITY_CELLS, count_mobility_queenless, "second", BOTH, 0.0,
+           control=pair("MobN", "MobB", "MobR"),
+           levels=tuple(range(MOB_BASE[pt], MOB_BASE[pt] + MOB_SIZE[pt]) for pt in (N, B, R))),
+    Family("F7", "PIECE_KING_OWN", PIECE_FILE_CELLS, count_piece_king_own, "second", BOTH, 1.9, 4.0e-5,
+           control=OWN_KING_CONTROL, levels=BY_PIECE),
+    Family("F8", "PIECE_KING_ENEMY", PIECE_FILE_CELLS, count_piece_king_enemy, "second", BOTH, 1.9, 4.0e-5,
+           control=ENEMY_KING_CONTROL, levels=BY_PIECE),
+    Family("F9", "OPPOSITION", OPPOSITION_CELLS, count_opposition, "first", (EG,), 0.3,
+           control=("Tempo", "PstEgKing", "KingPawnDistanceEg"), levels=(range(60),)),
+    # Their king on the block square is the passer's distance 0 to it, which
+    # PassedTheirKingEg already prices in the endgame.
+    Family("F10", "PASSER_BLOCKER", BLOCKER_CELLS, count_passer_blocker, "second", BOTH, 0.4,
+           control=(*pair("PassedPath", "PassedRank"), "PassedTheirKingEg", "PassedOurKingEg"),
+           copies=frozenset((EG, 6 * r + 4) for r in range(4))),
+    Family("F11", "PAWN_PAIR_OWN_FILES", OWN_FILES_CELLS, _count_own_pairs(OWN_FILES), "first", BOTH, 1.3,
+           control=OWN_PAIR_CONTROL, nests="F2"),
+    Family("F12", "PAWN_PAIR_ENEMY_FILES", ENEMY_FILES_CELLS, _count_enemy_pairs(ENEMY_FILES), "first", BOTH, 1.3,
+           control=ENEMY_PAIR_CONTROL, nests="F3"),
+    Family("F13", "PIECE_WING_OWN", WING_CELLS, _count_wing(False), "second", BOTH, 1.9, 4.0e-5,
+           control=OWN_KING_CONTROL, held=True),
+    Family("F14", "PIECE_WING_ENEMY", WING_CELLS, _count_wing(True), "second", BOTH, 1.9, 4.0e-5,
+           control=ENEMY_KING_CONTROL, held=True),
+    # The king's level scores nothing, since the two kings cancel. The other
+    # pieces keep theirs: what a piece is worth without queens is part of the form.
+    Family("F15", "PSQT_QUEENLESS", PSQT_CELLS, count_psqt_queenless, "second", BOTH, 2.0, 4.0e-5,
+           control=(*pst("Pawn", "Knight", "Bishop", "Rook", "King"), "KingPawnDistanceEg", "ShelterStrength"),
+           levels=(range(_PSQT_INDEX[K, 0], _PSQT_INDEX[K, 0] + 64),)),
 )}
 
-# Existing terms, for the method gates and ``check``. Their slots are the
-# groups named in ``overlaps``, in the order of the cells within each half.
+# Existing terms, for the method gates and ``check``: ``control`` names the
+# term's own groups, in the order of the cells within each half.
 CONTROLS: dict[str, Family] = {f.fid: f for f in (
     Family("KING_PROTECTOR", "KING_PROTECTOR", ["N", "B"], count_king_protector, "second",
-           overlaps=pair("KingProtector")),
+           control=pair("KingProtector")),
     Family("CONNECTED", "CONNECTED", CONNECTED_CELLS, count_connected, "first",
-           overlaps=pair("Connected")),
+           control=pair("Connected")),
     Family("TEMPO", "TEMPO", ["side to move"], count_tempo, "served", ("served",),
-           overlaps=("Tempo",)),
+           control=("Tempo",)),
 )}
+
+
+def families_read(with_held: tuple[str, ...] = ()) -> list[str]:
+    """The families a read takes: every one that is not held, and the held ones
+    named."""
+    for fid in with_held:
+        if fid not in FAMILIES or not FAMILIES[fid].held:
+            raise ValueError(f"{fid} is not a held family")
+    return [fid for fid, f in FAMILIES.items() if not f.held or fid in with_held]
 
 
 def family(fid: str) -> Family:
@@ -587,7 +632,8 @@ def family(fid: str) -> Family:
 @dataclass
 class Counts:
     """A family's counts over the used rows, sparse: row i's cells are
-    ``cell[start[i]:start[i + 1]]``."""
+    ``cell[start[i]:start[i + 1]]``, every one either side fills, with the net
+    count, which may be zero."""
     start: np.ndarray
     cell: np.ndarray
     count: np.ndarray
@@ -606,7 +652,7 @@ def count_chunk(task: tuple[tuple[str, ...], list[str]]):
     for fen in fens:
         pos = Position(fen)
         for i, f in enumerate(chosen):
-            row = f.counts(pos)
+            row = f.seen(pos)
             sizes[i].append(len(row))
             for cell in sorted(row):
                 cells[i].append(cell)
@@ -732,8 +778,8 @@ def check(tuner: Path, rows: Path, limit: int) -> int:
         for i, (group, sub, _) in enumerate(slots):
             if sub == 0:
                 base[group] = i
-        groups = (*CONTROLS["KING_PROTECTOR"].overlaps, *CONTROLS["CONNECTED"].overlaps, "Tempo",
-                  *FAMILIES["F6"].overlaps, *pair("PassedRank"))
+        groups = (*CONTROLS["KING_PROTECTOR"].control, *CONTROLS["CONNECTED"].control, "Tempo",
+                  *FAMILIES["F6"].control, *pair("PassedRank"), "PassedTheirKingEg")
         run_tuner(tuner, "--dump-columns", str(rows), str(column_path), ",".join(groups), *extra)
         columns = np.fromfile(column_path, COLUMN)
     n = len(tail)
@@ -778,11 +824,11 @@ def check(tuner: Path, rows: Path, limit: int) -> int:
         f = CONTROLS[fid]
         count, weight = ours(f), tail[f.placement]
         compare(f"{fid}", np.hstack([count * weight[:, h:h + 1] for h in (0, 1)]),
-                engine(f.overlaps), everything)
+                engine(f.control), everything)
     compare("TEMPO", ours(CONTROLS["TEMPO"]) * tail["served"][:, None], engine(("Tempo",)), everything)
     f = FAMILIES["F6"]
     count, weight = ours(f), tail["second"]
-    theirs = engine(f.overlaps)
+    theirs = engine(f.control)
     mg = [0, 18, 46]     # the N, B and R middlegame tables within N Mg, N Eg, B Mg, B Eg, R Mg, R Eg
     size = [MOB_SIZE[pt] for pt in (N, B, R)]
     order = [j for m, s in zip(mg, size) for j in range(m, m + s)] + \
@@ -800,6 +846,11 @@ def check(tuner: Path, rows: Path, limit: int) -> int:
                 clean[i] &= s + 8 not in side.theirs[P]
     compare("passers by rank", np.hstack([ranks * weight[:, h:h + 1] for h in (0, 1)]),
             engine(pair("PassedRank")), clean)
+    # F10's copies: their king on the block square is the existing distance 0.
+    f = FAMILIES["F10"]
+    copied = [cell for _, cell in sorted(f.copies)]
+    compare("F10's copies of PassedTheirKingEg", ours(f)[:, copied] * weight[:, 1:2],
+            engine(("PassedTheirKingEg",))[:, [6 * r for r in range(4)]], everything)
     print("PASS" if not bad else "FAIL: the counts are not the engine's")
     return 1 if bad else 0
 
@@ -811,7 +862,7 @@ def print_cells() -> None:
     print(f"{'id':4} {'family':22} {'cells':>6} {'slots':>6}  {'placement':13} {'ns':>4} {'line':>7}  nests")
     for f in FAMILIES.values():
         print(f"{f.fid:4} {f.name:22} {len(f.cells):6d} {f.slots:6d}  {f.placement:13} "
-              f"{f.cost_ns:4.1f} {f.line:7.1e}  {f.nests or ''}")
+              f"{f.cost_ns:4.2f} {f.line:7.1e}  {f.nests or ''}{'(held)' if f.held else ''}")
     print(f"{'':4} {'total':22} {sum(len(f.cells) for f in FAMILIES.values()):6d} "
           f"{sum(f.slots for f in FAMILIES.values()):6d}")
 
