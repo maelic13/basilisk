@@ -36,7 +36,7 @@ not measured rankings.
 
 <!-- BEGIN GENERATED FROM docs/PLAN.md by `python tools/diag/check_roadmap.py --write-guide`; edit PLAN, not this block -->
 
-**Next step:** **C.8.3** `[R3]` The quiet stage's unread work: design — Claude Fable
+**Next step:** **C.8.5** `[R2]` Joint-fit investigation and registration — Claude Opus
 
 ### Phase A — Reset: documents, harness, instruments, baselines (EXTENDED)
 
@@ -123,8 +123,8 @@ the six-stage gating shape), are in
     - [x] **C.7.6** `[V]` Relational forms: fit and gate
     - [x] **C.7.7** `[V]` Further cycles while one accepts
 - [ ] **C.8** Joint re-fit on the new evaluation
-    - [ ] **C.8.3** `[R3]` The quiet stage's unread work: design
-    - [ ] **C.8.4** `[I2]` The quiet stage: build and gate
+    - [x] **C.8.3** `[R3]` The quiet stage's unread work: design
+    - [x] **C.8.4** `[I2]` The quiet stage: build and gate
     - [ ] **C.8.5** `[R2]` Joint-fit investigation and registration
     - [ ] **C.8.6** `[V]` The joint fit, PGO and gate
 - [ ] **C.9** `[V]` Freeze the classical evaluation

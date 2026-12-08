@@ -4257,7 +4257,9 @@ has lost games in both engines (BAS-X02).
   Since 2026-12-03 (C.4.5's close) the quiet stage's unread work runs
   first, as C.8.3 and C.8.4, so that the fit is made on the stage the
   engine keeps.
-    - [ ] **C.8.3** `[R3]` The quiet stage's unread work: design
+  C.8.3 closed `NO_CHANGE` on 2026-12-08 (BAS-S68), so the stage the
+  engine keeps is today's, and the fit is made on it.
+    - [x] **C.8.3** `[R3]` The quiet stage's unread work: design
       Added 2026-12-03 (maintainer, at C.4.5's close;
       `analysis/c45_node_split_2026-12-02.md` §9, §13, §14.2 and §18).
       The item was H.2's, and C.4.5's counts put both of its wastes
@@ -4301,12 +4303,44 @@ has lost games in both engines (BAS-X02).
         qualifies it (C.4.5's counting patch counts what a changed
         stage still scores and delivers) and the gate. It closes with
         a handoff, or with `NO_CHANGE`, which drops C.8.4.
-    - [ ] **C.8.4** `[I2]` The quiet stage: build and gate
+      **Closed 2026-12-08, `NO_CHANGE`: the refutation stage is not
+      built** (BAS-S68; `analysis/c83_quiet_stage_2026-12-08.md`). The
+      head stays at `bench 13` 3,781,256, and no game was played.
+      - **The forms, priced.** Only a refutation stage ahead of quiet
+        generation (two killers and a countermove, Stockfish 16's
+        shape) has a mechanism: it answers the stages a cutoff ends,
+        and those the count rule ends within the stored moves. Scoring
+        fewer quiets has no exact form. Futility ending the stage is a
+        pruning change of about 2% of the node. Futility before the
+        fetch has no exact form, since the check test chooses a
+        quiet's pruning branch.
+      - **The review** (independent, before any read) accepted the
+        design with changes: a stored move's encoding is tested, the
+        slots are read at the stage, and the stored moves are tried
+        whether or not the count rule has fired.
+      - **The count.** On the head's own tree, with the stored moves
+        kept and never delivered, they would save 10.0 ns a node,
+        2.65%, against the line of 11.4 ns (3%). The read is inside
+        the band that the unit times' convention decides, and was
+        ruled as frozen.
+      - **What it says.** A stored move is the cutting move in 47% of
+        cutoff stages, as predicted. But half the stages have no
+        stored move that passes, and the count rule closes a stage
+        inside them in 3.5% of its stages, where 16% was predicted.
+        Nine tenths of the saving is the cutoff route.
+      - **C.4.5's "32% against 20%"** compares unlike counts. Like for
+        like the gap to Stockfish 16 is 0.060 quiet stages a node, of
+        which the stored moves answer a little over half.
+      - The record and its retry trigger are in H.2.
+    - [x] **C.8.4** `[I2]` The quiet stage: build and gate
       Added 2026-12-03 with C.8.3, as the expected shape: C.8.3's
       handoff confirms, splits or replaces it. One gated change, as
       H.2's line said: built to the handoff, qualified by the counts
       C.8.3 registers, then its game gate, which is the maintainer's
       run. It lands before C.8.5 chooses the fit's surface.
+      **Closed 2026-12-08 without a build:** C.8.3 closed `NO_CHANGE`,
+      which drops this leaf. The handoff it would have built is the
+      packet's §9 as its Amendment 2 amends it.
     - [ ] **C.8.5** `[R2]` Joint-fit investigation and registration
       It was C.8.1 until 2026-12-03.
       From C.4.1 (2026-11-28; `analysis/c511_residual_2026-11-27.md`
@@ -4678,8 +4712,6 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.8.3 | RESEARCH | R3 | Not started |
-| C.8.4 | RESEARCH | I2 | Not started; C.8.3's handoff confirms, splits or replaces it |
 | C.8.5 | RESEARCH | R2 | Not started |
 | C.8.6 | RESEARCH | V | Not started |
 | C.9 | RESEARCH | V | Not started |
@@ -5522,6 +5554,24 @@ already repairing or a form it must choose anyway, and says so.
     (maintainer, at C.4.5's close). The line set here was a ceiling of
     3% of the node, and C.4.5 read both of the item's wastes over it:
     13.2% and 3.4%.
+    - **Back here since 2026-12-08** (C.8.3, `NO_CHANGE`; BAS-S68;
+      `analysis/c83_quiet_stage_2026-12-08.md`, Amendment 4). The
+      ceilings stand, but the one form with a mechanism reads under
+      the line: a refutation stage (two killers and a countermove)
+      would save 10.0 ns a node, 2.65%, by a count on the head's tree
+      that delivers nothing.
+    - **The record.** Half of the eligible stages have no stored move
+      that passes; where one exists it is the cutting move in 47% of
+      cutoff stages. The count rule closes a stage inside the stored
+      moves in 3.5% of its stages. A legality test at half its cost
+      leaves the figure at 10.8 ns.
+    - **Retry trigger:** the same count on a later classical head
+      reading 3% of that head's node or more. A retry first counts why
+      a slot is empty or refused. On the network head the stage is a
+      smaller share of a dearer node.
+    - **Not read:** futility ending the stage, about 2% of the node
+      and a pruning change. It is one item with "quiet checks after
+      the skip" above, since each undoes part of the other.
   Triumviratus review inputs (2026-11-03,
   `analysis/triumviratus_review_2026-11-03.md`; IDs are its items):
   - Causal reduction: quiet siblings that touch none of a sibling's
