@@ -1636,3 +1636,160 @@ control that passes (`KingProtector` at 0 explains 0.458% of r, interval
   misjudges pawn races statically (the rule of the square is the
   classical term) is a question for Phase C's defect list, not for
   C.7. Nothing is built from it here.
+
+## Amendment 8 — research, 2026-12-08, after the screen: the cluster, the build's handoff, the fit and §11's reading
+
+BAS-O26 ran once (`45b38d2`) and admits a cluster. Everything here was
+written after that result was seen. It changes no rule of the screen and
+reruns nothing. Two points change registered text of §9 and are marked
+as such.
+
+### A8.1 What the screen decided
+
+- **Admitted, in the registered order:** F6 `MOBILITY_QUEENLESS`, F11
+  `PAWN_PAIR_OWN_FILES`, F12 `PAWN_PAIR_ENEMY_FILES`, F10
+  `PASSER_BLOCKER`, F15 `PSQT_QUEENLESS`. Joint net +4.28e-4, bound
+  +4.14e-4, line 8.0e-5; +4.45e-4 on validation.
+- F11 and F12 take F2's and F3's places by the nested rule.
+- **Pass and do not fit the 5 ns:** F4 (+1.20e-4) and F5 (+6.4e-5). They
+  go to H.1's list with these nets and are not built here.
+- **Fail:** F1, F7, F8, F9. The label column says what kind of failure.
+- **H1 is falsified** by its stated falsifier, a joint net of 8.0e-5 or
+  more. The prediction of 2 passing families (band 0 to 4) missed high:
+  nine pass.
+- **What the size does not say.** The screen reads static loss on game
+  results. The first cycle's 1.19e-4 was a refit of existing terms and
+  came with +14.3 Elo; nothing shows that new forms convert at the same
+  rate. BAS-E72's registered prediction stands as written.
+
+### A8.2 The build (C.7.5): contract
+
+The candidate adds the five families to the engine with every new value
+at 0. The reference for every cell is the cell function of
+`tools/texel/relational.py` at `aaa78e4`; a difference between it and
+this text goes to research, and the tool's function is not changed to
+fit the engine.
+
+| Family | Computed | Key and placement | Slots, free of all |
+|---|---|---|---:|
+| F11, F12 | in `pawn_structure`, into `PawnEntry.score` | pawns only; before the first exit | 542 of 594; 482 of 558 |
+| F10 | the passers' loop | after the first exit | 44, and 4 fixed at 0 |
+| F6 | beside `m.mobility`, table chosen once an evaluation when neither side has a queen | after the first exit; never in the sum king danger reads | 76 of 76 |
+| F15 | a sum over pawns, knights, bishops, rooks and the king, only when neither side has a queen | after the first exit; no incremental sum | 606 of 608 |
+
+- **Every cell has a slot.** A cell under the screen's least count is a
+  fixed slot at 0, in the surface registry as fixed. F10's four endgame
+  cells that equal `PassedTheirKingEg` at distance 0 are fixed at 0.
+- **Shared slots are one slot:** a left-right mirrored pair in F11 and
+  F12; F12's side-swapped cell with the opposite sign.
+- **Invariants** (§5, `docs/DESIGN.md` §3): the score is White's until
+  the one conversion; a colour-mirrored position scores the negative;
+  the pawn entry is valid for exactly its pawn key; an override or a
+  verdict of the endgame layer serves its own value and no new term
+  reaches it; nothing new enters what `kd_shelter` or king danger reads.
+
+**What must pass before the build's review.**
+
+1. **Neutral at zero.** With every new slot at 0: `bench 13` is
+   3,781,256 and release CTest is green.
+2. **The same counts.** The tuner's coefficient columns for the new
+   slots equal the screen's prepared columns, tail weights included, on
+   every row of both corpora's validation splits: no mismatch. A
+   known-bad input (one cell function off by a file) must fail.
+3. **Mirrors, with random nonzero values in every new slot:** the
+   colour mirror scores the negative over the existing symmetry suite;
+   the left-right mirror leaves F11's and F12's sum unchanged.
+4. **By hand:** the positions `test_relational.py` counts by hand for
+   F6, F10, F11, F12 and F15, counted by the engine.
+5. **The pawn entry:** a hit and a recomputation agree, random values.
+6. **A queen appears:** positions one move before a promotion to a
+   queen and after it. F6 and F15 are off after, on before, in both
+   colours.
+7. **The slots' rails** are the registry's convention for a table of
+   their kind; the static score stays under the mate band at the rails.
+8. **Counts in a Diag build:** pawn-table misses a node, queenless
+   evaluations a node, passers a node. From them the build's own
+   estimate in ns a node, beside §5's 5.0.
+
+The build's review is a separate session's. Research arranges it when
+implementation reports items 1 to 8.
+
+### A8.3 The fit (C.7.6)
+
+- **Free slots — a change to §9, made after the result.** §9 freed the
+  admitted families' slots and fixed everything else. The screen's
+  joint net, which admitted the cluster, frees the cluster's control
+  beside it, and A3.8 checks the fit against that joint fit's values.
+  The two cannot both hold. C.7.6 frees what the joint fit freed: the
+  cluster's free slots and the free slots of the union of its
+  families' controls (A3.3). Everything else is fixed.
+  - Why this way: admission was of the tables with their overlapping
+    terms refitted. With the control fixed the screen reads +3.04e-4,
+    and the old terms keep values fitted to carry what the tables now
+    carry.
+  - What it risks: the candidate moves several hundred existing slots.
+    The control freed alone reads about +1e-6, and BAS-E71's refit
+    bought nothing, so a kept gate is not credited to a refit.
+- **Prior:** `--l2` 1e-11, the joint fit's strength, toward the seed:
+  the head's value for a control slot, 0 for a new one. The choice sat
+  at the grid's weak edge and is flagged; the grid is not extended.
+- **The constant for White** is carried as two nuisance columns, the
+  middlegame and endgame tail weights before the first exit, fitted and
+  never written to the vector or the engine. The tuner gains this with
+  a test: on a pool with a planted White bonus the constant recovers it
+  and a slot does not take it up.
+- **The check against the screen — the comparison's form is new.** The
+  screen fitted F6's tables and F15's king table with their levels
+  anchored (A3.2, N4); the tuner fits them free, and a king table's
+  level scores nothing. For the comparison only, both vectors are put
+  in the anchored form: each anchored table's train-row-weighted mean
+  over its free cells is removed in each half, and F6's removed mean a
+  piece is added to that piece's free cells of F15. The correlation of
+  the cluster's slots is the registered check: under 0.95 goes to
+  research. The correlation of the control slots' changes is reported
+  beside it. The baked values are the tuner's as fitted.
+- **Before the bake**, sent to research: slots at a rail; the twenty
+  largest movers among control slots; control slots that change sign;
+  the tuner's own validation gain beside the screen's +4.45e-4.
+- **Then, in this order, each a hold as BAS-E72 registers it:**
+  1. the pre-game check, once on each corpus's validation;
+  2. the test splits claimed once for the baked vector; the bound is
+     the pooled change less 1.645 bootstrap standard deviations (seed
+     720027), by a tool built with its test before the claim;
+  3. release CTest, `test_endgames --conversion` 24 of 24, the lazy-exit
+     audit beside the head's;
+  4. the cost in pooled nodes a second: over 1.0% goes to research;
+  5. the endgame bracket, both arms, read as A8.4 says;
+  6. the dry run, then 8,000 pairs.
+
+### A8.4 §11's reading, made exact
+
+The cohort is the bracket's 480 won positions at 21,000, 64,000 and
+190,000 nodes, both arms from their own runs. The head is BAS-E71's
+base; its runs are reused if the 21,000-node replay at the head is
+identical family by family, as BAS-E71's provenance rule had it.
+
+- **Fails, at a budget:** the arm's record for the position is not a
+  conversion (a clean-win discard or a rule-50 failure).
+- **Fails the position:** fails at two budgets or more.
+- **A hold**, any one of:
+  - an `engine_anomaly` or a `malformed_record` in the candidate at any
+    budget;
+  - among the positions exactly one arm fails, the candidate's count
+    against the base's by a one-sided sign test under 0.05;
+  - a rule-50 failure of the candidate at any budget, where the base
+    converts that position at all three, and the candidate's game
+    holds no discard of the win before the fifty-move draw.
+- A rule-50 failure that does not hold is recorded with its moves and
+  goes to the standing audit's family read.
+- The reader is a tool with tests on made-up reports of both signs: a
+  candidate worse by the sign test must hold, a base worse must not.
+
+This is this gate's reading. C.2.8.4's open tolerance is not settled by
+it.
+
+### A8.5 What stays open
+
+- F13 and F14 wait for the maintainer's ruling and are in no candidate.
+- The pool's White bias goes to C.7.7 with the next corpus's book.
+- The pawn-only reading of r (Step 3) goes to Phase C's defect list.
