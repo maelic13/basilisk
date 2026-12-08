@@ -15,20 +15,26 @@ and the played scores' hash on both sides of the bake.
 * **The surface** is the registry's with the tables (EVAL_RELATIONAL), every
   slot that is not a table's fixed. Nothing is ranked or frozen by a count
   here: the tables' fixed cells are ``relational_fixed_cells.tsv``.
+* **The anchors** are the screen's own. A level of a queenless mobility table
+  is the level of that piece's queenless squares, and a level of the kings'
+  squares is nothing at all, since the two kings cancel. So in each half each
+  piece's mobility cells and the kings' squares, weighed by the train rows that
+  fill them, sum to zero: eight level anchors, with the screen's counts. A fit
+  without them is another model. Under the same prior a level costs less on a
+  dozen mobility cells than on 64 squares, and it goes there.
 * **The schedule** is ``SCHEDULE``, one stage from the compiled header. K is the
   screen's pair, and the pool's constant for White is fitted beside the tables
   and written nowhere.
 * **The report**, ``report.json`` and ``report.txt``: the epochs, the constant,
-  the loss on the validations, the largest values, and the correlation of the
-  fitted tables with the screen's stored ones. ``fit`` ends there.
+  the loss on the validations, the largest values, each piece's level beside the
+  screen's, and the correlation of the fitted tables with the screen's stored
+  ones. ``fit`` ends there.
 
-**The anchored form.** A level of a queenless mobility table is the level of
-that piece's queenless squares, and a level of the kings' squares is nothing at
-all, since the two kings cancel. The screen held those levels at zero; the
-tuner leaves them free. For the comparison alone both vectors are put in the
-screen's form: each such table loses its mean over its free cells, weighed by
-the train rows that fill each cell, and the mobility tables' means go to their
-piece's squares. The correlation is over the free slots.
+**The anchored form.** For the comparison both vectors are put in the screen's
+form: each anchored table loses its mean over its free cells, weighed by the
+train rows that fill each cell, and the mobility tables' means go to their
+piece's squares. On a vector whose anchors held that moves nothing but what the
+rounding to integers left. The correlation is over the free slots.
 
 ``bake`` is a command of its own, for after the report has been read. It writes
 the fitted values into ``src/eval_rb_params.h``, rebuilds, checks that the
@@ -61,6 +67,7 @@ FitError = driver.FitError
 HEADER = ROOT / "src" / "eval_rb_params.h"
 SPLITS = ("train", "validation")
 FREE_SLOTS = 1750
+LEVEL_ANCHORS = 8
 LEAST_CORRELATION = 0.95
 LARGE = 300
 # The stage, fixed before the fit was run (the packet's Amendments 11 and 12). It
@@ -95,8 +102,9 @@ def join(parts: list[Path], out: Path) -> dict:
             "parts": [{"file": str(p), "sha256": driver.sha256(p)} for p in parts]}
 
 
-def tables_alone(rows: list[surface.Row]) -> list[surface.Row]:
-    """The manifest with every slot outside the relational tables held."""
+def tables_alone(rows: list[surface.Row], anchors: dict[tuple[str, int], str]) -> list[surface.Row]:
+    """The manifest with every slot outside the relational tables held, and
+    the screen's anchors on the tables' slots."""
     out = [surface.Row(**vars(row)) for row in rows]
     for row in out:
         if row.group[:-2] not in surface.RELATIONAL_TABLES and row.klass == "free":
@@ -105,6 +113,25 @@ def tables_alone(rows: list[surface.Row]) -> list[surface.Row]:
     free = [row for row in out if row.klass == "free"]
     if len(free) != FREE_SLOTS or any(row.stage != "linear" or row.anchor for row in free):
         raise FitError(f"{len(free)} free slots, not the tables' {FREE_SLOTS} linear ones")
+    for row in free:
+        row.anchor = anchors.get((row.group, row.sub), "")
+    named = {surface.anchor_set(row.anchor) for row in free if row.anchor}
+    if sum(bool(row.anchor) for row in free) != len(anchors) or len(named) != LEVEL_ANCHORS:
+        raise FitError(f"{len(named)} level anchors on free slots, not the screen's {LEVEL_ANCHORS}")
+    return out
+
+
+def level_anchors(designs: dict) -> dict[tuple[str, int], str]:
+    """Every anchored slot's anchor: the screen's own sets and train-row counts."""
+    out = {}
+    for fid, design in designs.items():
+        cells = rel.FAMILIES[fid].cells
+        for columns, weights in design.anchors:
+            half, cell = divmod(int(columns[0]), len(cells))
+            group = TABLES[fid] + HALVES[half]
+            name = f"level:{group}/{cells[cell].split()[0]}"
+            for column, weight in zip(columns, weights):
+                out[group, int(column) - half * len(cells)] = f"{name}:{int(weight)}"
     return out
 
 
@@ -141,6 +168,22 @@ class Tables:
                 level("F15", run)
         return out
 
+    def levels(self, values: dict[str, np.ndarray]) -> dict[str, list[float]]:
+        """Each piece's mean in its mobility table and over its squares, a half at
+        a time, weighed by train rows over the free cells."""
+        out = {}
+        for fid in ("F6", "F15"):
+            cells = rel.FAMILIES[fid].cells
+            for piece in dict.fromkeys(name.split()[0] for name in cells):
+                both = []
+                for h in range(2):
+                    at = np.array([c for c, name in enumerate(cells)
+                                   if name.split()[0] == piece and self.free[fid][h * len(cells) + c]])
+                    weight = self.seen[fid][at].astype(float)
+                    both.append(float(np.asarray(values[fid], float)[h * len(cells) + at] @ weight / weight.sum()))
+                out[f"{TABLES[fid]} {piece}"] = both
+        return out
+
     def correlation(self, one: dict[str, np.ndarray], two: dict[str, np.ndarray]) -> dict:
         """Over every free slot, and by family."""
         one, two = self.anchored(one), self.anchored(two)
@@ -153,16 +196,17 @@ class Tables:
                 "by_family": {fid: r([fid]) for fid in TABLES}}
 
 
-def screen_tables(work_dir: Path) -> tuple[Tables, dict[str, np.ndarray]]:
-    """The screen's freedom and train-row counts by family, and its stored
-    tables: the cluster alone, every existing value held."""
+def screen_tables(work_dir: Path) -> tuple[Tables, dict[str, np.ndarray], dict[tuple[str, int], str]]:
+    """The screen's freedom and train-row counts by family, its stored tables
+    (the cluster alone, every existing value held) and its anchors by slot."""
     import relational_screen as screen
     work = screen.Work(work_dir)
     rows = work.load()
-    free, seen = {}, {}
+    free, seen, designs = {}, {}, {}
     for fid in TABLES:
         f, counts = rel.FAMILIES[fid], work.counts(fid)
-        free[fid] = screen.family_design(f, counts, rows).active.copy()
+        designs[fid] = screen.family_design(f, counts, rows)
+        free[fid] = designs[fid].active.copy()
         row = np.repeat(np.arange(len(rows), dtype=np.int64), np.diff(counts.start))
         seen[fid] = np.bincount(counts.cell[rows.train[row]], minlength=len(f.cells))
     report = json.loads((work_dir / "screen" / "report.json").read_text(encoding="utf-8"))
@@ -176,7 +220,7 @@ def screen_tables(work_dir: Path) -> tuple[Tables, dict[str, np.ndarray]]:
         offset += width
     if offset != len(stored):
         raise FitError(f"the stored cluster has {len(stored)} values, not {offset}")
-    return Tables(free, seen), values
+    return Tables(free, seen), values, level_anchors(designs)
 
 
 def tables_of(vector: list[tuple[str, int, int]]) -> dict[str, np.ndarray]:
@@ -200,6 +244,7 @@ def largest(values: dict[str, np.ndarray], count: int = 20) -> list[dict]:
 
 
 SURFACE_LINE = re.compile(r"^Surface: (\d+) free linear slots, (\d+) mean anchors\.$", re.M)
+LEVEL_LINE = re.compile(r"^Level anchor: (\S+), (\d+) slots, weight (\d+)\.$", re.M)
 KEPT = re.compile(r"(?:Restored best holdout epoch|Best holdout was final epoch) (\d+) \(holdout=([0-9.e+-]+)\)")
 TRAVEL = re.compile(r"Largest move ([0-9.e+-]+) of the schedule's bound ([0-9.e+-]+) \(lr [0-9.]+ x (\d+) epochs\)")
 CONSTANT = re.compile(r"Constant for White: ([+-][0-9.]+) ([+-][0-9.]+) units, not written; holdout without it ([0-9.]+)")
@@ -210,7 +255,16 @@ def check_free(text: str, manifest: Path) -> None:
     said = SURFACE_LINE.search(text)
     if not said or (int(said[1]), int(said[2])) != (FREE_SLOTS, 0):
         raise FitError(f"the tuner says {said[0] if said else 'nothing'!r}, not {FREE_SLOTS} free linear slots")
-    knobs = [row for row in surface.read_manifest(manifest) if row.stage == "kingsafety"]
+    rows = surface.read_manifest(manifest)
+    asked: dict[str, list[int]] = {}
+    for row in rows:
+        if row.anchor.startswith("level:"):
+            name, weight = row.anchor.removeprefix("level:").rsplit(":", 1)
+            asked.setdefault(name, []).append(int(weight))
+    heard = {name: (int(slots), int(weight)) for name, slots, weight in LEVEL_LINE.findall(text)}
+    if len(heard) != LEVEL_ANCHORS or heard != {name: (len(w), sum(w)) for name, w in asked.items()}:
+        raise FitError(f"the tuner holds {len(heard)} level anchors, {sorted(heard)}, not the manifest's {len(asked)}")
+    knobs = [row for row in rows if row.stage == "kingsafety"]
     if knobs:
         raise FitError(f"{len(knobs)} king-safety slots are free, e.g. {knobs[0].group}[{knobs[0].sub}]")
 
@@ -283,10 +337,11 @@ def cmd_fit(args) -> int:
     run.step("surface-check", [*surface_tool, "check", "--tuner", str(tuner), "--manifest",
                                str(surface.RELATIONAL_MANIFEST)])
     fitted = args.out / "surface.tsv"
-    surface.write_manifest(tables_alone(surface.read_manifest(surface.RELATIONAL_MANIFEST)), fitted,
-                           "the relational tables alone")
+    tables, stored, anchors = screen_tables(args.work)
+    surface.write_manifest(tables_alone(surface.read_manifest(surface.RELATIONAL_MANIFEST), anchors), fitted,
+                           "the relational tables alone, under the screen's anchors")
     rec["surface"] = {"base_sha256": driver.sha256(surface.RELATIONAL_MANIFEST), "sha256": driver.sha256(fitted),
-                      "free": FREE_SLOTS}
+                      "free": FREE_SLOTS, "level_anchors": LEVEL_ANCHORS}
     rec["pool"] = {split: join([Path(c["dir"]) / f"{split}.csv" for c in prepared["corpora"].values()],
                                args.out / f"{split}.csv") for split in SPLITS}
     train, validation = (args.out / f"{split}.csv" for split in SPLITS)
@@ -324,11 +379,11 @@ def cmd_fit(args) -> int:
     if strayed or len(vector) != len(registry):
         raise FitError(f"the fit moved {len(strayed)} existing values, e.g. {strayed[:1]}")
     values = tables_of(vector)
-    tables, stored = screen_tables(args.work)
     for fid, v in values.items():
         if v[~tables.free[fid]].any():
             raise FitError(f"{TABLES[fid]}: a fixed cell moved")
     rec["correlation"] = tables.correlation(values, stored)
+    rec["levels"] = {"fitted": tables.levels(values), "screen": tables.levels(stored)}
     rec["largest"] = largest(values)
     run.save()
     write_report(args.out, rec)
@@ -348,11 +403,15 @@ def write_report(out: Path, rec: dict) -> None:
              f"correlation with the screen's stored tables, anchored form, {c['slots']} free slots: {c['all']:.4f} "
              f"({'at or over' if c['all'] >= LEAST_CORRELATION else 'UNDER'} {LEAST_CORRELATION})",
              "  " + ", ".join(f"{fid} {r:.3f}" for fid, r in c["by_family"].items()),
+             "each piece's level, middlegame and endgame, fitted against the screen's:",
+             *(f"  {name:16} {mg:+7.1f} {eg:+7.1f}   {rec['levels']['screen'][name][0]:+7.1f} "
+               f"{rec['levels']['screen'][name][1]:+7.1f}" for name, (mg, eg) in rec["levels"]["fitted"].items()),
              f"largest values ({len(over)} over {LARGE} units):"]
     lines += [f"  {e['table']:16} {e['name']:22} {e['value']:+d}" for e in rec["largest"]]
     (out / "report.txt").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     (out / "report.json").write_text(json.dumps({k: rec[k] for k in (
-        "source_revision", "stage", "seed_loss", "final_loss", "correlation", "largest", "played_hash_final")},
+        "source_revision", "stage", "seed_loss", "final_loss", "correlation", "levels", "largest",
+        "played_hash_final")},
         indent=1) + "\n", encoding="utf-8", newline="\n")
 
 

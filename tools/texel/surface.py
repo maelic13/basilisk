@@ -14,7 +14,10 @@ picks its registry's manifest by default. Each row gives:
 * the stage that fits a free slot: ``linear`` (the gradient fit) or
   ``kingsafety`` (the finite-difference descent);
 * an anchor: ``mean:<set>`` keeps a set's mean at the seed where only the
-  set's shape is identified;
+  set's shape is identified, and ``level:<set>:<weight>`` keeps a set's
+  weighted sum there, each slot giving its own weight
+  (``fit_relational.py`` writes those into its run's manifest; no tracked
+  manifest has one);
 * a king-safety knob's bounds and first step;
 * the reason.
 
@@ -63,6 +66,7 @@ table. A seed's orientation is checked where a table is imported, by
 from __future__ import annotations
 
 import argparse
+import re
 import subprocess
 import sys
 import tempfile
@@ -416,6 +420,11 @@ def read_manifest(path: Path) -> list[Row]:
     return rows
 
 
+def anchor_set(anchor: str) -> str:
+    """The set an anchor names, its slot's own weight left out."""
+    return anchor.rsplit(":", 1)[0] if anchor.startswith("level:") else anchor
+
+
 def invariants(rows: list[Row]) -> list[str]:
     """What every manifest must hold, the tracked one and every derived one."""
     errors = []
@@ -433,9 +442,9 @@ def invariants(rows: list[Row]) -> list[str]:
             if not (lo <= row.seed <= hi) or step < 1:
                 errors.append(f"{where}: seed {row.seed} outside [{lo}, {hi}] or step {step}")
         if row.anchor:
-            if not row.anchor.startswith("mean:"):
+            if not re.fullmatch(r"mean:[^:]+|level:[^:]+:[1-9][0-9]*", row.anchor):
                 errors.append(f"{where}: anchor {row.anchor!r}")
-            anchors.setdefault(row.anchor, []).append(row)
+            anchors.setdefault(anchor_set(row.anchor), []).append(row)
         if row.klass == "fixed" and row.reason.startswith(("dead", "structural zero")) and row.seed != 0:
             errors.append(f"{where}: a dead slot holds {row.seed}, not 0")
     for name, members in anchors.items():
@@ -449,8 +458,10 @@ def summary(rows: list[Row]) -> str:
     for row in rows:
         key = row.klass if row.klass != "free" else f"free {row.stage}"
         counts[key] = counts.get(key, 0) + 1
-    anchors = len({row.anchor for row in rows if row.anchor})
-    return ", ".join(f"{n} {k}" for k, n in sorted(counts.items())) + f"; {anchors} mean anchors"
+    names = {anchor_set(row.anchor) for row in rows if row.anchor}
+    levels = sum(name.startswith("level:") for name in names)
+    return (", ".join(f"{n} {k}" for k, n in sorted(counts.items())) + f"; {len(names) - levels} mean anchors"
+            + (f", {levels} level anchors" if levels else ""))
 
 
 def cmd_build(args) -> int:
@@ -490,6 +501,8 @@ def constrained_basis(free: list[int], rows: list[Row]):
     """An orthonormal basis of the free linear directions the anchors allow:
     each mean anchor removes the direction that moves its whole set alike."""
     import numpy as np
+    if any(rows[slot].anchor.startswith("level:") for slot in free):
+        raise SystemExit("error: the rank under level anchors is not read here; the manifest has one")
     position = {slot: k for k, slot in enumerate(free)}
     sets: dict[str, list[int]] = {}
     for slot in free:

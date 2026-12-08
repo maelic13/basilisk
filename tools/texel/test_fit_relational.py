@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
 """Tests for fit_relational.py: the joined rows, the surface that frees the
-tables alone, the anchored form and the tuner's log.
+tables alone under the screen's anchors, the anchored form and the tuner's log.
 
     python tools/texel/test_fit_relational.py
 
-One stage on made-up rows needs a basilisk-texel built with EVAL_RELATIONAL=ON,
-named by BASILISK_TEXEL_RELATIONAL, and is skipped without it.
+Two tests need a basilisk-texel built with EVAL_RELATIONAL=ON, named by
+BASILISK_TEXEL_RELATIONAL, and are skipped without it: one stage on made-up rows,
+and a planted rook level, which the squares must take and the mobility table must
+not, at the exact least loss under the anchor.
 """
 
 from __future__ import annotations
 
+import math
 import os
 import subprocess
 import sys
@@ -38,6 +41,21 @@ def freedom() -> dict[str, np.ndarray]:
     return {fid: np.array([free[name + half, c] for half in tool.HALVES
                            for c in range(len(rel.FAMILIES[fid].cells))])
             for fid, name in tool.TABLES.items()}
+
+
+def anchors() -> dict[tuple[str, int], str]:
+    """The eight anchors, from made-up counts."""
+    tables, _ = made_up(8)
+    out = {}
+    for fid in ("F6", "F15"):
+        cells = rel.FAMILIES[fid].cells
+        for h, half in enumerate(tool.HALVES):
+            for run in rel.FAMILIES[fid].levels:
+                for c in run:
+                    if tables.free[fid][h * len(cells) + c]:
+                        group = tool.TABLES[fid] + half
+                        out[group, c] = f"level:{group}/{cells[c].split()[0]}:{tables.seen[fid][c]}"
+    return out
 
 
 def made_up(seed: int) -> tuple[tool.Tables, dict[str, np.ndarray]]:
@@ -75,7 +93,7 @@ class Pool(unittest.TestCase):
 class Surface(unittest.TestCase):
     def test_only_the_tables_are_free(self):
         rows = surface.read_manifest(surface.RELATIONAL_MANIFEST)
-        alone = tool.tables_alone(rows)
+        alone = tool.tables_alone(rows, anchors())
         self.assertEqual(surface.invariants(alone), [])
         free = [r for r in alone if r.klass == "free"]
         self.assertEqual(len(free), 1750)
@@ -83,6 +101,8 @@ class Surface(unittest.TestCase):
         for before, after in zip(rows, alone):
             self.assertEqual((before.group, before.sub, before.seed), (after.group, after.sub, after.seed))
             if before.group[:-2] in surface.RELATIONAL_TABLES:
+                self.assertEqual(after.anchor, anchors().get((after.group, after.sub), ""))
+                after.anchor = ""
                 self.assertEqual(before.cells(), after.cells())
         for r in free:
             self.assertNotIn((r.group[:-2], r.sub), FIXED)
@@ -91,20 +111,49 @@ class Surface(unittest.TestCase):
         rows = surface.read_manifest(surface.RELATIONAL_MANIFEST)
         next(r for r in rows if r.group == "PawnPairOwnMg" and r.klass == "free").fixed("one fewer")
         with self.assertRaises(tool.FitError):
-            tool.tables_alone(rows)
+            tool.tables_alone(rows, anchors())
 
+    def test_anchors_that_are_not_the_screens_are_refused(self):
+        rows = surface.read_manifest(surface.RELATIONAL_MANIFEST)
+        kings = {key: a for key, a in anchors().items() if "PstQueenless" not in a}
+        fixed = next(r for r in rows if r.group == "PstQueenlessMg" and r.klass == "fixed")
+        for bad in ({}, kings, anchors() | {(fixed.group, fixed.sub): "level:PstQueenlessMg/K:5"}):
+            with self.assertRaises(tool.FitError):
+                tool.tables_alone(rows, bad)
+
+    def test_the_anchors_are_the_screens_sets_and_counts(self):
+        """From the screen's own design of made-up rows: every free cell of an
+        anchored table, with the train rows that fill it."""
+        class Design:
+            def __init__(self, *sets):
+                self.anchors = sets
+        n = len(rel.FAMILIES["F6"].cells)
+        got = tool.level_anchors({"F6": Design((np.array([0, 2]), np.array([7.0, 9.0])),
+                                               (np.array([n + 23, n + 24]), np.array([3.0, 4.0])))})
+        self.assertEqual(got, {("MobQueenlessMg", 0): "level:MobQueenlessMg/N:7",
+                               ("MobQueenlessMg", 2): "level:MobQueenlessMg/N:9",
+                               ("MobQueenlessEg", 23): "level:MobQueenlessEg/R:3",
+                               ("MobQueenlessEg", 24): "level:MobQueenlessEg/R:4"})
 
     def test_the_tuners_count_must_be_the_tables_alone(self):
         rows = surface.read_manifest(surface.RELATIONAL_MANIFEST)
         with tempfile.TemporaryDirectory() as tmp:
             alone, tracked = Path(tmp) / "alone.tsv", surface.RELATIONAL_MANIFEST
-            surface.write_manifest(tool.tables_alone(rows), alone)
-            good = "Surface: 1750 free linear slots, 0 mean anchors.\n"
+            surface.write_manifest(tool.tables_alone(rows, anchors()), alone)
+            sets: dict[str, list[int]] = {}
+            for anchor in anchors().values():
+                _, name, weight = anchor.split(":")
+                sets.setdefault(name, []).append(int(weight))
+            self.assertEqual(len(sets), 8)
+            lines = [f"Level anchor: {name}, {len(w)} slots, weight {sum(w)}.\n" for name, w in sets.items()]
+            slots = "Surface: 1750 free linear slots, 0 mean anchors.\n"
+            good = slots + "".join(lines)
             tool.check_free(good, alone)
             # The tracked manifest frees 3,012 linear slots and 59 knobs.
-            for text, manifest in (("Surface: 3012 free linear slots, 26 mean anchors.\n", alone),
-                                   ("Surface: 1750 free linear slots, 3 mean anchors.\n", alone), ("", alone),
-                                   (good, tracked)):
+            for text, manifest in (("Surface: 3012 free linear slots, 26 mean anchors.\n" + "".join(lines), alone),
+                                   ("Surface: 1750 free linear slots, 3 mean anchors.\n" + "".join(lines), alone),
+                                   ("", alone), (good, tracked), (slots, alone), (slots + "".join(lines[1:]), alone),
+                                   (good.replace("weight ", "weight 1", 1), alone)):
                 with self.assertRaises(tool.FitError):
                     tool.check_free(text, manifest)
 
@@ -170,6 +219,18 @@ class AnchoredForm(unittest.TestCase):
         self.assertEqual(n6, 38)
 
 
+    def test_a_pieces_level_is_its_weighted_mean(self):
+        tables, values = made_up(6)
+        n = len(rel.FAMILIES["F6"].cells)
+        values["F6"][n + 23:n + 38] = 12.0
+        got = tables.levels(values)
+        self.assertEqual(set(got), {f"MobQueenless {p}" for p in "NBR"} | {f"PstQueenless {p}" for p in "PNBRK"})
+        self.assertAlmostEqual(got["MobQueenless R"][1], 12.0)
+        anchored = tables.levels(tables.anchored(values))
+        self.assertAlmostEqual(anchored["MobQueenless R"][1], 0.0)
+        self.assertAlmostEqual(anchored["PstQueenless R"][1], got["PstQueenless R"][1] + 12.0)
+
+
 class Schedule(unittest.TestCase):
     def test_the_command_carries_the_registered_schedule(self):
         paths = [Path(name) for name in ("tuner", "seed", "surface", "train", "validation", "out")]
@@ -218,7 +279,7 @@ class Stage(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             manifest = root / "surface.tsv"
-            surface.write_manifest(tool.tables_alone(surface.classify(surface.registry(tuner))), manifest)
+            surface.write_manifest(tool.tables_alone(surface.classify(surface.registry(tuner)), anchors()), manifest)
 
             def pool(name: str, seed: int) -> Path:
                 # A made-up result: whoever has more pawns wins, whatever else stands.
@@ -265,6 +326,112 @@ class Stage(unittest.TestCase):
             self.assertTrue(moved and moved <= set(surface.RELATIONAL_TABLES), moved)
             fixed = {fid: v[~freedom()[fid]] for fid, v in tool.tables_of(vector).items()}
             self.assertFalse(any(v.any() for v in fixed.values()))
+            # The anchors hold but for the rounding of each value to an integer.
+            levels = made_up(8)[0].levels(tool.tables_of(vector))
+            for name in ("MobQueenless N", "MobQueenless B", "MobQueenless R", "PstQueenless K"):
+                self.assertLess(max(map(abs, levels[name])), 0.5, name)
+
+
+@unittest.skipUnless(os.environ.get("BASILISK_TEXEL_RELATIONAL"),
+                     "BASILISK_TEXEL_RELATIONAL names no tuner with the relational tables")
+class PlantedLevel(unittest.TestCase):
+    """Results in which a rook without queens is worth 200 more in the middlegame,
+    with the rook's queenless mobility cells and squares free. The two tables hold
+    that level alike, so the prior decides where it goes: mostly to the fifteen
+    mobility cells, unless the anchor forbids it."""
+    LEVEL, K, L2, COPIES = 200.0, 1.0, 1e-11, 40
+    MOBILITY, SQUARES = ("MobQueenlessMg", range(23, 38)), ("PstQueenlessMg", range(176, 240))
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.tmp.cleanup)
+        cls.root = Path(cls.tmp.name)
+        cls.tuner = Path(os.environ["BASILISK_TEXEL_RELATIONAL"])
+        cls.registry = surface.registry(cls.tuner)
+        at = {(r.group, r.sub): r.index for r in cls.registry}
+        slots = [(group, c) for group, cells in (cls.MOBILITY, cls.SQUARES) for c in cells]
+        fens = [fen for fen in hand.random_fens(5000, seed=51)
+                if rel.Position(fen).queenless and "R" in fen.split()[0].upper()]
+        (cls.root / "probe").mkdir()
+        probe = hand.Rows().rows_file(cls.root / "probe", fens)
+        rel.run_tuner(cls.tuner, "--dump-row-lines", str(probe), str(cls.root / "lines"))
+        rel.run_tuner(cls.tuner, "--dump-coeffs", str(probe), str(cls.root / "coeffs"))
+        lines = [line.split() for line in (cls.root / "lines").read_text().splitlines()]
+        played = np.array([float(p[1]) for p in lines])
+        x = np.fromfile(cls.root / "coeffs", dtype="<f8").reshape(len(lines), -1)[:, [at[s] for s in slots]]
+        rook = x[:, len(cls.MOBILITY[1]):].sum(axis=1)
+        expected = 1 / (1 + np.exp(-cls.K * (played + cls.LEVEL * rook) / 400))
+        text = probe.read_text(encoding="utf-8").splitlines()
+        rows, wins = text[:2], np.rint(expected * cls.COPIES).astype(int)
+        for (number, *_), won in zip(lines, wins):
+            row = text[int(number) - 1]
+            rows += [row.replace(",0.5,", ",1,", 1)] * won + [row.replace(",0.5,", ",0,", 1)] * (cls.COPIES - won)
+        cls.rows = cls.root / "rows.csv"
+        cls.rows.write_text("\n".join(rows) + "\n", encoding="utf-8", newline="\n")
+        cls.seen = (x != 0).sum(axis=0)
+        cls.on = np.flatnonzero(cls.seen)
+        cls.x, cls.played, cls.result, cls.slots = x, played, wins / cls.COPIES, slots
+
+    def weights(self, anchored: bool) -> np.ndarray:
+        n = np.where(np.arange(len(self.slots)) < len(self.MOBILITY[1]), self.seen, 0).astype(float)
+        return n if anchored else np.zeros_like(n)
+
+    def optimum(self, anchored: bool) -> np.ndarray:
+        """The least mean loss plus the prior, with the weighted sum at zero, by
+        Newton's method on the model the tuner descends."""
+        x, n = self.x[:, self.on], self.weights(anchored)[self.on]
+        theta, unit = np.zeros(len(self.on)), n / (np.linalg.norm(n) or 1)
+        for _ in range(60):
+            p = 1 / (1 + np.exp(-self.K * (self.played + x @ theta) / 400))
+            slope = p * (1 - p) * self.K / 400
+            grad = -2 * x.T @ ((self.result - p) * slope) / len(x) + 2 * self.L2 * theta
+            h = 2 * (x * (slope ** 2)[:, None]).T @ x / len(x) + 2 * self.L2 * np.eye(len(theta))
+            move = np.linalg.solve(h, grad)
+            if anchored:
+                across = np.linalg.solve(h, unit)
+                move -= across * (unit @ move) / (unit @ across)
+            theta -= move
+        self.assertLess(np.abs(move).max(), 1e-6)
+        out = np.zeros(len(self.slots))
+        out[self.on] = theta
+        return out
+
+    def fit(self, anchored: bool) -> np.ndarray:
+        rows = [surface.Row(**vars(r)) for r in surface.classify(self.registry)]
+        n, free = self.weights(anchored), {self.slots[i]: i for i in self.on}
+        for row in rows:
+            i = free.get((row.group, row.sub))
+            row.lo = row.hi = row.step = row.anchor = ""
+            if i is None:
+                if row.klass == "free":
+                    row.fixed("held for the test")
+            elif n[i]:
+                row.anchor = f"level:rooks:{int(n[i])}"
+        manifest, out = self.root / "surface.tsv", self.root / "out.txt"
+        surface.write_manifest(rows, manifest)
+        text = rel.run_tuner(self.tuner, "--surface", str(manifest), "--tune", "surface", str(self.rows), str(self.rows),
+                             str(out), "--K", str(self.K), "--l2", str(self.L2), "--lr", "1.0", "--epochs", "6000",
+                             "--patience", "300", "--min-delta", "1e-10", "--max-positions", "0")
+        self.assertEqual("Level anchor: rooks" in text, anchored)
+        value = {(g, s): v for g, s, v in tool.driver.read_vector(out)}
+        return np.array([float(value[s]) for s in self.slots])
+
+    def level(self, theta: np.ndarray, squares: bool) -> float:
+        run = slice(len(self.MOBILITY[1]), None) if squares else slice(0, len(self.MOBILITY[1]))
+        return float(theta[run] @ self.seen[run] / self.seen[run].sum())
+
+    def test_the_level_goes_where_the_anchor_lets_it(self):
+        free, held = self.fit(False), self.fit(True)
+        self.assertGreater(self.level(free, False), 2 * self.level(free, True))
+        self.assertLess(abs(self.level(held, False)), 0.5)
+        self.assertGreater(self.level(held, True), 50)
+        self.assertGreater(self.level(held, True), 2 * self.level(free, True))
+
+    def test_the_anchored_fit_is_the_least_loss_under_the_anchor(self):
+        for anchored in (False, True):
+            with self.subTest(anchored=anchored):
+                self.assertLess(np.abs(self.fit(anchored) - self.optimum(anchored)).max(), 1.0)
 
 
 if __name__ == "__main__":

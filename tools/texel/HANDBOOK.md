@@ -81,7 +81,7 @@ The tuner, `basilisk-texel` (`cmake --preset release -B build/texel -DCOMP=clang
 
 | Mode | Use |
 |---|---|
-| `--tune surface` | The linear fit on the manifest's free slots, under its mean anchors. |
+| `--tune surface` | The linear fit on the manifest's free slots, under its mean and level anchors. |
 | `--tune-kingsafety` | The king-safety descent on the manifest's knobs, each with its own step. |
 | `--verify` | The model against the engine, stage by stage, on every row. |
 | `--played-hash` | Equal to `eval_hash`'s `served_hash` on the same file: the played function is the release engine's. |
@@ -130,6 +130,11 @@ knobs and 96 fixed. What is fixed, and why:
 * **Mean anchors** hold a set's mean at the seed where only its shape is
   identified: both king PSTs, and the eight mobility tables, where each piece
   reads one entry.
+* **Level anchors** (`level:<set>:<weight>`) hold a set's weighted sum at the
+  seed, each slot giving its weight, where another free table carries the
+  level. Only `fit_relational.py`'s run manifest has them. The tuner projects
+  the gradient and the vector: its step is each slot's own, so the vector
+  alone would come to rest away from the least loss.
 * **Dead slots:** pawns on ranks 1 and 8, relative ranks 0 and 7, piece
   indices never read, and the `ImbTheir` diagonal.
 * **Duplicates.** Each has an identity behind it, found by reading the code or

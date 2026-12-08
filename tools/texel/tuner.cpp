@@ -1846,24 +1846,72 @@ static void cmd_tune(const TuneOptions& opts) {
     // A `mean:<set>` anchor holds the mean of its set at the seed: a set whose
     // level the data cannot see (each king PST, each mobility table) moves
     // only in shape. Its members are all free linear slots.
+    //
+    // A `level:<set>:<weight>` anchor holds its set's weighted sum at the seed:
+    // a level another table carries, in the same model as a screen that weighed
+    // each cell by its rows. The optimiser steps each slot at its own rate, so
+    // projecting the vector alone would rest where the rates balance and not at
+    // the least loss under the constraint. The gradient is projected too.
+    struct LevelAnchor {
+        std::vector<int> members;
+        std::vector<double> unit;  // the weights over their norm
+    };
+    std::vector<LevelAnchor> level_anchors;
     std::vector<std::vector<int>> mean_sets;
     if (opts.group == "surface") {
         const std::vector<SurfaceRow> rows = load_surface(g_surface_path);
         std::map<std::string, std::vector<int>> sets;
+        std::map<std::string, LevelAnchor> levels;
         for (size_t i = 0; i < rows.size(); ++i) {
-            if (rows[i].anchor.rfind("mean:", 0) != 0)
+            const std::string& anchor = rows[i].anchor;
+            if (anchor.empty())
                 continue;
             if (rows[i].stage != "linear") {
-                std::cerr << "FATAL: anchor " << rows[i].anchor << " names a slot the linear stage does not fit.\n";
+                std::cerr << "FATAL: anchor " << anchor << " names a slot the linear stage does not fit.\n";
                 std::exit(2);
             }
-            sets[rows[i].anchor].push_back(static_cast<int>(i));
+            if (anchor.rfind("mean:", 0) == 0) {
+                sets[anchor].push_back(static_cast<int>(i));
+                continue;
+            }
+            const size_t colon = anchor.rfind(':');
+            char* end = nullptr;
+            const double weight = std::strtod(anchor.c_str() + colon + 1, &end);
+            if (anchor.rfind("level:", 0) != 0 || colon <= 6 || *end != '\0' || !std::isfinite(weight)
+                || weight <= 0.0) {
+                std::cerr << "FATAL: anchor '" << anchor << "' is neither mean:<set> nor level:<set>:<weight>.\n";
+                std::exit(2);
+            }
+            LevelAnchor& level = levels[anchor.substr(6, colon - 6)];
+            level.members.push_back(static_cast<int>(i));
+            level.unit.push_back(weight);
         }
         for (auto& [name, members] : sets)
             mean_sets.push_back(members);
         std::cout << "Surface: " << fitted.size() << " free linear slots, " << mean_sets.size()
                   << " mean anchors.\n";
+        for (auto& [name, level] : levels) {
+            if (level.members.size() < 2) {
+                std::cerr << "FATAL: level anchor " << name << " has one slot, which it would fix.\n";
+                std::exit(2);
+            }
+            double total = 0.0, square = 0.0;
+            for (double x : level.unit) {
+                total += x;
+                square += x * x;
+            }
+            for (double& x : level.unit)
+                x /= std::sqrt(square);
+            std::printf("Level anchor: %s, %zu slots, weight %.0f.\n", name.c_str(), level.members.size(), total);
+            level_anchors.push_back(level);
+        }
     }
+    auto along = [&](const LevelAnchor& level, const double* x, const double* from) {
+        double sum = 0.0;
+        for (size_t i = 0; i < level.members.size(); ++i)
+            sum += level.unit[i] * (x[level.members[i]] - (from ? from[level.members[i]] : 0.0));
+        return sum;
+    };
     auto project_anchors = [&](double* x) {
         for (const std::vector<int>& set : mean_sets) {
             double shift = 0.0;
@@ -1872,6 +1920,11 @@ static void cmd_tune(const TuneOptions& opts) {
             shift /= static_cast<double>(set.size());
             for (int i : set)
                 x[i] -= shift;
+        }
+        for (const LevelAnchor& level : level_anchors) {
+            const double off = along(level, x, base_w);
+            for (size_t i = 0; i < level.members.size(); ++i)
+                x[level.members[i]] -= off * level.unit[i];
         }
     };
     auto l2_penalty = [&](const double* x) {
@@ -1934,6 +1987,7 @@ static void cmd_tune(const TuneOptions& opts) {
                 smooth_grad[static_cast<size_t>(tri[2])] += 2.0 * opts.smooth * d;
             }
         }
+        std::vector<double> step(FIT_SIZE, 0.0);  // the gradient, by slot
         for (size_t j = 0; j < active.size(); ++j) {
             // Data gradient + optional L2-to-prior (pull toward the default/base
             // weights; a guard for sparse/suspect terms, off by default) + the
@@ -1943,6 +1997,15 @@ static void cmd_tune(const TuneOptions& opts) {
                 g += 2.0 * opts.l2 * (w[active[j]] - base_w[active[j]]);
             if (!smooth_grad.empty())
                 g += smooth_grad[static_cast<size_t>(active[j])];
+            step[static_cast<size_t>(active[j])] = g;
+        }
+        for (const LevelAnchor& level : level_anchors) {
+            const double off = along(level, step.data(), nullptr);
+            for (size_t i = 0; i < level.members.size(); ++i)
+                step[static_cast<size_t>(level.members[i])] -= off * level.unit[i];
+        }
+        for (size_t j = 0; j < active.size(); ++j) {
+            const double g = step[static_cast<size_t>(active[j])];
             m[j] = BETA1 * m[j] + (1.0 - BETA1) * g;
             v[j] = BETA2 * v[j] + (1.0 - BETA2) * g * g;
             double m_hat = m[j] / bc1;
@@ -2028,6 +2091,15 @@ static void cmd_tune(const TuneOptions& opts) {
     } else {
         std::cout << "Best holdout was final epoch " << best_epoch
                   << " (holdout=" << best_holdout << ").\n";
+    }
+
+    // The clamps run after the anchors; one that moved an anchored slot would
+    // have broken its set's sum.
+    for (const LevelAnchor& level : level_anchors) {
+        if (std::abs(along(level, w, base_w)) > 1e-6) {
+            std::cerr << "FATAL: a level anchor does not hold at the kept vector.\n";
+            std::exit(2);
+        }
     }
 
     if (opts.white_constant) {
