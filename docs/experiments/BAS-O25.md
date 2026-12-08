@@ -206,4 +206,41 @@ the shares and of the nets correlates at 0.83 over the ten (0.79 over the
 thirteen), against the predicted 0.5 or more. On the gains without a
 control it is 0.81 and 0.81.
 
-The label column is not read: it waits for BAS-O26's recorded result.
+**The label column, 2026-12-08, after BAS-O26's result was recorded**
+(`45b38d2`; `tools/results/c74-netread/column.txt` and `column.json`).
+1,000,000 labelled rows of 300,000 starts: each family fitted to the
+label over its control, and scored on the game result. Every number is
+in units of 1e-5. The bound is at one-sided 0.025 / 15, the joint one at
+0.025.
+
+- **The live control passes:** `KingProtector` removed reads +23.6
+  [+21.1, +26.2].
+- **The null reads nothing:** F2 shuffled, −0.002 [−0.004, +0.001].
+
+| Family | Net on results, fitted to the label | 95% interval | Bound | Line | Reading |
+|---|---:|---|---:|---:|---|
+| F1 tempo by material | +0.34 | [+0.19, +0.48] | +0.12 | 2.0 | not shown label-limited at this sample |
+| F2 pawn pairs, own | +5.22 | [+4.15, +6.30] | +3.61 | 2.0 | visible in results |
+| F3 pawn pairs, enemy | +1.88 | [+1.26, +2.51] | +0.94 | 2.0 | visible in results |
+| F4 king and own pawns | +8.54 | [+7.26, +9.83] | +6.62 | 4.0 | visible in results |
+| F5 king and enemy pawns | +3.74 | [+2.97, +4.52] | +2.58 | 4.0 | visible in results |
+| F6 queenless mobility | +0.49 | [+0.09, +0.89] | -0.11 | 2.0 | visible in results |
+| F7 pieces and the own king | +0.44 | [+0.11, +0.77] | -0.05 | 4.0 | not shown label-limited at this sample |
+| F8 pieces and the enemy king | +1.61 | [+1.00, +2.22] | +0.70 | 4.0 | not shown label-limited at this sample |
+| F9 opposition | +0.00 | [-0.00, +0.01] | -0.01 | 2.0 | not shown label-limited at this sample |
+| F10 passer's blocker | +2.83 | [+2.00, +3.66] | +1.59 | 2.0 | visible in results |
+| F11 pawn pairs, own, by file | +9.73 | [+7.91, +11.60] | +7.01 | 2.0 | visible in results |
+| F12 pawn pairs, enemy, by file | +6.03 | [+4.67, +7.40] | +3.99 | 2.0 | visible in results |
+| F15 queenless square tables | +7.55 | [+6.22, +8.87] | +5.57 | 4.0 | visible in results |
+| all thirteen | +6.53 | [+5.52, +7.54] | +5.52 | 8.0 | visible in results |
+
+- **No family is label-limited.** The nine that pass the screen are
+  visible in results. The four that fail it, F1, F7, F8 and F9, are not
+  shown label-limited at this sample.
+- **The predictions.** The fifteen together at 8.0 or more: missed, the
+  thirteen read +6.53. At least two families label-limited: missed, none
+  is. The surface as a whole label-limited: no, it passes the screen. H3's
+  falsifier, a joint reading under 4.0, did not fire.
+- The joint reading is under F11's alone. Both are fitted to the label on
+  one seventh of the screen's rows, and the joint table has 1,887 slots.
+- Nothing is built from a table fitted to the label.

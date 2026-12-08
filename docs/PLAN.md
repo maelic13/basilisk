@@ -4132,7 +4132,7 @@ has lost games in both engines (BAS-X02).
       - **The labelling command:**
         `python tools/diag/net_read.py label --out tools/results/c74-netread --engine D:/chess/engines/stockfish/stockfish-19-windows-x86-64-universal.exe`.
         It goes on where it was after a stop.
-    - [ ] **C.7.4** `[V]` Relational forms: network read and static screen
+    - [x] **C.7.4** `[V]` Relational forms: network read and static screen
       Added 2026-12-07 (maintainer, at C.7.2's opening). Zero games.
       - The labelling run: Stockfish 19 on 200,000 train rows at
         200,000 nodes and 800,000 more at 25,000, about 84 minutes of
@@ -4148,6 +4148,21 @@ has lost games in both engines (BAS-X02).
         handoff. None admitted: the cluster closes
         `NOT_WORTH_PURSUING`, C.7.5 and C.7.6 are dropped, and the
         passing families go to H.1's list.
+      **Closed 2026-12-08: a cluster is admitted** (BAS-O25, BAS-O26).
+      Zero games.
+      - **The cluster:** F6 `MOBILITY_QUEENLESS`, F11
+        `PAWN_PAIR_OWN_FILES`, F12 `PAWN_PAIR_ENEMY_FILES`, F10
+        `PASSER_BLOCKER` and F15 `PSQT_QUEENLESS`. Joint net +4.28e-4,
+        bound +4.14e-4, against a line of 8.0e-5; +4.45e-4 on
+        validation.
+      - **F4 and F5 pass and do not fit the 5 ns.** They go to H.1's
+        list. F1, F7, F8 and F9 fail.
+      - **The network read** named no further family. Its order agrees
+        with the screen's at 0.83 over the ten, and its label column
+        finds no family that results hide.
+      - Nine families pass against a predicted two, and the joint net
+        is past the falsifier of the leading hypothesis, that little
+        was left. The screen reads static loss; it accepts no strength.
     - [ ] **C.7.5** `[I2]` Relational forms: build behind a switch
       It was C.7.3 until 2026-12-07. Added 2026-12-05 with C.7.2. It
       runs only if C.7.4 admits a cluster, on the handoff research then
@@ -4163,8 +4178,9 @@ has lost games in both engines (BAS-X02).
       It was C.7.4 until 2026-12-07; its static screen is the new
       C.7.4. Added 2026-12-05 with C.7.2. Runs C.7.2's registration
       (the packet's §9 to §11; BAS-E72):
-      - the fit of the admitted families' slots, every existing value
-        held;
+      - the fit of the admitted families' slots and of the existing
+        slots they overlap, as the screen's joint fit freed them (the
+        packet's Amendment 8, A8.3, made after the screen);
       - C.7.1's pre-game check, and the one claim of C's and D's test
         splits;
       - the cost in nodes a second, priced before any game;
@@ -4617,9 +4633,8 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.7.4 | LOCAL_QUALIFIED | V | The labelling run started 2026-12-08; then the reading of r, research's word, the screen and the label column. Applies BAS-O26's rule, and closes the cluster `NOT_WORTH_PURSUING` if none is admitted |
-| C.7.5 | RESEARCH | I2 | Not started; runs only if C.7.4 admits a cluster |
-| C.7.6 | RESEARCH | V | Not started; dropped with C.7.5 if C.7.4 admits none; the gate is a fixed 8,000 pairs (BAS-E72) |
+| C.7.5 | READY_FOR_IMPLEMENTATION | I2 | The packet's Amendment 8 (A8.2) is the contract: five families behind one build switch, every value at 0, eight checks before the independent review |
+| C.7.6 | RESEARCH | V | Waits for C.7.5's review; the fit and the holds are the packet's A8.3 and A8.4, the gate a fixed 8,000 pairs (BAS-E72) |
 | C.7.7 | RESEARCH | V | Not started; runs only if C.7.6 is accepted |
 | C.8.3 | RESEARCH | R3 | Not started |
 | C.8.4 | RESEARCH | I2 | Not started; C.8.3's handoff confirms, splits or replaces it |
@@ -5391,6 +5406,11 @@ leaf may take one earlier only when the item is part of a defect it is
 already repairing or a form it must choose anyway, and says so.
 
 - [ ] **H.1** `[R2]` Refinement backlog triage
+  From C.7.4 (2026-12-08; BAS-O26): two relational tables that pass the
+  static screen and did not fit the cluster's 5 ns a node: F4
+  `KING_PAWN_OWN`, an own pawn by its place from its own king, net
+  +1.20e-4, and F5 `KING_PAWN_ENEMY`, from the enemy king, +6.4e-5,
+  each read alone and about 2.25 ns by estimate.
   From C.4.1 (2026-11-28): the Rarog note's candidates C (a rook on
   its seventh in the endgame) and D (several pieces attacked at once),
   each expected under 5 Elo, and the concept residual screen (TE-1),
