@@ -19,10 +19,17 @@ struct PawnEntry {
     Bitboard attacks[NCOLORS];
     Bitboard attacks_span[NCOLORS];   // every square our pawns may still attack
     int      blocked_count;
+#ifdef BASILISK_EVAL_RELATIONAL
+    // The pawns' squares on a board without a queen, White's less Black's, two
+    // halves in one word (rb::Packed). It fills what was padding.
+    uint32_t queenless_pawns;
+#endif
     Square   king_square[NCOLORS];
     int      castling[NCOLORS];
     int      king_safety[NCOLORS][2];
 };
+
+static_assert(sizeof(PawnEntry) == 112, "the pawn table's footprint: an entry grew or shrank");
 
 static constexpr int PAWN_TABLE_SIZE = 16384;
 

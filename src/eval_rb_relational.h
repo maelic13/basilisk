@@ -140,26 +140,37 @@ inline constexpr int queenless_square_index(PieceType pt, int s) {
 }
 
 // ---- The tables as the evaluation reads them -----------------------------------
-// The slots spread over the squares, in White's sign, by init_relational_tables.
-struct Halves {
-    int16_t mg, eg;
-};
-inline Halves OWN_PAIR[PAWN_SQUARES][PAWN_SQUARES];
-inline Halves ENEMY_PAIR[PAWN_SQUARES][PAWN_SQUARES];
-inline Halves QUEENLESS_SQUARE[PIECE_NB][SQUARE_NB];
+// A value's two halves in one word, the endgame's above the middlegame's, so a
+// read is one load and one add. A sum of words is the sum of both halves while
+// each half stays within 16 bits: the longest is every man of both sides on the
+// board, and no value is past PACKED_LIMIT. A slot that is past it is held there,
+// where the tuner's reconstruction of the score no longer agrees and says so.
+inline constexpr int PACKED_LIMIT = 1000;
+using Packed = uint32_t;
+
+constexpr Packed pack(int mg, int eg) { return uint32_t(mg) + (uint32_t(eg) << 16); }
+constexpr Score unpack(Packed v) {
+    return {int16_t(uint16_t(v)), int16_t(uint16_t((v + 0x8000u) >> 16))};
+}
+static_assert(unpack(pack(-3, 5) + pack(1, -9)) == Score{-2, -4});
+static_assert(unpack(32u * pack(-PACKED_LIMIT, PACKED_LIMIT)) == Score{-32 * PACKED_LIMIT, 32 * PACKED_LIMIT});
+
+// The slots spread over the squares by init_relational_tables: an enemy pair and
+// a square in White's sign, an own pair and a mobility count in their side's.
+inline Packed OWN_PAIR[PAWN_SQUARES][PAWN_SQUARES];
+inline Packed ENEMY_PAIR[PAWN_SQUARES][PAWN_SQUARES];
+inline Packed QUEENLESS_SQUARE[PIECE_NB][SQUARE_NB];
+inline Packed QUEENLESS_MOBILITY[38];
 
 inline void init_relational_tables(const EvalParams& p) {
-    // A value past the half's range is held at its end, where the tuner's
-    // reconstruction of the score no longer agrees and says so.
-    auto halves = [](int mg, int eg) {
-        auto half = [](int v) { return int16_t(std::clamp(v, -32767, 32767)); };
-        return Halves{half(mg), half(eg)};
+    auto word = [](int mg, int eg) {
+        return pack(std::clamp(mg, -PACKED_LIMIT, PACKED_LIMIT), std::clamp(eg, -PACKED_LIMIT, PACKED_LIMIT));
     };
     auto pair = [&](int cell, const int* mg, const int* eg) {
         if (!cell)
-            return Halves{0, 0};
+            return Packed(0);
         const int i = std::abs(cell) - 1, sign = cell > 0 ? 1 : -1;
-        return halves(sign * mg[i], sign * eg[i]);
+        return word(sign * mg[i], sign * eg[i]);
     };
     for (size_t a = 0; a < PAWN_SQUARES; a++)
         for (size_t b = 0; b < PAWN_SQUARES; b++) {
@@ -169,59 +180,60 @@ inline void init_relational_tables(const EvalParams& p) {
     for (PieceType pt : {PAWN, KNIGHT, BISHOP, ROOK, KING})
         for (int s = pt == PAWN ? 8 : 0; s < (pt == PAWN ? 56 : 64); s++) {
             const int i = queenless_square_index(pt, s);
-            QUEENLESS_SQUARE[make_piece(WHITE, pt)][s] = halves(p.pst_queenless_mg[i], p.pst_queenless_eg[i]);
-            QUEENLESS_SQUARE[make_piece(BLACK, pt)][s ^ 56] = halves(-p.pst_queenless_mg[i], -p.pst_queenless_eg[i]);
+            QUEENLESS_SQUARE[make_piece(WHITE, pt)][s] = word(p.pst_queenless_mg[i], p.pst_queenless_eg[i]);
+            QUEENLESS_SQUARE[make_piece(BLACK, pt)][s ^ 56] = word(-p.pst_queenless_mg[i], -p.pst_queenless_eg[i]);
         }
+    for (int i = 0; i < 38; i++)
+        QUEENLESS_MOBILITY[i] = word(p.mob_queenless_mg[i], p.mob_queenless_eg[i]);
 }
 
 // ---- The terms -------------------------------------------------------------------
 // The pawn on s with those of `others`, our own pawns, each pair once.
 template<Color Us>
-Score own_pairs(Square s, Bitboard others) {
+Packed own_pairs(Square s, Bitboard others) {
     constexpr int VIEW = Us == WHITE ? 0 : 56;
     const int a = (int(s) ^ VIEW) - 8;
-    Score score;
+    Packed sum = 0;
     for (Bitboard bb = others & PAIR_FILE_MASK[size_t(file_of(s))]; bb; ) {
         const int b = (pop_lsb(bb) ^ VIEW) - 8;
-        const Halves h = OWN_PAIR[a][b];
-        score += Score{h.mg, h.eg};
+        sum += OWN_PAIR[a][b];
         RB_TR2(PawnPairOwn, OWN_PAIRS.cell[size_t(a)][size_t(b)] - 1, SIGN<Us>);
     }
-    return score;
+    return sum;
 }
 
 // White's pawn on s with Black's pawns. The table holds both sides' reading
 // of a pair, so White's pawns alone give White's count less Black's.
-inline Score enemy_pairs(Square s, Bitboard black_pawns) {
+inline Packed enemy_pairs(Square s, Bitboard black_pawns) {
     const int a = int(s) - 8;
-    Score score;
+    Packed sum = 0;
     for (Bitboard bb = black_pawns & PAIR_FILE_MASK[size_t(file_of(s))]; bb; ) {
         const int b = pop_lsb(bb) - 8;
-        const Halves h = ENEMY_PAIR[a][b];
-        score += Score{h.mg, h.eg};
+        sum += ENEMY_PAIR[a][b];
 #ifdef TEXEL_TRACE
         if (const int cell = ENEMY_PAIRS.cell[size_t(a)][size_t(b)])
             RB_TR2(PawnPairEnemy, std::abs(cell) - 1, cell > 0 ? 1 : -1);
 #endif
     }
-    return score;
+    return sum;
 }
 
-// The pieces' squares on a board without a queen, White's less Black's: one
-// walk over the board, since a loop a piece type would run mostly to its end.
-inline Score queenless_squares(const Board& b) {
-    Score score;
+// The men's squares on a board without a queen, White's less Black's, from where
+// each kind is already walked: the pawns' from their entry, the pieces' from the
+// loop that counts their mobility, and the two kings here. Added only past the
+// first lazy exit.
+inline Score queenless_squares(const Board& b, Packed pawns, Packed pieces_sum) {
+#ifdef TEXEL_TRACE
     for (Bitboard bb = b.all_pieces(); bb; ) {
         const int s = pop_lsb(bb);
         const Piece pc = b.piece_on(s);
-        const Halves h = QUEENLESS_SQUARE[pc][s];
-        score += Score{h.mg, h.eg};
-#ifdef TEXEL_TRACE
         const bool white = color_of(pc) == WHITE;
         RB_TR2(PstQueenless, queenless_square_index(type_of(pc), white ? s : s ^ 56), white ? 1 : -1);
-#endif
     }
-    return score;
+#endif
+    const Packed kings = QUEENLESS_SQUARE[make_piece(WHITE, KING)][b.king_square(WHITE)]
+                       + QUEENLESS_SQUARE[make_piece(BLACK, KING)][b.king_square(BLACK)];
+    return unpack(pawns) + unpack(pieces_sum + kings);
 }
 
 } // namespace rb
