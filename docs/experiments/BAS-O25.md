@@ -244,3 +244,16 @@ in units of 1e-5. The bound is at one-sided 0.025 / 15, the joint one at
 - The joint reading is under F11's alone. Both are fitted to the label on
   one seventh of the screen's rows, and the joint table has 1,887 slots.
 - Nothing is built from a table fitted to the label.
+
+**F13 and F14, read apart, 2026-12-08** (the packet's Amendment 15;
+`tools/results/c76/wings/netread/read.json`). The reading of r was run
+again with the two families added, on the same sample and labels. The
+thirteen recorded shares, the live control and the baseline come out the
+same (`shares.py` there). S1, out of fold, as above.
+
+| Family | Free slots | Prior | Share of r, out of fold | 95% interval |
+|---|---:|---:|---:|---|
+| F14 pieces by the enemy king's wing | 252 | 1e-8 | 0.0504% | [0.0314%, 0.0695%] |
+| F13 pieces by the own king's wing | 252 | 1e-8 | 0.0246% | [0.0084%, 0.0409%] |
+
+Both fail BAS-O26's line. Their label column is appended when it is read.

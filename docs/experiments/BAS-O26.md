@@ -248,3 +248,22 @@ joint net is over 8.0e-5, the stated falsifier of the leading
 hypothesis.
 
 The screen reads static loss on game results. It accepts no strength.
+
+**F13 and F14, read apart, 2026-12-08: both fail.** The maintainer allowed
+both the same day (the packet's Amendment 15), after the cluster was
+admitted. They were read once, in no cluster, by the screen's own
+functions with its grid, least count, seed, draws and z at m = 15
+(`tools/results/c76/wings/read_apart.py`, `report.json`). The same driver
+on F10 gives the recorded net, deviation, bound and verdict. Units of
+1e-5, columns as above.
+
+| Family | Free slots | Prior | Net | Bound | Line | Control | Alone | Validation | |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| F13 pieces by the own king's wing | 256 | 1e-10 | +1.81 | +1.27 | 4.0 | -0.05 | +0.55 | +1.00 | fails |
+| F14 pieces by the enemy king's wing | 256 | 1e-10 | +3.77 | +3.05 | 4.0 | +0.09 | +1.20 | +2.83 | fails |
+
+- Both bounds are above zero, so each holds something. Neither holds
+  enough: F14 misses its line by 0.23 and F13 by 2.2.
+- Each was given 0.25 to pass.
+- Neither is in a candidate of this leaf, whatever it read, and neither
+  goes to H.1's list, which takes a pass.
