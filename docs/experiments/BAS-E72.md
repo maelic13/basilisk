@@ -80,4 +80,11 @@ Research's, conditional on an admitted cluster (the packet's §12).
   before the verdict is recorded.
 - One run. Never extended, replaced or re-scored.
 
+#### AMENDMENT 1 — 2026-12-08, clerical, before any instrument, fit or candidate
+
+The maintainer chose the instrument on 2026-12-07: **option 1**, a fixed
+8,000 pairs, kept when the one-sided 95% lower bound of the Elo estimate
+is above 0 with no hold. Options 2 and 3 are not used. The candidate's
+families may include F11 to F15 of the packet's Amendment 2.
+
 #### RESULT — append after exposure

@@ -77,4 +77,24 @@ Research's (the packet's §12).
 - One run, never repeated on the same rows and commit. The screen
   chooses what is built. It accepts no strength.
 
+#### AMENDMENT 1 — 2026-12-08, research, before the instrument exists and before any read
+
+Substantive: five families added. The prediction above stands and is
+scored as written, on the ten. Design: the packet's Amendment 2, §A2.2.
+
+- **Families added:** F11 `PAWN_PAIR_OWN_FILES` (nests F2), F12
+  `PAWN_PAIR_ENEMY_FILES` (nests F3), F13 `PIECE_WING_OWN`, F14
+  `PIECE_WING_ENEMY`, F15 `PSQT_QUEENLESS`. F15 is now a family that
+  can be admitted; the ceiling-only reading and its 1.0e-4 retry are
+  withdrawn. m is 15 before any family BAS-O25 adds.
+- **Lines:** 2.0e-5 for F11 and F12; 4.0e-5 for F13, F14 and F15.
+- **Nested pairs.** F11's net over F2 is Δ(F11) less Δ(F2) on the same
+  folds, with the bootstrap of the paired difference. F11 takes F2's
+  place in the cluster when that net's lower bound is above zero at
+  one-sided 0.025 / m; otherwise F2 stands. The same for F12 and F3.
+- **Predictions, made 2026-12-08:** F11 passes 0.4 and takes F2's place
+  0.2; F12 passes 0.3 and takes F3's place 0.15; F13 0.25; F14 0.25;
+  F15 0.3. Families passing of the fifteen: 3, 80% band 0 to 6. A
+  cluster is admitted: 0.3.
+
 #### RESULT — append after exposure

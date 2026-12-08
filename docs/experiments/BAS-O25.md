@@ -64,4 +64,35 @@ Research's (the packet's §12).
 - One labelling run and one read. Neither is extended or repeated on the
   same sample.
 
+#### AMENDMENT 1 — 2026-12-08, research, before the instrument exists and before any label
+
+Substantive: a second sample and a second column. The registered sample,
+reading, prediction and rule above stand and are scored as written.
+Design: the packet's Amendment 2, §A2.3.
+
+- **Rows added:** S2, 800,000 further train rows, two from each corpus's
+  game for each of 200,000 other train starts, by the same seeded hash,
+  at 25,000 nodes, labelled in the same run. 400,000 rows of 100,000
+  starts if the dry run's node rate projects the two samples past 120
+  minutes.
+- **The label column.** For each of the fifteen families of the packet's
+  §5 and §A2.2, and for all together: the family's table fitted to the
+  reference's expected score on S1 and S2, then scored out of fold on the
+  **game result** with one fitted scale. Δ_teacher is the head's result
+  loss less that; interval by a bootstrap over starts, 2,000 resamples,
+  seed 720025.
+- **Rule added.** After BAS-O26: a family that fails the screen and
+  reads Δ_teacher at or above its line, with a lower bound above zero at
+  one-sided 0.025 / m, is **label-limited**; one that fails both is
+  **empty for results**. The fifteen together are read the same way
+  against 8.0e-5. A label-limited family is recorded for the maintainer
+  and nothing is built from it.
+- **Limits.** The column admits and drops nothing. A teacher-fitted
+  table is never a value, a seed, a prior or a start of any fit, and is
+  written under `tools/results/c74-netread/` only.
+- **Predictions, made 2026-12-08:** the fifteen together read Δ_teacher
+  of 8.0e-5 or more: 0.6. At least two families label-limited: 0.5. The
+  surface as a whole label-limited: 0.45. Falsifier of the packet's H3:
+  a joint Δ_teacher under 4.0e-5.
+
 #### RESULT — append after exposure

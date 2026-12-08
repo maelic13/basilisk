@@ -465,3 +465,179 @@ admits a cluster, for the families it admits.
 
 An independent review of this design, from a separate session, recorded
 here as Amendment 1. Research does not review its own design.
+
+## Amendment 2 — research, 2026-12-08, before any read: the label question, and PLAN's forms as listed
+
+Written while Amendment 1's review ran, from the design as committed.
+The same reviewing session reads it as a delta (Amendment 3) before any
+read. §1 to §15 stand as written except where this section says so.
+
+Decided with the maintainer, 2026-12-07 and 2026-12-08:
+
+- the gate's instrument is §10's option 1;
+- the three forms §5 narrowed are read as PLAN lists them;
+- the network read gains a column that tells an empty form from a weak
+  label;
+- if the label turns out to be the limit, nothing is built from it. A
+  label other than the game result is the maintainer's question and a
+  change of `docs/DESIGN.md` §2.
+
+### A2.1 Why
+
+- **§3's H3 had no test.** The screen can refuse a family for two
+  reasons: the form holds nothing, or results cannot estimate its cells
+  on the rows there are. The two have different retries, and §8 cannot
+  tell them apart. The network read already labels a sample; one more
+  column separates them.
+- **§5 narrowed three of PLAN's six items on a prior, not on a read.**
+  Pawn pairs lost their files. "Relative to its own king's wing" became
+  a file distance. The regime tables became a ceiling that could not be
+  admitted. Reading the wider forms costs tool time and multiplicity,
+  and no engine code.
+
+### A2.2 Five more families
+
+Notation as §5. A king's **wing** is the kingside when the king stands
+on files f to h, the queenside on files a to c, and none on files d and
+e. A wing is two values a person names; no table is selected by a king's
+square.
+
+| Id | Family | Index | Free cells | Slots |
+|---|---|---|---:|---:|
+| F11 | `PAWN_PAIR_OWN_FILES` | F2's pairs with the two files kept | 297 | 594 |
+| F12 | `PAWN_PAIR_ENEMY_FILES` | F3's pairs with the two files kept | 291 | 582 |
+| F13 | `PIECE_WING_OWN` | knight, bishop, rook, queen: the square, by its own king's wing | 32 a piece | 256 |
+| F14 | `PIECE_WING_ENEMY` | the same pieces: the square, by the enemy king's wing | 32 a piece | 256 |
+| F15 | `PSQT_QUEENLESS` | pawn, knight, bishop, rook, king: the square, when no queen is on the board | the tool's count | the tool's count |
+
+The definitions fix the cells. The counts are research's arithmetic;
+C.7.3's tool enumerates them and a difference goes to research.
+
+- **F11.** The cell is (file of each pawn, rank of each pawn). A pair
+  and its left-right mirror are one slot. One file: 4 file classes of 15
+  cells. Adjacent files: three mirrored classes of 36 cells, and the d-
+  and e-files' own class of 21. Two files apart: three classes of 36.
+  F2 is F11 summed over files, so F11 nests F2.
+- **F12.** The cell is (own pawn's file and rank, enemy pawn's file and
+  rank in `Us`'s view). The mirror and F3's side swap both apply. One
+  file: 4 classes of 15. Adjacent files: three classes of 36, and the
+  d- and e-files' class of 15. Two files apart: three classes of 36. F12
+  nests F3.
+- **F13.** For a piece whose own king has a wing: mirror the files when
+  that wing is the queenside, so the king's wing is always the
+  kingside. The piece counts +1 at its square and −1 at the square's
+  left-right mirror: 32 free cells a piece. The value is what the piece
+  is worth on a square on its king's wing less the mirrored square away
+  from it. With the king on the d- or e-file nothing is counted. The
+  existing tables keep the part that does not turn with the king.
+- **F14.** The same, with the enemy king's wing.
+- **F15.** A correction added to a piece's square value when neither
+  side has a queen. §5 read it as a ceiling only. It is now a family,
+  placed after the first lazy exit and computed only in queenless
+  positions, so it adds no incremental sum.
+
+| Id | Computed | Lazy exits | Estimate, ns a node | Budget | Line |
+|---|---|---|---:|---:|---:|
+| F11, F12 | as F2, F3, in their place | before the first exit | 2.6 | 3 | 2.0e-5 |
+| F13, F14 | the piece loop, one lookup a piece and king | after the first exit | 3.8 | 4 | 4.0e-5 |
+| F15 | a sum over the pieces, in queenless positions only | after the first exit | 2 | 2.5 | 4.0e-5 |
+
+| Id | 1. Mechanism | 2. Interacts with |
+|---|---|---|
+| F11 | A duo in the centre is not a duo on the wing; hanging pawns live on the c- and d-files. | as F2, and the pawns' own piece-square values |
+| F12 | A ram on the e-file closes the centre; one on the a-file does not. | as F3, and `cx_pawns` in `winnable` |
+| F13 | A piece defends from specific squares on its king's wing, not from a distance in files. | as F7, and the piece-square tables |
+| F14 | A piece attacks from specific squares on the enemy king's wing. | as F8, and the piece-square tables |
+| F15 | A square's worth changes when the queens leave: the king's most of all. | the piece-square tables; the taper; F6 |
+
+Falsifier for each: §8's rule. Invariants: §5's list. A left-right
+mirrored position gives the same row for F11 to F14.
+
+**How the nested pairs are read.** F11's **net over F2** is Δ(F11) less
+Δ(F2) on the same folds, with the bootstrap of the paired difference.
+F11 takes F2's place in the cluster when that net's lower bound is above
+zero at the family level; otherwise F2 stands and F11 is recorded. The
+same for F12 and F3. F13 and F7, and F14 and F8, are not nested: each is
+read alone, and the cluster's joint fit and its budget order price what
+they share. m, the number of families read, is 15 before any the
+network read adds.
+
+§5's sentence that `PSQT_QUEENLESS` "cannot be admitted from this
+registration", and its retry of 1.0e-4, are withdrawn.
+
+### A2.3 The label column of the network read (BAS-O25)
+
+- **Rows.** The registered sample stays as it is and the registered
+  reading runs on it alone: S1, 200,000 rows at 200,000 nodes. A second
+  sample is labelled in the same run: S2, 800,000 further train rows,
+  two from each corpus's game for each of 200,000 other train starts,
+  by the same seeded hash, at 25,000 nodes. If the dry run's node rate
+  projects the two samples past 120 minutes of the host, S2 is 400,000
+  rows of 100,000 starts. Nothing else moves.
+- **The teacher fit.** For each family, and for the fifteen together:
+  the offset model of §8 with the reference's expected score as its
+  target, on S1 and S2. A global scale and a side-to-move intercept are
+  fitted beside the table and are the baseline without it, so a table
+  cannot absorb the two evaluators' difference of scale. Ridge from
+  §8's grid, chosen on the label's out-of-fold loss. A cell seen in
+  fewer than 300 rows or 150 starts stays at zero.
+- **The statistic.** Five folds by start. Out of fold, the table is
+  scored on the **game result**: the loss of σ(K × (score + λ × table))
+  against the result, λ one number a family, fitted on the training
+  folds on results. Δ_teacher is the head's result loss less that.
+  Interval: a bootstrap over starts, 2,000 resamples, seed 720025.
+- **Its own null.** Gate 3's permuted family is run through the column
+  before any family is: its interval must cross zero.
+- **The reading, fixed now and made after BAS-O26:**
+
+  | BAS-O26 says | Δ_teacher | The family is |
+  |---|---|---|
+  | passes | any | visible in results |
+  | fails | at or above its line, lower bound above zero at 0.025 / m | **label-limited** |
+  | fails | otherwise | **empty for results** |
+
+  The fifteen together are read the same way against the cluster's line
+  of 8.0e-5.
+- **What follows.** Label-limited: recorded for the maintainer with the
+  label question, and nothing is built from this registration. Empty
+  for results: closed, with §13's retries.
+- **What the column may not do.** Admit or drop a family. Supply a
+  value, a seed, a prior or a start to any fit: the screen's fit starts
+  from zero whatever the column says. The teacher-fitted tables are
+  written under `tools/results/c74-netread/` and nowhere else.
+
+### A2.4 Predictions — made 2026-12-08, after §12's freeze, before any read
+
+§12 stands and is scored as written, on the ten. Added:
+
+BAS-O26:
+- F11 passes: 0.4; takes F2's place: 0.2. F12 passes: 0.3; takes F3's
+  place: 0.15. F13: 0.25. F14: 0.25. F15: 0.3.
+- Families passing of the fifteen: 3, 80% band 0 to 6.
+- A cluster is admitted: 0.3 (§12 said 0.25 on the ten).
+
+BAS-O25's column:
+- The fifteen together read Δ_teacher of 8.0e-5 or more: 0.6.
+- At least two families are label-limited: 0.5.
+- The surface as a whole is label-limited (the joint Δ_teacher at or
+  above 8.0e-5 and no cluster admitted): 0.45.
+- Falsifier of H3: a joint Δ_teacher under 4.0e-5. The forms are then
+  empty for results at any label.
+
+### A2.5 Changes to §14's handoff
+
+- A family is a registry entry: its name, its cell function, its
+  placement, its cost class, the existing slots it overlaps, and the
+  family it nests if any. The tool prints every family's free cells by
+  enumeration.
+- Tests added: positions counted by hand for F11 to F15; the left-right
+  mirror gives the same row for F11 to F14; F12's paired cells cancel;
+  F13 and F14 count nothing with the king on the d- or e-file.
+- The screen's optimiser takes its target as a parameter: the game
+  result, or an external expected score with the scale and intercept of
+  A2.3. One code path.
+- The labelling run takes a list of samples, each with its rows and its
+  nodes.
+- Overlaps for the nested control: F11 as F2 and the pawns' piece-square
+  values; F12 as F3; F13 and F14 as F7 and F8 and the four pieces'
+  piece-square values; F15 the piece-square values of its five pieces.
