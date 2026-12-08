@@ -2132,3 +2132,38 @@ Not blocking, taken as written:
   exit must fail. Item 10: the tuner's `--verify` is exact with random
   nonzero values in every new slot.
 - **S6.** BAS-E72's registered prediction stands, for §9's candidate.
+
+## Amendment 11 — research, 2026-12-08, before any fit: C.7.6's schedule (B3)
+
+Proposed by implementation, accepted as proposed. Nothing has been run.
+
+- **One tuner stage,** from a tuner built with `EVAL_RELATIONAL` on and
+  the constant for White: `--tune surface` on
+  `surface_relational_v1.tsv`, every existing slot fixed, the cluster's
+  1,750 free slots free.
+- **Rows:** C's and D's train splits together, 7,100,032 rows, and both
+  validations together as the holdout; the pooled files' hashes are
+  recorded.
+- **Options:** `--K-phase 3.035776,1.140313` (the screen's pair),
+  `--l2 1e-11`, `--lr 1.0`, `--epochs 3000`, `--patience 200`,
+  `--max-positions 0`, `--min-delta` 0.
+- **No second stage.** The tuner's `--l2` pulls toward the vector a
+  stage starts from; a second stage would pull toward the first one's
+  result, not the head.
+- **The bound on a move** is the rate times the epochs run, and the
+  tuner exits 3 at 0.9 of it. The largest stored value is 373 units, so
+  at least 415 epochs must run.
+- **The driver** is a small Python tool with a test. It keeps
+  `fit.py`'s records (hashes, commands, `--verify`, the played hash
+  before and after the bake). It does not rank, does not freeze by its
+  own count and does not re-level material: the fixed cells are
+  `relational_fixed_cells.tsv` and every existing value is held.
+- **Known difference from the screen:** the tuner keeps the best
+  holdout epoch; the screen's fit ran to its minimum. Thin cells may
+  stop short of their stored values. The 0.95 check reads that.
+- **Once.** An exit 3, a correlation under 0.95 or any other wish for a
+  second fit is a Return, answered by an amendment written first.
+- **The build's first count** (A8.2, item 8): 5.36 table lookups a node
+  over the game cohort, 3.4 of them F15's, about 5.4 ns against the
+  estimate of 5.0. It decides nothing; the hold is the pooled speed
+  read at 1.0%.
