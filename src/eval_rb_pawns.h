@@ -113,13 +113,9 @@ Score pawn_structure(const Board& b, PawnEntry& e) {
         // `bb` holds the pawns still to come, so each pair of ours is read
         // once. A pair with one of theirs is the whole board's: White's
         // pass reads it for both sides.
-        Packed pairs = own_pairs<Us>(s, bb);
+        score += own_pairs<Us>(s, bb);
         if constexpr (Us == WHITE)
-            pairs += enemy_pairs(s, theirs);
-        score += unpack(pairs);
-        // Kept for an evaluation without queens, which adds it past the first
-        // lazy exit; it is no part of the score above.
-        e.queenless_pawns += QUEENLESS_SQUARE[make_piece(Us, PAWN)][s];
+            score += enemy_pairs(s, theirs);
 #endif
     }
     return score;
@@ -141,9 +137,6 @@ inline PawnEntry& pawn_probe(const Board& b, PawnEntry (&table)[PAWN_TABLE_SIZE]
     }
     e.key = key;
     e.blocked_count = 0;
-#ifdef BASILISK_EVAL_RELATIONAL
-    e.queenless_pawns = 0;
-#endif
     const Score w = pawn_structure<WHITE>(b, e);
     const Score k = pawn_structure<BLACK>(b, e);
     e.score[WHITE][0] = w.mg; e.score[WHITE][1] = w.eg;

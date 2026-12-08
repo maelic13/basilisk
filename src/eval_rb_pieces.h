@@ -27,11 +27,9 @@ struct Maps {
     Score    mobility[NCOLORS];
 #ifdef BASILISK_EVAL_RELATIONAL
     // No queen on the board: the mobility tables' correction, kept apart
-    // from the sum king danger reads, and the pieces' squares. Both are
-    // White's less Black's.
+    // from the sum king danger reads.
     bool     queenless;
-    Packed   mobility_queenless;
-    Packed   squares_queenless;
+    Score    mobility_queenless[NCOLORS];
 #endif
 };
 
@@ -130,11 +128,7 @@ Score piece_terms(const Board& b, const PawnEntry& e, Maps& m) {
         if constexpr (Pt != QUEEN)
             if (m.queenless) {
                 const int i = queenless_mobility_index<Pt>(mob);
-                if constexpr (Us == WHITE)
-                    m.mobility_queenless += QUEENLESS_MOBILITY[i];
-                else
-                    m.mobility_queenless -= QUEENLESS_MOBILITY[i];
-                m.squares_queenless += QUEENLESS_SQUARE[make_piece(Us, Pt)][s];
+                m.mobility_queenless[Us] += Score{p.mob_queenless_mg[i], p.mob_queenless_eg[i]};
                 RB_TR2(MobQueenless, i, SG);
             }
 #endif

@@ -204,7 +204,6 @@ int Evaluation<Rec, Exits>::value(bool& verdict) {
         m.blockers_for_king[BLACK] = slider_blockers(b, b.occupancy_bb(WHITE), b.king_square(BLACK));
 #ifdef BASILISK_EVAL_RELATIONAL
         m.queenless = !pieces(b, QUEEN);
-        m.mobility_queenless = m.squares_queenless = 0;
 #endif
         DIAG_COUNT(counters_.queenless += !pieces(b, QUEEN));
         DIAG_COUNT(counters_.passers += popcount(pe.passed[WHITE] | pe.passed[BLACK]));
@@ -217,14 +216,11 @@ int Evaluation<Rec, Exits>::value(bool& verdict) {
         const Score piece_sum = knights + bishops + rooks + queens;
         Score mobility = m.mobility[WHITE] - m.mobility[BLACK];
 #ifdef BASILISK_EVAL_RELATIONAL
-        // The squares are piece-square values, so like the tables never masked.
-        Score squares;
-        if (m.queenless) {
-            mobility += unpack(m.mobility_queenless);
-            squares = queenless_squares(b, pe.queenless_pawns, m.squares_queenless);
-            if (!lazy)
-                score += squares;
-        }
+        mobility += m.mobility_queenless[WHITE] - m.mobility_queenless[BLACK];
+        // Piece-square values, so like the tables never masked.
+        const Score squares = m.queenless ? queenless_squares(b) : Score{};
+        if (!lazy)
+            score += squares;
 #endif
         if (!lazy) {
             if (!eval_ablated(EVAL_ABLATE_PIECES))
