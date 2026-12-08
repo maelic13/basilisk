@@ -2493,3 +2493,47 @@ it; it reads stored vectors and fits nothing):
   differ by more than 50 units.
 - The validation stopped the fit, so its gain leans a little the
   fitted vector's way.
+
+## Amendment 16 — research, 2026-12-08: the fit's Return answered; a second fit with the screen's anchors
+
+The registered fit ran once (`tools/results/c76/fit`). Its correlation
+with the stored `cluster` fit, in the anchored form over the 1,750 free
+slots, is 0.788, under the line of 0.95. Nothing is baked and no test
+split is claimed. Written after that result was seen, before any second
+fit.
+
+- **Ruling: the bake is held; this vector is not the admitted model.**
+  - F10, F11 and F12 agree at 1.000 and F15's squares at 0.98 or more
+    within a piece and half. The difference is level: F15's anchored
+    middlegame levels read +149, +118 and +221 for the knight, bishop
+    and rook against the screen's +43, +15 and +61, and the rook's
+    queenless mobility table sits at 158 to 213 across its counts.
+  - A3.2 says an anchored table cannot carry a material level and that
+    F6's level belongs to F15. The screen imposed that in its fit.
+    A8.3 let the tuner fit F6 and F15's king table free and treated a
+    level as something the comparison could relocate. Under a ridge it
+    is not: a level costs less penalty on a dozen mobility cells than
+    on 64 squares, so the tuner took one the screen's model refused.
+    **The fault is A8.3's, research's.** The fit ran as specified.
+  - The vector reads +3.02e-4 on validation against +2.88e-4 for the
+    stored one. Clearing the check on that would be the result steering
+    the candidate. The level direction is weakly held, about 1.4e-5 of
+    loss, and no out-of-fold read supports it at this size.
+- **The second fit.** The tuner imposes the screen's anchors: for each
+  of F6's three piece tables and for F15's king table, in each half,
+  the free cells weighted by the screen's train-row counts sum to zero.
+  Eight constraints, the screen's own counts. Everything else is
+  Amendments 11 and 12 unchanged, in a new run directory; the first run
+  is kept with its report.
+  - Tests before it runs: a planted level goes to the square table and
+    not to the mobility table when the anchor is on, and the reverse
+    without it; the log names eight anchors; `--verify` stays exact.
+  - The check is unchanged: 0.95 against the stored `cluster` in the
+    anchored form.
+  - **Under 0.95 again: the work stops and goes to the maintainer.** No
+    third fit.
+- **A8.3's sentence withdrawn:** "the tuner fits them free". The
+  anchors are part of the model, in the tuner as in the screen.
+- **Recorded from the first fit:** 3,174 epochs, stopped by patience;
+  the constant for White +12.15 and +4.44; one value over 300, the
+  endgame cell of a passer on the seventh blocked by their queen, +373.
