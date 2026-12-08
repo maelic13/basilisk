@@ -148,4 +148,13 @@ The packet's Amendment 5.
 - Prediction touched: families passing on the net, 2 of 13, 80% band 0
   to 4.
 
+#### AMENDMENT 4 — 2026-12-08, research, answering Return 1, before any read
+
+The packet's Return 1 and Amendment 6. Gate 2's clause "each value
+within 2 units or 15% of the head's" is withdrawn for `Connected`, which
+is read on its recovery alone; it tested the head's values, not the
+model. The prior's grid gains 1e-11 and controls carry it. Both changes
+were made after gate 2's result on control terms was seen; no family was
+read. A family whose strength is at an edge of the grid is flagged.
+
 #### RESULT — append after exposure

@@ -1469,3 +1469,51 @@ Not blocking, taken as written:
 
 Prediction touched: with F13 and F14 out, families passing on the net: 2
 of 13, 80% band 0 to 4. A cluster is admitted: 0.2, unchanged.
+
+## Return 1 — implementation, 2026-12-08: gate 2's value clause cannot hold for `Connected`
+
+Reported by the implementer from development runs, before the tools
+carried Amendment 5. No family was read. Evidence:
+`tools/results/c73/gate2_why.txt`.
+
+- **The premise.** §8's gate 2: a removed term, offered as a family, is
+  recovered at its share of the loss, "and each value within 2 units or
+  15% of the head's".
+- **What was found.** Recovery, out of fold: `KingProtector` 99.9%
+  (needs 90%), `Tempo` 99.8% (needs 90%), `Connected` 97.8% (needs
+  85%). The value clause holds for `KingProtector` (4 of 4) and `Tempo`
+  (1 of 1). For `Connected` 46 of 70 values are within it.
+- **Why.** A value's sampling error on the pool is 2.7 units at the
+  median and 65 at most. Well-supported cells miss too: one seen in
+  1.1M rows reads 19.5 against the head's 16, with a sampling error of
+  0.9. The head's values were fitted with the whole surface free, on
+  corpus C. Here every other value is held, on C and D. The best value
+  of one group alone is not the head's value.
+- **A second finding.** `Connected`'s best strength is the grid's
+  weakest, and weaker is better still: the validation gain is 6.88e-4
+  at 1e-9, 7.68e-4 at 1e-10 and 7.75e-4 at 1e-11. A rare large value is
+  held back: 233 at the head reads 85 at 1e-10 and 194 at 1e-11. The
+  solver closes at 1e-11 in about 11 passes and not at 1e-12 within 40.
+- **Gate 1, for the record:** unexplained share 0.0273, 0.0044 and
+  0.0015 by exit (limit 0.05); 0.27% of rows change exit; `Tempo`
+  within 1 cp on 99.61% of rows. Both known-bad placements fail.
+
+## Amendment 6 — research, 2026-12-08, before any read: Return 1 answered
+
+- **The value clause tested the head, not the model.** It assumed that
+  a term refitted alone, on two corpora, returns the head's values. It
+  does not, and need not. The clause is withdrawn for `Connected`,
+  whose gate is its recovery, 85%, with its values printed. It stands
+  for `KingProtector` and `Tempo`, which meet it.
+  - This rule was changed after its result was seen, on a control term.
+    Gate 2 is a calibrated check from here, as gate 1 is.
+- **The grid gains a weaker strength:** 1e-11, 1e-10, 1e-9, 1e-8, 1e-7,
+  1e-6. Controls carry 1e-11 in both arms. A3.4's grid of five is
+  replaced. This is §8's first plan, a grid fixed on the controls
+  before a candidate is read. The label column takes the same grid.
+- **The report flags** any family whose chosen strength is at an edge
+  of the grid.
+- **Two readings confirmed.** The control frees the surface's free
+  linear slots without the surface's own mean anchors, so a control can
+  carry a little more and the net is read the more strictly. Gate 3's
+  null is read alone and over F2's control, and both must read nothing.
