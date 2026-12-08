@@ -34,7 +34,7 @@ import test_relational as hand  # noqa: E402
 class AgainstTheEngine(unittest.TestCase):
     tuner = Path(os.environ.get("BASILISK_TEXEL_RELATIONAL", ""))
 
-    def compare(self, fens, families=None) -> tuple[int, str]:
+    def compare(self, fens, families=None, weigh=None) -> tuple[int, str]:
         with tempfile.TemporaryDirectory() as tmp:
             rows, tail_path = hand.Rows().rows_file(Path(tmp), fens), Path(tmp) / "t"
             rel.run_tuner(self.tuner, "--dump-tail", str(rows), str(tail_path))
@@ -43,7 +43,7 @@ class AgainstTheEngine(unittest.TestCase):
             counts = {fid: build.count_with(f, rows, tail["line"]) for fid, f in chosen.items()}
             text = io.StringIO()
             with contextlib.redirect_stdout(text):
-                bad = build.compare(self.tuner, rows, counts, tail, chosen)
+                bad = build.compare(self.tuner, rows, counts, tail, chosen, weigh(tail) if weigh else None)
         return bad, text.getvalue()
 
     def test_the_engine_counts_the_same_cells(self):
@@ -55,6 +55,11 @@ class AgainstTheEngine(unittest.TestCase):
         bad, text = self.compare(hand.random_fens(300, seed=22), {"F11": build.one_file_over()})
         self.assertEqual(bad, 2, text)
 
+    def test_a_table_after_the_second_exit_is_caught(self):
+        bad, text = self.compare(hand.random_fens(1500, seed=25), {"F15": rel.FAMILIES["F15"]},
+                                 build.after_the_second_exit)
+        self.assertEqual(bad, 2, text)
+
     def test_the_manifest_is_the_registrys(self):
         rows = surface.classify(surface.registry(self.tuner))
         self.assertEqual(surface.manifest_for(rows), surface.RELATIONAL_MANIFEST)
@@ -62,22 +67,17 @@ class AgainstTheEngine(unittest.TestCase):
                          [r.cells() for r in surface.read_manifest(surface.RELATIONAL_MANIFEST)])
 
     def test_the_model_reproduces_the_engine_at_nonzero_values(self):
-        """Every relational slot moved: the trace still sums to the score."""
-        slots = rel.slot_table(self.tuner)
-        rng = np.random.default_rng(23)
-        tables = {name + half for name in build.TABLES.values() for half in build.HALVES}
-        import bake
-        vector = [(g, s, int(rng.integers(-60, 61)) if g in tables else v) for g, s, v in slots]
-        self.assertGreater(sum(g in tables and v != 0 for g, _, v in vector), 1500)
         with tempfile.TemporaryDirectory() as tmp:
-            init = Path(tmp) / "vector.txt"
-            init.write_text(bake.format_vector(vector, bake.vector_hash(slots)), encoding="utf-8", newline="\n")
+            vector = Path(tmp) / "vector.txt"
+            self.assertEqual(build.random_vector(self.tuner, vector, 23), 1884)
             rows = hand.Rows().rows_file(Path(tmp), hand.random_fens(600, seed=24))
-            text = rel.run_tuner(self.tuner, "--init", str(init), "--verify", str(rows), "--max-positions", "0")
-            self.assertIn("PASS: the model reproduces the engine on every row.", text)
-            moved = rel.run_tuner(self.tuner, "--init", str(init), "--played-hash", str(rows)).split()[-1]
-            still = rel.run_tuner(self.tuner, "--played-hash", str(rows)).split()[-1]
-            self.assertNotEqual(moved, still)
+            self.assertIsNone(build.verify(self.tuner, rows, vector))
+            # At the compiled values nothing moves, and the check says so.
+            still = Path(tmp) / "still.txt"
+            import bake
+            slots = rel.slot_table(self.tuner)
+            still.write_text(bake.format_vector(slots, bake.vector_hash(slots)), encoding="utf-8", newline="\n")
+            self.assertIn("nothing was checked", build.verify(self.tuner, rows, still))
 
 
 if __name__ == "__main__":

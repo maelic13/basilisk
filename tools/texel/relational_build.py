@@ -9,12 +9,19 @@ in the traced tuner with the count the screen saved times its weight. Both are
 compared exactly; one difference fails.
 
     python tools/texel/relational_build.py check --tuner EXE --work DIR [--split validation]
-    python tools/texel/relational_build.py check --tuner EXE --work DIR --known-bad
+    python tools/texel/relational_build.py check --tuner EXE --work DIR --known-bad cell|placement
+    python tools/texel/relational_build.py verify --tuner EXE ROWS...
 
 ``EXE`` is a basilisk-texel built with EVAL_RELATIONAL=ON and the tables at 0,
 where the evaluation is the one the screen read. ``DIR`` is the screen's work
-directory. ``--known-bad`` reads the own-pawn pairs one file over and must
-fail. Exit status: 0 no difference, 1 a difference, 2 a harness error.
+directory. ``--known-bad cell`` reads the own-pawn pairs one file over, and
+``placement`` gives the queenless squares the weight of a term after the second
+lazy exit; each must fail.
+
+``verify`` gives every relational slot a random nonzero value and runs the
+tuner's --verify on the rows: the trace must sum to the score the engine
+serves, so a value read from a wrong cell shows here. Exit status: 0 no
+difference, 1 a difference, 2 a harness error.
 """
 
 from __future__ import annotations
@@ -45,6 +52,36 @@ def one_file_over() -> rel.Family:
     return replace(rel.FAMILIES["F11"], count=rel._count_own_pairs(grid))
 
 
+def after_the_second_exit(tail: np.ndarray) -> np.ndarray:
+    """The weights of a term that stands where the threats do: a wrong build."""
+    late = tail.copy()
+    late["second"][tail["exit"] == 2] = 0.0
+    return late
+
+
+def random_vector(tuner: Path, path: Path, seed: int, reach: int = 60) -> int:
+    """The tuner's vector with every relational slot at a random nonzero value;
+    returns how many moved."""
+    import bake
+    slots, rng = rel.slot_table(tuner), np.random.default_rng(seed)
+    def value() -> int:
+        return int(rng.integers(1, reach + 1)) * (1 if rng.random() < 0.5 else -1)
+    vector = [(g, s, value() if g[:-2] in TABLES.values() else v) for g, s, v in slots]
+    path.write_text(bake.format_vector(vector, bake.vector_hash(slots)), encoding="utf-8", newline="\n")
+    return sum(g[:-2] in TABLES.values() for g, _, _ in slots)
+
+
+def verify(tuner: Path, rows: Path, vector: Path) -> str | None:
+    """None when the model is exact at the vector on every row and the vector
+    moves the played scores, else what is wrong."""
+    text = rel.run_tuner(tuner, "--init", str(vector), "--verify", str(rows), "--max-positions", "0")
+    if not text.rstrip().endswith("PASS: the model reproduces the engine on every row."):
+        return "the model does not reproduce the engine"
+    moved, still = (rel.run_tuner(tuner, *init, "--played-hash", str(rows)).split()[-1]
+                    for init in (("--init", str(vector)), ()))
+    return "the values moved no score: nothing was checked" if moved == still else None
+
+
 def engine_columns(tuner: Path, rows: Path, scratch: Path) -> tuple[np.ndarray, dict[str, np.ndarray]]:
     """The tail records and, by group, the (row, cell, coefficient) records."""
     tail_path, column_path = scratch / "rows.tail", scratch / "rows.columns"
@@ -72,7 +109,8 @@ def engine_columns(tuner: Path, rows: Path, scratch: Path) -> tuple[np.ndarray, 
 
 
 def screen_columns(f: rel.Family, counts: rel.Counts, tail: np.ndarray) -> list[np.ndarray]:
-    """The same records from the screen's counts, one array a half."""
+    """The same records from the screen's counts and these tail weights, one
+    array a half."""
     row = np.repeat(np.arange(len(counts), dtype=np.uint32), np.diff(counts.start))
     out = []
     for h in range(2):
@@ -85,8 +123,9 @@ def screen_columns(f: rel.Family, counts: rel.Counts, tail: np.ndarray) -> list[
 
 
 def compare(tuner: Path, rows: Path, counts: dict[str, rel.Counts], tail: np.ndarray,
-            families: dict[str, rel.Family] | None = None) -> int:
-    """The number of differing tables and tails on one rows file."""
+            families: dict[str, rel.Family] | None = None, weights: np.ndarray | None = None) -> int:
+    """The number of differing tables and tails on one rows file. ``weights``
+    are the records the counts are weighed by, the screen's own by default."""
     families = families or {fid: rel.FAMILIES[fid] for fid in TABLES}
     with tempfile.TemporaryDirectory() as tmp:
         own_tail, engine = engine_columns(tuner, rows, Path(tmp))
@@ -95,7 +134,7 @@ def compare(tuner: Path, rows: Path, counts: dict[str, rel.Counts], tail: np.nda
         return 1
     bad = 0
     for fid, f in families.items():
-        for half, want in zip(HALVES, screen_columns(f, counts[fid], tail)):
+        for half, want in zip(HALVES, screen_columns(f, counts[fid], tail if weights is None else weights)):
             have = engine[TABLES[fid] + half]
             order = [np.lexsort((part["slot"], part["row"])) for part in (want, have)]
             same = len(want) == len(have) and np.array_equal(want[order[0]], have[order[1]])
@@ -124,11 +163,28 @@ def cmd_check(args) -> int:
         counts = {fid: rel.load_counts(Path(f"{base}.counts"), fid, expect) for fid in TABLES}
         print(f"{corpus} {args.split}: {len(tail)} used rows")
         families = {fid: rel.FAMILIES[fid] for fid in TABLES}
-        if args.known_bad:
+        weights = None
+        if args.known_bad == "cell":
             families = {"F11": one_file_over()}
             counts = {"F11": count_with(families["F11"], rows, tail["line"])}
-        bad += compare(args.tuner, rows, counts, tail, families)
+        elif args.known_bad == "placement":
+            families, weights = {"F15": families["F15"]}, after_the_second_exit(tail)
+        bad += compare(args.tuner, rows, counts, tail, families, weights)
     print("PASS: the engine counts what the screen counted" if not bad else "FAIL")
+    return 1 if bad else 0
+
+
+def cmd_verify(args) -> int:
+    bad = 0
+    with tempfile.TemporaryDirectory() as tmp:
+        vector = Path(tmp) / "vector.txt"
+        moved = random_vector(args.tuner, vector, args.seed)
+        print(f"{moved} relational slots at random nonzero values, seed {args.seed}")
+        for rows in args.rows:
+            wrong = verify(args.tuner, rows, vector)
+            print(f"  {rows}: {wrong or 'exact on every row'}")
+            bad += wrong is not None
+    print("PASS" if not bad else "FAIL")
     return 1 if bad else 0
 
 
@@ -150,10 +206,14 @@ def main(argv=None) -> int:
     one.add_argument("--tuner", type=Path, required=True)
     one.add_argument("--work", type=Path, required=True)
     one.add_argument("--split", choices=("validation", "train"), default="validation")
-    one.add_argument("--known-bad", action="store_true")
+    one.add_argument("--known-bad", choices=("cell", "placement"))
+    two = sub.add_parser("verify", help="the tuner's --verify with every relational slot moved")
+    two.add_argument("--tuner", type=Path, required=True)
+    two.add_argument("--seed", type=int, default=23)
+    two.add_argument("rows", type=Path, nargs="+")
     args = parser.parse_args(argv)
     try:
-        return cmd_check(args)
+        return cmd_check(args) if args.command == "check" else cmd_verify(args)
     except (OSError, ValueError, KeyError, RuntimeError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
