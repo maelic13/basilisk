@@ -92,6 +92,21 @@ class Surface(unittest.TestCase):
             tool.tables_alone(rows)
 
 
+    def test_the_tuners_count_must_be_the_tables_alone(self):
+        rows = surface.read_manifest(surface.RELATIONAL_MANIFEST)
+        with tempfile.TemporaryDirectory() as tmp:
+            alone, tracked = Path(tmp) / "alone.tsv", surface.RELATIONAL_MANIFEST
+            surface.write_manifest(tool.tables_alone(rows), alone)
+            good = "Surface: 1750 free linear slots, 0 mean anchors.\n"
+            tool.check_free(good, alone)
+            # The tracked manifest frees 3,012 linear slots and 59 knobs.
+            for text, manifest in (("Surface: 3012 free linear slots, 26 mean anchors.\n", alone),
+                                   ("Surface: 1750 free linear slots, 3 mean anchors.\n", alone), ("", alone),
+                                   (good, tracked)):
+                with self.assertRaises(tool.FitError):
+                    tool.check_free(text, manifest)
+
+
 class AnchoredForm(unittest.TestCase):
     def score(self, values, pos) -> np.ndarray:
         out = np.zeros(2)
@@ -224,6 +239,12 @@ class Stage(unittest.TestCase):
                                  str(out), "--K-phase", "3.035776,1.140313", *tool.SCHEDULE,
                                  "--patience", "30", "--min-delta", "1e-5")
             stage = tool.read_stage(text)
+            tool.check_free(text, manifest)
+            wide = rel.run_tuner(tuner, "--surface", str(surface.RELATIONAL_MANIFEST), "--tune", "surface",
+                                 str(train), str(validation), str(root / "wide.txt"), "--K-phase",
+                                 "3.035776,1.140313", "--epochs", "2", "--patience", "1", "--min-delta", "1")
+            with self.assertRaises(tool.FitError):
+                tool.check_free(wide, manifest)
             self.assertGreater(stage["epoch_kept"], 0)
             self.assertLess(stage["epochs_run"], 6000)
             vector = tool.driver.read_vector(out)

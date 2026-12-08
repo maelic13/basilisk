@@ -199,9 +199,26 @@ def largest(values: dict[str, np.ndarray], count: int = 20) -> list[dict]:
     return every[:max(count, sum(abs(e["value"]) > LARGE for e in every))]
 
 
+SURFACE_LINE = re.compile(r"^Surface: (\d+) free linear slots, (\d+) mean anchors\.$", re.M)
 KEPT = re.compile(r"(?:Restored best holdout epoch|Best holdout was final epoch) (\d+) \(holdout=([0-9.e+-]+)\)")
 TRAVEL = re.compile(r"Largest move ([0-9.e+-]+) of the schedule's bound ([0-9.e+-]+) \(lr [0-9.]+ x (\d+) epochs\)")
 CONSTANT = re.compile(r"Constant for White: ([+-][0-9.]+) ([+-][0-9.]+) units, not written; holdout without it ([0-9.]+)")
+
+
+def check_free(text: str, manifest: Path) -> None:
+    """The tuner's own count of what it would move, and no king-safety slot free."""
+    said = SURFACE_LINE.search(text)
+    if not said or (int(said[1]), int(said[2])) != (FREE_SLOTS, 0):
+        raise FitError(f"the tuner says {said[0] if said else 'nothing'!r}, not {FREE_SLOTS} free linear slots")
+    knobs = [row for row in surface.read_manifest(manifest) if row.stage == "kingsafety"]
+    if knobs:
+        raise FitError(f"{len(knobs)} king-safety slots are free, e.g. {knobs[0].group}[{knobs[0].sub}]")
+
+
+def probe_command(tuner: Path, seed: Path, manifest: Path, rows: Path, out: Path, k: list[str]) -> list[str]:
+    """One epoch on the tuner's own sample rows, for the line it prints."""
+    return [str(tuner), "--init", str(seed), "--surface", str(manifest), "--tune", "surface", str(rows), str(rows),
+            str(out), *k, "--epochs", "1", "--patience", "0", "--max-positions", "0"]
 
 
 def read_stage(text: str) -> dict:
@@ -221,7 +238,7 @@ def build(run: driver.Run, tree: Path, texel: bool) -> Path:
     tree = tree / ("texel" if texel else "release")
     run.step(f"configure-{tree.name}", ["cmake", "--preset", "release", "-B", str(tree), "-DCOMP=clang",
                                         f"-DTEXEL={'ON' if texel else 'OFF'}", "-DEVAL_RELATIONAL=ON"])
-    targets = ["basilisk-texel"] if texel else ["basilisk", "test_eval"]
+    targets = ["basilisk-texel"] if texel else ["basilisk", "test_eval", "eval_hash"]
     run.step(f"build-{tree.name}", ["cmake", "--build", str(tree), "--target", *targets])
     return tree
 
@@ -287,7 +304,13 @@ def cmd_fit(args) -> int:
     rec["seed_loss"] = driver.parse_loss(run.step("loss-seed", [str(tuner), "--init", str(seed), "--loss",
                                                                 str(validation), *k]))
     final = args.out / "fitted.txt"
+    # Exit 3 is a run its one epoch stopped, which this is meant to be.
+    probe = args.out / "probe.txt"
+    check_free(run.step("probe", probe_command(tuner, seed, fitted, HERE / "test_positions.csv", probe, k),
+                        allowed=(0, 3)), fitted)
+    probe.unlink(missing_ok=True)
     text = run.step("stage", stage_command(tuner, seed, fitted, train, validation, final, k))
+    check_free(text, fitted)
     rec["stage"] = read_stage(text)
     rec["fitted_sha256"] = driver.sha256(final)
     rec["final_loss"] = driver.parse_loss(run.step("loss-final", [str(tuner), "--init", str(final), "--loss",
@@ -360,6 +383,11 @@ def cmd_bake(args) -> int:
         if played != fitted_run["played_hash_final"]:
             raise FitError(f"baked played hash {played} is not the fit's {fitted_run['played_hash_final']}")
         rec["played_hash_baked"] = played
+        served = run.step("served-release", [str(release / f"eval_hash{EXE}"), str(validation)])
+        served = dict(line.split(": ", 1) for line in served.splitlines() if ": " in line).get("served_hash")
+        if served != played:
+            raise FitError(f"the release build serves {served}, the tuner plays {played}")
+        rec["served_hash_release"] = served
         rec["bench_baked"] = driver.bench(run, release / f"basilisk{EXE}", "bench-baked")
         tested = run.step("test-eval-baked", [str(release / f"test_eval{EXE}")], allowed=(0, 1))
         rec["test_eval_baked"] = tested.strip().splitlines()[-1]

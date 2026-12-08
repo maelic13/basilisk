@@ -1861,7 +1861,7 @@ static void cmd_tune(const TuneOptions& opts) {
         }
         for (auto& [name, members] : sets)
             mean_sets.push_back(members);
-        std::cout << "Surface: " << active.size() << " free linear slots, " << mean_sets.size()
+        std::cout << "Surface: " << fitted.size() << " free linear slots, " << mean_sets.size()
                   << " mean anchors.\n";
     }
     auto project_anchors = [&](double* x) {
