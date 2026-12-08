@@ -616,8 +616,12 @@ endif()
 # compared line for line with their reading at B.9.3; exit status 1 while
 # any site is over the line. A repair updates the golden file. The reading
 # is the rebuilt evaluation's (C.3.2): the same sites, moved by the sign of
-# its layer's score and by its rule at a score of 0.
+# its layer's score and by its rule at a score of 0. The relational tables
+# move the scores that choose the rook endings' rules, so their arm has its own.
 set(_verdicts_golden ${CMAKE_CURRENT_SOURCE_DIR}/tests/data/endgame_verdicts_golden_rebuild.txt)
+if(EVAL_RELATIONAL)
+    set(_verdicts_golden ${CMAKE_CURRENT_SOURCE_DIR}/tests/data/endgame_verdicts_golden_relational.txt)
+endif()
 add_test(NAME endgame_verdicts_fixtures
          COMMAND ${CMAKE_COMMAND} "-DEXE=$<TARGET_FILE:endgame_verdicts>"
                  "-DARGS=--tables;fixtures;--threads;1;--random;20000;--golden;KPvK;KQvK;KNNvK;KBNvK;KBvKB;KNvKN;KPPvK;KRvKR;KRvKB"
