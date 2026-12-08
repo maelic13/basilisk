@@ -638,7 +638,7 @@ bench 967,078 as the unpatched oracle) and the official Stockfish 19
 - [BAS-S66](experiments/BAS-S66.md) — B.9.5's repair gate: the lifecycle, protocol and verdict repairs, `[-5,5]` — CLOSED 2026-11-17: the cap, 8,000 games, −0.8 ± 3.4 Elo, LLR −1.22; the repairs stay, `bench 13` 4,777,412
 - [BAS-S63](experiments/BAS-S63.md) — B.7.1's repair gate: a return to the root counts as a repetition only when it recurs, `[-5,5]` — CLOSED 2026-11-14: the cap, 8,000 games, +1.9 ± 4.1 Elo, LLR +2.29; the repair stays, `bench 13` 4,247,965
 - [BAS-S67](experiments/BAS-S67.md) — B.11.4: the 1.11.0 candidate against 1.10.2, SPRT `[0,3]`, the release licence — COMPLETE: H1 at 536 games, +406.9 ± 39.2 Elo, zero faults
-- [BAS-S68](experiments/BAS-S68.md) — C.8.3's count and C.8.4's gate: a refutation stage ahead of quiet generation against the head, release against release, SPRT `[0,3]` — registered
+- [BAS-S68](experiments/BAS-S68.md) — C.8.3's count and C.8.4's gate: a refutation stage ahead of quiet generation against the head, release against release, SPRT `[0,3]` — COMPLETE 2026-12-08, NO_CHANGE: the shadow count reads 10.0 ns a node (2.65%) for two killers and a countermove, under its line of 11.4; no build and no game
 
 | ID | Title | Disposition |
 |---|---|---|

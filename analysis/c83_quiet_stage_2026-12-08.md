@@ -1882,3 +1882,151 @@ them. It does not hold for point 3 as ruled.
 
 **State.** C.8.3 `RESEARCH`, waiting on the count. A2.12 with this
 amendment is the specification.
+
+## Amendment 4 — research, 2026-12-08, after the read: the count, the ruling and the calibration
+
+### A4.1 The result
+
+The shadow count was built to A2.12 with Amendment 3 and read once, on
+the cohort, after every proof of part 12 had passed
+(`tools/results/c83/proofs.txt`). I recomputed the five figures from
+`counts-shadow.json` (SHA-256 6E7E8A82…E055) with part 14's formula; they
+agree with the implementer's to the third decimal. `MADE` is 146,461,589.
+
+| Subset | Stages answered a node | Quiets not scored a node | Legality tests a node | `LOST` | `net` |
+|---|---:|---:|---:|---:|---:|
+| `K` | 0.0191 | 0.452 | 0.057 | 7,173 | 4.926 ns |
+| `KK` | 0.0237 | 0.562 | 0.075 | 18,810 | 6.455 ns |
+| `C` | 0.0142 | 0.367 | 0.064 | 10,040 | 3.501 ns |
+| `KC` | 0.0300 | 0.739 | 0.110 | 23,349 | 8.813 ns |
+| **`KKC`** | **0.0338** | **0.828** | **0.125** | 28,426 | **10.034 ns** |
+
+- The largest is `KKC`: 13.08 ns saved, less 1.55 for legality and 1.5
+  for upkeep. It is 2.65% of the 378.7 ns node.
+- The head's own rates in the same run are C.4.5's: 4.62 quiets scored,
+  0.243 quiet generations and 0.189 legality tests a node. C.6's
+  constants did not move the stage.
+
+### A4.2 The ruling
+
+**By A2.13: the largest `net`, 10.034 ns, is under 11.4 ns. C.8.3 closes
+`NO_CHANGE`. C.8.4 is dropped. No engine code is written and no game is
+played.**
+
+- The read is inside the band A2.6 named (8.4 to 14.4 ns): the unit
+  times' convention decides it, not evidence that the form is worth less
+  than 3% of the node. It is ruled as frozen, as registered.
+- **Do I think the rule gave the wrong answer? No, and I cannot show
+  that it did.** The count leans under where a stored move would cut in
+  a stage the head cut with another move: 2.21 million cutoff stages had
+  a stored move that was not the head's cutting move, and if about a
+  quarter of them would cut, the figure crosses the line. It leans over
+  by 1 to 3 ns in the generation's fixed cost. The sign of the sum is
+  unknown.
+- At 2.65% the form is worth about 4 Elo before the order is counted.
+  That is an item of "about 5 Elo or less", which is Phase H's by the
+  maintainer's rule, and it is what the line was there to sort.
+- **The one test that could show otherwise** is the build behind its
+  switch read by section 6.2's count, which sees the stages this count
+  cannot and the real legality cost. It costs an implementation session
+  and no game. It is not run now. Its trigger is A4.5's.
+
+### A4.3 Calibration against A2.9
+
+Bands are 80%. Subset `KKC`.
+
+| Quantity | Predicted | Read | |
+|---|---|---|---|
+| in-check share of interior quiet stages | 13% [7, 20] | 16.7% | in |
+| eligible stages a node | 0.19 [0.175, 0.205] | 0.186 | in |
+| `ok` slots an eligible stage | 1.3 [0.9, 1.8] | 0.68 | **out, low** |
+| cutoff stages whose cutting move is an `ok` slot | 50% [32, 65] | 47.4% | in |
+| count-rule stages answered | 16% [8, 26] | 3.5% | **out, low** |
+| stages answered a node | 0.050 [0.027, 0.074] | 0.034 | in |
+| quiets not scored a node | 1.08 [0.60, 1.65] | 0.83 | in |
+| legality tests added a node | 0.27 [0.20, 0.34] | 0.125 | **out, low** |
+| `LOST`, share of cutoff stages | 8% [4, 15] | 0.30% | **out, low** |
+| `net`, the best subset | 12.2 ns [4.5, 20] | 10.0 ns | in |
+| the best subset | `KKC` 0.45 | `KKC` | as the likeliest |
+| at or over the line | 0.53 | under | |
+
+Six of ten banded quantities inside. The four misses are one error.
+
+- **What the model got wrong: how often a stored move exists.** I gave
+  each slot about an even chance of passing. Killer 1 passes in 29% of
+  eligible stages, killer 2 in 12% and the countermove in 31%; 49% of
+  eligible stages have no stored move at all.
+- **And where.** With the slots as scarce as they are but spread evenly,
+  about 7% of count-rule stages would be answered. 3.5% are. Stored moves
+  are scarcest where the allowance is shortest.
+- **Why they are scarce is not measured.** The counters do not say which
+  test a slot fails: empty, the table move, a capture here, or illegal.
+- **What held.** When a stored move exists it is very often the move:
+  47% of all cutoff stages are answered from 0.68 slots a stage. The
+  cutoff route was priced right. The count-rule route, which I priced at
+  a third of the saving, is a tenth of it.
+- **Two errors cancelled.** Fewer slots cost less legality (1.55 ns
+  against 3.3) and lose almost no cutoff, so `net` landed inside its
+  band with half its inputs outside theirs. The band was right for the
+  wrong reasons in part; it should not be read as a calibrated model.
+- **The order risk I named in A2.5 was overstated.** The stored moves
+  spend the allowance, and lose the head's cutoff, in 0.30% of cutoff
+  stages, not 8%.
+- Section 7's first prediction (11.3 ns) was nearer than A2.9's 12.2.
+  The correction for small in-check stages was right in direction (the
+  eligible cutoff stages hold 24.1 quiets, not 20.5) and was swamped by
+  the missing slots.
+
+### A4.4 What the count teaches, for H.2's item
+
+Evidence, from this one count on the head's tree:
+
+- **The saving is the cutoff route.** About nine tenths of the quiets
+  not scored come from stages a stored move would have cut; the count
+  rule closes a stage inside the stored moves in 3.5% of count-rule
+  stages.
+- **The countermove and killer 1 carry it.** Killer 1 alone reads
+  4.9 ns; the countermove adds 3.9; killer 2 adds 1.2.
+- **A cheaper validator is not the lever.** Legality is 1.55 ns of the
+  figure. At half its cost the figure is 10.8 ns, still under the line.
+  Section 12 named a validator at half cost as one thing that could
+  bring the retry; alone it cannot.
+- **The lever is the half of the stages with no stored move.** Any
+  retry has to count why a slot is empty or refused before it designs
+  anything.
+- **The like-for-like gap to Stockfish 16** is 0.060 stages a node
+  (0.184 non-check interior stages against its 0.124), not the 0.097
+  C.4.5 §9.1 implies. The stored moves, as counted, answer 0.034: a
+  little over half of it.
+- **Nothing here is strength.** No build exists, so the order's worth is
+  as unknown as before.
+
+### A4.5 Retry trigger
+
+Section 12's first trigger stands as written: **a cohort count, by this
+specification, on a later classical head in which the best subset's
+`net` reaches 3% of that head's node.** From this count: that needs the
+stored moves to be present in clearly more than half of the eligible
+stages, or the stage's cost a quiet to rise. On the network head the
+stage is a smaller share of a dearer node, so I expect no retry there.
+
+The other forms are where section 12 put them: futility ending the stage
+is H.2's, with "quiet checks after the skip"; the check test is X1's, in
+H.4.
+
+### A4.6 Limits of the read
+
+- One author wrote the shadow patch and the program that recounted its
+  counters on `bench 4` and `bench 7`; the two agree on all 59.
+- `C83_STORE_ENCODING` is 0 everywhere, so the store's refusal of a
+  second encoding was never exercised.
+- An earlier shadow build, before Amendment 3, ran `bench 13` and the
+  cohort's first five positions for the proofs only. None of its shadow
+  counters was printed or kept, and no subset figure was seen before the
+  cohort read.
+- The files are under `tools/results/c83/`, with their hashes in its
+  `SHA256SUMS`: the two patches, `basilisk-c83-shadow.exe`,
+  `counts-shadow.json`, `figure.py` and `figure.txt`, `proofs.txt`,
+  `recount.py` and its two outputs.
+
+**State.** C.8.3 `CLOSED`, `NO_CHANGE`. BAS-S68 is closed with it.

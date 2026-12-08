@@ -147,3 +147,71 @@ Research's (the packet's A2.9, which replaces its §7). Bands are 80%.
   recorded.
 - One run. Never extended, replaced or re-scored. The estimate at an
   SPRT's stop is a first-crossing estimate, not the effect size.
+
+#### RESULT — appended 2026-12-08, after the count
+
+- **The shadow count**, built to the packet's A2.12 with its Amendment 3
+  and read once, every proof passed first
+  (`tools/results/c83/proofs.txt`; `counts-shadow.json`, SHA-256
+  6E7E8A82…E055; 146,461,589 made moves). Research recomputed the five
+  figures from the count file:
+
+  | Subset | Stages answered a node | Quiets not scored a node | Legality tests a node | `net` |
+  |---|---:|---:|---:|---:|
+  | killer 1 | 0.0191 | 0.452 | 0.057 | 4.926 ns |
+  | both killers | 0.0237 | 0.562 | 0.075 | 6.455 ns |
+  | the countermove | 0.0142 | 0.367 | 0.064 | 3.501 ns |
+  | killer 1 and the countermove | 0.0300 | 0.739 | 0.110 | 8.813 ns |
+  | all three | 0.0338 | 0.828 | 0.125 | **10.034 ns** |
+
+- **The registered rule:** the largest `net`, 10.034 ns (2.65% of the
+  node), is under the line of 11.4 ns. C.8.3 closes `NO_CHANGE` and C.8.4
+  is dropped.
+- The read is inside the band of 8.4 to 14.4 ns that the unit times'
+  convention decides. It is ruled as frozen, as registered.
+- **No build, no candidate and no game.** The gate's instrument was never
+  used, and no departure was asked for.
+- Diagnostics (not the verdict): 49% of eligible stages hold no stored
+  move that passes (0.68 a stage); killer 1 passes in 29%, killer 2 in
+  12%, the countermove in 31%. A stored move is the cutting move in 47.4%
+  of cutoff stages. The count rule closes the stage inside the stored
+  moves in 3.5% of count-rule stages. The stored moves would lose the
+  head's cutoff in 0.30% of cutoff stages. In-check stages are 16.7% of
+  interior quiet stages.
+- Disposition: `no-change`. COMPLETE 2026-12-08, NO_CHANGE: stopped by
+  its first pre-game check, before any engine code or game.
+
+#### PREDICTION CALIBRATION — the original prediction stands above
+
+- **The count's figure:** predicted 12.2 ns, band 4.5 to 20; read 10.0.
+  Inside. At or over the line was given 0.53 and did not come. The best
+  subset was the likeliest one, all three slots.
+- **Inside their bands:** the cutting move a stored move (50%, read
+  47.4%); stages answered a node (0.050, read 0.034).
+- **Outside, all low:** count-rule stages answered (16%, read 3.5%);
+  cutoffs the form would lose (8%, read 0.30%); and, from the packet's
+  A2.9, stored moves a stage (1.3, read 0.68) and legality tests added
+  (0.27 a node, read 0.125).
+- **Which part of the causal model was wrong:** how often a stored move
+  exists, and where. Each slot was given about an even chance; half the
+  stages have none, and they are scarcest where the count rule's
+  allowance is shortest. Why is not measured: the counters do not say
+  which test a slot fails.
+- **What did not change:** the cutoff route was priced right. A stored
+  move, when there is one, is very often the move.
+- **A cancellation, not a calibrated model:** fewer slots cost less
+  legality and lose almost no cutoff, so the figure landed inside its
+  band with half its inputs outside theirs.
+- The build's and the games' predictions were never exposed.
+- Conditional lesson: a form taken from a donor is priced from a count
+  of its own inputs on this engine before its outcome is predicted; here
+  the slot rates could not be read off the donor's counts.
+- **Retry trigger:** a cohort count, by the packet's specification, on a
+  later classical head in which the best subset's `net` reaches 3% of
+  that head's node. A cheaper legality test alone cannot bring it: at
+  half its cost the figure is 10.8 ns. The record is H.2's.
+- Artifacts: `tools/results/c83/`, hashes in its `SHA256SUMS`:
+  `basilisk-counters.patch`, `basilisk-shadow.patch`,
+  `basilisk-c83-shadow.exe`, `counts-shadow.json`, `figure.py`,
+  `figure.txt`, `proofs.txt`, `recount.py`, `recount-4.txt`,
+  `recount-7.txt`, `gate_s68.py`, `gate_s68.txt`.
