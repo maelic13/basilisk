@@ -2167,3 +2167,62 @@ Proposed by implementation, accepted as proposed. Nothing has been run.
   over the game cohort, 3.4 of them F15's, about 5.4 ns against the
   estimate of 5.0. It decides nothing; the hold is the pooled speed
   read at 1.0%.
+
+## Implementation record — C.7.5, 2026-12-08: the build, before its review
+
+Built to A8.2 as Amendment 10 extends it. Engine `b6135d5`; tools
+`edd10ef`, `cc834e8` and `5fc154e`, which is the commit checked. The
+evidence is `tools/results/c75/` (`final_checks.sh` and its log,
+`mutants.py` and its log).
+
+**What was built.**
+- One CMake option, `EVAL_RELATIONAL`, off by default. The tables are in
+  `src/eval_rb_relational.h`; each family's read stands where A8.2 puts
+  it. A build with the option on is published under its own name.
+- 1,884 slots in ten groups after every other, a group a half:
+  `PawnPairOwn`, `PawnPairEnemy`, `PasserBlocker`, `MobQueenless`,
+  `PstQueenless`. A slot's index is the cell's in `relational.py`.
+- `surface_relational_v1.tsv` is the registry's manifest with the tables
+  on. Its fixed slots are the 65 cells of `relational_fixed_cells.tsv`
+  in both halves and F10's four copies; 1,750 are free. A test says so.
+- Two counters in the Diag flavour: queenless evaluations and passers
+  past the first exit.
+
+**The checks, at `5fc154e`.**
+
+| Item | Result |
+|---|---|
+| 1. Neutral at zero | `bench 13` 3,781,256 with the option off and on; release CTest 59 of 59 on both |
+| 2. The same counts | the tuner's columns and the tail records equal the screen's exactly on 197,304 and 197,274 validation rows; a cell one file over and a table after the second exit both fail |
+| 3. Mirrors, random values | the colour mirror negates every field on 13,217 rows; the left-right mirror leaves the pawn family unchanged |
+| 4. By hand | the 15 positions of `test_relational.py` for the five families, every cell of each table, both halves apart |
+| 5. The pawn entry | a warm evaluator reads what a fresh one does, random values |
+| 6. A queen appears | F6 and F15 on before a promotion, off after one to a queen, on after one to another piece, both colours |
+| 7. No rails | the registry gives a linear table no bound; with every slot at 1,000 units, plus, minus and mixed, each value the endgame layer does not override stays under `KNOWN_WIN`, and the rest under the mate band |
+| 8. Work a node | 0.0199 pawn-table misses, 0.2618 queenless evaluations and 0.4684 passers a node; 5.36 lookups a node, 3.38 of them F15's |
+| 9. King danger | the king family is the same with random values and with zeros on 13,217 rows |
+| 10. The trace | `--verify` exact with all 1,884 slots at random nonzero values on both validations |
+
+- **Item 8's estimate is about 5.4 ns a node** at an assumed 1 ns a
+  lookup, beside §5's 5.0. The counts are measured (1,000 positions of
+  `game_cohort_v1.epd`, 100,000 nodes each); the nanosecond is not. No
+  speed was read.
+- **Four broken builds are refused,** each made in a clone: F6 added to
+  the sum king danger reads (item 9: 3,669 rows move), F15 after the
+  second exit (item 2), Black's pairs read from White's side and the
+  queenless tables on when only White has no queen (item 4).
+- **Sanitizers.** ASan and UBSan CTest: 58 of 58 with the option on.
+  With it off, 57 of 58 at 12 jobs at once: `uci_lifecycle_guards`
+  missed its 2-second limit for an answer to `stop`. Alone it passes 8
+  times of 8 on both arms, and the suite passes at 4 jobs. Load on an
+  unoptimised build, not a defect of the change.
+
+**Ordinary choices a reviewer should see.**
+- F15 is one walk over the board by the piece on each square, not a loop
+  a piece type.
+- F11's and F12's values are spread over pairs of squares when the
+  tables are initialised, as the piece-square tables are. F12's whole
+  sum, White's less Black's, is added in White's pass.
+- The evaluation ablation masks F11 and F12 with the pawns, F6 with
+  mobility and F10 with the passers. F15 is never masked, like the
+  piece-square tables.

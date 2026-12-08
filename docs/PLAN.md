@@ -4632,7 +4632,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.7.5 | READY_FOR_IMPLEMENTATION | I2 | The packet's Amendment 8 (A8.2) is the contract: five families behind one build switch, every value at 0, eight checks before the independent review |
+| C.7.5 | IMPLEMENTED | I2 | Built behind `EVAL_RELATIONAL`, every value 0; the ten checks pass at `5fc154e` (the packet's implementation record). Waits for the independent review |
 | C.7.6 | RESEARCH | V | Waits for C.7.5's review; the fit and the holds are the packet's A8.3 and A8.4, the gate a fixed 8,000 pairs (BAS-E72) |
 | C.7.7 | RESEARCH | V | Not started; runs only if C.7.6 is accepted |
 | C.8.3 | RESEARCH | R3 | Not started |
