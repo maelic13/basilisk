@@ -317,6 +317,8 @@ static void usage(const char* exe) {
         << "  " << exe << " --dump-coeffs <dataset.csv> <out.f64> [--max-positions N]\n"
         << "  " << exe << " --count-support <dataset.csv> <out.txt> [--max-positions N]\n"
         << "  " << exe << " --dump-row-lines <dataset.csv> <out.txt> [--max-positions N]\n"
+        << "  " << exe << " --dump-tail <dataset.csv> <out.bin> [--max-positions N]\n"
+        << "  " << exe << " --dump-columns <dataset.csv> <out.bin> <Group,Group,...> [--max-positions N]\n"
         << "  Every mode also takes --init FILE (a complete `name index value` vector to\n"
         << "  start from) and --surface FILE (the surface manifest; --tune surface fits its\n"
         << "  free linear slots, --tune-kingsafety its king-safety knobs).\n"
@@ -747,6 +749,7 @@ struct RowModel {
     // The gradient: d played / d (traced middlegame, endgame
     // sum), and d played / d tempo, at the seed.
     double scale_mg = 0.0, scale_eg = 0.0, tempo = 0.0;
+    int exit = 0;                  // the lazy exit a release build takes: 0 none, 1 or 2
 };
 
 static const std::vector<long>& seed_weights() {
@@ -801,6 +804,7 @@ static bool model_row(const Board& b, int served_stm, RowModel& out, std::string
 
     out = RowModel{};
     out.lazy = g_rest.lazy != 0;
+    out.exit = g_rest.lazy;
     out.trace = out.lazy ? &g_lazy_trace : &g_trace;
     const int* rest_mg = out.lazy ? g_rest.lazy_mg : g_rest.mg;
     const int* rest_eg = out.lazy ? g_rest.lazy_eg : g_rest.eg;
@@ -1244,6 +1248,88 @@ static void cmd_dump_row_lines(const std::string& path, const std::string& out_p
     }
     for_each_coeff_row(path, limit, [&](const std::vector<double>&, int line, const RowModel& model) {
         out << line << ' ' << model.played_white << ' ' << (model.lazy ? 1 : 0) << '\n';
+    });
+}
+
+// What a term the engine does not have would do to the played score, for the
+// rows --dump-row-lines writes, in the same order: one record a row, packed and
+// little-endian. The weights are d played / d unit, White's view, for a unit
+// added to the middlegame or the endgame sum at a placement:
+//   - `first`: before the first lazy exit, so every path serves it;
+//   - `second`: between the two exits, so nothing at the first exit;
+//   - `served`: where the tempo enters. Its unit is White's, so the tempo's own
+//     count is +1 with White to move and -1 with Black.
+// A row clamped at the known-win bound has no derivative. `ph` is the taper's
+// phase, 0 to 128.
+#pragma pack(push, 1)
+struct TailRecord {
+    int32_t line, played, exit, ph;
+    double first_mg, first_eg, second_mg, second_eg, served;
+};
+#pragma pack(pop)
+static_assert(sizeof(TailRecord) == 56);
+
+static void cmd_dump_tail(const std::string& path, const std::string& out_path, int limit) {
+    std::ofstream out(out_path, std::ios::binary);
+    if (!out) {
+        std::cerr << "Cannot write " << out_path << "\n";
+        std::exit(1);
+    }
+    for_each_coeff_row(path, limit, [&](const std::vector<double>&, int line, const RowModel& m) {
+        const bool reached = m.exit != 1;
+        const TailRecord r{line, m.played_white, m.exit, g_rest.ph,
+                           m.scale_mg, m.scale_eg,
+                           reached ? m.scale_mg : 0.0, reached ? m.scale_eg : 0.0,
+                           std::abs(m.tempo)};
+        out.write(reinterpret_cast<const char*>(&r), sizeof r);
+    });
+}
+
+// The coefficient columns of named groups on the same rows, sparse: one record
+// a nonzero coefficient, packed and little-endian, holding the row's position
+// among the rows (not its line), the slot and the coefficient. A tool frees an
+// existing group beside a new one without the dense matrix of --dump-coeffs.
+#pragma pack(push, 1)
+struct ColumnRecord {
+    uint32_t row, slot;
+    float value;
+};
+#pragma pack(pop)
+static_assert(sizeof(ColumnRecord) == 12);
+
+static void cmd_dump_columns(const std::string& path, const std::string& out_path,
+                             const std::string& names, int limit) {
+    const std::vector<Slot> all = slots();
+    std::vector<int> wanted;
+    std::stringstream list(names);
+    for (std::string name; std::getline(list, name, ',');) {
+        const size_t before = wanted.size();
+        for (size_t i = 0; i < all.size(); ++i)
+            if (name == all[i].group)
+                wanted.push_back(static_cast<int>(i));
+        if (wanted.size() == before) {
+            std::cerr << "FATAL: no group is named '" << name << "'.\n";
+            std::exit(2);
+        }
+    }
+    std::sort(wanted.begin(), wanted.end());
+    if (wanted.empty() || std::adjacent_find(wanted.begin(), wanted.end()) != wanted.end()) {
+        std::cerr << "FATAL: the groups '" << names << "' are empty or name one twice.\n";
+        std::exit(2);
+    }
+    std::ofstream out(out_path, std::ios::binary);
+    if (!out) {
+        std::cerr << "Cannot write " << out_path << "\n";
+        std::exit(1);
+    }
+    uint32_t row = 0;
+    for_each_coeff_row(path, limit, [&](const std::vector<double>& coeff, int, const RowModel&) {
+        for (int i : wanted)
+            if (const double c = coeff[static_cast<size_t>(i)]; c != 0.0) {
+                const ColumnRecord r{row, static_cast<uint32_t>(i), static_cast<float>(c)};
+                out.write(reinterpret_cast<const char*>(&r), sizeof r);
+            }
+        ++row;
     });
 }
 
@@ -2274,6 +2360,18 @@ int main(int argc, char* argv[]) {
             return 1;
         }
         cmd_dump_row_lines(argv[2], argv[3], argc == 6 ? parse_int_arg(argv[5], "--max-positions") : 0);
+    } else if (mode == "--dump-tail") {
+        if (argc != 4 && !(argc == 6 && std::string(argv[4]) == "--max-positions")) {
+            usage(argv[0]);
+            return 1;
+        }
+        cmd_dump_tail(argv[2], argv[3], argc == 6 ? parse_int_arg(argv[5], "--max-positions") : 0);
+    } else if (mode == "--dump-columns") {
+        if (argc != 5 && !(argc == 7 && std::string(argv[5]) == "--max-positions")) {
+            usage(argv[0]);
+            return 1;
+        }
+        cmd_dump_columns(argv[2], argv[3], argv[4], argc == 7 ? parse_int_arg(argv[6], "--max-positions") : 0);
     } else if (mode == "--verify") {
         if (argc != 3 && !(argc == 5 && std::string(argv[3]) == "--max-positions")) {
             usage(argv[0]);
