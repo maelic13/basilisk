@@ -2394,3 +2394,14 @@ pass, release CTest 59 of 59 and ASan and UBSan CTest 58 of 58 at 4 jobs,
 on both arms, `bench 13` 3,781,256 on both. Five broken builds are
 refused: the four of the first build, and F15's pawn part added before
 the first exit, which the lazy-exit test and all three hashes catch.
+
+- **The rewrite's review** (`tools/results/c76/review/rewrite-review.md`,
+  the separate session, read from the commits): **accept, no blocking
+  finding.** The rewrite (`d153741`, checked at `5fa93ad`) also packs a
+  value's two halves in one word for F6, F11, F12 and F15, which limits
+  a table value to 1,000 units. The word is exact for negative halves
+  in every use; the longest packed sum is 30 words, so no half can pass
+  its 16 bits at the limit. Added: `--verify` with every relational
+  slot at plus and minus 1,000 on both validations, before the fit. A
+  fitted slot past the limit is a Return, not a clamp. The one read may
+  be timed.
