@@ -256,4 +256,14 @@ same (`shares.py` there). S1, out of fold, as above.
 | F14 pieces by the enemy king's wing | 252 | 1e-8 | 0.0504% | [0.0314%, 0.0695%] |
 | F13 pieces by the own king's wing | 252 | 1e-8 | 0.0246% | [0.0084%, 0.0409%] |
 
-Both fail BAS-O26's line. Their label column is appended when it is read.
+Both fail BAS-O26's line. Their label column follows.
+
+**Their label column, 2026-12-08, after the net was recorded**
+(`tools/results/c76/wings/column_apart.py`, `column.json`): the column's
+own functions on the same 1,000,000 rows. The live control, the null and
+F10's recorded line come out the same. Units of 1e-5.
+
+| Family | Net on results, fitted to the label | 95% interval | Bound | Line | Reading |
+|---|---:|---|---:|---:|---|
+| F13 pieces by the own king's wing | +0.12 | [-0.29, +0.53] | -0.49 | 4.0 | not shown label-limited at this sample |
+| F14 pieces by the enemy king's wing | +0.82 | [+0.19, +1.45] | -0.13 | 4.0 | not shown label-limited at this sample |
