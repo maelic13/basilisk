@@ -196,4 +196,23 @@ says (`tools/results/c76/nps-rewrite`, `nps_read_rewrite.log` beside it).
   not been measured: no profile of the rewritten code was taken, by the
   ruling's order.
 
+#### AMENDMENT 6 — 2026-12-08, the maintainer's decision on the cost hold, before any fit or game
+
+Substantive. Both cost reads are over the registered 1.0% (2.07% and,
+after one rewrite, 2.46%), and by Amendment 5 the work went to the
+maintainer. Asked the same day whether to waive the line for this
+cluster and let the gate decide, the maintainer answered **"Run the
+gate"**.
+
+- **The cost hold is waived for this cluster, by the maintainer.** No
+  other hold changes, and the gate's length and rule do not change.
+- **The candidate's code** is the first build's (`854d790`), which read
+  2.07%; the rewrite is reverted. Research's ruling: the rewrite was no
+  faster.
+- **What the waiver costs the gate:** at PLAN's price 2.07% is about 3
+  Elo the tables must earn back, against the 1.5 the registered
+  prediction assumed. The prediction is not rewritten; on its own
+  figures the expected net falls to about +2.
+- A kept cluster carries its cost to a speed leaf afterwards.
+
 #### RESULT — append after exposure

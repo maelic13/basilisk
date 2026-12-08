@@ -2412,3 +2412,36 @@ before the rewrite (BAS-E72, *The second cost read*). The record above
 expected the fewer reads to be cheaper; that was wrong. The work stops
 and goes to the maintainer. No fit has run. The review's R1 was to run
 before the fit and has not run.
+
+## Amendment 15 — 2026-12-08: two decisions of the maintainer
+
+The second cost read took the rewritten tables at 0 at 2.46%, interval
+[2.26%, 2.65%]; the rewrite was no faster than the first build's 2.07%.
+By Amendment 14 the work stopped and went to the maintainer, with the
+ruling on F13 and F14 that Amendment 5 left open. Both were answered
+the same day.
+
+- **"Run the gate."** The 1.0% cost hold is waived for this cluster by
+  the maintainer; the game gate decides. Recorded in BAS-E72's
+  Amendment 6.
+  - The candidate's engine code is the first build's (`854d790`); the
+    rewrite is reverted in a commit of its own. With the evaluation's
+    files equal to `854d790`'s, the first read is that code's cost and
+    nothing is timed again. The packed word and its 1,000-unit limit go
+    with the rewrite.
+  - Every other hold stands as registered, and the fit runs once by
+    Amendments 11 and 12.
+  - What was learnt: fewer table reads did not mean less time. The
+    reads fell from 5.4 to 3.8 a node and the cost did not fall. The
+    cause is not measured. A kept cluster carries its cost to a speed
+    leaf.
+- **"Allow both."** F13 and F14 do not cross the leaf's boundary and
+  may be read.
+  - They are read once, apart, by the same rule: the net over each
+    family's control, z at m = 15, the same least count and grid; their
+    share of r and their label column by the same instruments.
+  - They are in no candidate of this leaf whatever they read: the
+    cluster was admitted without them and its budget is spent. A pass
+    goes to H.1's list with its net.
+  - The read runs when the host is otherwise idle and delays nothing on
+    the gate's path.
