@@ -443,6 +443,7 @@ their leaves or are carried below; B.9.4 read each one before the release.
 |---|---|
 | C.3 | C-10 outpost ranks; C-11 a rear doubled passer scored as a passer; C-12 "opposed" read over the whole file; C-13 own-colour king blockers only |
 | C.5 | B.9.3's V5, KBN-K's known win (C.5.5): an override that states a win, false in 0.69% of quiet positions, where the bare king forks or traps a minor. Kept as the one exception above: no static narrowing is exact, the known win drives the conversion, and 42 of 42 KBN-K games were won (BAS-D25). Retry trigger: a KBN-K game lost to a fork or trap in any gate's conversion read. V3, V4 and V6 stood in this row until 2026-12-04. They are gaps, discounts that claim no verdict, and C.5.4 decided them: not built, each with its retry trigger |
+| C.9 | A question, not yet a shown defect: does the head misjudge pawn races statically? Among the ending classes pawn-only endings differ most from Stockfish 19's expected score (mean square of r 0.037; BAS-O25; `analysis/c72_relational_forms_2026-12-07.md`, *Step 3*). The rule of the square is the classical term. C.9's zero-game read by material class answers it |
 | D.1 | A-47 the fail-high stop's hole: a window that never returns is never checked (`analysis/b5_failhigh_stop_2026-10-25.md` §2.3); A-46 reserve arithmetic; A-45 no sub-second horizon (both kept by B.9.4) |
 | D.3 | A-59 the tablebase root's DTZ ranking; A-57 cold root reads on the clock, a known limitation (both kept by B.9.4) |
 | D.2 | BAS-C05 the TT key and payload published separately; A-46's join before `bestmove` and DRIVER-15, a join behind a table read, a known limitation (kept by B.9.4) |
@@ -3791,7 +3792,7 @@ has lost games in both engines (BAS-X02).
       `bench 13` is 3,781,256, and the 53 coordinates are labelled
       fitted, as the vector the gate accepts (the C.6.1 packet's
       A1.6).
-- [ ] **C.7** Refit cycles and relational forms
+- [x] **C.7** Refit cycles and relational forms
   It was C.6 until 2026-12-04, C.5.2 until 2026-11-28 and C.8 until
   2026-11-18. Split on 2026-12-05 (below, before C.7.1).
   Refit cycles (archived 8.9): regenerate data with the accepted
@@ -4163,7 +4164,7 @@ has lost games in both engines (BAS-X02).
       - Nine families pass against a predicted two, and the joint net
         is past the falsifier of the leading hypothesis, that little
         was left. The screen reads static loss; it accepts no strength.
-    - [ ] **C.7.5** `[I2]` Relational forms: build behind a switch
+    - [x] **C.7.5** `[I2]` Relational forms: build behind a switch
       It was C.7.3 until 2026-12-07. Added 2026-12-05 with C.7.2. It
       runs only if C.7.4 admits a cluster, on the handoff research then
       writes as an amendment of the packet. The admitted families
@@ -4174,7 +4175,16 @@ has lost games in both engines (BAS-X02).
       for every cached term, and the caches' misses are counted in a
       Diag build against the packet's budgets. Reviewed independently
       before any diagnostic.
-    - [ ] **C.7.6** `[V]` Relational forms: fit and gate
+      **Closed 2026-12-08, as built and reviewed.** The five tables are
+      behind `EVAL_RELATIONAL`, off by default: 1,884 slots, 1,750 free.
+      With the option off `bench 13` is 3,781,256.
+      - **The cost was over its line.** The tables at 0 cost 2.07% in
+        pooled nodes a second against a hold at 1.0%. One rewrite with
+        the same function read 2.46% and is reverted. The cause is not
+        measured.
+      - The maintainer waived the line for this cluster on 2026-12-08, so
+        that the gate decides (BAS-E72, Amendment 6).
+    - [x] **C.7.6** `[V]` Relational forms: fit and gate
       It was C.7.4 until 2026-12-07; its static screen is the new
       C.7.4. Added 2026-12-05 with C.7.2. Runs C.7.2's registration
       (the packet's §9 to §11; BAS-E72):
@@ -4189,7 +4199,26 @@ has lost games in both engines (BAS-X02).
         at the close.
       It closes `NO_CHANGE` when the gate does not keep the cluster,
       and the switch stays off.
-    - [ ] **C.7.7** `[V]` Further cycles while one accepts
+      **Closed 2026-12-08, `NO_CHANGE`: the cluster is not kept**
+      (BAS-E72). `EVAL_RELATIONAL` stays off and the head stays at
+      `bench 13` 3,781,256.
+      - **The fit.** The first one returned under its check, because the
+        tuner lacked the screen's level anchors. The second, with them, is
+        the screen's model. It gains 2.88e-4 of loss on the pooled
+        validation, and the same on the test splits (bound +2.38e-4).
+      - **The gate:** 16,000 games, +1.5 ± 3.1 Elo, one-sided 95% bound
+        −1.06 against a line of 0, no fault. The candidate searched 2.06%
+        fewer nodes a move.
+      - **The standing audit** flags no family. C.5.3's trigger fires, and
+        research's read of it holds nothing (BAS-E72).
+      - **What it says.** A static gain well past its line came out at
+        +1.5 Elo net of a 2.07% cost, and the gate cannot tell that from
+        zero. A loss delta does not size a change's Elo: a third datum.
+      - **No frontier pair:** it follows an accepted gate (the cluster
+        shape's stage 7), and the head did not change.
+      - C's and D's test splits are claimed and spent.
+      - The retry record, with F4, F5 and F14, is in H.1.
+    - [x] **C.7.7** `[V]` Further cycles while one accepts
       It was C.7.5 until 2026-12-07. Added 2026-12-05, to hold the
       parent's rule. A cycle from the head, on a corpus that head
       played, when C.7.6 was accepted; then again while a cycle
@@ -4199,6 +4228,21 @@ has lost games in both engines (BAS-X02).
       only if C.7.6 is accepted. Its corpus takes a new opening book,
       disjoint from the one corpora C and D share (BAS-O24). Building it
       reads `A:/`, which needs the maintainer's permission first.
+      **Closed 2026-12-08 without a run:** C.7.6 was not accepted, and
+      C.7.1's refit was not kept either. What it would have inherited, for
+      whichever leaf next refits the surface on game results:
+      - **The book and the test split.** A new opening book, as above. C's
+        and D's test splits are spent, so it needs a new one.
+      - **The pool's White bias.** The games favour White by more than the
+        head says: the relational fit's free constant reads +12.2 and
+        +4.4 units in the two halves. The tuner fits it beside the slots
+        with `--white-constant`.
+      - **F15's fixed cell.** The knight on h8 is under the least count and
+        reads 0 beside cells that carry the knight's level.
+      - **The old values beside the tables.** In all thirteen families the
+        screen first read, the net is above the gross, so the old values
+        carry part of what the tables say. Refitting them beside the tables
+        was this leaf's cycle, and is now one of H.1's two retries.
 - [ ] **C.8** Joint re-fit on the new evaluation
   It was C.10 until 2026-11-25.
   One joint SPSA over the registered cp-valued search coordinates, including
@@ -4294,7 +4338,9 @@ has lost games in both engines (BAS-X02).
         one, and the maintainer chooses the bracket and the cap.
       From C.7's split (2026-12-05, maintainer), two questions that
       open only if C.7.6 lands a form change or C.7.2 hands a
-      coordinate here:
+      coordinate here. C.7.6 landed none (2026-12-08, BAS-E72), so the
+      first, on C.6's options, does not open; the tempo level stays a
+      candidate coordinate, as C.7.2 ruled:
       - C.6.4 tuned king danger, the phase limits and the lazy
         thresholds on the forms of its day, and C.6.1's packet (§15)
         plans no second tune. Do C.6's 53 options stand, take one more
@@ -4632,9 +4678,6 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.7.5 | RESEARCH | I2 | Built, rewritten once and reviewed twice. The tables at 0 cost 2.07%, and 2.46% after the one rewrite, against a hold at 1.0% (BAS-E72). Stopped by the registered rule: the maintainer decides |
-| C.7.6 | RESEARCH | V | Its tools are ready and no fit has run; waits for the maintainer's decision on the tables' cost (BAS-E72, *The second cost read*) |
-| C.7.7 | RESEARCH | V | Not started; runs only if C.7.6 is accepted |
 | C.8.3 | RESEARCH | R3 | Not started |
 | C.8.4 | RESEARCH | I2 | Not started; C.8.3's handoff confirms, splits or replaces it |
 | C.8.5 | RESEARCH | R2 | Not started |
@@ -5405,11 +5448,25 @@ leaf may take one earlier only when the item is part of a defect it is
 already repairing or a form it must choose anyway, and says so.
 
 - [ ] **H.1** `[R2]` Refinement backlog triage
-  From C.7.4 (2026-12-08; BAS-O26): two relational tables that pass the
-  static screen and did not fit the cluster's 5 ns a node: F4
-  `KING_PAWN_OWN`, an own pawn by its place from its own king, net
-  +1.20e-4, and F5 `KING_PAWN_ENEMY`, from the enemy king, +6.4e-5,
-  each read alone and about 2.25 ns by estimate.
+  From C.7.6 (2026-12-08; BAS-O26, BAS-E72), the relational tables' retry
+  record:
+  - **The five tables** (F6, F10, F11, F12, F15), built behind
+    `EVAL_RELATIONAL` with their fitted values and not kept: +1.5 ± 3.1
+    Elo over 8,000 pairs, one-sided 95% bound −1.06, at a cost of 2.07% in
+    nodes a second. With every existing value held the screen read
+    +3.04e-4 of static gain, and the fitted vector reads +2.88e-4 on the
+    validation and test splits.
+  - **The cost is the retry's condition.** Either a cheaper form, at about
+    1% or less, or a refit of the old values beside the tables. One
+    rewrite that read the tables less often did not make them cheaper
+    (2.46%), and what they cost is not profiled.
+  - **F4 and F5** pass the static screen and did not fit the cluster's
+    5 ns a node: F4 `KING_PAWN_OWN`, an own pawn by its place from its own
+    king, net +1.20e-4, and F5 `KING_PAWN_ENEMY`, from the enemy king,
+    +6.4e-5, each read alone and about 2.25 ns by estimate.
+  - **F14**, pieces by the enemy king's wing, is a near miss and not an
+    item: net +3.77e-5 against a line of 4.0e-5. It is named so that a
+    retry of the cluster knows it.
   From C.4.1 (2026-11-28): the Rarog note's candidates C (a rook on
   its seventh in the endgame) and D (several pieces attacked at once),
   each expected under 5 Elo, and the concept residual screen (TE-1),
