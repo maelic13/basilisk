@@ -2226,3 +2226,20 @@ evidence is `tools/results/c75/` (`final_checks.sh` and its log,
 - The evaluation ablation masks F11 and F12 with the pawns, F6 with
   mobility and F10 with the passers. F15 is never masked, like the
   piece-square tables.
+
+## Amendment 12 — research, 2026-12-08, before any fit: two options of the schedule
+
+Implementation raised a risk before running anything: the tuner exits 3
+when the holdout is still improving at the last epoch, and on made-up
+rows at Amendment 11's options all 3,000 epochs ran with the best at
+2,906.
+
+- `--epochs 6000` and `--min-delta 1e-9`. Everything else is Amendment
+  11's.
+- Why both: on a smooth problem of 7.1 million rows the holdout can keep
+  improving by tiny amounts for as long as the run goes. More epochs
+  alone would end the same way. 1e-9 is three parts in a million of the
+  expected gain; the run has converged when 200 epochs together gain
+  less than that.
+- No fit has run. The change is made on the tool's behaviour on made-up
+  rows, not on a result.
