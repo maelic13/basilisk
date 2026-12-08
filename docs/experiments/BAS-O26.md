@@ -168,4 +168,38 @@ above zero, alone and over F2's control. Gate 2's known-bad input is the
 term's own counts shuffled. Changed after the nulls' results were seen;
 no family was read.
 
+#### THE METHOD GATES — recorded 2026-12-08, before any family is read
+
+Run by implementation at `aaa78e4`, the tools' final commit, with the
+tree clean. Work directory `tools/results/c74-screen/`; the log is
+`tools/results/c73/recorded_gates.log`, the script beside it.
+
+- **The tuner** is built at the head (SHA-256 4CDC4C12…1344).
+  `--verify` is exact on both validations. Its played hashes,
+  9c07138044b351a6 on C and e3d8a1da984f4c9e on D, are the release
+  build's, whose `bench 13` is 3,781,256.
+- **Rows:** 7,100,032 train rows of 896,228 starts, 394,578 validation
+  rows. **K**, on both validations at the head: `K_eg` 3.035776, `K_mg`
+  1.140313.
+- **The counts** are the engine's own wherever it counts the same thing
+  (`relational.py check`, every used row of both validations): 0 rows
+  differ. F10's four dropped slots are exact copies of
+  `PassedTheirKingEg` at distance 0.
+- **Gate 1 passes.** Unexplained share 0.0273, 0.0044 and 0.0015 at
+  exits 0, 1 and 2 (at most 0.05); the exit moves on 0.27% of rows (at
+  most 1%); `Tempo` is within 1 cp on 99.61% (at least 99%).
+- **Gate 2 passes.** `KingProtector` is recovered at 99.9%, `Connected`
+  at 99.3% and `Tempo` at 99.8%. The values asked for are close: 4 of 4
+  and 1 of 1. `Connected`, printed only, 52 of 70.
+- **Gate 3 passes.** F2 shuffled reads −1.1e-8 [−3.0e-8, +7.9e-9] alone
+  and −1.1e-8 [−3.0e-8, +7.5e-9] over its control.
+- **Gate 4 passes.** A duplicate reads a net of −5.1e-12.
+- **Every known-bad input fails its gate:**
+  - gate 1: `KingProtector` misplaced reads 6.11 at exit 1, `Connected`
+    misplaced 1.00;
+  - gate 2: the three terms shuffled are recovered at 0%;
+  - gate 3: `Connected`, unpermuted on a base without it, +8.5e-4;
+  - gate 4: `KingProtector` on a base without it, over `Tempo`'s
+    control, +2.3e-4.
+
 #### RESULT — append after exposure

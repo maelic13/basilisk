@@ -4101,7 +4101,7 @@ has lost games in both engines (BAS-X02).
         - **The instruments were built while the review ran,** on
           research's direction with the maintainer's leave of
           2026-12-07. No family was read before Amendment 5.
-    - [ ] **C.7.3** `[I1]` Relational forms: the screen's instruments
+    - [x] **C.7.3** `[I1]` Relational forms: the screen's instruments
       Added 2026-12-07 (maintainer, at C.7.2's opening). Building began
       on 2026-12-08 while C.7.2's review ran; no read ran before the
       review was recorded. Tools only: no file under `src/` changes and
@@ -4116,6 +4116,22 @@ has lost games in both engines (BAS-X02).
       - the network read's sampling, labelling and regressions, with
         its live control, its label column and its refusals.
       It closes as built, with the one command for the labelling run.
+      **Closed 2026-12-08, as built.** Zero games, no family read, and
+      `src/` is unchanged.
+      - **Built:** `--dump-tail` and `--dump-columns` in the tuner;
+        `tools/texel/relational.py`, `tools/texel/relational_screen.py`
+        and `tools/diag/net_read.py`, each with its tests in CI.
+      - **The four gates pass at `aaa78e4`,** and each fails on its
+        known-bad input (BAS-O26, *The method gates*).
+      - **Two Returns, both answered before any read.** One group's best
+        values alone are not the head's, so `Connected` is read on its
+        recovery (the packet's Amendment 6). And the pool's games favour
+        White by more than the head says, worth 1.37e-5, 69% of a
+        family's line: a table could be credited with it, so every read
+        carries a free constant for White (Amendment 7).
+      - **The labelling command:**
+        `python tools/diag/net_read.py label --out tools/results/c74-netread --engine D:/chess/engines/stockfish/stockfish-19-windows-x86-64-universal.exe`.
+        It goes on where it was after a stop.
     - [ ] **C.7.4** `[V]` Relational forms: network read and static screen
       Added 2026-12-07 (maintainer, at C.7.2's opening). Zero games.
       - The labelling run: Stockfish 19 on 200,000 train rows at
@@ -4601,8 +4617,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.7.3 | READY_FOR_IMPLEMENTATION | I1 | Building; the tools must carry the packet's Amendments 3 and 5 before any gate or read counts |
-| C.7.4 | RESEARCH | V | Not started; applies BAS-O26's rule, and closes the cluster `NOT_WORTH_PURSUING` if none is admitted |
+| C.7.4 | LOCAL_QUALIFIED | V | The labelling run started 2026-12-08; then the reading of r, research's word, the screen and the label column. Applies BAS-O26's rule, and closes the cluster `NOT_WORTH_PURSUING` if none is admitted |
 | C.7.5 | RESEARCH | I2 | Not started; runs only if C.7.4 admits a cluster |
 | C.7.6 | RESEARCH | V | Not started; dropped with C.7.5 if C.7.4 admits none; the gate is a fixed 8,000 pairs (BAS-E72) |
 | C.7.7 | RESEARCH | V | Not started; runs only if C.7.6 is accepted |

@@ -138,4 +138,18 @@ phase band; the label column carries a free constant for White in both
 arms. The regression's features are multiplied by the slope of the
 expected score at the baseline, so the ridge's grid is in slot units.
 
+#### THE LABELLING RUN — started 2026-12-08
+
+- **The sample** (`tools/results/c74-netread/sample.csv`, SHA-256
+  4F47F0A8…BB4D): S1 is 200,000 rows of 100,000 starts, S2 800,000 rows
+  of 200,000 others. Every row was checked against the corpus files: 0
+  mismatches, and no start in both samples.
+- **The reference** is Stockfish 19's release binary, SHA-256
+  45BC8E4969147DB9C2EB533810637994619BFF0EACC81CCFD9854394901BCBD0.
+- **S2 keeps its 800,000 rows.** The registered dry run of 200
+  positions is mostly the engines' start-up and projects 289 minutes.
+  One of 16,000 positions projects 86 (75 and 318 positions a second),
+  under the rule's 120.
+- 200 positions searched twice gave the same label each time.
+
 #### RESULT — append after exposure

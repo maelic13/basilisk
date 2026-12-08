@@ -12,8 +12,8 @@ in `docs/PROCESS.md`; where the engine stands is PLAN §1.
 |---|---|
 | Released baseline | **1.11.0** on `master`, tagged `v1.11.0` (2026-11-18), `bench 13` 4,777,412 |
 | Bench fingerprint | **3,781,256** (`bench 13`, since C.6's tuned structure constants, baked in `bb522d9` and kept by BAS-E70; 3,525,148 after C.3.6's refit R on corpus C, baked in `1f07c8e` and kept by BAS-E66; 3,880,333 after C.3.5's flip of `EVAL_REBUILD` to default `ON` (`e60aa45`); `3,359,329` after C.2.8's whole-surface refit `cbc3676`; 4,392,040 after the top-tier repair `cd4e453`; 4,777,412 before it; HISTORY's 1.11.0 record lists the earlier counts) |
-| Active experiment | None |
-| Long job | None |
+| Active experiment | BAS-O25 and BAS-O26 (C.7.4): the network read, then the static screen; zero games |
+| Long job | C.7.4's labelling run, Stockfish 19 on 1,000,000 train rows, started 2026-12-08, about 86 minutes |
 | Next release | **1.12.0** after C (C.10), then 1.13.0 after E; **2.0.0** is the first NNUE release |
 
 ## Model by class
@@ -36,7 +36,7 @@ not measured rankings.
 
 <!-- BEGIN GENERATED FROM docs/PLAN.md by `python tools/diag/check_roadmap.py --write-guide`; edit PLAN, not this block -->
 
-**Next step:** **C.7.3** `[I1]` Relational forms: the screen's instruments — Claude Sonnet
+**Next step:** **C.7.4** `[V]` Relational forms: network read and static screen — Claude Sonnet
 
 ### Phase A — Reset: documents, harness, instruments, baselines (EXTENDED)
 
@@ -117,7 +117,7 @@ the six-stage gating shape), are in
 - [ ] **C.7** Refit cycles and relational forms
     - [x] **C.7.1** `[V]` The second cycle, on unchanged forms
     - [x] **C.7.2** `[R3]` Relational forms: design and registration
-    - [ ] **C.7.3** `[I1]` Relational forms: the screen's instruments
+    - [x] **C.7.3** `[I1]` Relational forms: the screen's instruments
     - [ ] **C.7.4** `[V]` Relational forms: network read and static screen
     - [ ] **C.7.5** `[I2]` Relational forms: build behind a switch
     - [ ] **C.7.6** `[V]` Relational forms: fit and gate
