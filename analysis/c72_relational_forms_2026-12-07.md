@@ -2347,3 +2347,50 @@ and comes to research. No fit has run.
 - **§5's estimates were wrong by family.** Counted: F11 with F12 0.40
   lookups a node against 2.6 estimated, F15 3.38 against 2.0, F6 1.10
   against 0. The entry order rested on them. Recorded for C.7.7.
+
+## Implementation record — the rewrite of Amendment 14, 2026-12-08
+
+Engine `d153741`; `5fa93ad`, which maps the header for the profiler and
+the constants' inventory, is the commit checked. Nothing of it has been
+timed.
+
+**The profile before it** (a diagnostic; 32,954 samples of `bench 13`
+with the tables on at 0, `tools/results/c76/profile_on_by_line.txt`).
+1.58% of the samples pass through a line of the tables: F15 0.78%, F11
+0.28%, F6 0.21%, F12 0.16%, the sums 0.11%, F10 0.03%. The rest of the
+2.07% is not on those lines.
+
+**What changed.**
+- **F15** has no walk of its own. The pawns' squares are summed on a
+  pawn-table miss and kept in the entry; the knights', bishops' and
+  rooks' are read in the piece loop, under F6's branch; the two kings are
+  read where the sum is added. By the same counts that is about 1.8
+  reads a node in place of 3.4.
+- **One load and one add a read,** for F6, F11, F12 and F15: a value's two
+  halves are one 32-bit word. A half holds 16 bits, so a table's value is
+  held within 1,000 units, where a sum over 32 men still fits. The
+  largest stored value is 373. A slot past the limit makes the tuner's
+  `--verify` fail.
+- **Placement is as it was.** Every part of F15 is added between the two
+  exits and only without queens.
+- **The pawn entry is 112 bytes before and after,** asserted: the new word
+  fills 4 bytes of padding.
+
+**The same function** (`tools/results/c76/same_function.py` and its log).
+Release builds of `854d790` and of `5fa93ad`, each with one vector baked
+in, every relational slot random and nonzero up to 200 units, serve the
+same scores and verdicts:
+
+| Rows | Positions | Served hash, both |
+|---|---:|---|
+| the fixture | 13,217 | a6aba70e786d8b61 |
+| C's validation | 209,444 | a24bdd4899fa60f8 |
+| D's validation | 209,444 | 373563b92aff342c |
+
+At the tables' zeros each hash is another, so the vector was live.
+
+**The checks again** (`tools/results/c76/final_checks.log`): items 1 to 10
+pass, release CTest 59 of 59 and ASan and UBSan CTest 58 of 58 at 4 jobs,
+on both arms, `bench 13` 3,781,256 on both. Five broken builds are
+refused: the four of the first build, and F15's pawn part added before
+the first exit, which the lazy-exit test and all three hashes catch.
