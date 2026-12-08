@@ -477,7 +477,7 @@ jobs:
           BASILISK_TEXEL_RELATIONAL: ${{ github.workspace }}/build/texel-relational/basilisk-texel
         run: |
           python="$RUNNER_TEMP/texel-venv/bin/python"
-          for t in test_extract test_surface test_bake test_sample_fens test_fit test_k_phase test_relabel test_piece_values test_pregame_check test_relational test_relational_screen test_relational_build; do
+          for t in test_extract test_surface test_bake test_sample_fens test_fit test_k_phase test_relabel test_piece_values test_pregame_check test_relational test_relational_screen test_relational_build test_fit_relational; do
             echo "== $t"
             "$python" "tools/texel/$t.py" || exit 1
           done
@@ -492,7 +492,7 @@ jobs:
         run: |
           python="$RUNNER_TEMP/texel-venv/bin/python"
           for t in test_endgame_vetoes test_endgame_contract test_family_screen test_c210_table \
-                   test_endgame_game_audit test_endgame_search_occurrence test_net_read; do
+                   test_endgame_game_audit test_endgame_search_occurrence test_net_read test_endgame_bracket_read; do
             echo "== $t"
             "$python" "tools/diag/$t.py" || exit 1
           done
