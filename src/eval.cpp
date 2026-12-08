@@ -339,13 +339,14 @@ std::vector<EvalTuneOption> eval_tune_options() {
     std::vector<EvalTuneOption> out;
 #define BASILISK_EVS_OPT(field, uci, seed, lo, hi) out.push_back({#uci, seed, lo, hi});
     BASILISK_EVAL_STRUCTURE(BASILISK_EVS_OPT)
-#undef BASILISK_EVS_OPT
     const EvalParams compiled;
 #define BASILISK_KA_OPT(uci, field, idx, lo, hi) out.push_back({#uci, compiled.field[idx], lo, hi});
 #define BASILISK_KS_OPT(uci, field, lo, hi) out.push_back({#uci, compiled.field, lo, hi});
     BASILISK_EVAL_KNOBS(BASILISK_KA_OPT, BASILISK_KS_OPT)
 #undef BASILISK_KA_OPT
+    BASILISK_EVAL_JOINT(BASILISK_EVS_OPT, BASILISK_KS_OPT)
 #undef BASILISK_KS_OPT
+#undef BASILISK_EVS_OPT
     return out;
 }
 
@@ -365,7 +366,6 @@ bool set_eval_tune_option(const std::string& name_lower, int value) {
         return true;                                                                  \
     }
     BASILISK_EVAL_STRUCTURE(BASILISK_EVS_SET)
-#undef BASILISK_EVS_SET
 #define BASILISK_KA_SET(uci, field, idx, lo, hi)                                     \
     if (name_lower == lowered(#uci)) {                                                \
         g_eval_params.field[idx] = std::clamp(value, lo, hi);                         \
@@ -379,8 +379,10 @@ bool set_eval_tune_option(const std::string& name_lower, int value) {
         return true;                                                                  \
     }
     BASILISK_EVAL_KNOBS(BASILISK_KA_SET, BASILISK_KS_SET)
+    BASILISK_EVAL_JOINT(BASILISK_EVS_SET, BASILISK_KS_SET)
 #undef BASILISK_KA_SET
 #undef BASILISK_KS_SET
+#undef BASILISK_EVS_SET
     return false;
 }
 

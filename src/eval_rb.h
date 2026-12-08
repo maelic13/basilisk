@@ -13,9 +13,11 @@ namespace rb {
 
 // The one conversion from the form's units to centipawns: cp = v * S / 1024,
 // truncated toward zero. A gauge, fixed once (§7); not a fitted value.
-inline constexpr int CONVERSION_S = EVAL_REBUILD_CONVERSION_S;
+// A Tune build can move it (EvalScale), and then the search's margins are
+// what it is measured against.
+static_assert(kEvalStructureDefaults.conversion_s == EVAL_REBUILD_CONVERSION_S);
 
-inline int to_centipawns(int v) { return v * CONVERSION_S / 1024; }
+inline int to_centipawns(int v) { return v * EVS(conversion_s) / 1024; }
 
 // The lazy exits: the families after an exit are not evaluated once half
 // the halves' sum exceeds its threshold (EVS(lazy_threshold_1) or
@@ -319,7 +321,7 @@ int Evaluation<Rec, Exits>::value(bool& verdict) {
     const int stm = b.turn() == WHITE ? white : -white;
     int served = stm;
     if (kind != LAYER_OVERRIDE && !verdict) {
-        served = stm + p.tempo * CONVERSION_S / 1024;
+        served = stm + to_centipawns(p.tempo);
         if (std::abs(served) >= KNOWN_WIN) {
             DIAG_COUNT(++counters_.clamps);
             served = served > 0 ? KNOWN_WIN - 1 : -(KNOWN_WIN - 1);

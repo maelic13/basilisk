@@ -26,7 +26,7 @@ SPACE_THRESHOLD	space	src/eval_structure.h	E(space_threshold,       EvalSpaceThr
 PASSER_KING_PROXIMITY_CAP	passed	src/eval_rb_threats.h	auto king_proximity = [&](Color c, Square s) { return std::min(distance(b.king_square(c), s), 5); };	5	Passed-pawn king proximity distance clamp
 SPACE_WEIGHT_BASE_CAP	space	src/eval_rb_threats.h	const int weight = popcount(b.occupancy_bb(Us)) - 3 + std::min(e.blocked_count, 9);	3,9	Space weight piece offset (3) and blocked-pawn cap (9)
 SPACE_WEIGHT_DIV	space	src/eval_rb_threats.h	return Score{p.space_weight * bonus * weight * weight / 256, 0};	256	Space weight quadratic divisor (16 * 16)
-CONVERSION_DEN	gauge	src/eval_rb.h	inline int to_centipawns(int v) { return v * CONVERSION_S / 1024; }	1024	Fixed unit denominator in cp = v * S / 1024
+CONVERSION_DEN	gauge	src/eval_rb.h	inline int to_centipawns(int v) { return v * EVS(conversion_s) / 1024; }	1024	Fixed unit denominator in cp = v * S / 1024
 LAZY_THRESHOLD_1	lazy	src/eval_structure.h	E(lazy_threshold_1,      EvalLazyThreshold1,         1428,   700,  2800)	1428	First lazy-eval base threshold (L1) (C.6 tune coordinate)
 LAZY_THRESHOLD_2	lazy	src/eval_structure.h	E(lazy_threshold_2,      EvalLazyThreshold2,         1368,   650,  2600)	1368	Second lazy-eval base threshold (L2) (C.6 tune coordinate)
 LAZY_NPM_DIV	lazy	src/eval_rb.h	return std::abs(s.mg + s.eg) / 2 > threshold + npm / EVS(lazy_npm_div);	2	Lazy checkpoint half-sum divisor

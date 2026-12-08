@@ -113,12 +113,12 @@ std::vector<int> served(Evaluator& ev, const std::vector<Board>& boards) {
     return out;
 }
 
-// The option table is the source's: 30 structure coordinates and 23 knobs,
-// each seed inside its range, and the queen's scale factor inside its int8_t
+// The option table is the source's: 30 structure coordinates, 23 knobs and the
+// joint tune's two, each seed inside its range, and the queen's scale factor inside its int8_t
 // at the range ends with ten minors (A1.4).
 void test_table(const std::vector<EvalTuneOption>& options) {
-    begin_section("option table: 53 options, seeds in range");
-    EXPECT_EQ(options.size(), size_t(53));
+    begin_section("option table: 55 options, seeds in range");
+    EXPECT_EQ(options.size(), size_t(55));
     for (const EvalTuneOption& o : options)
         EXPECT(o.min <= o.seed && o.seed <= o.max);
     int base_max = 0, minor_max = 0;

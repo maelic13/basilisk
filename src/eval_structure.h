@@ -86,9 +86,21 @@
     KS(EvalKdOffset,          kd_offset,            -100,  200)                     \
     KS(EvalSpaceWeight,       space_weight,            7,   30)
 
+// What the search's margins are measured against: the conversion from the
+// form's units to centipawns, in 1024ths, and the side to move's value. They
+// are options for a tune of the search, not part of the evaluation's own
+// surface above, so they have their own letters.
+// J(field, UciName, value, min, max) and JS(UciName, field, min, max).
+#define BASILISK_EVAL_JOINT(J, JS)                                                  \
+    J(conversion_s,          EvalScale,                   620,   465,   775)        \
+    JS(EvalTempo,             tempo,                   8,   72)
+
+#define BASILISK_EVAL_NO_FIELD(uci, field, lo, hi)
+
 struct EvalStructure {
 #define BASILISK_EVAL_STRUCTURE_FIELD(field, uci, seed, lo, hi) int field = seed;
     BASILISK_EVAL_STRUCTURE(BASILISK_EVAL_STRUCTURE_FIELD)
+    BASILISK_EVAL_JOINT(BASILISK_EVAL_STRUCTURE_FIELD, BASILISK_EVAL_NO_FIELD)
 #undef BASILISK_EVAL_STRUCTURE_FIELD
 };
 
@@ -104,6 +116,7 @@ extern EvalStructure g_eval_structure;
 // compiler sees exactly the number it replaced.
 #define BASILISK_EVAL_STRUCTURE_CONST(field, uci, seed, lo, hi) inline constexpr int evs_##field = seed;
 BASILISK_EVAL_STRUCTURE(BASILISK_EVAL_STRUCTURE_CONST)
+BASILISK_EVAL_JOINT(BASILISK_EVAL_STRUCTURE_CONST, BASILISK_EVAL_NO_FIELD)
 #undef BASILISK_EVAL_STRUCTURE_CONST
 #define EVS(field) (int(::evs_##field))
 #endif
@@ -122,7 +135,7 @@ std::string eval_tune_option_lines();
 bool set_eval_tune_option(const std::string& name_lower, int value);
 
 // Every evaluation tune option's name, seed, minimum and maximum, in table
-// order (the structure coordinates, then the knobs).
+// order (the structure coordinates, the knobs, then the joint tune's two).
 struct EvalTuneOption {
     std::string name;
     int seed, min, max;
