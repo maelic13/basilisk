@@ -153,6 +153,20 @@ class AnchoredForm(unittest.TestCase):
         self.assertEqual(n6, 38)
 
 
+class Schedule(unittest.TestCase):
+    def test_the_command_carries_the_registered_schedule(self):
+        paths = [Path(name) for name in ("tuner", "seed", "surface", "train", "validation", "out")]
+        command = tool.stage_command(*paths, ["--K-phase", "3.035776,1.140313"])
+        self.assertEqual(command[:9], ["tuner", "--init", "seed", "--surface", "surface", "--tune", "surface",
+                                       "train", "validation"])
+        options = command[10:]
+        self.assertEqual(options.pop(), "--white-constant")
+        self.assertEqual(dict(zip(options[::2], options[1::2])),
+                         {"--K-phase": "3.035776,1.140313", "--l2": "1e-11", "--lr": "1.0", "--epochs": "6000",
+                          "--patience": "200", "--min-delta": "1e-8", "--max-positions": "0"})
+        self.assertEqual(len(options), 14)
+
+
 class Report(unittest.TestCase):
     LOG = ("Stopped at epoch 812: no holdout gain for 200 epochs.\n"
            "Largest move 371.2 of the schedule's bound 812 (lr 1 x 812 epochs).\n"
@@ -211,7 +225,7 @@ class Stage(unittest.TestCase):
                                  "--patience", "30", "--min-delta", "1e-5")
             stage = tool.read_stage(text)
             self.assertGreater(stage["epoch_kept"], 0)
-            self.assertLess(stage["epochs_run"], 3000)
+            self.assertLess(stage["epochs_run"], 6000)
             vector = tool.driver.read_vector(out)
             slots = rel.slot_table(tuner)
             moved = {g[:-2] for (g, s, v), (h, t, w) in zip(vector, slots) if v != w}

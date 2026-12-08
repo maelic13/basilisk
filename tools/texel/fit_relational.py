@@ -63,8 +63,9 @@ SPLITS = ("train", "validation")
 FREE_SLOTS = 1750
 LEAST_CORRELATION = 0.95
 LARGE = 300
-# The stage, fixed before the fit was run (the packet's Amendment 11).
-SCHEDULE = ["--l2", "1e-11", "--lr", "1.0", "--epochs", "3000", "--patience", "200", "--min-delta", "0",
+# The stage, fixed before the fit was run (the packet's Amendments 11 and 12). It
+# stops when 200 epochs together gain less than the tolerance.
+SCHEDULE = ["--l2", "1e-11", "--lr", "1.0", "--epochs", "6000", "--patience", "200", "--min-delta", "1e-8",
             "--max-positions", "0", "--white-constant"]
 
 
@@ -225,6 +226,12 @@ def build(run: driver.Run, tree: Path, texel: bool) -> Path:
     return tree
 
 
+def stage_command(tuner: Path, seed: Path, manifest: Path, train: Path, validation: Path, out: Path,
+                  k: list[str]) -> list[str]:
+    return [str(tuner), "--init", str(seed), "--surface", str(manifest), "--tune", "surface", str(train),
+            str(validation), str(out), *k, *SCHEDULE]
+
+
 def clean_tree() -> str:
     if driver.git("status", "--porcelain", "--untracked-files=no"):
         raise FitError("the tree has uncommitted changes; a fit runs from a commit")
@@ -280,8 +287,7 @@ def cmd_fit(args) -> int:
     rec["seed_loss"] = driver.parse_loss(run.step("loss-seed", [str(tuner), "--init", str(seed), "--loss",
                                                                 str(validation), *k]))
     final = args.out / "fitted.txt"
-    text = run.step("stage", [str(tuner), "--init", str(seed), "--surface", str(fitted), "--tune", "surface",
-                              str(train), str(validation), str(final), *k, *SCHEDULE])
+    text = run.step("stage", stage_command(tuner, seed, fitted, train, validation, final, k))
     rec["stage"] = read_stage(text)
     rec["fitted_sha256"] = driver.sha256(final)
     rec["final_loss"] = driver.parse_loss(run.step("loss-final", [str(tuner), "--init", str(final), "--loss",
