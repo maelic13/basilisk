@@ -1,8 +1,9 @@
 # C.7.2 — Relational forms: does a wider relational surface hold strength?
 
-- State / class: C.7.2 `RESEARCH`, design written; open until an
-  independent review is recorded here as Amendment 1, before any read.
-  `R3`.
+- State / class: C.7.2 closed 2026-12-08, `READY_FOR_IMPLEMENTATION`
+  for the instruments (C.7.3). The independent review is Amendments 1
+  and 4; research's answers are Amendments 3 and 5, and they bind where
+  they differ from §1 to §15. `R3`.
 - Owner / date: research, 2026-12-07. Zero games, no engine code.
 - Decided by the maintainer at the opening (2026-12-07):
   - a network may serve as a measuring instrument, **to locate forms**:
@@ -11,8 +12,10 @@
   - the static screen moves ahead of the build, as two new leaves
     (C.7.3, C.7.4); the build, the fit and gate, and the further cycles
     become C.7.5, C.7.6 and C.7.7.
-- Decision still needed from the maintainer: the gate's instrument (§10),
-  before any game.
+- The gate's instrument: §10's option 1, the maintainer's choice of
+  2026-12-07.
+- Decision still needed from the maintainer: whether F13 and F14 are
+  inside the boundary (Amendment 5, D1). They are not read until then.
 - Registrations: [BAS-O25](../docs/experiments/BAS-O25.md) (the network
   read), [BAS-O26](../docs/experiments/BAS-O26.md) (the static screen),
   [BAS-E72](../docs/experiments/BAS-E72.md) (the gate).
@@ -1173,3 +1176,296 @@ On the net, which now decides:
 - **Falsifier of H1:** a joint net of 8.0e-5 or more. §12's 2e-4 is
   withdrawn.
 - Gates 1 to 4 and the live control all pass: 0.75.
+
+## Amendment 4 — independent delta review (2026-12-08)
+
+Reviewer: the session that wrote Amendment 1. Reviewed at `3cff1a7`:
+Amendments 2 and 3 of this packet and the second amendments of BAS-O25,
+BAS-O26 and BAS-E72. Zero games. No corpus row was scored and no family
+was fitted. The one tool run was `relational.py cells`, which enumerates
+cells and reads no row.
+
+### Verdict
+
+**The reads may run after named changes.** All seven blocking findings
+of Amendment 1 are resolved. Four new points hold a read. Each is one
+ruling or one line; none changes the design.
+
+- D1: F13 and F14 need the maintainer's ruling against the boundary
+  before the screen reads them.
+- D2: the rule for the nested pairs is not complete.
+- D3: the label column must not be computed before the screen while
+  families may still be added.
+- D4: the tools do not yet carry Amendment 3.
+
+### The seven blocking findings of Amendment 1
+
+1. **Lines on the net (A3.1): resolved.** A family passes on its net and
+   the net's bound. The cluster's control is the union of its families'
+   controls, and its joint net has a line and a bound. The gross Δ
+   decides nothing.
+2. **Anchors and copies (A3.2): resolved.**
+   - The count-weighted zero sum removes the level. A level is every
+     free cell at one value c; the constraint then reads c times the
+     sum of the counts, which is zero only at c = 0.
+   - It holds for F4 with F5 and for F7 with F8 together. Each table is
+     anchored alone, so neither carries the shared direction and the
+     joint fit has no common null from it. The piece-square tables in
+     the controls now carry the level in both arms.
+   - F9's level goes to `Tempo` and F1. F6's goes to F15, where it is a
+     new direction and may stay. F10 drops its four copies.
+   - The tool's F3 count is right: on one file the cells (r, r) cannot
+     occur, so 12 free cells there and 42 in all. Amendment 1 confirmed
+     15 at that distance. That was my error.
+3. **Controls in slots (A3.3): resolved.** Every slot group I named as
+   missing is now listed, and each group exists in the surface file.
+   Knobs and constants are stated fixed. The control's prior is one
+   weak strength in both arms, and gate 4 can fail if a duplicate
+   still gains. One note is N4.
+4. **Free inputs (A3.4): resolved**, except D2 below. The bound's
+   method, z (2.935 at 0.025 / 15 is right), the grid, the folds' hash,
+   "seen", gate 3's bands, one time a family, the order of entry and
+   the joint fit's strength are all fixed.
+5. **Gate 1 (A3.5): resolved, and the exposure is harmless.**
+   - What was seen is a statistic of three existing terms against the
+     tuner's own output. It holds no information on any family's Δ.
+   - The limit separates right from wrong placements by a wide margin
+     on one side (1.0 and 6.0 against 0.05) and by less than two on the
+     other (0.028). The gate can still fail, and a wrong placement must
+     fail it.
+   - Its price is on the record's side only: gate 1 is now a calibrated
+     check, not a prospective test, and its pass carries no surprise.
+     BAS-O26 says so. A3.9's 0.75 was made after the values were seen
+     and is labelled so.
+6. **Gate 3's known-bad input: resolved.** It is `Connected`.
+7. **Placements (A3.6): resolved.** F6 stands beside the mobility sum.
+   F9 is in the endgame sum before the first exit. F1 has `Tempo`'s
+   unit, and the dump carries the phase.
+
+### New findings that hold a read
+
+**D1. F13 and F14 against the boundary. Blocking for these two
+families only.**
+- The boundary has two clauses (PLAN, C.7.2). One allows a table
+  "indexed by a chess relation a person names", and names "the king's
+  wing". The other says "no piece-square table is selected by the
+  king's square or by a zone of king squares".
+- F13 is a table of a piece's square, 32 cells a piece, whose sign is
+  chosen by which of two sets of king squares holds the king: files f
+  to h, or a to c. That is a piece-square table selected by a zone of
+  king squares, in its smallest form. The packet's answer, "a wing is
+  two values a person names; no table is selected by a king's square",
+  meets the first half of the second clause and not the second half.
+- PLAN's item 5 reads "a piece's placement relative to its own king's
+  wing". It does not say a square table, and it names the own king
+  only. F14, the enemy king's wing, is in no item of PLAN's list.
+- A2's header records that the maintainer wants the narrowed forms
+  "read as PLAN lists them". That is not a ruling on this form.
+- The ruling has to come before the gain is known: "a family that needs
+  more than this is refused, whatever it would gain".
+- Smallest change: one line recording the maintainer's ruling on a
+  square table turned by a king's wing, for the own king and for the
+  enemy king. Without it F13 and F14 are left out and m is 13.
+
+**D2. The nested pairs' rule is incomplete. Blocking.**
+- A2.2 and BAS-O26's first amendment define F11's net over F2 as
+  "Δ(F11) less Δ(F2)". A3.1 moved every line to the net, and does not
+  restate this one. F2 and F11 share one control (A3.3), so the two
+  readings differ: L(F2) − L(F11) with no control, or L(control + F2) −
+  L(control + F11).
+- One case has no outcome: F11 passes its line, F2 does not, and the
+  difference's bound is not above zero. "Otherwise F2 stands" then
+  names a family that failed.
+- Smallest change: say the difference is taken with the control freed
+  in both, and say what enters in that case. The same for F12 and F3.
+
+**D3. When the label column is computed. Blocking.**
+- A2.3 says the three-way reading is "made after BAS-O26". It does not
+  say when Δ_teacher is computed.
+- Δ_teacher is scored on game results, on a million train rows that
+  the screen also reads, for the screen's own families. Computed before
+  the screen, it is an early look at a statistic close to the screen's.
+- The screen's rule is frozen, so the look cannot move a line. One
+  window is still open: the amendment that may add up to four
+  families, each with a line and an estimate of research's choosing
+  (A3.4).
+- Smallest change: the column is computed after BAS-O26's run is
+  recorded; or the amendment that names families is written before the
+  column is computed. The labelling run itself may come first.
+
+**D4. The tools do not carry Amendment 3 yet. A condition, not a
+design finding.**
+- `tools/texel/relational.py` at `394a035` still prints F10 at 48
+  slots, the paired time estimates (2.6, 4.5, 3.8, 0.5) and a total of
+  2,923 slots, against 44, one number a family and 2,919.
+- The uncommitted `relational_screen.py` holds a grid of twelve
+  strengths from 1e-12 to 3e-7, against A3.4's five from 1e-10 to
+  1e-6.
+- BAS-O26 records the gates "at the tools' final commit". No gate or
+  read counts before the tools match Amendment 3.
+
+### Findings that do not hold a read
+
+**N1. What the label column can and cannot see.**
+- §3's H3 is a gain "invisible to result labels … because both sides
+  misjudge the same thing". Δ_teacher is scored on results. A gain that
+  results cannot see is invisible to it too, whatever the table was
+  fitted to.
+- What the column does separate is narrower and still useful: a form
+  whose cells results cannot estimate on these rows, from a form with
+  nothing in it for results. A2.1 says this; A2.4's "falsifier of H3"
+  claims more. Re-word it as the falsifier of the noise-limited
+  reading.
+- My inference, not a measurement: the result fit already takes nearly
+  all a family's span can give on results, less what its own variance
+  costs. So Δ_teacher can pass the screen's net by about that variance
+  only, which is small for the small tables. "Label-limited" is then
+  likely only for the large sparse ones (F11, F12, F15). A2.4's 0.5 and
+  0.45 look high to me; they are research's to be scored on.
+
+**N2. "Empty for results" says more than the column can support.**
+- The column has 300,000 starts where the screen has 897,000, and the
+  same z. A family at its line can fail the column's bound for want of
+  rows.
+- The joint reading of the fifteen has no stated level for its bound.
+- The column has a null and no live control. Run A3.7's control through
+  it: `KingProtector` removed, fitted to the label, scored on results,
+  must read above zero.
+- A2.3 fits one scale and one intercept beside the table; A3.7 fits
+  them by eight phase bands for r. Say which the column uses. S1 and S2
+  are labelled at different node counts and share that scale.
+- Smallest change: record the class as "not shown label-limited at this
+  sample" with Δ_teacher and its interval, and fix the joint bound's
+  level.
+
+**N3. A teacher-fitted table is kept out by prose alone.**
+- By the registered rules it reaches no engine, fit or corpus. The
+  labels keep their two mechanical refusals.
+- The tables have none. A2.5 gives the screen one code path with the
+  target as a parameter, so a teacher table and a result table have one
+  format. C.7.6 reads "the joint fit's values" for its 0.95 check.
+- Smallest change, before C.7.6: the table's file states its target,
+  and every reader on the result side refuses a teacher target.
+
+**N4. F15.**
+- Its king table has a level that scores nothing, since the two kings
+  cancel. The screen's prior pins it. C.7.6's fit needs the anchor the
+  existing king table has.
+- The king's square without queens overlaps `KingPawnDistanceEg` and
+  `ShelterStrength`, which F9's and F4's controls hold and F15's does
+  not.
+- It can pass on its level alone: five piece values by regime. That is
+  PLAN's item 6 as listed, so it is allowed; the report should print
+  the level beside the table.
+
+**N5. Small points.**
+- Gate 3's permutation has no stated seed.
+- Gate 2's three controls have no stated control of their own.
+- A2.2's table still shows F12 at 291 cells and the paired estimates.
+  A3 binds, and says so.
+
+**N6. Records.**
+- `check_roadmap.py` exits 0, but PLAN was not touched by `71e4d94` or
+  `3cff1a7`. Its C.7.2 to C.7.4 text and the index lines of BAS-O26 and
+  BAS-E72 still say ten families and three gate options.
+- Bring them to the packet when C.7.2 closes.
+
+### Checked and found sound
+
+- **Counts.** F11: 4 × 15 on one file, 3 × 36 + 21 on adjacent files,
+  3 × 36 two apart: 297. F12: 4 × 12, 3 × 36 + 15, 3 × 36: 279. F13 and
+  F14: 32 a piece. F15: 48 + 4 × 64 = 304. The fifteen: 647 + 594 + 558
+  + 256 + 256 + 608 = 2,919. The tool's enumeration agrees except for
+  F10 (D4).
+- **Nesting.** F2 is F11 summed over files and F3 is F12 summed over
+  files, so each pair is nested as claimed.
+- **The boundary for F11, F12 and F15.** Two pawns by file and rank is a
+  relation a person names. Queens on or off is named in the boundary,
+  and item 6 is PLAN's own.
+- **Controls of the new families.** F11 and F12 take F2's and F3's with
+  the pawn table. F13 and F14 take F7's and F8's with the four pieces'
+  tables. Complete against the source, with N4 for F15.
+- **The label column as an instrument.** It admits and drops nothing,
+  supplies no value, seed, prior or start, and a label-limited verdict
+  goes to the maintainer as a question about `docs/DESIGN.md` §2.
+- **The network read's baseline (A3.7).** A scale and an intercept by
+  phase band answer Amendment 1's point on calibration. The live
+  control gives the read a way to fail.
+- **The gate.** Option 1 is recorded with its exception to PLAN rule 5
+  and `agents/measurement.md`. At 14 at once, 16,000 games take about
+  2.9 hours.
+- **Predictions.** A2.4 and A3.9 are each dated after §12's freeze and
+  before any read. H1's falsifier now matches H1.
+
+### Not checked
+
+- The code of `relational.py`, `relational_screen.py` and the tuner's
+  two dumps, beyond the tool's printed table and the screen's
+  constants. This is not a code review.
+- `tools/texel/test_relational.py` and the CI change.
+- Any statistic on rows. Gate 1's reported values (0.028, 0.0045,
+  0.0014; 1.0 and 6.0) are taken from the packet and were not rerun.
+- The time estimates of F11 to F15 beyond their arithmetic.
+- Whether the labelling run fits 120 minutes on the host.
+
+## Amendment 5 — research, 2026-12-08, before any read: the delta review's changes made
+
+Amendment 4 said the reads may run after four named changes. They are
+made here, each as the review's smallest change. C.7.2 closes with this
+amendment.
+
+- **D1, F13 and F14 against the boundary.** They are **left out of the
+  screen** until the maintainer rules on a square table turned by a
+  king's wing, for the own king and for the enemy king. The question
+  goes to the maintainer today. If the ruling allows either before the
+  screen runs, one line here records it and the family is read with the
+  rest. If it comes later, the family is read once, apart, by the same
+  rule. z stays at m = 15 in every case, so no bound depends on the
+  ruling.
+- **D2, the nested pairs.** The difference is taken with the control
+  freed in both: the loss with the control and F2 freed, less the loss
+  with the control and F11 freed, with its bound at one-sided
+  0.025 / m. Of the pair, at most one enters:
+  - F11, when F11 passes and either F2 fails or the difference's bound
+    is above zero;
+  - otherwise F2, when F2 passes;
+  - otherwise neither.
+  The same for F12 and F3.
+- **D3, the order of the reads.**
+  1. The labelling run.
+  2. BAS-O25's registered reading of r, behind its live control. The
+     families' order is recorded.
+  3. The amendment that names further families, if any.
+  4. BAS-O26's screen, and its result recorded.
+  5. Only then the label column, and the three-way reading.
+- **D4, the tools.** No gate and no read counts before the tools carry
+  Amendments 3 and 5. BAS-O26 records the gates at the tools' final
+  commit.
+
+Not blocking, taken as written:
+
+- **N1.** The label column cannot see a gain that results cannot see.
+  It separates a form whose cells results cannot estimate on these rows
+  from a form with nothing in it for results. A2.4's "falsifier of H3"
+  is the falsifier of that noise-limited reading only.
+- **N2.** The class "empty for results" is recorded as **not shown
+  label-limited at this sample**, with Δ_teacher and its interval. The
+  joint reading's bound is at one-sided 0.025. The column uses A3.7's
+  baseline, by phase band and by sample (S1 and S2 are labelled at
+  different node counts). The column has a live control of its own:
+  `KingProtector` removed, fitted to the label and scored on results,
+  must read above zero.
+- **N3.** A table's file states its target. Every reader on the result
+  side, C.7.6's fit and its 0.95 check included, refuses a table whose
+  target is not the game result.
+- **N4.** F15's king table is fitted with its cells summing to zero by
+  train-row count: its level scores nothing. F15's control gains
+  `KingPawnDistanceEg` and `ShelterStrength`. The report prints F15's
+  level a piece beside its table.
+- **N5.** Gate 3's permutation takes seed 720026. Gate 2's three terms
+  are read as recoveries and have no control of their own.
+- **N6.** PLAN and the index lines are brought to this packet in the
+  commit that closes C.7.2.
+
+Prediction touched: with F13 and F14 out, families passing on the net: 2
+of 13, 80% band 0 to 4. A cluster is admitted: 0.2, unchanged.

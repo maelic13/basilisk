@@ -114,4 +114,21 @@ Substantive; the packet's Amendment 3, §A3.7.
 - No slice of r beyond the registered tables is computed before the
   amendment that names families.
 
+#### AMENDMENT 3 — 2026-12-08, research, after the delta review and before any label
+
+The packet's Amendment 5.
+
+- **Order.** The labelling run; the registered reading of r behind its
+  live control; any amendment naming families; BAS-O26's screen and its
+  recorded result; only then the label column.
+- The column's baseline is by phase band and by sample. Its own live
+  control: `KingProtector` removed, fitted to the label and scored on
+  results, must read above zero. The joint reading's bound is at
+  one-sided 0.025.
+- A family that fails both is recorded as **not shown label-limited at
+  this sample**, with Δ_teacher and its interval.
+- A table's file states its target, and every reader on the result side
+  refuses a table whose target is not the game result.
+- F13 and F14 are not read until the maintainer rules on them.
+
 #### RESULT — append after exposure

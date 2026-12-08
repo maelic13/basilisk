@@ -36,7 +36,7 @@ not measured rankings.
 
 <!-- BEGIN GENERATED FROM docs/PLAN.md by `python tools/diag/check_roadmap.py --write-guide`; edit PLAN, not this block -->
 
-**Next step:** **C.7.2** `[R3]` Relational forms: design and registration — Claude Fable
+**Next step:** **C.7.3** `[I1]` Relational forms: the screen's instruments — Claude Sonnet
 
 ### Phase A — Reset: documents, harness, instruments, baselines (EXTENDED)
 
@@ -116,7 +116,7 @@ the six-stage gating shape), are in
     - [x] **C.6.4** `[V]` The tune and its gate
 - [ ] **C.7** Refit cycles and relational forms
     - [x] **C.7.1** `[V]` The second cycle, on unchanged forms
-    - [ ] **C.7.2** `[R3]` Relational forms: design and registration
+    - [x] **C.7.2** `[R3]` Relational forms: design and registration
     - [ ] **C.7.3** `[I1]` Relational forms: the screen's instruments
     - [ ] **C.7.4** `[V]` Relational forms: network read and static screen
     - [ ] **C.7.5** `[I2]` Relational forms: build behind a switch

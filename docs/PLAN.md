@@ -3863,7 +3863,7 @@ has lost games in both engines (BAS-X02).
     terms that price two things together (a pawn and a pawn, a king
     and a pawn, a piece and its own king) where the surface prices
     each alone. No measured defect names them, so the first of the
-    three is research and may refuse.
+    five is research and may refuse.
   - C.7.7 keeps the rule above: a cycle follows whatever was accepted,
     and cycles repeat while one accepts.
   - The target does not move: the best hand-crafted evaluation, and
@@ -3904,7 +3904,7 @@ has lost games in both engines (BAS-X02).
         are in C.7.2, the next corpus's book in C.7.7, the gate's size in
         C.7.2 and C.8.5, the drawn queen ending in H.1 and the stopped
         iteration in H.2.
-    - [ ] **C.7.2** `[R3]` Relational forms: design and registration
+    - [x] **C.7.2** `[R3]` Relational forms: design and registration
       Added 2026-12-05 (maintainer). Zero games; the design is written
       from Basilisk's own code and its measured evidence. Due before
       C.7.3. It was held `(ANY TIME)` until C.7.1 closed on 2026-12-07.
@@ -4068,27 +4068,66 @@ has lost games in both engines (BAS-X02).
           2.0 hours. The maintainer chooses before any game.
         - **The tempo's level** goes to C.8.5 as a candidate
           coordinate, whatever the screen says of the slope.
+      - **Closed 2026-12-08**, `READY_FOR_IMPLEMENTATION` for the
+        instruments. Zero games and nothing read. The packet's
+        amendments bind where they differ from the block above.
+        - **The review** (Amendments 1 and 4, a separate session):
+          accept with named changes. As designed, the rule could have
+          admitted a refit of old values as a new form. Research's
+          answers are Amendments 3 and 5.
+        - **Every line is read on the net:** what a family adds beyond
+          freeing the existing slots it overlaps. A family passes at a
+          net of 2.0e-5, or 4.0e-5 where it costs time; the cluster at
+          a joint net of 8.0e-5. A table that could hold a material
+          level or a tempo is fitted with its cells summing to zero.
+        - **Five families added** (Amendment 2), so fifteen: pawn pairs
+          with their files kept, own and enemy; a piece's square by its
+          own and by the enemy king's wing; and the list's item 6, the
+          piece-square corrections without queens, now a family that
+          can be admitted. 2,919 slots.
+        - **Held for the maintainer:** the two king's-wing tables (F13,
+          F14). The review reads them as a piece-square table selected
+          by a zone of king squares. They are not read until the
+          maintainer rules.
+        - **The network read gains a label column:** each family's
+          table fitted to Stockfish's expected score and scored on the
+          game result. It tells a form whose cells results cannot
+          estimate from one with nothing in it for results. It is
+          computed after the screen is recorded, admits nothing and
+          supplies no value. A label other than the game result stays
+          the maintainer's question (`DESIGN.md` §2).
+        - **The gate:** the maintainer chose a fixed 8,000 pairs on
+          2026-12-07, an exception to §2 rule 5 for BAS-E72.
+        - **The instruments were built while the review ran,** on
+          research's direction with the maintainer's leave of
+          2026-12-07. No family was read before Amendment 5.
     - [ ] **C.7.3** `[I1]` Relational forms: the screen's instruments
-      Added 2026-12-07 (maintainer, at C.7.2's opening). It starts only
-      after C.7.2's review is recorded. Tools only: no file under
-      `src/` changes and `bench 13` stays 3,781,256. Builds the
-      packet's §14:
+      Added 2026-12-07 (maintainer, at C.7.2's opening). Building began
+      on 2026-12-08 while C.7.2's review ran; no read ran before the
+      review was recorded. Tools only: no file under `src/` changes and
+      `bench 13` stays 3,781,256. Builds the packet's §14 as its
+      Amendments 2, 3 and 5 change it:
       - the tuner's two dumps, the tail weights and named coefficient
         columns;
-      - the ten families' features from a FEN;
-      - the offset-model screen with its three method gates, each
-        proven on a known-bad input;
+      - the fifteen families' features from a FEN;
+      - the offset-model screen, read on the net over each family's
+        control, with its four method gates, each proven on a
+        known-bad input;
       - the network read's sampling, labelling and regressions, with
-        its two refusals.
+        its live control, its label column and its refusals.
       It closes as built, with the one command for the labelling run.
     - [ ] **C.7.4** `[V]` Relational forms: network read and static screen
       Added 2026-12-07 (maintainer, at C.7.2's opening). Zero games.
-      - The labelling run is the maintainer's: Stockfish 19 at 200,000
-        nodes on 200,000 train rows, well under an hour (BAS-O25).
+      - The labelling run: Stockfish 19 on 200,000 train rows at
+        200,000 nodes and 800,000 more at 25,000, about 84 minutes of
+        the host (BAS-O25). The maintainer cleared the agents to run it
+        on 2026-12-07.
       - The network read orders the families and may add up to four,
         by one amendment of the packet. It admits and drops nothing.
       - The static screen then runs once, and BAS-O26's rule is applied
-        as registered.
+        as registered and amended.
+      - The label column is computed only after the screen's result is
+        recorded.
       - A cluster admitted: the close goes to research for the build's
         handoff. None admitted: the cluster closes
         `NOT_WORTH_PURSUING`, C.7.5 and C.7.6 are dropped, and the
@@ -4562,11 +4601,10 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.7.2 | RESEARCH | R3 | Designed 2026-12-07; open until the independent review is recorded as its packet's Amendment 1 |
-| C.7.3 | RESEARCH | I1 | Not started; waits for C.7.2's review |
+| C.7.3 | READY_FOR_IMPLEMENTATION | I1 | Building; the tools must carry the packet's Amendments 3 and 5 before any gate or read counts |
 | C.7.4 | RESEARCH | V | Not started; applies BAS-O26's rule, and closes the cluster `NOT_WORTH_PURSUING` if none is admitted |
 | C.7.5 | RESEARCH | I2 | Not started; runs only if C.7.4 admits a cluster |
-| C.7.6 | RESEARCH | V | Not started; dropped with C.7.5 if C.7.4 admits none; the gate's instrument is the maintainer's choice (BAS-E72) |
+| C.7.6 | RESEARCH | V | Not started; dropped with C.7.5 if C.7.4 admits none; the gate is a fixed 8,000 pairs (BAS-E72) |
 | C.7.7 | RESEARCH | V | Not started; runs only if C.7.6 is accepted |
 | C.8.3 | RESEARCH | R3 | Not started |
 | C.8.4 | RESEARCH | I2 | Not started; C.8.3's handoff confirms, splits or replaces it |

@@ -127,4 +127,25 @@ where it differs from the text above.
   leading hypothesis: a joint net of 8.0e-5 or more; the 2e-4 above is
   withdrawn. All gates and BAS-O25's live control pass: 0.75.
 
+#### AMENDMENT 3 — 2026-12-08, research, after the delta review and before any read
+
+The packet's Amendment 5.
+
+- **F13 and F14 are not read** until the maintainer rules whether a
+  square table turned by a king's wing is inside the boundary. z stays
+  at m = 15. If the ruling allows one later, it is read once, apart, by
+  this rule.
+- **Nested pairs.** The difference is the loss with the control and F2
+  freed, less the loss with the control and F11 freed, bound at
+  one-sided 0.025 / m. F11 enters when it passes and either F2 fails or
+  that bound is above zero; otherwise F2 when F2 passes; otherwise
+  neither. The same for F12 and F3.
+- F15's king table sums to zero by train-row count; F15's control gains
+  `KingPawnDistanceEg` and `ShelterStrength`; its level a piece is
+  printed. Gate 3's permutation takes seed 720026.
+- No gate or read counts before the tools carry the packet's Amendments
+  3 and 5.
+- Prediction touched: families passing on the net, 2 of 13, 80% band 0
+  to 4.
+
 #### RESULT — append after exposure
