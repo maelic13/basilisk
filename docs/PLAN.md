@@ -4341,7 +4341,7 @@ has lost games in both engines (BAS-X02).
       **Closed 2026-12-08 without a build:** C.8.3 closed `NO_CHANGE`,
       which drops this leaf. The handoff it would have built is the
       packet's §9 as its Amendment 2 amends it.
-    - [ ] **C.8.5** `[R2]` Joint-fit investigation and registration
+    - [x] **C.8.5** `[R2]` Joint-fit investigation and registration
       It was C.8.1 until 2026-12-03.
       From C.4.1 (2026-11-28; `analysis/c511_residual_2026-11-27.md`
       §19.2), a hypothesis this leaf reads or drops: the donor's king
@@ -4407,6 +4407,33 @@ has lost games in both engines (BAS-X02).
       - These verdicts are the classical line's. Under the network the
         node is dearer and the same tables a smaller share of it, so
         Phase F prices them again.
+      **Closed 2026-12-09: the tune is registered** (BAS-S69;
+      `analysis/c85_joint_fit_2026-12-09.md`, reviewed and amended). The
+      head stays at `bench 13` 3,781,256.
+      - **The case for it.** All of B.6.7's 170 values stand unchanged on a
+        replaced evaluation. Its fit is worth +6.0 Elo [−1.0, +13.0] here,
+        3,000 games, where the old evaluation read +28.2 at a first
+        crossing.
+      - **The surface:** 177 coordinates. 168 are B.6.7's; two of its 170
+        were exactly redundant and leave. The relevance read does not
+        choose: its correlation with B.6.7's own gradients is +0.09.
+      - **B-107** is unsupported, and untested directly. One evaluation
+        coordinate joins, the tempo level, as C.7.2 ruled. The evaluation's
+        scale was read in games (−9% is −5.6 Elo [−12.8, +1.6]) and stays
+        off. PROCESS still says the two never share a run; changing that
+        sentence is the maintainer's decision.
+      - **The steps** are the generator's. No zero-game read showed a
+        usable curvature.
+      - **The horizon** is 4,000 iterations, 120,000 games, in one run of
+        rule 7c's shape, and a third night only on a live window. Restarts
+        buy nothing in the drift model.
+      - **The gate's instrument** is fixed before the tune's read at 2,000.
+        Without a choice by the maintainer it is SPRT `[0,3]`, cap 12,070
+        pairs.
+      - **C.4.1's hypothesis is dropped:** its retry trigger was C.6's tune
+        of the king-danger knobs, and none passed the line.
+      - **E7's switch** stays out: it is categorical, and C.5.2 found no
+        game-level cost to recover.
     - [ ] **C.8.6** `[V]` The joint fit, PGO and gate
       It was C.8.2 until 2026-12-03.
       Runs C.8.5's registration, then the fitted-constant analysis, the
@@ -4712,8 +4739,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.8.5 | RESEARCH | R2 | The reads are done and the tune is registered (BAS-S69; `analysis/c85_joint_fit_2026-12-09.md`); waits for its independent review |
-| C.8.6 | RESEARCH | V | Not started |
+| C.8.6 | GAME_GATE | V | Registered (BAS-S69): the tune is ready to run; then the constant analysis, the bake, PGO and the gate (BAS-S70) |
 | C.9 | RESEARCH | V | Not started |
 | C.10.1 | RESEARCH | I1 | Not started |
 | C.10.3 | RESEARCH | R2 | Not started |

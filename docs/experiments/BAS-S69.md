@@ -1,6 +1,6 @@
 # BAS-S69
 
-**BAS-S69 — C.8.5 and C.8.6: the joint search tune on the new evaluation, 179 coordinates, its reads and its run**
+**BAS-S69 — C.8.5 and C.8.6: the joint search tune on the new evaluation, 177 coordinates, its reads and its run**
 
 - Date / owner / category: registered 2026-12-09. The reads were frozen
   before they ran (`d3bb959`, `e2a915e`); the tune is registered before its
@@ -26,8 +26,10 @@
 - **Surface size does not blur a coordinate.** Its standard error over
   2,000 iterations is 0.86 Elo at 8 coordinates and 0.92 at 170 (seven
   stored tunes).
-- **The evaluation's scale** is 1.14 times by the medians and 1.07 by the
-  RMS of the one the search was fitted on; the search residual 1.06.
+- **The evaluation's scale** against the one the search was fitted on: 1.14
+  by the ratio of medians and 0.97 by the slope through zero, the two
+  frozen figures, and 1.07 by an RMS ratio added after the read. The search
+  residual is 1.06.
 - **Scale and margins as one quantity:** not coupled, by the frozen rule.
 - **The relevance read** does not choose the surface: its correlation with
   B.6.7's own gradients is +0.09, against a line of +0.15.
@@ -39,10 +41,10 @@
 
 #### CONDITIONS
 
-- **Surface:** 179 coordinates, `tools/spsa_configs/c85_surface.txt` and
+- **Surface:** 177 coordinates, `tools/spsa_configs/c85_surface.txt` and
   `tools/spsa_configs/colosseum/c85.rule7c.tune.toml` (SHA-256
-  49AD8A480B3562E268691A5C5CE6B8779A829BD40DB2E6BCEE66B929560BF915): B.6.7's
-  170, `B3SingDoubleDeep`, `B3SingTripleQuiet`, six of the header's fixed
+  29B1E2CCAF37562355BF92F92A72DC7B3B7399B6887E19683150DFC58F59A49B): 168 of
+  B.6.7's 170 (two leave as exactly redundant), `B3SingDoubleDeep`, `B3SingTripleQuiet`, six of the header's fixed
   lines that are magnitudes, and `EvalTempo`. All have two steps of room.
 - **A departure from PROCESS:** one evaluation coordinate shares the search's
   tune (the packet's section 8).
@@ -55,14 +57,39 @@
   Hash 64, UHO paired, no adjudication, tablebases off, 30 games an
   iteration on 15 slots, `r_end` 0.00155, two steps, a ceiling of 6,000
   iterations, seed 860069, `tools/results/c86-spsa`. Idle host.
-- **The stop, a departure from rule 7c that PLAN C.8 allows:** read at
-  2,000, 4,000 and 6,000 over the last 2,000 iterations each; quiet stops
-  it from 4,000 on; a rail or a fault stops it at any checkpoint.
+- **The horizon, a departure from rule 7c that PLAN C.8 allows:** 4,000
+  iterations, 120,000 games, with a third night to 6,000 only if the window
+  2,000 to 4,000 reads live. It is read at 2,000, 4,000 and 6,000 over the
+  last 2,000 iterations each.
+  - **This is a fixed horizon in all but name, not a test.** In simulation
+    it stops at 4,000 in 93% to 97% of tunes with 0 to 20 Elo to win, and
+    agrees with a fixed 4,000 within 0.2 Elo. A quiet window rules out
+    about 40 Elo and no less.
+  - With nothing to win it costs 12 hours and 0.3 to 0.5 Elo more than a
+    stop at 2,000. At 10 and 20 to win it buys 0.8 and 2.1 Elo.
+  - A rail or a fault stops it at any checkpoint.
 - **Theta:** the rounded centres at the stop, whole.
-- **The gate** is BAS-S70, registered when theta exists and before its first
-  game, release against release. The instrument that stands is SPRT `[0,3]`,
-  cap 12,070 pairs; the options and their figures are the packet's
-  section 13, and the maintainer chooses.
+- **A rail stop** has no theta. Its centres, rounded, seed the next
+  registration with the rail's range widened, and are not gated. If the rail
+  is `LitBoundCont`, whose entry holds no more than 32,767, the next
+  registration holds it at its centre, off the surface.
+- **The gate is BAS-S70**, and the rule that picks its instrument is fixed
+  **before the checkpoint at 2,000 is read** (the director's decision on the
+  review's G1).
+  - PROCESS's SPSA item 6 picks it from the tune's own gain read: +10 or
+    more, a fixed 6,000 games, theta against the seeds on the tune binary;
+    otherwise SPRT `[0,3]`. PLAN C.8 and C.8.6 name PGO and an SPRT. The
+    maintainer chooses between item 6 and the options of the packet's
+    section 13 before that read.
+  - **If no choice is recorded by then: SPRT `[0,3]` nElo, cap 12,070 pairs,
+    release against release after the bake and PGO, whatever the gain read
+    says.** A departure from item 6, because this fit's PLAN text names the
+    SPRT, and because one rule fixed before a read correlated with the gate
+    is the cleaner one.
+  - Nothing about the gate changes after that read.
+- **The bake's identity:** the release `bench 13` equals the replay of theta
+  on the tune binary through `go depth 13`. The `bench` command ignores the
+  search options.
 - No coordinate, range, step, checkpoint, window or ceiling changes after
   the first game.
 
@@ -75,9 +102,35 @@ tune stopped there (0.8); the tune's own gain read at 4,000 is +5 or more
 (0.7); `B3SingMargin` ends below 160 (0.6); `EvalTempo` reads |z| of 2 or
 more in a window (0.25).
 
-- Falsification: both windows quiet with a gain read inside one null SD; or
-  a gate under +2.
+- Falsification: a gate under +2. The tune's own reads cannot separate the
+  predicted +9 from nothing left, so none of them is a falsifier.
 - Most likely failure mode: the surface is near its optimum, and theta is
   the tune's walk, worth −2 to −4 Elo.
+
+#### THE REVIEW — 2026-12-09, before any game
+
+An independent review accepted the registration with changes (the packet's
+Amendment 2); Amendment 3 answers each point. It changed the surface (two
+exactly redundant coordinates off), the gate's rule, the falsifier, the
+horizon's wording, the rail clause and the bake's check, and reworded what
+was shown about search and evaluation sharing a tune: the rule against it is
+unsupported, and untested directly. No prediction moved.
+
+#### HAND-OVER — for a run of two nights
+
+- **The run is the directing session's to start and to watch,** on the
+  maintainer's leave for long runs of 2026-12-08. If it dies without a
+  verdict, the same command resumes it from `tools/results/c86-spsa`.
+- **Windows Update is the maintainer's setting.** A restart after 01:00
+  killed B.5.4's tune on 2026-11-11. Pausing updates before the second night
+  prevents it; nothing restarts the run by itself.
+- **To stop it cleanly,** create a file named `STOP` in
+  `tools/results/c86-spsa`. The run ends at the next checkpoint with that
+  checkpoint's centres as theta. Stopped between checkpoints it is not theta,
+  and it resumes.
+- **The tune file must not change on disk while the run lives.** No branch
+  switch in this checkout.
+- **Verdicts** are in the run's `spsa-read.txt` and `spsa-read.jsonl`, and in
+  `tools/results/colosseum_spsa_c86-spsa_<time>.manifest.txt`.
 
 #### RESULT — append after exposure

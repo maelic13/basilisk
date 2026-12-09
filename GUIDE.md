@@ -36,7 +36,7 @@ not measured rankings.
 
 <!-- BEGIN GENERATED FROM docs/PLAN.md by `python tools/diag/check_roadmap.py --write-guide`; edit PLAN, not this block -->
 
-**Next step:** **C.8.5** `[R2]` Joint-fit investigation and registration — Claude Opus
+**Next step:** **C.8.6** `[V]` The joint fit, PGO and gate — Claude Sonnet
 
 ### Phase A — Reset: documents, harness, instruments, baselines (EXTENDED)
 
@@ -125,7 +125,7 @@ the six-stage gating shape), are in
 - [ ] **C.8** Joint re-fit on the new evaluation
     - [x] **C.8.3** `[R3]` The quiet stage's unread work: design
     - [x] **C.8.4** `[I2]` The quiet stage: build and gate
-    - [ ] **C.8.5** `[R2]` Joint-fit investigation and registration
+    - [x] **C.8.5** `[R2]` Joint-fit investigation and registration
     - [ ] **C.8.6** `[V]` The joint fit, PGO and gate
 - [ ] **C.9** `[V]` Freeze the classical evaluation
 - [ ] **C.10** Interim release after the evaluation programme
