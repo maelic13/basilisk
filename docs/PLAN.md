@@ -4712,7 +4712,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.8.5 | RESEARCH | R2 | Not started |
+| C.8.5 | RESEARCH | R2 | The reads are done and the tune is registered (BAS-S69; `analysis/c85_joint_fit_2026-12-09.md`); waits for its independent review |
 | C.8.6 | RESEARCH | V | Not started |
 | C.9 | RESEARCH | V | Not started |
 | C.10.1 | RESEARCH | I1 | Not started |
