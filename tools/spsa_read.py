@@ -30,6 +30,10 @@ last --window iterations are read:
 
 The verdict at a registered checkpoint (iteration --first, then every
 --every, and the ceiling) is CONTINUE, STOP_QUIET, STOP_CEILING or STOP_RAIL.
+With --quiet-from K a quiet window before iteration K reads CONTINUE: a
+registration whose surface is too large for its first windows to rule much out
+names the first checkpoint that may end the tune. Rails and faults stop it at
+every checkpoint.
 Anywhere else the read is INTERIM and decides nothing. A run with any engine,
 time or infrastructure fault reads FAULT at its checkpoint and stops there for
 the maintainer; see --accept-faults. A stop writes theta, the rounded
@@ -432,7 +436,7 @@ def null_gain_sd(run: Run, span: range, reps: int = NULL_REPS, seed: int = NULL_
 
 
 def read(run: Run, at: int, window_size: int = 1000, first: int = 2000, every: int = 1000,
-         null_reps: int = NULL_REPS) -> dict:
+         null_reps: int = NULL_REPS, quiet_from: int = 0) -> dict:
     if not 0 < at <= run.completed:
         raise ReadError(f"--at {at}: the run has {run.completed} completed iterations")
     if at < window_size:
@@ -488,7 +492,7 @@ def read(run: Run, at: int, window_size: int = 1000, first: int = 2000, every: i
         verdict = "INTERIM"
     elif rails:
         verdict = "STOP_RAIL"
-    elif not live:
+    elif not live and (at >= quiet_from or at >= ceiling):
         verdict = "STOP_QUIET"
     elif at >= ceiling:
         verdict = "STOP_CEILING"
@@ -498,7 +502,7 @@ def read(run: Run, at: int, window_size: int = 1000, first: int = 2000, every: i
         "schema": SCHEMA,
         "run": str(run.directory),
         "at": at, "completed": run.completed, "ceiling": ceiling, "run_status": run.status,
-        "window": [window.start, window.stop], "first": first, "every": every,
+        "window": [window.start, window.stop], "first": first, "every": every, "quiet_from": quiet_from,
         "coordinates_n": n, "familywise_line": round(line, 4),
         "max_abs_z": round(max(abs(x) for x in z), 4), "over_line": over,
         "excess": round(excess, 3), "excess_sd": round(excess / math.sqrt(2.0 * n), 3),
@@ -572,7 +576,9 @@ def render(result: dict) -> str:
         f"  {result['coordinates_n']} coordinates; familywise line {result['familywise_line']:.2f}; "
         f"max |z| {result['max_abs_z']:.2f}; over the line: {', '.join(result['over_line']) or 'none'}",
         f"  sum z^2 - n = {result['excess']:+.1f} ({result['excess_sd']:+.1f} SD; line "
-        f"{result['excess_line']:.1f}); {'LIVE' if result['live'] else 'quiet'}",
+        f"{result['excess_line']:.1f}); {'LIVE' if result['live'] else 'quiet'}"
+        + (f" (no quiet stop before iteration {result['quiet_from']})"
+           if not result['live'] and result['verdict'] == 'CONTINUE' else ""),
         f"  floor: no coordinate above {result['floor']['coordinate_elo']:.1f} Elo across a perturbation "
         f"(SE {result['floor']['coordinate_se_elo']:.2f}); "
         + (f"the forecast's 2 SD is {result['floor']['forecast_two_sd_elo']:.1f} Elo"
@@ -653,6 +659,8 @@ def main() -> int:
     parser.add_argument("--window", type=int, default=1000)
     parser.add_argument("--first", type=int, default=2000)
     parser.add_argument("--every", type=int, default=1000)
+    parser.add_argument("--quiet-from", type=int, default=0,
+                        help="a registered run's first iteration at which a quiet window may stop it")
     parser.add_argument("--record", action="store_true")
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--cli", type=Path, default=DEFAULT_CLI)
@@ -676,7 +684,7 @@ def main() -> int:
     try:
         run = load_run(args.run_dir, args.cli, args.history_json)
         at = args.at or run.completed
-        result = read(run, at, args.window, args.first, args.every, args.null_reps)
+        result = read(run, at, args.window, args.first, args.every, args.null_reps, args.quiet_from)
         # One forecast a checkpoint: a read after a fault acceptance repeats the FAULT read's.
         earlier = list({r["at"]: r for r in load_records(args.run_dir) if r["at"] < at}.values())
         result["scored_forecasts"] = score_forecasts(run, earlier, at, args.null_reps)

@@ -309,6 +309,46 @@ class SurfaceTests(unittest.TestCase):
             with self.assertRaises(ValueError, msg=text):
                 surface.b67_parameters(header, literals, text)
 
+    def c85(self, text):
+        return surface.c85_parameters(surface.HEADER.read_text(encoding="utf-8"),
+                                      surface.LITERALS.read_text(encoding="utf-8"),
+                                      surface.EVAL_STRUCTURE.read_text(encoding="utf-8"),
+                                      surface.EVAL_PARAMS_HEADER.read_text(encoding="utf-8"), text)
+
+    def test_c85_surface_takes_fixed_and_evaluation_lines_by_name(self):
+        chosen = self.c85("B3SingMargin\nF B3SingCorrCap 50 200\nEVAL EvalTempo\nEVAL EvalScale\nLitLmrBase\n")
+        self.assertEqual([p[0] for p in chosen],
+                         ["B3SingMargin", "B3SingCorrCap", "EvalTempo", "EvalScale", "LitLmrBase"])
+        for name, seed, low, high in chosen:
+            self.assertTrue(low < seed < high, name)
+        self.assertEqual(chosen[1][2:], (50, 200))
+        params = surface.EVAL_PARAMS_HEADER.read_text(encoding="utf-8")
+        self.assertEqual(chosen[2][1], surface.member_default(params, "tempo", None))
+
+    def test_c85_surface_rejects_what_it_cannot_place(self):
+        for text in ("B3SingCorrCap\n",              # a fixed line, not asked for as one
+                     "F B3SingCorrCap\n", "F B3SingCorrCap 50 400\n", "F B3SingCorrCap 150 200\n",
+                     "F B3SingMargin 100 200\n",      # an X line is no fixed line
+                     "EvalTempo\n", "EVAL EvalTempo 8 72\n", "EVAL EvalKdOffset\n",
+                     "EVAL EvalTempo\nEVAL EvalTempo\n"):
+            with self.assertRaises(ValueError, msg=text):
+                self.c85(text)
+
+    def test_c85_surface_is_the_registered_one(self):
+        chosen = self.c85(surface.C85_SURFACE.read_text(encoding="utf-8"))
+        names = {p[0] for p in chosen}
+        b67 = [line.split("#", 1)[0].split()[0] for line in
+               surface.B67_SURFACE.read_text(encoding="utf-8").splitlines() if line.split("#", 1)[0].split()]
+        self.assertEqual(len(b67), 170)
+        self.assertEqual(sorted(set(b67) - names), [])
+        self.assertEqual(sorted(names - set(b67)),
+                         ["B3NmpBetaFloor", "B3SingCorrCap", "B3SingCorrDiv", "B3SingDoubleDeep", "B3SingMcCorr",
+                          "B3SingMcTmhBase", "B3SingMcTmhSlope", "B3SingTripleQuiet", "EvalTempo"])
+        # Every coordinate has two steps of room at its seed: none runs at a
+        # graded perturbation and no arm starts clamped.
+        _, report = surface.render_rule7c(chosen, 6000, "c85")
+        self.assertEqual(report, [])
+
     def test_c6_surface_is_the_registered_53(self):
         parameters = surface.c6_parameters(surface.EVAL_STRUCTURE.read_text(encoding="utf-8"),
                                            surface.EVAL_PARAMS_HEADER.read_text(encoding="utf-8"))
@@ -349,14 +389,15 @@ class SurfaceTests(unittest.TestCase):
         # of one. B.8.2 removed B3ProbCutTtMargin, which only the deleted
         # small ProbCut read: 73, the same 9 short. B-63 removed
         # CoreResearchShallower, one of the four under one step: 72, 8 short.
+        # C.8.6's rails widened five ranges: 3 short, 2 of them of one.
         text = surface.HEADER.read_text(encoding="utf-8")
         parameters = surface.head_parameters(text)
         _, report = surface.render_rule7c(parameters, 6000, "head")
         self.assertEqual(len(parameters), 72)
-        self.assertEqual(len(report), 8)
-        self.assertEqual(sum("under one step" in line for line in report), 3)
+        self.assertEqual(len(report), 3)
+        self.assertEqual(sum("under one step" in line for line in report), 2)
         names = {line.split(":")[0] for line in report if "under one step" in line}
-        self.assertEqual(names, {"CoreCaptFutHistDiv", "CoreLmrAlphaEvalScale", "B3SingTripleQuiet"})
+        self.assertEqual(names, {"CoreCaptFutHistDiv", "CoreLmrAlphaEvalScale"})
 
     def test_rule7c_seeds_are_the_values_the_head_runs(self):
         # The head's seeds are its tables' lines, whose defaults the engine runs.
