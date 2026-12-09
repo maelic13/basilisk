@@ -340,7 +340,10 @@ class SurfaceTests(unittest.TestCase):
         b67 = [line.split("#", 1)[0].split()[0] for line in
                surface.B67_SURFACE.read_text(encoding="utf-8").splitlines() if line.split("#", 1)[0].split()]
         self.assertEqual(len(b67), 170)
-        self.assertEqual(sorted(set(b67) - names), [])
+        # One coordinate of each exactly flat direction is held: a history whose
+        # increments, bound and reader are all on the surface scales freely.
+        self.assertEqual(sorted(set(b67) - names), ["LitPickLowPlyScale", "LitSingTmhDen"])
+        self.assertEqual(len(chosen), 177)
         self.assertEqual(sorted(names - set(b67)),
                          ["B3NmpBetaFloor", "B3SingCorrCap", "B3SingCorrDiv", "B3SingDoubleDeep", "B3SingMcCorr",
                           "B3SingMcTmhBase", "B3SingMcTmhSlope", "B3SingTripleQuiet", "EvalTempo"])

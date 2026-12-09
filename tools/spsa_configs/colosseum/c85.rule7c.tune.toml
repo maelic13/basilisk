@@ -746,13 +746,6 @@ max = 24
 c_end = 1.6469
 
 [[parameters]]
-name = "LitSingTmhDen"
-initial = 116906
-min = 58453
-max = 233814
-c_end = 9025.4553
-
-[[parameters]]
 name = "LitFhRedMax"
 initial = 11
 min = 5
@@ -1199,13 +1192,6 @@ initial = 971
 min = 485
 max = 1944
 c_end = 74.9376
-
-[[parameters]]
-name = "LitPickLowPlyScale"
-initial = 1023
-min = 511
-max = 2048
-c_end = 79.0550
 
 [[parameters]]
 name = "LitPickGoodQuiet"
