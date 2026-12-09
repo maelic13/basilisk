@@ -56,5 +56,5 @@ c_end = 10.5931
 name = "B3IirMinDepth"
 initial = 8
 min = 3
-max = 11
+max = 14
 c_end = 0.9211

@@ -40,7 +40,7 @@ c_end = 58.9529
 [[parameters]]
 name = "CoreRfpDepthCap"
 initial = 9
-min = 6
+min = 3
 max = 19
 c_end = 0.9211
 
@@ -103,9 +103,9 @@ c_end = 6.4480
 [[parameters]]
 name = "CoreCaptFutSlope"
 initial = 92
-min = 60
+min = 30
 max = 390
-c_end = 9.6720
+c_end = 10.5931
 
 [[parameters]]
 name = "CoreCaptFutHistDiv"
@@ -117,8 +117,8 @@ c_end = 3.6846
 [[parameters]]
 name = "CoreCaptFutDepthCap"
 initial = 6
-min = 4
-max = 8
+min = 2
+max = 10
 c_end = 0.9211
 
 [[parameters]]

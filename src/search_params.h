@@ -109,7 +109,7 @@
     X(rfp_improving,         CoreRfpImproving,       93,   35,   160)    \
     X(rfp_worsening,         CoreRfpWorsening,       12,    0,    60)    \
     X(rfp_corr_mult,         CoreRfpCorrMult,       504,    0,  2048)    \
-    X(rfp_depth_cap,         CoreRfpDepthCap,          9,    6,    19)    \
+    X(rfp_depth_cap,         CoreRfpDepthCap,          9,    3,    19)    \
     X(rfp_beta_weight,       CoreRfpBetaWeight,     646,  512,  1024)    \
     /* Move-loop pruning */                                              \
     X(lmp_base,              CoreLmpBase,             4,    0,     8)    \
@@ -119,9 +119,9 @@
     X(quiet_fut_alpha_term,  CoreQuietFutAlphaTerm,  32,    0,    90)    \
     X(quiet_fut_depth_cap,   CoreQuietFutDepthCap,    8,    4,    12)    \
     X(capt_fut_base,         CoreCaptFutBase,        68,   40,   270)    \
-    X(capt_fut_slope,        CoreCaptFutSlope,       92,   60,   390)    \
+    X(capt_fut_slope,        CoreCaptFutSlope,       92,   30,   390)    \
     X(capt_fut_hist_div,     CoreCaptFutHistDiv,     15,    8,   128)    \
-    X(capt_fut_depth_cap,    CoreCaptFutDepthCap,     6,    4,     8)    \
+    X(capt_fut_depth_cap,    CoreCaptFutDepthCap,     6,    2,    10)    \
     X(cont_hist_prune_slope, CoreContHistPruneSlope, 3594, 1500, 8000)   \
     F(quiet_see_coeff,       CoreQuietSeeCoeff,      10,    4,    30)    \
     X(capt_see_coeff,        CoreCaptSeeCoeff,       65,   30,   200)    \
@@ -226,7 +226,7 @@
     F(b3_nmp_beta_floor,     B3NmpBetaFloor,      -564, -2000,    0)     \
     F(b3_nmp_verify_depth,   B3NmpVerifyDepth,      16,    8,    32)     \
     /* Internal iterative reduction */                                   \
-    X(b3_iir_min_depth,      B3IirMinDepth,          8,    3,    11)     \
+    X(b3_iir_min_depth,      B3IirMinDepth,          8,    3,    14)     \
     /* ProbCut */                                                        \
     X(b3_probcut_base,       B3ProbCutBase,         70,   34,   240)     \
     X(b3_probcut_improving,  B3ProbCutImproving,    20,    0,    48)     \
@@ -243,7 +243,7 @@
     X(b3_sing_double_deep,   B3SingDoubleDeep,     -11,  -30,     0)     \
     X(b3_sing_triple_base,   B3SingTripleBase,      23,  -20,    60)     \
     X(b3_sing_triple_pv,     B3SingTriplePv,        82,    0,   160)     \
-    X(b3_sing_triple_quiet,  B3SingTripleQuiet,     -2, -110,     0)     \
+    X(b3_sing_triple_quiet,  B3SingTripleQuiet,     -2, -110,    60)     \
     X(b3_sing_triple_ttpv,   B3SingTripleTtPv,      19,    0,    60)     \
     X(b3_sing_triple_deep,   B3SingTripleDeep,     -11,  -30,     0)     \
     F(b3_sing_corr_div,      B3SingCorrDiv,     198368, 50000, 800000)   \

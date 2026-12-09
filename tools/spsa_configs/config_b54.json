@@ -44,7 +44,7 @@
     "B3IirMinDepth": {
         "value": 8,
         "min_value": 3,
-        "max_value": 11,
+        "max_value": 14,
         "step": 2
     }
 }

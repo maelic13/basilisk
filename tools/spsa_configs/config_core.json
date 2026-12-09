@@ -31,7 +31,7 @@
     },
     "CoreRfpDepthCap": {
         "value": 9,
-        "min_value": 6,
+        "min_value": 3,
         "max_value": 19,
         "step": 2
     },
@@ -85,9 +85,9 @@
     },
     "CoreCaptFutSlope": {
         "value": 92,
-        "min_value": 60,
+        "min_value": 30,
         "max_value": 390,
-        "step": 21
+        "step": 23
     },
     "CoreCaptFutHistDiv": {
         "value": 15,
@@ -97,8 +97,8 @@
     },
     "CoreCaptFutDepthCap": {
         "value": 6,
-        "min_value": 4,
-        "max_value": 8,
+        "min_value": 2,
+        "max_value": 10,
         "step": 2
     },
     "CoreContHistPruneSlope": {

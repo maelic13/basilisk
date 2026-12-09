@@ -55,7 +55,7 @@
     },
     "CoreRfpDepthCap": {
         "value": 9,
-        "min_value": 6,
+        "min_value": 3,
         "max_value": 19,
         "step": 2
     },
@@ -68,7 +68,7 @@
     "B3IirMinDepth": {
         "value": 8,
         "min_value": 3,
-        "max_value": 11,
+        "max_value": 14,
         "step": 2
     },
     "CoreLmrCutNodeNoTt": {

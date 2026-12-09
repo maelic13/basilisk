@@ -69,7 +69,7 @@ c_end = 14.7382
 [[parameters]]
 name = "CoreRfpDepthCap"
 initial = 9
-min = 6
+min = 3
 max = 19
 c_end = 0.9211
 
@@ -84,7 +84,7 @@ c_end = 7.3691
 name = "B3IirMinDepth"
 initial = 8
 min = 3
-max = 11
+max = 14
 c_end = 0.9211
 
 [[parameters]]

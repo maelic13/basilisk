@@ -32,7 +32,7 @@
     "B3IirMinDepth": {
         "value": 8,
         "min_value": 3,
-        "max_value": 11,
+        "max_value": 14,
         "step": 2
     },
     "B3ProbCutBase": {
@@ -98,8 +98,8 @@
     "B3SingTripleQuiet": {
         "value": -2,
         "min_value": -110,
-        "max_value": 0,
-        "step": 7
+        "max_value": 60,
+        "step": 11
     },
     "B3SingTripleTtPv": {
         "value": 19,
