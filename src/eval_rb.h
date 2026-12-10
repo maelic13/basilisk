@@ -13,9 +13,11 @@ namespace rb {
 
 // The one conversion from the form's units to centipawns: cp = v * S / 1024,
 // truncated toward zero. A gauge, fixed once (§7); not a fitted value.
-inline constexpr int CONVERSION_S = EVAL_REBUILD_CONVERSION_S;
+// A Tune build can move it (EvalScale), and then the search's margins are
+// what it is measured against.
+static_assert(kEvalStructureDefaults.conversion_s == EVAL_REBUILD_CONVERSION_S);
 
-inline int to_centipawns(int v) { return v * CONVERSION_S / 1024; }
+inline int to_centipawns(int v) { return v * EVS(conversion_s) / 1024; }
 
 // The lazy exits: the families after an exit are not evaluated once half
 // the halves' sum exceeds its threshold (EVS(lazy_threshold_1) or
@@ -106,6 +108,8 @@ struct Counters {
     int64_t& clamps;
     int64_t& pawn_probes;
     int64_t& pawn_hits;
+    int64_t& queenless;   // evaluations past the first exit without a queen
+    int64_t& passers;     // passers of either side, past the first exit
 };
 
 // One evaluation's working state. Rec builds also fill an EvalRebuildRecord
@@ -200,6 +204,11 @@ int Evaluation<Rec, Exits>::value(bool& verdict) {
         Maps m;
         m.blockers_for_king[WHITE] = slider_blockers(b, b.occupancy_bb(BLACK), b.king_square(WHITE));
         m.blockers_for_king[BLACK] = slider_blockers(b, b.occupancy_bb(WHITE), b.king_square(BLACK));
+#ifdef BASILISK_EVAL_RELATIONAL
+        m.queenless = !pieces(b, QUEEN);
+#endif
+        DIAG_COUNT(counters_.queenless += !pieces(b, QUEEN));
+        DIAG_COUNT(counters_.passers += popcount(pe.passed[WHITE] | pe.passed[BLACK]));
         init_maps<WHITE>(b, pe, m);
         init_maps<BLACK>(b, pe, m);
         const Score knights = piece_terms<WHITE, KNIGHT>(b, pe, m) - piece_terms<BLACK, KNIGHT>(b, pe, m);
@@ -207,7 +216,14 @@ int Evaluation<Rec, Exits>::value(bool& verdict) {
         const Score rooks   = piece_terms<WHITE, ROOK  >(b, pe, m) - piece_terms<BLACK, ROOK  >(b, pe, m);
         const Score queens  = piece_terms<WHITE, QUEEN >(b, pe, m) - piece_terms<BLACK, QUEEN >(b, pe, m);
         const Score piece_sum = knights + bishops + rooks + queens;
-        const Score mobility = m.mobility[WHITE] - m.mobility[BLACK];
+        Score mobility = m.mobility[WHITE] - m.mobility[BLACK];
+#ifdef BASILISK_EVAL_RELATIONAL
+        mobility += m.mobility_queenless[WHITE] - m.mobility_queenless[BLACK];
+        // Piece-square values, so like the tables never masked.
+        const Score squares = m.queenless ? queenless_squares(b) : Score{};
+        if (!lazy)
+            score += squares;
+#endif
         if (!lazy) {
             if (!eval_ablated(EVAL_ABLATE_PIECES))
                 score += piece_sum;
@@ -250,6 +266,9 @@ int Evaluation<Rec, Exits>::value(bool& verdict) {
         }
 
         if constexpr (Rec) {
+#ifdef BASILISK_EVAL_RELATIONAL
+            record_pair(rec->queenless, squares);
+#endif
             record_pair(rec->piece_type[0], knights);
             record_pair(rec->piece_type[1], bishops);
             record_pair(rec->piece_type[2], rooks);
@@ -302,7 +321,7 @@ int Evaluation<Rec, Exits>::value(bool& verdict) {
     const int stm = b.turn() == WHITE ? white : -white;
     int served = stm;
     if (kind != LAYER_OVERRIDE && !verdict) {
-        served = stm + p.tempo * CONVERSION_S / 1024;
+        served = stm + to_centipawns(p.tempo);
         if (std::abs(served) >= KNOWN_WIN) {
             DIAG_COUNT(++counters_.clamps);
             served = served > 0 ? KNOWN_WIN - 1 : -(KNOWN_WIN - 1);

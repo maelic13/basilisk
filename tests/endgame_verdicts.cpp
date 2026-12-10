@@ -10,7 +10,8 @@
 ///
 /// --tables fixtures reads the bundled fixtures (CI); --golden leaves out what
 /// varies between runs (times, examples, the search check), so the output
-/// can be compared with tests/data/endgame_verdicts_golden_rebuild.txt.
+/// can be compared with tests/data/endgame_verdicts_golden_rebuild.txt, or with
+/// endgame_verdicts_golden_relational.txt in an EVAL_RELATIONAL build.
 ///
 /// A hard verdict is a value the evaluator states rather than estimates: a
 /// recognised draw, a known-win floor, a scale at its floor. For each material

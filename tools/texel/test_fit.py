@@ -156,5 +156,86 @@ class Convergence(unittest.TestCase):
         self.assertFalse(out.exists(), "an unconverged run must not write a vector")
 
 
+@unittest.skipUnless(TUNER, "set BASILISK_TEXEL to a basilisk-texel binary")
+class WhiteConstant(unittest.TestCase):
+    """A pool whose results favour White by a constant the evaluation cannot
+    hold, and whose free slot stands mostly with White: without the constant
+    the slot takes the bonus up; with it the constant does, and is not written."""
+    BONUS = (45.0, 20.0)
+
+    @classmethod
+    def setUpClass(cls):
+        import numpy as np
+        import relational as rel
+        import surface
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.root = root = Path(cls.tmp.name)
+        registry = surface.registry(Path(TUNER))
+        by_group = {r.group: r for r in registry}
+        cls.group = next(g for g in TARGET_CANDIDATES if g in by_group)
+        slot = by_group[cls.group].index
+        cls.seed_value = registry[slot].seed
+        rows = surface.read_manifest(surface.manifest_for(registry))
+        for row in rows:
+            if row.stage == "linear" and row.index != slot:
+                row.fixed("held for the test")
+            row.anchor = ""
+        cls.surface = root / "surface.tsv"
+        surface.write_manifest(rows, cls.surface)
+
+        def pool(name: str, count: int, seed: int) -> Path:
+            probe, tail, coeffs = root / f"{name}.probe", root / f"{name}.tail", root / f"{name}.f64"
+            fens = positions(count, seed)
+            write_rows(probe, [(fen, "0.5") for fen in fens])
+            assert tuner("--dump-tail", str(probe), str(tail)).returncode == 0
+            assert tuner("--dump-coeffs", str(probe), str(coeffs)).returncode == 0
+            record = np.fromfile(tail, rel.TAIL)
+            assert len(record) == len(fens)
+            coeff = np.fromfile(coeffs, dtype="<f8").reshape(len(fens), -1)[:, slot]
+            out = []
+            for fen, r, c in zip(fens, record, coeff):
+                if c < 0:
+                    continue
+                score = r["played"] + cls.BONUS[0] * r["first"][0] + cls.BONUS[1] * r["first"][1]
+                wins = round(COPIES / (1.0 + math.exp(-K * score / 400.0)))
+                out += [(fen, "1")] * wins + [(fen, "0")] * (COPIES - wins)
+            path = root / f"{name}.csv"
+            write_rows(path, out)
+            return path
+
+        cls.train, cls.holdout = pool("train", 3000, 3), pool("holdout", 1500, 4)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def fit(self, name: str, *extra: str) -> tuple[str, int]:
+        out = self.root / f"{name}.txt"
+        done = tuner("--surface", str(self.surface), "--tune", "surface", str(self.train), str(self.holdout),
+                     str(out), "--K", str(K), "--lr", "1.0", "--epochs", "800", "--patience", "60",
+                     "--max-positions", "0", *extra)
+        self.assertEqual(done.returncode, 0, done.stdout[-2000:] + done.stderr)
+        self.assertEqual(sum(not line.startswith("#") for line in out.read_text().splitlines()),
+                         sum(1 for _ in tuner("--list-params").stdout.splitlines()) - 1)
+        return done.stdout, next(int(line.split()[2]) for line in out.read_text().splitlines()
+                                 if line.startswith(f"{self.group} 0 ")) - self.seed_value
+
+    def test_the_constant_takes_the_bonus_and_the_slot_does_not(self):
+        _, without = self.fit("without")
+        self.assertGreater(abs(without), 10, "the slot must be tempted, or the test shows nothing")
+        text, beside = self.fit("with", "--white-constant")
+        self.assertLessEqual(abs(beside), 3)
+        line = next(x for x in text.splitlines() if x.startswith("Constant for White:"))
+        mg, eg = (float(x) for x in line.split()[3:5])
+        self.assertLessEqual(abs(mg - self.BONUS[0]), 6, line)
+        self.assertLessEqual(abs(eg - self.BONUS[1]), 15, line)
+
+    def test_a_penalty_does_not_hold_the_constant(self):
+        text, beside = self.fit("penalised", "--white-constant", "--l2", "1")
+        self.assertEqual(beside, 0)
+        line = next(x for x in text.splitlines() if x.startswith("Constant for White:"))
+        self.assertGreater(float(line.split()[3]), 20, line)
+
+
 if __name__ == "__main__":
     unittest.main()

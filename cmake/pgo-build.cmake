@@ -53,6 +53,22 @@ endif()
 if(NOT DEFINED PGO_ARM_STATE)
     set(PGO_ARM_STATE "OFF")
 endif()
+if(NOT DEFINED PGO_EVAL_RELATIONAL)
+    set(PGO_EVAL_RELATIONAL "OFF")
+endif()
+# The child builds take an umbrella's arm from PGO_ARM_OPTION alone, while the
+# published name takes it from the configuring build. Where the two disagree the
+# binary would carry one arm's name and be the other.
+set(_arm_built "OFF")
+if(PGO_ARM_OPTION STREQUAL "EVAL_RELATIONAL")
+    set(_arm_built "${PGO_ARM_STATE}")
+endif()
+if((PGO_EVAL_RELATIONAL AND NOT _arm_built) OR (_arm_built AND NOT PGO_EVAL_RELATIONAL))
+    message(FATAL_ERROR
+        "EVAL_RELATIONAL is ${PGO_EVAL_RELATIONAL} here and ${_arm_built} in the PGO child builds. "
+        "Build the arm with tools/build_test.ps1 -ArmOption EVAL_RELATIONAL -Arm On, or configure with "
+        "-DBASILISK_PGO_ARM_OPTION=EVAL_RELATIONAL -DBASILISK_PGO_ARM_STATE=ON as well.")
+endif()
 if(NOT DEFINED PGO_EXECUTABLE_SUFFIX)
     set(PGO_EXECUTABLE_SUFFIX "")
 endif()

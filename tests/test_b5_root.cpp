@@ -236,15 +236,15 @@ static void test_a_search_under_a_low_cap() {
 
 static void test_the_record_arithmetic() {
     begin_section("the record's weights and blends");
-    // The share of this search in the move's effort, in 32nds, between the
-    // record's least and greatest weights (12 and, since B.6.7's fit, 23).
+    // The share of this search in the move's effort, in 32nds, clamped between
+    // the record's least and greatest weights.
     EXPECT_EQ(b5::ema_weights(1000, 0).average, KLIT(ema_max)); // the first search: 64000/2003, clamped
-    EXPECT_EQ(b5::ema_weights(1, 1000).average, 12);       // a sliver: clamped from below
+    EXPECT_EQ(b5::ema_weights(1, 1000).average, KLIT(ema_min)); // a sliver: clamped from below
     EXPECT_EQ(b5::ema_weights(1000, 1000).average, 12);    // 64000/5000
     EXPECT_EQ(b5::ema_weights(1000, 500).average, 18);     // 64000/3500
     EXPECT_EQ(b5::ema_weights(1000, 400).average, 20);     // 64000/3200
-    // The mean square's weight stops at 16.
-    EXPECT_EQ(b5::ema_weights(1000, 500).mean_sq, 16);
+    // The mean square's weight stops at KLIT(ema_msq_max).
+    EXPECT_EQ(b5::ema_weights(1000, 500).mean_sq, KLIT(ema_msq_max));
     EXPECT_EQ(b5::ema_weights(1000, 1000).mean_sq, 12);
 
     EXPECT_EQ(b5::blend_average(kRootScoreNone, -37, 24), -37);

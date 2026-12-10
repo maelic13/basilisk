@@ -29,13 +29,14 @@ import sys
 from pathlib import Path
 
 
-def parse_param_list(header_text):
-    """Return ordered list of (display_name, member, length) from EVAL_PARAM_LIST."""
-    # Grab the macro body: from 'EVAL_PARAM_LIST(X)' definition to the line that
-    # has no trailing backslash.
-    m = re.search(r"#define EVAL_PARAM_LIST\(X\)(.*?)(?<!\\)\n", header_text, re.S)
+def parse_param_list(header_text, macro="EVAL_PARAM_LIST"):
+    """Return ordered list of (display_name, member, length) from EVAL_PARAM_LIST:
+    the slots of a build without the relational tables."""
+    # Grab the macro body: from its definition to the line that has no trailing
+    # backslash.
+    m = re.search(r"#define " + macro + r"\(X\)(.*?)(?<!\\)\n", header_text, re.S)
     if not m:
-        sys.exit("Could not locate EVAL_PARAM_LIST(X) macro in header.")
+        sys.exit(f"Could not locate {macro}(X) macro in header.")
     body = m.group(1)
     params = []
     for line in body.splitlines():
@@ -43,6 +44,19 @@ def parse_param_list(header_text):
         if xm:
             params.append((xm.group(1), xm.group(2), int(xm.group(3))))
     return params
+
+
+def params_for(header_text, names):
+    """The header's slots for a vector that names these groups: the relational
+    tables' (EVAL_RELATIONAL_LIST) follow the rest when it names one of them."""
+    params = parse_param_list(header_text)
+    relational = parse_param_list(header_text, "EVAL_RELATIONAL_LIST")
+    return params + relational if {name for name, _, _ in relational} & set(names) else params
+
+
+def dump_names(dump_text):
+    """The groups a vector file names."""
+    return {line.split()[0] for line in dump_text.splitlines() if line.strip() and not line.startswith("#")}
 
 
 def parse_dump(dump_text):
@@ -283,8 +297,8 @@ def main():
 
     header_path = Path(args.header)
     header_text = header_path.read_text(encoding="utf-8")
-    params = parse_param_list(header_text)
     dump_text = Path(args.dump).read_text(encoding="utf-8")
+    params = params_for(header_text, dump_names(dump_text))
     errors = check_dump(dump_text, params, header_text)
     if errors:
         print("\n".join(f"  {e}" for e in errors), file=sys.stderr)

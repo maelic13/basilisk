@@ -33,6 +33,11 @@
     in the run directory it stops at that checkpoint with its centres as
     theta. Any other verdict at that checkpoint routes as it always does.
 
+    -Shape names the registered shape. 'rule7c', the default, is the production
+    shape above. 'joint' is C.8.6's large surface (BAS-S69): the same ceiling,
+    gain and games, read at 2,000, 4,000 and 6,000 over windows of 2,000
+    iterations, and no quiet stop before 4,000.
+
     -AllowShortRun exists only for instrument smoke on a separately generated
     temporary surface: it lifts the production shape (ceiling, checkpoints,
     games per iteration, concurrency). -DryRun plays nothing.
@@ -48,6 +53,8 @@ param(
     [int]$FirstCheckpoint = 2000,
     [int]$CheckpointEvery = 1000,
     [int]$Window = 1000,
+    [int]$QuietFrom = 0,
+    [ValidateSet('rule7c', 'joint')][string]$Shape = 'rule7c',
     [int]$PauseAt = 0,
     [int]$GamesPerIteration = 30,
     [int]$Concurrency = 15,
@@ -67,12 +74,20 @@ $ErrorActionPreference = 'Stop'
 
 $runFile = Join-Path $PSScriptRoot 'spsa_configs\colosseum\search.run.toml'
 $reader = Join-Path $PSScriptRoot 'spsa_read.py'
-$production = @{ Ceiling = 6000; REnd = 0.00155; FirstCheckpoint = 2000; CheckpointEvery = 1000; Window = 1000; GamesPerIteration = 30; Concurrency = 15 }
+$production = @{ Ceiling = 6000; REnd = 0.00155; FirstCheckpoint = 2000; CheckpointEvery = 1000; Window = 1000; QuietFrom = 0; GamesPerIteration = 30; Concurrency = 15 }
+if ($Shape -eq 'joint') {
+    $production.CheckpointEvery = 2000
+    $production.Window = 2000
+    $production.QuietFrom = 4000
+    foreach ($name in 'CheckpointEvery', 'Window', 'QuietFrom') {
+        if (-not $PSBoundParameters.ContainsKey($name)) { Set-Variable -Name $name -Value $production[$name] }
+    }
+}
 if (-not $AllowShortRun) {
     foreach ($name in $production.Keys) {
         $value = Get-Variable -Name $name -ValueOnly
         if ($value -ne $production[$name]) {
-            throw "PLAN rule 7c's production shape has $name $($production[$name]), not $value; -AllowShortRun is for instrument smoke only."
+            throw "The registered shape '$Shape' has $name $($production[$name]), not $value; -AllowShortRun is for instrument smoke only."
         }
     }
 }
@@ -171,7 +186,8 @@ $lines = [Collections.Generic.List[string]]::new()
     "tune_sha256:      $(Get-HarnessSha256 $tunePath)"
     "ceiling:          $Ceiling iterations"
     "r_end:            $REnd"
-    "checkpoints:      $($checkpoints -join ', ') (window $Window)"
+    "shape:            $Shape"
+    "checkpoints:      $($checkpoints -join ', ') (window $Window$(if ($QuietFrom) { "; no quiet stop before $QuietFrom" }))"
     "pause_at:         $(if ($PauseAt) { "$PauseAt, for the maintainer" } else { 'none' })"
     "games_per_iter:   $GamesPerIteration"
     "concurrency:      $Concurrency"
@@ -205,7 +221,7 @@ function Test-Recorded([int]$At) {
 
 function Read-Checkpoint([int]$At, [switch]$WriteTheta) {
     $readArgs = @($reader, $Dir, '--at', "$At", '--window', "$Window", '--first', "$FirstCheckpoint",
-        '--every', "$CheckpointEvery", '--cli', $cli.Path, '--record', '--json')
+        '--every', "$CheckpointEvery", '--quiet-from', "$QuietFrom", '--cli', $cli.Path, '--record', '--json')
     if ($WriteTheta) { $readArgs += '--write-theta' }
     $text = & $Python @readArgs
     if ($LASTEXITCODE -ne 0) { throw "spsa_read.py failed at iteration $At (exit $LASTEXITCODE)." }

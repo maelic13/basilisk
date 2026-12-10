@@ -74,13 +74,14 @@ extended by naming what it now accepts.
 | Surface | `python tools/texel/surface.py check --tuner <basilisk-texel>` | `fit.py` also runs `rank`, which derives the corpus's manifest. |
 | Fit | `python tools/texel/fit.py --corpus tools/texel/data/<set> --out tools/results/fit-<name> --expect-bench <seed bench>` | From a clean tree. Writes the baked header and its diff into the run directory and restores the tree. |
 | Bake | `python tools/texel/bake.py <run>/04-polish.txt --allow-pst` | Only after the run is reviewed, from a clean tree; the run's `eval_params.h` is the same result. |
+| Pre-game check | `python tools/texel/pregame_check.py --run tools/results/fit-<name> --tuner <basilisk-texel> --out <dir>` | The candidate against the seed, paired on validation, by phase and by ending class, with a bootstrap over games. Exit 1 when a group's whole interval is below 0: research reads it before the SPRT. |
 | Test | `python tools/texel/claim_test.py claim tools/texel/data/<set> --candidate <vector hash> --purpose "..."` | Once, after model selection. |
 
 The tuner, `basilisk-texel` (`cmake --preset release -B build/texel -DCOMP=clang -DTEXEL=ON`), has these modes. Every mode takes `--init FILE` and `--surface FILE`.
 
 | Mode | Use |
 |---|---|
-| `--tune surface` | The linear fit on the manifest's free slots, under its mean anchors. |
+| `--tune surface` | The linear fit on the manifest's free slots, under its mean and level anchors. |
 | `--tune-kingsafety` | The king-safety descent on the manifest's knobs, each with its own step. |
 | `--verify` | The model against the engine, stage by stage, on every row. |
 | `--played-hash` | Equal to `eval_hash`'s `served_hash` on the same file: the played function is the release engine's. |
@@ -129,6 +130,11 @@ knobs and 96 fixed. What is fixed, and why:
 * **Mean anchors** hold a set's mean at the seed where only its shape is
   identified: both king PSTs, and the eight mobility tables, where each piece
   reads one entry.
+* **Level anchors** (`level:<set>:<weight>`) hold a set's weighted sum at the
+  seed, each slot giving its weight, where another free table carries the
+  level. Only `fit_relational.py`'s run manifest has them. The tuner projects
+  the gradient and the vector: its step is each slot's own, so the vector
+  alone would come to rest away from the least loss.
 * **Dead slots:** pawns on ranks 1 and 8, relative ranks 0 and 7, piece
   indices never read, and the `ImbTheir` diagonal.
 * **Duplicates.** Each has an identity behind it, found by reading the code or

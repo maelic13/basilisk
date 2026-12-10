@@ -85,6 +85,9 @@ void init_eval_tables(const EvalParams& p) {
                 -(p.mg_val[pt] + p.pst_mg[pt - 1][msq]), -(p.eg_val[pt] + p.pst_eg[pt - 1][msq])};
         }
     }
+#ifdef BASILISK_EVAL_RELATIONAL
+    rb::init_relational_tables(p);
+#endif
 }
 
 Evaluator::Evaluator() {
@@ -123,7 +126,8 @@ int Evaluator::evaluate_full(const Board& b, bool& verdict, [[maybe_unused]] boo
         record_endgame_occurrence(b, endgame_occurrence);
 #endif
     rb::Evaluation<false> e(b, pawn_table_->entries, imbalance_table_, imbalance_generation_,
-                            g_eval_tables_generation, {rebuild_clamps, pawn_probes, pawn_hits}, nullptr);
+                            g_eval_tables_generation,
+                            {rebuild_clamps, pawn_probes, pawn_hits, queenless_evals, passers_seen}, nullptr);
     const int served = e.value(verdict);
 #if !defined(TEXEL_TRACE) && (defined(BASILISK_TUNE) || defined(BASILISK_DIAGNOSTIC))
     if (diag_lazy && !query && e.exit_taken()) {
@@ -131,10 +135,11 @@ int Evaluator::evaluate_full(const Board& b, bool& verdict, [[maybe_unused]] boo
         // kept out of the search's, and the exit's value served either way, so
         // the audit is bench-identical. The caches it reads hold functions of
         // their keys, so what it stores changes no later value.
-        int64_t clamps = 0, probes = 0, hits = 0;
+        int64_t clamps = 0, probes = 0, hits = 0, queenless = 0, passers = 0;
         bool full_verdict = false;
         rb::Evaluation<false, false> full(b, pawn_table_->entries, imbalance_table_, imbalance_generation_,
-                                          g_eval_tables_generation, {clamps, probes, hits}, nullptr);
+                                          g_eval_tables_generation,
+                                          {clamps, probes, hits, queenless, passers}, nullptr);
         const int full_served = full.value(full_verdict);
         const int threshold = e.exit_taken() == 1 ? EVS(lazy_threshold_1) : EVS(lazy_threshold_2);
         const int64_t d = std::llabs((long long)full_served - served);
@@ -160,7 +165,8 @@ int Evaluator::rebuild_record(const Board& b, EvalRebuildRecord& out) {
     out = EvalRebuildRecord{};
     bool verdict = false;
     return rb::Evaluation<true>(b, pawn_table_->entries, imbalance_table_, imbalance_generation_,
-                                g_eval_tables_generation, {rebuild_clamps, pawn_probes, pawn_hits},
+                                g_eval_tables_generation,
+                                {rebuild_clamps, pawn_probes, pawn_hits, queenless_evals, passers_seen},
                                 &out).value(verdict);
 }
 
@@ -333,13 +339,14 @@ std::vector<EvalTuneOption> eval_tune_options() {
     std::vector<EvalTuneOption> out;
 #define BASILISK_EVS_OPT(field, uci, seed, lo, hi) out.push_back({#uci, seed, lo, hi});
     BASILISK_EVAL_STRUCTURE(BASILISK_EVS_OPT)
-#undef BASILISK_EVS_OPT
     const EvalParams compiled;
 #define BASILISK_KA_OPT(uci, field, idx, lo, hi) out.push_back({#uci, compiled.field[idx], lo, hi});
 #define BASILISK_KS_OPT(uci, field, lo, hi) out.push_back({#uci, compiled.field, lo, hi});
     BASILISK_EVAL_KNOBS(BASILISK_KA_OPT, BASILISK_KS_OPT)
 #undef BASILISK_KA_OPT
+    BASILISK_EVAL_JOINT(BASILISK_EVS_OPT, BASILISK_KS_OPT)
 #undef BASILISK_KS_OPT
+#undef BASILISK_EVS_OPT
     return out;
 }
 
@@ -359,7 +366,6 @@ bool set_eval_tune_option(const std::string& name_lower, int value) {
         return true;                                                                  \
     }
     BASILISK_EVAL_STRUCTURE(BASILISK_EVS_SET)
-#undef BASILISK_EVS_SET
 #define BASILISK_KA_SET(uci, field, idx, lo, hi)                                     \
     if (name_lower == lowered(#uci)) {                                                \
         g_eval_params.field[idx] = std::clamp(value, lo, hi);                         \
@@ -373,8 +379,10 @@ bool set_eval_tune_option(const std::string& name_lower, int value) {
         return true;                                                                  \
     }
     BASILISK_EVAL_KNOBS(BASILISK_KA_SET, BASILISK_KS_SET)
+    BASILISK_EVAL_JOINT(BASILISK_EVS_SET, BASILISK_KS_SET)
 #undef BASILISK_KA_SET
 #undef BASILISK_KS_SET
+#undef BASILISK_EVS_SET
     return false;
 }
 

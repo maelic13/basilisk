@@ -205,7 +205,7 @@ def parse_loss(text: str) -> dict:
 def load_seed(path: Path, header_text: str) -> list[tuple[str, int, int]]:
     """A seed vector file, checked to be complete and rooted at this header."""
     text = path.read_text(encoding="utf-8")
-    errors = bake.check_dump(text, bake.parse_param_list(header_text), header_text)
+    errors = bake.check_dump(text, bake.params_for(header_text, bake.dump_names(text)), header_text)
     if errors:
         raise FitError(f"{path} is not a seed for this header: " + "; ".join(errors))
     return read_vector(path)
@@ -219,7 +219,8 @@ def write_seed(path: Path, vector: list[tuple[str, int, int]], header_text: str)
     from `--init` is not the header's vector, so without the line the fitted
     vector would not trace back to this header and `bake.py` would refuse it.
     """
-    root = bake.vector_hash(bake.header_vector(header_text, bake.parse_param_list(header_text)))
+    params = bake.params_for(header_text, {name for name, _, _ in vector})
+    root = bake.vector_hash(bake.header_vector(header_text, params))
     path.write_text(f"# {bake.VECTOR_SCHEMA}\n# root {root}\n"
                     + "".join(f"{n} {i} {v}\n" for n, i, v in vector),
                     encoding="utf-8", newline="\n")

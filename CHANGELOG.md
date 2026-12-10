@@ -55,8 +55,16 @@ and next step).
   at `3+0.03` (16,324 games, a sequential test stopped when it was sure,
   so the figure is the estimate at the stop rather than a precise size).
   On a fixed set of 480 won endgames it converts 440, 456 and 459 at
-  three search sizes, against 443, 448 and 457. The `bench` fingerprint
-  is now **3,781,256**.
+  three search sizes, against 443, 448 and 457.
+- The search's pruning, reduction, extension and history constants were
+  refitted together on the new evaluation over 120,000 games. Against the
+  version before this change it measured **+13.1 ± 5.2 Elo** at `3+0.03`
+  (5,510 games, a sequential test stopped when it was sure, so the figure
+  is the estimate at the stop rather than a precise size), while searching
+  8.8% fewer nodes on the standard depth-13 benchmark. On the 480 won
+  endgames it converts 439, 450 and 462 at the three search sizes, and
+  discarded fewer half points in the gate games (98 against 109). The
+  `bench` fingerprint is now **3,450,032**.
 
 ---
 

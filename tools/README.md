@@ -139,6 +139,7 @@ tools serve C.2's corpus work.
 | `diag/form_screen.py` | The own-forms screen's measure: two fitted arms' per-row squared error at one frozen K(phase), paired, with a bootstrap over games; refuses arms that use different rows or a loss that differs from the tuner's; `selftest` | C.3.6 |
 | `diag/test_family_screen.py` | Known-bad tests for the screen's joins and parse, a planted family found both ways, and with `BASILISK_TEXEL` the tuner's `--dump-row-lines` against `--dump-coeffs` | C.2.9 |
 | `diag/endgame_vetoes.py` | Absolute theory and engine-anomaly vetoes for truth candidates; the baseline is always named | C.4; C.2.7.2 |
+| `diag/endgame_bracket_read.py` | Two arms' brackets read position by position before a gate: an exact sign test on the positions one arm alone fails, wins that run out of moves, and broken records; `same` shows whether an old run may be reused | C.7.6 |
 | `diag/endgame_label_census.py`, `diag/endgame_label_census_v1.json` | Self-play labels checked against Syzygy on every corpus row of six men or fewer | C.2 |
 | `diag/datagen_label_audit.py` | How often datagen's WDL labels contradict tablebase truth | C.2 |
 | `diag/endgame_game_audit.py`, `diag/test_endgame_game_audit.py` | The endings of stored games against Syzygy, by family: occurrence, entry verdicts and the half points each engine's moves give away, the fifty-move counter read | C.5.2; BAS-D25 |

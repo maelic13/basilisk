@@ -54,7 +54,7 @@ KEYS = ("rule", "depth", "node", "moves")
 # Counters the probes share with the engine's own search: the board's and the
 # evaluator's work and the cross-colour history reads (src/search_pricing.h).
 SHARED_WORK = {"see_ge_calls", "gives_check_calls", "eval_calls", "pawn_probes",
-               "pawn_hits"}
+               "pawn_hits", "queenless_evals", "passers_seen"}
 SHARED_PREFIX = ("xc_",)
 
 RULE_ORDER = ["razor", "rfp", "null_move", "probcut", "multicut",

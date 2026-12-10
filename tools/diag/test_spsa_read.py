@@ -217,6 +217,21 @@ class SyntheticRunTests(unittest.TestCase):
         self.assertEqual(result["verdict"], "STOP_QUIET")
         self.assertLess(abs(result["gain"]["elo"]), 4 * max(result["gain"]["null_sd"], 0.5))
 
+    def test_a_registered_quiet_stop_waits_for_its_iteration(self):
+        run = self.run_of("quiet-from", QUIET)
+        held = sr.read(run, 2000, window_size=1000, null_reps=5, quiet_from=2500)
+        self.assertFalse(held["live"])
+        self.assertEqual(held["verdict"], "CONTINUE")
+        self.assertIn("no quiet stop before iteration 2500", sr.render(held))
+        self.assertEqual(sr.read(run, 2000, null_reps=5, quiet_from=2000)["verdict"], "STOP_QUIET")
+        # The ceiling ends a quiet run whatever the registration says.
+        self.assertEqual(sr.read(run, 3000, null_reps=5, quiet_from=9000)["verdict"], "STOP_QUIET")
+        # A rail and a fault stop the tune before that iteration all the same.
+        rail = self.run_of("rail-from", RAIL)
+        self.assertEqual(sr.read(rail, 2000, null_reps=5, quiet_from=2500)["verdict"], "STOP_RAIL")
+        fault = self.run_of("fault-from", QUIET, faults={"engine_a": 1, "engine_b": 0})
+        self.assertEqual(sr.read(fault, 2000, null_reps=5, quiet_from=2500)["verdict"], "FAULT")
+
     def test_a_run_with_a_gradient_reads_live_and_continues_to_its_ceiling(self):
         run = self.run_of("live", LIVE)
         at_first = sr.read(run, 2000, null_reps=5)

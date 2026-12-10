@@ -4,21 +4,21 @@
 
 [[parameters]]
 name = "B4QsFutBase"
-initial = 87
+initial = 91
 min = 40
 max = 220
 c_end = 5.0663
 
 [[parameters]]
 name = "B4QsStandPatBlend"
-initial = 436
+initial = 435
 min = 256
 max = 1024
 c_end = 22.1073
 
 [[parameters]]
 name = "B4QsFailHighBlend"
-initial = 469
+initial = 464
 min = 256
 max = 1024
 c_end = 22.1073

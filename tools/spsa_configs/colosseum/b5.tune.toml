@@ -4,21 +4,21 @@
 
 [[parameters]]
 name = "B5AspBase"
-initial = 2139
+initial = 2391
 min = 500
 max = 40000
-c_end = 492.8091
+c_end = 550.8408
 
 [[parameters]]
 name = "B5AspMsqDiv"
-initial = 3260
+initial = 3647
 min = 1000
 max = 12000
 c_end = 316.8716
 
 [[parameters]]
 name = "B5AspGrowth"
-initial = 47
+initial = 46
 min = 32
 max = 96
 c_end = 1.8423

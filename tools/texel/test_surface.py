@@ -61,6 +61,57 @@ class TrackedManifest(unittest.TestCase):
         self.assertEqual(steps["KsNoqueenNum"], 1)
 
 
+class RelationalManifest(unittest.TestCase):
+    """The registry with the relational tables after it (EVAL_RELATIONAL)."""
+
+    def setUp(self):
+        self.rows = surface.read_manifest(surface.RELATIONAL_MANIFEST)
+        self.tables = [r for r in self.rows if r.group[:-2] in surface.RELATIONAL_TABLES]
+
+    def test_it_holds_every_invariant_and_matches_the_rules(self):
+        self.assertEqual(surface.invariants(self.rows), [])
+        rebuilt = surface.classify([surface.Row(r.index, r.group, r.sub, r.seed) for r in self.rows])
+        self.assertEqual([r.cells() for r in rebuilt], [r.cells() for r in self.rows])
+
+    def test_the_rest_is_the_registry_without_the_tables(self):
+        rest = [r for r in self.rows if r.group[:-2] not in surface.RELATIONAL_TABLES]
+        self.assertEqual(self.rows, rest + self.tables)
+        self.assertEqual([r.cells() for r in rest],
+                         [r.cells() for r in surface.read_manifest(surface.REBUILD_MANIFEST)])
+
+    def test_the_fixed_slots_are_exactly_the_screens(self):
+        import relational as rel
+        names = {"F11": "PawnPairOwn", "F12": "PawnPairEnemy", "F10": "PasserBlocker", "F6": "MobQueenless",
+                 "F15": "PstQueenless"}
+        want, sizes = set(), {}
+        for (table, cell) in surface.relational_fixed_cells():
+            want |= {(table + "Mg", cell), (table + "Eg", cell)}
+        for fid, name in names.items():
+            f = rel.FAMILIES[fid]
+            want |= {(name + half.capitalize(), cell) for half, cell in f.copies}
+            sizes[name] = len(f.cells)
+        self.assertEqual({(r.group, r.sub) for r in self.tables if r.klass == "fixed"}, want)
+        self.assertTrue(all(r.seed == 0 for r in self.tables if r.klass == "fixed"))
+        self.assertTrue(all(r.stage == "linear" and not r.anchor for r in self.tables if r.klass == "free"))
+        free = {name: sum(r.klass == "free" and r.group[:-2] == name for r in self.tables) for name in sizes}
+        self.assertEqual(free, {"PawnPairOwn": 542, "PawnPairEnemy": 482, "PasserBlocker": 44,
+                                "MobQueenless": 76, "PstQueenless": 606})
+        for name, cells in sizes.items():
+            for half in ("Mg", "Eg"):
+                self.assertEqual([r.sub for r in self.tables if r.group == name + half], list(range(cells)))
+
+    def test_the_listed_cells_are_named_as_the_screen_names_them(self):
+        import relational as rel
+        cells = {"PawnPairOwn": rel.OWN_FILES_CELLS, "PawnPairEnemy": rel.ENEMY_FILES_CELLS,
+                 "PstQueenless": rel.PSQT_CELLS}
+        lines = surface.RELATIONAL_FIXED_CELLS.read_text(encoding="utf-8").splitlines()
+        listed = [line.split("\t") for line in lines if not line.startswith("#")][1:]
+        self.assertEqual(len(listed), 65)
+        for table, cell, name, rows, starts in listed:
+            self.assertEqual(cells[table][int(cell)], name)
+            self.assertTrue(int(rows) < 2000 or int(starts) < 1000, name)
+
+
 class Invariants(unittest.TestCase):
     def test_each_break_is_named(self):
         rows = free_rows(3)

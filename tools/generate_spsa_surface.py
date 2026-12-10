@@ -315,9 +315,9 @@ option = ["Hash=64", "Threads=1"]
     return outputs
 
 
-RULE7C_SURFACES = ("head", "core", "b3", "b4", "b5", "b67", "c6")
+RULE7C_SURFACES = ("head", "core", "b3", "b4", "b5", "b67", "c6", "c85")
 # The source a surface other than the search header's is read from.
-RULE7C_SOURCES = {"c6": "src/eval_structure.h"}
+RULE7C_SOURCES = {"c6": "src/eval_structure.h", "c85": "tools/spsa_configs/c85_surface.txt"}
 
 # B.6.7's surface (BAS-S61): a chosen subset of the head's X lines and of the
 # kernel's literals (src/kernel_literals.h), one name a line in
@@ -435,6 +435,61 @@ def b67_parameters(header_text: str, literal_text: str, surface_text: str) -> li
     return chosen
 
 
+# C.8.6's surface (BAS-S69): B.6.7's reader with two more kinds of line. "F" and a
+# name and a range take one of the header's fixed lines, which no surface holds
+# unasked; "EVAL" and a name take one of the evaluation's coordinates for the
+# search's tune (BASILISK_EVAL_JOINT, src/eval_structure.h).
+C85_SURFACE = ROOT / "tools" / "spsa_configs" / "c85_surface.txt"
+EVAL_JOINT_RE = re.compile(
+    r"^\s*J\(\s*[a-z][a-z0-9_]*\s*,\s*(Eval[A-Za-z0-9]+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)\s*\)", re.M)
+EVAL_JOINT_SLOT_RE = re.compile(
+    r"^\s*JS\(\s*(Eval[A-Za-z0-9]+)\s*,\s*([a-z][a-z0-9_]*)\s*,\s*(-?\d+)\s*,\s*(-?\d+)\s*\)", re.M)
+
+
+def joint_eval_coordinates(structure_text: str, params_text: str) -> dict[str, tuple[int, int, int]]:
+    out = {name: (int(seed), int(low), int(high))
+           for name, seed, low, high in EVAL_JOINT_RE.findall(structure_text)}
+    for name, member, low, high in EVAL_JOINT_SLOT_RE.findall(structure_text):
+        out[name] = (member_default(params_text, member, None), int(low), int(high))
+    return out
+
+
+def c85_parameters(header_text: str, literal_text: str, structure_text: str, params_text: str,
+                   surface_text: str) -> list[tuple[str, int, int, int]]:
+    """C.8.6's surface, in the file's order: X lines and literals as B.6.7's,
+    named fixed lines at a range inside the header's, evaluation coordinates."""
+    fixed = {}
+    for line in header_text.splitlines():
+        match = LINE_RE.match(line)
+        if match and match.group(1) == "F":
+            fixed[match.group(2)] = tuple(map(int, match.groups()[2:]))
+    joint = joint_eval_coordinates(structure_text, params_text)
+    chosen: list[tuple[str, int, int, int]] = []
+    for raw in surface_text.splitlines():
+        fields = raw.split("#", 1)[0].split()
+        if not fields:
+            continue
+        if fields[0] == "F":
+            if len(fields) != 4 or fields[1] not in fixed:
+                raise ValueError(f"{raw.strip()}: a fixed line is F, its name and a range")
+            name, (seed, low, high) = fields[1], fixed[fields[1]]
+            narrow_low, narrow_high = int(fields[2]), int(fields[3])
+            if not low <= narrow_low <= seed <= narrow_high <= high:
+                raise ValueError(f"{name}: [{narrow_low}, {narrow_high}] is not a range inside "
+                                 f"the header's [{low}, {high}] around {seed}")
+            chosen.append((name, seed, narrow_low, narrow_high))
+        elif fields[0] == "EVAL":
+            if len(fields) != 2 or fields[1] not in joint:
+                raise ValueError(f"{raw.strip()}: an evaluation line is EVAL and a name of BASILISK_EVAL_JOINT")
+            chosen.append((fields[1], *joint[fields[1]]))
+        else:
+            chosen.extend(b67_parameters(header_text, literal_text, raw))
+    names = [p[0] for p in chosen]
+    if len(set(names)) != len(names):
+        raise ValueError("a name is listed twice")
+    return chosen
+
+
 def head_parameters(text: str, surface: str = "head") -> list[tuple[str, int, int, int]]:
     """A surface's X lines at the seeds the head runs, its lines' defaults.
     "head" is the core, B3, B4 and B5 tables."""
@@ -533,6 +588,12 @@ def main() -> int:
                 parameters = b67_parameters(HEADER.read_text(encoding="utf-8"),
                                             LITERALS.read_text(encoding="utf-8"),
                                             B67_SURFACE.read_text(encoding="utf-8"))
+            elif args.rule7c == "c85":
+                parameters = c85_parameters(HEADER.read_text(encoding="utf-8"),
+                                            LITERALS.read_text(encoding="utf-8"),
+                                            EVAL_STRUCTURE.read_text(encoding="utf-8"),
+                                            EVAL_PARAMS_HEADER.read_text(encoding="utf-8"),
+                                            C85_SURFACE.read_text(encoding="utf-8"))
             elif args.rule7c == "c6":
                 parameters = c6_parameters(EVAL_STRUCTURE.read_text(encoding="utf-8"),
                                            EVAL_PARAMS_HEADER.read_text(encoding="utf-8"))

@@ -262,6 +262,7 @@ void test_colour_symmetry(const std::vector<Row>& rows, Evaluator& ev) {
         bool same = va == vm && a.verdict == m.verdict;
         for (const Field& f : compared())
             same &= mirrors(f, a, m);
+        same &= m.queenless[0] == -a.queenless[0] && m.queenless[1] == -a.queenless[1];
         if (!same && ++differ <= 3) {
             std::fprintf(stderr, "\n    asymmetric: %s (value %d, mirror %d; adjusted eg %d):",
                          row.fen.c_str(), va, vm, a.adjusted[1]);
@@ -543,7 +544,8 @@ int stage_of(const std::string& g) {
         "PstMgKing", "PstEgPawn", "PstEgKnight", "PstEgBishop", "PstEgRook", "PstEgQueen", "PstEgKing",
         "ImbOurs", "ImbTheirs", "DoubledMg", "DoubledEg", "IsolatedMg", "IsolatedEg", "BackwardMg",
         "BackwardEg", "WeakLeverMg", "WeakLeverEg", "WeakUnopposedMg", "WeakUnopposedEg",
-        "BlockedPawnMg", "BlockedPawnEg", "ConnectedMg", "ConnectedEg", "Tempo"};
+        "BlockedPawnMg", "BlockedPawnEg", "ConnectedMg", "ConnectedEg", "Tempo",
+        "PawnPairOwnMg", "PawnPairOwnEg", "PawnPairEnemyMg", "PawnPairEnemyEg"};
     static const char* const after_second[] = {
         "ThreatByMinorMg", "ThreatByMinorEg", "ThreatByRookMg", "ThreatByRookEg", "ThreatByKingMg",
         "ThreatByKingEg", "HangingMg", "HangingEg", "WeakQueenProtectionMg", "WeakQueenProtectionEg",
@@ -758,6 +760,274 @@ void test_material_entry(const std::vector<Row>& rows, Evaluator& ev) {
                 checked, fens.size(), silent, one_queen, rooks, bishops);
 }
 
+#ifdef BASILISK_EVAL_RELATIONAL
+// ---- The relational tables --------------------------------------------------------
+// Their slots are all 0 until a fit, so every test below gives them values of
+// its own and puts the compiled ones back.
+std::vector<std::span<int>> relational_tables() {
+    std::vector<std::span<int>> out;
+#define X(name, member, len) out.push_back(eval_param_span(g_eval_params.member, (len)));
+    EVAL_RELATIONAL_LIST(X)
+#undef X
+    return out;
+}
+
+class RelationalValues {
+public:
+    explicit RelationalValues(Evaluator& ev) : ev_(ev), saved_(g_eval_params) {}
+    ~RelationalValues() {
+        g_eval_params = saved_;
+        apply();
+    }
+    RelationalValues(const RelationalValues&) = delete;
+    RelationalValues& operator=(const RelationalValues&) = delete;
+
+    template<typename Value>
+    void set(Value value) {
+        for (const std::span<int> table : relational_tables())
+            for (int& v : table)
+                v = value();
+        apply();
+    }
+    // Nonzero everywhere, so that no cell's error can hide.
+    void randomise(uint64_t seed, int reach = 90) {
+        std::mt19937_64 rng(seed);
+        set([&] {
+            const int v = 1 + int(rng() % uint64_t(reach));
+            return rng() & 1 ? v : -v;
+        });
+    }
+    void apply() {
+        init_eval_tables(g_eval_params);
+        ev_.clear_pawn_table();
+    }
+
+private:
+    Evaluator& ev_;
+    EvalParams saved_;
+};
+
+std::vector<EvalRebuildRecord> records_of(Evaluator& ev, const std::vector<Board>& boards, std::vector<int>& values) {
+    std::vector<EvalRebuildRecord> out(boards.size());
+    values.resize(boards.size());
+    for (size_t i = 0; i < boards.size(); i++)
+        values[i] = ev.rebuild_record(boards[i], out[i]);
+    return out;
+}
+
+// Positions counted by hand, as tools/texel/test_relational.py counts them:
+// every slot of a table is moved alone, and what the table's family reads is
+// the count of that cell. The cells' names are relational.py's.
+void test_relational_by_hand(Evaluator& ev) {
+    struct Counted { int cell, count; };
+    struct Case {
+        const char* fen;
+        std::vector<Counted> counts;
+    };
+    struct Table {
+        const char* name;
+        std::span<int> mg, eg;
+        std::function<const int*(const EvalRebuildRecord&)> read;
+        std::vector<Case> cases;
+    };
+    EvalParams& p = g_eval_params;
+    auto family = [](int bit) {
+        return [bit](const EvalRebuildRecord& r) { return r.family[bit]; };
+    };
+    const std::vector<Table> tables = {
+        {"own pawn pairs", p.pawn_pair_own_mg, p.pawn_pair_own_eg, family(EVAL_ABLATE_PAWNS),
+         {// a2 a4, a2 b3, a4 b3; g7 h7, which are a2 b2 mirrored from Black's side
+          {"4k3/6pp/8/8/P7/1P6/P7/4K3 w - - 0 1", {{1, 1}, {6, 1}, {37, 1}, {5, -1}}},
+          {"4k3/8/8/8/3PP3/8/8/4K3 w - - 0 1", {{284, 1}}},    // d4 e4
+          {"4k3/8/8/3P4/4P3/8/8/4K3 w - - 0 1", {{285, 1}}},   // d5 e4, the mirror of
+          {"4k3/8/8/4P3/3P4/8/8/4K3 w - - 0 1", {{285, 1}}}}}, // d4 e5
+        {"enemy pawn pairs", p.pawn_pair_enemy_mg, p.pawn_pair_enemy_eg, family(EVAL_ABLATE_PAWNS),
+         {// e5 against e6, d7 and g6, each read from Black's side
+          {"4k3/3p4/4p1p1/4P3/8/8/8/4K3 w - - 0 1", {{262, -1}, {258, -1}, {111, -1}}},
+          {"4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1", {}},           // its own mirrored swap
+          {"4k3/8/8/p7/1P6/8/8/4K3 w - - 0 1", {{36, -1}}}}},
+        {"a passer's blocker", p.passer_blocker_mg, p.passer_blocker_eg, family(EVAL_ABLATE_PASSERS),
+         {// d6 before a knight, g4 before the king, a3 behind its own rook
+          {"8/3n4/3P4/6k1/6P1/p7/r7/4K3 w - - 0 1", {{12, 1}, {4, 1}, {17, -1}}},
+          {"8/8/8/3P4/6k1/6P1/8/4K3 w - - 0 1", {}}}},
+        {"mobility without queens", p.mob_queenless_mg, p.mob_queenless_eg, family(EVAL_ABLATE_MOBILITY),
+         {// Nd4 sees 8, Ba1 3, Rh1 9; a queen on the board; a pinned knight, a rook's 10
+          {"4k3/8/8/8/3N4/8/8/B3K2R w K - 0 1", {{8, 1}, {12, 1}, {32, 1}}},
+          {"3qk3/8/8/8/3N4/8/8/B3K2R w K - 0 1", {}},
+          {"k3r3/8/8/8/4N3/8/8/4K3 w - - 0 1", {{0, 1}, {33, -1}}}}},
+        {"squares without queens", p.pst_queenless_mg, p.pst_queenless_eg,
+         [](const EvalRebuildRecord& r) { return r.queenless; },
+         {{"4k3/8/8/8/8/8/4P3/4K3 w - - 0 1", {{4, 1}}},       // e2; the kings cancel
+          {"3k4/8/8/8/8/8/4P3/4K3 w - - 0 1", {{4, 1}, {244, 1}, {243, -1}}},
+          {"3k4/8/8/8/8/8/4P3/4K2Q w - - 0 1", {}}}},
+    };
+
+    begin_section("relational tables: every cell of the hand-counted positions");
+    RelationalValues values(ev);
+    constexpr int STEP = 64;
+    int counted = 0, listed = 0;
+    for (const Table& t : tables)
+        for (const Case& c : t.cases) {
+            listed += int(c.counts.size());
+            const Board b = board_of(c.fen);
+            values.set([] { return 0; });
+            EvalRebuildRecord base;
+            ev.rebuild_record(b, base);
+            for (size_t cell = 0; cell < t.mg.size(); cell++) {
+                int want = 0;
+                for (const Counted& n : c.counts)
+                    if (n.cell == int(cell))
+                        want = n.count;
+                // The two halves apart: a value read into the wrong one shows.
+                t.mg[cell] = STEP;
+                t.eg[cell] = 2 * STEP;
+                values.apply();
+                EvalRebuildRecord moved;
+                ev.rebuild_record(b, moved);
+                t.mg[cell] = t.eg[cell] = 0;
+                const int mg = t.read(moved)[0] - t.read(base)[0], eg = t.read(moved)[1] - t.read(base)[1];
+                if (mg != want * STEP || eg != want * 2 * STEP)
+                    std::printf("\n    %s, cell %zu: %d and %d steps, by hand %d: %s", t.name, cell,
+                                mg / STEP, eg / (2 * STEP), want, c.fen);
+                EXPECT_EQ(mg, want * STEP);
+                EXPECT_EQ(eg, want * 2 * STEP);
+                counted += want != 0;
+            }
+        }
+    EXPECT_EQ(counted, listed);
+    EXPECT(listed > 20);
+    end_section();
+}
+
+void test_relational(const std::vector<Row>& rows, Evaluator& ev) {
+    std::printf("\nThe relational tables, with values of their own\n");
+    test_relational_by_hand(ev);
+
+    std::vector<Board> boards;
+    for (const Row& row : rows)
+        boards.push_back(board_of(row.fen));
+    RelationalValues values(ev);
+    std::vector<int> base_value, moved_value;
+    values.set([] { return 0; });
+    const std::vector<EvalRebuildRecord> base = records_of(ev, boards, base_value);
+    values.randomise(0x5EED);
+    const std::vector<EvalRebuildRecord> moved = records_of(ev, boards, moved_value);
+
+    test_colour_symmetry(rows, ev);
+    // The pawn entry holds the pairs: a hit must read what a recomputation does.
+    test_cache_purity();
+
+    begin_section("left-right mirror: the pawn pairs' sum stays");
+    int pairs_moved = 0;
+    for (const std::string& fen : purity_sample()) {
+        const Board b = board_of(fen);
+        const Squares here = squares_of(b);
+        Squares there{};
+        for (int sq = 0; sq < SQUARE_NB; ++sq)
+            there[sq ^ 7] = here[sq];
+        EvalRebuildRecord a, m;
+        ev.rebuild_record(b, a);
+        ev.rebuild_record(board_of(fen_of(there, b.turn())), m);
+        for (int h = 0; h < 2; h++)
+            EXPECT_EQ(a.family[EVAL_ABLATE_PAWNS][h], m.family[EVAL_ABLATE_PAWNS][h]);
+    }
+    for (size_t i = 0; i < boards.size(); i++)
+        pairs_moved += moved[i].family[EVAL_ABLATE_PAWNS][0] != base[i].family[EVAL_ABLATE_PAWNS][0];
+    EXPECT(pairs_moved * 2 > int(boards.size()));
+    end_section();
+
+    begin_section("king safety reads none of the tables");
+    int king_moved = 0, mobility_moved = 0;
+    for (size_t i = 0; i < boards.size(); i++) {
+        king_moved += std::memcmp(moved[i].family[EVAL_ABLATE_KING], base[i].family[EVAL_ABLATE_KING],
+                                  sizeof(base[i].family[0])) != 0;
+        mobility_moved += std::memcmp(moved[i].family[EVAL_ABLATE_MOBILITY], base[i].family[EVAL_ABLATE_MOBILITY],
+                                      sizeof(base[i].family[0])) != 0;
+    }
+    EXPECT_EQ(king_moved, 0);
+    EXPECT(mobility_moved > 500);
+    end_section();
+
+    // The exits, the traced record and the served value are three paths through
+    // one function; at values the tables do not ship with they must agree.
+    begin_section("the served value is the record's");
+    for (size_t i = 0; i < boards.size(); i++)
+        EXPECT_EQ(ev.evaluate_undamped(boards[i]), moved_value[i]);
+    end_section();
+
+    begin_section("an override or a draw verdict keeps its own value");
+    int overrides = 0, verdicts = 0;
+    for (size_t i = 0; i < boards.size(); i++) {
+        if (base[i].layer == 2 && moved[i].layer == 2) {
+            overrides++;
+            EXPECT_EQ(moved_value[i], base_value[i]);
+        }
+        if (base[i].verdict && moved[i].verdict) {
+            verdicts++;
+            EXPECT_EQ(moved_value[i], 0);
+        }
+    }
+    EXPECT(overrides > 100);
+    EXPECT(verdicts > 10);
+    end_section();
+    std::printf("    %d overrides, %d verdicts\n", overrides, verdicts);
+
+    begin_section("a queen's arrival turns the queenless tables off");
+    for (const std::string& fen : {std::string("8/P5k1/8/2n5/8/3NB3/8/4K3 w - - 0 1"),
+                                   mirror_fen("8/P5k1/8/2n5/8/3NB3/8/4K3 w - - 0 1")}) {
+        Board b = board_of(fen);
+        MoveList legal;
+        b.gen_legal(legal);
+        int promotions = 0;
+        // The correction alone: the record less the one with the tables at 0.
+        auto corrections = [&](const Board& at) {
+            EvalRebuildRecord on, off;
+            values.randomise(0x5EED);
+            ev.rebuild_record(at, on);
+            values.set([] { return 0; });
+            ev.rebuild_record(at, off);
+            const bool mobility = std::memcmp(on.family[EVAL_ABLATE_MOBILITY], off.family[EVAL_ABLATE_MOBILITY],
+                                              sizeof(on.family[0])) != 0;
+            const bool squares = on.queenless[0] || on.queenless[1];
+            return std::pair(mobility, squares);
+        };
+        EXPECT(corrections(b) == std::pair(true, true));
+        for (int i = 0; i < legal.size(); ++i) {
+            if (move_type(legal[i]) != PROMOTION)
+                continue;
+            promotions++;
+            Board after = b;
+            after.make_move(legal[i]);
+            const bool queen = after.piece_bb(WHITE, QUEEN) | after.piece_bb(BLACK, QUEEN);
+            EXPECT(corrections(after) == std::pair(!queen, !queen));
+        }
+        EXPECT_EQ(promotions, 4);
+    }
+    end_section();
+
+    // No slot of a table has a bound, so the static score's own is what keeps
+    // it out of the mate band. 1,000 units is past every fitted table value.
+    begin_section("every slot at 1,000 units: a static score stays under the mate band");
+    std::mt19937_64 signs(0x51617);
+    int clamped = 0;
+    for (int pass = 0; pass < 4; pass++) {
+        values.set([&] { return pass == 0 ? 1000 : pass == 1 ? -1000 : signs() & 1 ? 1000 : -1000; });
+        for (size_t i = 0; i < boards.size(); i++) {
+            EvalRebuildRecord rec;
+            const int v = ev.rebuild_record(boards[i], rec);
+            EXPECT(std::abs(v) < KBNK_STATIC_MATE_FLOOR);
+            if (rec.layer != 2)
+                EXPECT(std::abs(v) < KNOWN_WIN);
+            clamped += std::abs(v) == KNOWN_WIN - 1;
+        }
+    }
+    // The clamp is reached, or the bound was never tried.
+    EXPECT(clamped > 0);
+    end_section();
+    std::printf("    %d values at the clamp\n", clamped);
+}
+#endif
+
 int main(int argc, char** argv) {
     init_bitboards();
     init_attacks();
@@ -796,6 +1066,9 @@ int main(int argc, char** argv) {
     test_kept_sums_rebake(*ev);
     test_material_entry(rows, *ev);
     test_lazy_exits(rows);
+#ifdef BASILISK_EVAL_RELATIONAL
+    test_relational(rows, *ev);
+#endif
 #ifdef BASILISK_ABLATION
     test_eval_ablation_mask();
 #endif

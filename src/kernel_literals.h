@@ -15,31 +15,31 @@
 
 #define BASILISK_KERNEL_LITERALS(L)                                         \
     /* LMR and the move loop */                                             \
-    L(lmr_window_pv,          LitLmrWindowPv,            611)               \
-    L(lmr_window_null,        LitLmrWindowNull,          164)               \
-    L(lmr_hist_div_scale,     LitLmrHistDivScale,        988)               \
-    L(prune_main_hist,        LitPruneMainHist,           73)               \
-    L(lmr_tt_pv_cut,          LitLmrTtPvCut,             914)               \
-    L(lmr_base,               LitLmrBase,                695)               \
-    L(lmr_move_count,         LitLmrMoveCount,            64)               \
-    L(lmr_corr_div,           LitLmrCorrDiv,            7235)               \
-    L(lmr_corr_cap,           LitLmrCorrCap,            2649)               \
-    L(lmr_bias,               LitLmrBias,               2244)               \
-    L(stat_capture,           LitStatCapture,            883)               \
-    L(stat_main,              LitStatMain,              1940)               \
-    L(stat_cont1,             LitStatCont1,             1182)               \
-    L(stat_cont2,             LitStatCont2,             1096)               \
-    L(lmr_alpha_lo,           LitLmrAlphaLo,             -67)               \
-    L(lmr_alpha_hi,           LitLmrAlphaHi,              85)               \
+    L(lmr_window_pv,          LitLmrWindowPv,            635)               \
+    L(lmr_window_null,        LitLmrWindowNull,          167)               \
+    L(lmr_hist_div_scale,     LitLmrHistDivScale,        999)               \
+    L(prune_main_hist,        LitPruneMainHist,           72)               \
+    L(lmr_tt_pv_cut,          LitLmrTtPvCut,             891)               \
+    L(lmr_base,               LitLmrBase,                696)               \
+    L(lmr_move_count,         LitLmrMoveCount,            62)               \
+    L(lmr_corr_div,           LitLmrCorrDiv,            7347)               \
+    L(lmr_corr_cap,           LitLmrCorrCap,            2844)               \
+    L(lmr_bias,               LitLmrBias,               2251)               \
+    L(stat_capture,           LitStatCapture,            937)               \
+    L(stat_main,              LitStatMain,              2010)               \
+    L(stat_cont1,             LitStatCont1,             1197)               \
+    L(stat_cont2,             LitStatCont2,             1082)               \
+    L(lmr_alpha_lo,           LitLmrAlphaLo,             -65)               \
+    L(lmr_alpha_hi,           LitLmrAlphaHi,              86)               \
     L(lmr_all_slope,          LitLmrAllSlope,            256)               \
-    L(lmr_all_offset,         LitLmrAllOffset,           283)               \
-    L(lmr_no_tt_step,         LitLmrNoTtStep,           1105)               \
-    L(lmr_step1,              LitLmrStep1,              5073)               \
-    L(lmr_step2,              LitLmrStep2,              5559)               \
+    L(lmr_all_offset,         LitLmrAllOffset,           289)               \
+    L(lmr_no_tt_step,         LitLmrNoTtStep,           1187)               \
+    L(lmr_step1,              LitLmrStep1,              4814)               \
+    L(lmr_step2,              LitLmrStep2,              5901)               \
     L(lmr_step2_depth,        LitLmrStep2Depth,            2)               \
     L(lmr_min_depth,          LitLmrMinDepth,              2)               \
     L(pv_tt_move_depth,       LitPvTtMoveDepth,            1)               \
-    L(research_cont_bonus,    LitResearchContBonus,     1323)               \
+    L(research_cont_bonus,    LitResearchContBonus,     1366)               \
     L(root_underpromo,        LitRootUnderpromo,         200)               \
     L(tie_promo_plies,        LitTiePromoPlies,            2)               \
     /* Hindsight depth adjustment */                                        \
@@ -50,16 +50,16 @@
     /* The table's cutoff and its neighbours */                             \
     L(tt_node_typed_depth,    LitTtNodeTypedDepth,         4)               \
     L(tt_prev_move_count,     LitTtPrevMoveCount,          5)               \
-    L(tt_prev_malus,          LitTtPrevMalus,          -2325)               \
+    L(tt_prev_malus,          LitTtPrevMalus,          -2191)               \
     L(tt_graph_depth,         LitTtGraphDepth,             7)               \
     L(tt_rule50,              LitTtRule50,                96)               \
     L(tt_penalty_depth,       LitTtPenaltyDepth,           5)               \
     /* The parent's eval difference */                                      \
-    L(eval_diff_lo,           LitEvalDiffLo,            -184)               \
-    L(eval_diff_hi,           LitEvalDiffHi,             185)               \
-    L(eval_diff_offset,       LitEvalDiffOffset,          57)               \
-    L(eval_diff_main,         LitEvalDiffMain,            11)               \
-    L(eval_diff_pawn,         LitEvalDiffPawn,            11)               \
+    L(eval_diff_lo,           LitEvalDiffLo,            -182)               \
+    L(eval_diff_hi,           LitEvalDiffHi,             194)               \
+    L(eval_diff_offset,       LitEvalDiffOffset,          56)               \
+    L(eval_diff_main,         LitEvalDiffMain,            10)               \
+    L(eval_diff_pawn,         LitEvalDiffPawn,            12)               \
     /* Null move, singular extension, the fail-high depth cut */            \
     L(nmp_min_ply_num,        LitNmpMinPlyNum,             3)               \
     L(sing_tt_depth,          LitSingTtDepth,              3)               \
@@ -69,90 +69,90 @@
     L(shuffle_null_plies,     LitShuffleNullPlies,         6)               \
     L(shuffle_ply,            LitShufflePly,              20)               \
     L(fh_red_min,             LitFhRedMin,                 3)               \
-    L(fh_red_max,             LitFhRedMax,                11)               \
+    L(fh_red_max,             LitFhRedMax,                12)               \
     L(fh_red_by,              LitFhRedBy,                  3)               \
     /* The TT-move history */                                               \
-    L(tt_move_bonus,          LitTtMoveBonus,            919)               \
-    L(tt_move_malus,          LitTtMoveMalus,           -767)               \
+    L(tt_move_bonus,          LitTtMoveBonus,            960)               \
+    L(tt_move_malus,          LitTtMoveMalus,           -790)               \
     /* Correction history: its value, its update */                        \
-    L(corr_no_move_scale,     LitCorrNoMoveScale,       1066)               \
+    L(corr_no_move_scale,     LitCorrNoMoveScale,        995)               \
     L(corr_share,             LitCorrShare,             1061)               \
-    L(corr_pawn_w,            LitCorrPawnW,            15909)               \
-    L(corr_minor_w,           LitCorrMinorW,           10327)               \
-    L(corr_nonpawn_w,         LitCorrNonPawnW,         12143)               \
-    L(corr_cont_none,         LitCorrContNone,         69413)               \
-    L(corr_minor_share,       LitCorrMinorShare,         151)               \
-    L(corr_nonpawn_share,     LitCorrNonPawnShare,       188)               \
-    L(corr_cont2_share,       LitCorrCont2Share,         141)               \
-    L(corr_cont4_share,       LitCorrCont4Share,          72)               \
+    L(corr_pawn_w,            LitCorrPawnW,            15410)               \
+    L(corr_minor_w,           LitCorrMinorW,            9445)               \
+    L(corr_nonpawn_w,         LitCorrNonPawnW,         12231)               \
+    L(corr_cont_none,         LitCorrContNone,         68057)               \
+    L(corr_minor_share,       LitCorrMinorShare,         146)               \
+    L(corr_nonpawn_share,     LitCorrNonPawnShare,       176)               \
+    L(corr_cont2_share,       LitCorrCont2Share,         140)               \
+    L(corr_cont4_share,       LitCorrCont4Share,          71)               \
     /* Continuation-history update */                                      \
-    L(cont_w1,                LitContW1,                 499)               \
-    L(cont_w2,                LitContW2,                 396)               \
-    L(cont_w3,                LitContW3,                 156)               \
-    L(cont_w4,                LitContW4,                 251)               \
-    L(cont_w5,                LitContW5,                  66)               \
-    L(cont_w6,                LitContW6,                 208)               \
+    L(cont_w1,                LitContW1,                 496)               \
+    L(cont_w2,                LitContW2,                 405)               \
+    L(cont_w3,                LitContW3,                 142)               \
+    L(cont_w4,                LitContW4,                 238)               \
+    L(cont_w5,                LitContW5,                  67)               \
+    L(cont_w6,                LitContW6,                 203)               \
     L(cont_consistency_scale, LitContConsistencyScale,  1024)               \
-    L(cont_near_bonus,        LitContNearBonus,           75)               \
+    L(cont_near_bonus,        LitContNearBonus,           76)               \
     /* Quiet, capture and low-ply updates after a best move */              \
-    L(low_ply_share,          LitLowPlyShare,            710)               \
-    L(cont_share,             LitContShare,              756)               \
-    L(pawn_share_up,          LitPawnShareUp,           1031)               \
-    L(pawn_share_down,        LitPawnShareDown,          435)               \
+    L(low_ply_share,          LitLowPlyShare,            696)               \
+    L(cont_share,             LitContShare,              768)               \
+    L(pawn_share_up,          LitPawnShareUp,           1167)               \
+    L(pawn_share_down,        LitPawnShareDown,          452)               \
     L(pawn_share_threshold,   LitPawnShareThreshold,      -4)               \
-    L(quiet_bonus_offset,     LitQuietBonusOffset,       -87)               \
-    L(quiet_bonus_tt,         LitQuietBonusTt,           357)               \
+    L(quiet_bonus_offset,     LitQuietBonusOffset,       -86)               \
+    L(quiet_bonus_tt,         LitQuietBonusTt,           384)               \
     L(quiet_bonus_stat_den,   LitQuietBonusStatDen,       28)               \
-    L(malus_offset,           LitMalusOffset,           -230)               \
-    L(bonus_count_den,        LitBonusCountDen,          263)               \
-    L(quiet_bonus_share,      LitQuietBonusShare,        919)               \
-    L(malus_share,            LitMalusShare,            1335)               \
-    L(capt_bonus_share,       LitCaptBonusShare,        1340)               \
-    L(cont_malus_share,       LitContMalusShare,         749)               \
-    L(capt_malus_share,       LitCaptMalusShare,        1536)               \
+    L(malus_offset,           LitMalusOffset,           -228)               \
+    L(bonus_count_den,        LitBonusCountDen,          261)               \
+    L(quiet_bonus_share,      LitQuietBonusShare,        953)               \
+    L(malus_share,            LitMalusShare,            1342)               \
+    L(capt_bonus_share,       LitCaptBonusShare,        1370)               \
+    L(cont_malus_share,       LitContMalusShare,         723)               \
+    L(capt_malus_share,       LitCaptMalusShare,        1501)               \
     /* The parent's update after a fail low */                              \
-    L(fl_capture,             LitFlCapture,              917)               \
-    L(fl_base,                LitFlBase,                -240)               \
-    L(fl_stat_div,            LitFlStatDiv,               95)               \
+    L(fl_capture,             LitFlCapture,              973)               \
+    L(fl_base,                LitFlBase,                -221)               \
+    L(fl_stat_div,            LitFlStatDiv,              101)               \
     L(fl_depth_slope,         LitFlDepthSlope,            59)               \
-    L(fl_depth_cap,           LitFlDepthCap,             404)               \
-    L(fl_late_move,           LitFlLateMove,             181)               \
-    L(fl_late_count,          LitFlLateCount,              9)               \
-    L(fl_below_own,           LitFlBelowOwn,             134)               \
-    L(fl_own_margin,          LitFlOwnMargin,             29)               \
-    L(fl_below_parent,        LitFlBelowParent,          166)               \
+    L(fl_depth_cap,           LitFlDepthCap,             434)               \
+    L(fl_late_move,           LitFlLateMove,             186)               \
+    L(fl_late_count,          LitFlLateCount,              8)               \
+    L(fl_below_own,           LitFlBelowOwn,             132)               \
+    L(fl_own_margin,          LitFlOwnMargin,             28)               \
+    L(fl_below_parent,        LitFlBelowParent,          159)               \
     L(fl_parent_margin,       LitFlParentMargin,          20)               \
-    L(fl_size_slope,          LitFlSizeSlope,            152)               \
-    L(fl_size_offset,         LitFlSizeOffset,            88)               \
-    L(fl_size_cap,            LitFlSizeCap,             1220)               \
-    L(fl_cont_num,            LitFlContNum,              266)               \
-    L(fl_main_share,          LitFlMainShare,            226)               \
-    L(fl_pawn_share,          LitFlPawnShare,            320)               \
+    L(fl_size_slope,          LitFlSizeSlope,            163)               \
+    L(fl_size_offset,         LitFlSizeOffset,            89)               \
+    L(fl_size_cap,            LitFlSizeCap,             1283)               \
+    L(fl_cont_num,            LitFlContNum,              280)               \
+    L(fl_main_share,          LitFlMainShare,            210)               \
+    L(fl_pawn_share,          LitFlPawnShare,            298)               \
     /* History bounds (gravity) and the low-ply refill */                   \
-    L(bound_main,             LitBoundMain,             6837)               \
-    L(bound_low_ply,          LitBoundLowPly,           7746)               \
-    L(bound_capture,          LitBoundCapture,         10685)               \
-    L(bound_cont,             LitBoundCont,            30169)               \
-    L(bound_pawn,             LitBoundPawn,             7558)               \
-    L(bound_tt_move,          LitBoundTtMove,           8021)               \
-    L(bound_corr,             LitBoundCorr,             1019)               \
-    L(bound_cont_corr,        LitBoundContCorr,         1052)               \
-    L(low_ply_refill,         LitLowPlyRefill,           111)               \
+    L(bound_main,             LitBoundMain,             6050)               \
+    L(bound_low_ply,          LitBoundLowPly,           7798)               \
+    L(bound_capture,          LitBoundCapture,         11558)               \
+    L(bound_cont,             LitBoundCont,            30573)               \
+    L(bound_pawn,             LitBoundPawn,             8012)               \
+    L(bound_tt_move,          LitBoundTtMove,           7792)               \
+    L(bound_corr,             LitBoundCorr,              921)               \
+    L(bound_cont_corr,        LitBoundContCorr,         1080)               \
+    L(low_ply_refill,         LitLowPlyRefill,           107)               \
     /* The move picker's ordering (move_picker_core.cpp) */                  \
-    L(pick_main_scale,        LitPickMainScale,         1089)               \
-    L(pick_pawn_scale,        LitPickPawnScale,         1003)               \
-    L(pick_cont_far_scale,    LitPickContFarScale,       986)               \
-    L(pick_check_bonus,       LitPickCheckBonus,       17113)               \
-    L(pick_threat_scale,      LitPickThreatScale,        971)               \
+    L(pick_main_scale,        LitPickMainScale,         1060)               \
+    L(pick_pawn_scale,        LitPickPawnScale,         1011)               \
+    L(pick_cont_far_scale,    LitPickContFarScale,      1032)               \
+    L(pick_check_bonus,       LitPickCheckBonus,       18321)               \
+    L(pick_threat_scale,      LitPickThreatScale,        948)               \
     L(pick_low_ply_scale,     LitPickLowPlyScale,       1023)               \
-    L(pick_good_quiet,        LitPickGoodQuiet,       -12781)               \
-    L(pick_sort_limit,        LitPickSortLimit,        -3612)               \
-    L(pick_capture_scale,     LitPickCaptureScale,      1043)               \
-    L(pick_good_capture_div,  LitPickGoodCaptureDiv,      44)               \
+    L(pick_good_quiet,        LitPickGoodQuiet,       -13122)               \
+    L(pick_sort_limit,        LitPickSortLimit,        -3403)               \
+    L(pick_capture_scale,     LitPickCaptureScale,      1034)               \
+    L(pick_good_capture_div,  LitPickGoodCaptureDiv,      46)               \
     /* The root record and the full-window iterations */                    \
-    L(ema_min,                LitEmaMin,                  12)               \
+    L(ema_min,                LitEmaMin,                  11)               \
     L(ema_max,                LitEmaMax,                  23)               \
-    L(ema_msq_max,            LitEmaMsqMax,               16)               \
+    L(ema_msq_max,            LitEmaMsqMax,               17)               \
     L(ema_chi,                LitEmaChi,                   3)               \
     L(asp_min_depth,          LitAspMinDepth,              3)
 

@@ -1,6 +1,6 @@
 {
     "B3NmpPerPly": {
-        "value": 11,
+        "value": 10,
         "min_value": 2,
         "max_value": 32,
         "step": 2
@@ -12,67 +12,67 @@
         "step": 3
     },
     "B3NmpBase": {
-        "value": 180,
+        "value": 182,
         "min_value": 50,
         "max_value": 300,
         "step": 16
     },
     "B3NmpRedBase": {
-        "value": 5,
+        "value": 4,
         "min_value": 1,
         "max_value": 10,
         "step": 2
     },
     "B3NmpRedEvalDiv": {
-        "value": 75,
+        "value": 81,
         "min_value": 36,
         "max_value": 256,
         "step": 14
     },
     "B3IirMinDepth": {
-        "value": 8,
+        "value": 7,
         "min_value": 3,
-        "max_value": 11,
+        "max_value": 14,
         "step": 2
     },
     "B3ProbCutBase": {
-        "value": 70,
+        "value": 64,
         "min_value": 34,
         "max_value": 240,
         "step": 13
     },
     "B3ProbCutImproving": {
-        "value": 20,
+        "value": 17,
         "min_value": 0,
         "max_value": 48,
         "step": 3
     },
     "B3SingMargin": {
-        "value": 160,
+        "value": 125,
         "min_value": 13,
         "max_value": 378,
         "step": 23
     },
     "B3SingMarginTtPv": {
-        "value": 17,
+        "value": 9,
         "min_value": 0,
         "max_value": 126,
         "step": 8
     },
     "B3SingDoubleBase": {
-        "value": 0,
+        "value": -3,
         "min_value": -40,
         "max_value": 40,
         "step": 5
     },
     "B3SingDoublePv": {
-        "value": 58,
+        "value": 62,
         "min_value": 0,
         "max_value": 120,
         "step": 8
     },
     "B3SingDoubleQuiet": {
-        "value": -44,
+        "value": -43,
         "min_value": -90,
         "max_value": 0,
         "step": 6
@@ -84,31 +84,31 @@
         "step": 2
     },
     "B3SingTripleBase": {
-        "value": 23,
+        "value": 25,
         "min_value": -20,
         "max_value": 60,
         "step": 5
     },
     "B3SingTriplePv": {
-        "value": 82,
+        "value": 86,
         "min_value": 0,
         "max_value": 160,
         "step": 10
     },
     "B3SingTripleQuiet": {
-        "value": -2,
+        "value": 2,
         "min_value": -110,
-        "max_value": 0,
-        "step": 7
+        "max_value": 60,
+        "step": 11
     },
     "B3SingTripleTtPv": {
-        "value": 19,
+        "value": 17,
         "min_value": 0,
         "max_value": 60,
         "step": 4
     },
     "B3SingTripleDeep": {
-        "value": -11,
+        "value": -9,
         "min_value": -30,
         "max_value": 0,
         "step": 2

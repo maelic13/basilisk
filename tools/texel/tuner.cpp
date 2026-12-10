@@ -98,6 +98,7 @@ struct TuneOptions {
     KSchedule K_phase;    // linear-in-phase K(phase) = K_eg + (K_mg - K_eg) * phase / 24
     int patience = 20;    // stop when the holdout has not improved for this many epochs; 0 = off
     double min_delta = 0.0;  // a gain counts for patience only above this; 0 = any gain
+    bool white_constant = false;  // fit a constant for White beside the slots, and write none of it
 };
 
 // ---------------------------------------------------------------------------
@@ -317,6 +318,8 @@ static void usage(const char* exe) {
         << "  " << exe << " --dump-coeffs <dataset.csv> <out.f64> [--max-positions N]\n"
         << "  " << exe << " --count-support <dataset.csv> <out.txt> [--max-positions N]\n"
         << "  " << exe << " --dump-row-lines <dataset.csv> <out.txt> [--max-positions N]\n"
+        << "  " << exe << " --dump-tail <dataset.csv> <out.bin> [--max-positions N]\n"
+        << "  " << exe << " --dump-columns <dataset.csv> <out.bin> <Group,Group,...> [--max-positions N]\n"
         << "  Every mode also takes --init FILE (a complete `name index value` vector to\n"
         << "  start from) and --surface FILE (the surface manifest; --tune surface fits its\n"
         << "  free linear slots, --tune-kingsafety its king-safety knobs).\n"
@@ -352,6 +355,9 @@ static void usage(const char* exe) {
         << "  --patience N          stop when the holdout has not improved for N epochs (default 20; 0 = off)\n"
         << "  --min-delta X         count a holdout gain for --patience only when it exceeds X (default 0);\n"
         << "                        a run stopped by patience has converged, and the best vector is kept\n"
+        << "  --white-constant      fit a middlegame and an endgame constant for White beside the\n"
+        << "                        slots, so that a pool that favours White moves no slot; the\n"
+        << "                        constants carry no penalty and are never written\n"
         << "  --max-positions N     cap positions loaded from each file (default 5000000; 0 = all)\n"
         << "  A fit whose holdout still improved at its last epoch, or whose largest move\n"
         << "  reached 0.9 x lr x epochs, exits 3: its schedule, not the data, stopped it.\n";
@@ -391,6 +397,8 @@ static TuneOptions parse_tune_options(int argc, char* argv[]) {
             opts.K_phase = parse_k_phase_arg(argv[argi++], "--K-phase");
         } else if (opt == "--patience" && argi < argc) {
             opts.patience = parse_int_arg(argv[argi++], "--patience");
+        } else if (opt == "--white-constant") {
+            opts.white_constant = true;
         } else if (opt == "--min-delta" && argi < argc) {
             opts.min_delta = parse_nonneg_double_arg(argv[argi++], "--min-delta");
         } else {
@@ -747,6 +755,7 @@ struct RowModel {
     // The gradient: d played / d (traced middlegame, endgame
     // sum), and d played / d tempo, at the seed.
     double scale_mg = 0.0, scale_eg = 0.0, tempo = 0.0;
+    int exit = 0;                  // the lazy exit a release build takes: 0 none, 1 or 2
 };
 
 static const std::vector<long>& seed_weights() {
@@ -801,6 +810,7 @@ static bool model_row(const Board& b, int served_stm, RowModel& out, std::string
 
     out = RowModel{};
     out.lazy = g_rest.lazy != 0;
+    out.exit = g_rest.lazy;
     out.trace = out.lazy ? &g_lazy_trace : &g_trace;
     const int* rest_mg = out.lazy ? g_rest.lazy_mg : g_rest.mg;
     const int* rest_eg = out.lazy ? g_rest.lazy_eg : g_rest.eg;
@@ -818,10 +828,11 @@ static bool model_row(const Board& b, int served_stm, RowModel& out, std::string
 
     const long c = g_rest.complexity;
     auto sign = [](long x) { return (x > 0) - (x < 0); };
-    const long amg = mg + sign(mg) * std::clamp(c + 50, -std::abs(mg), 0L);
+    const long mg_offset = EVS(cx_mg_offset);
+    const long amg = mg + sign(mg) * std::clamp(c + mg_offset, -std::abs(mg), 0L);
     const long aeg = eg + sign(eg) * std::max(c, -std::abs(eg));
     // Whether a small change of a half moves it after winnable.
-    const bool pass_mg = c + 50 >= 0 || (mg != 0 && c + 50 >= -std::abs(mg));
+    const bool pass_mg = c + mg_offset >= 0 || (mg != 0 && c + mg_offset >= -std::abs(mg));
     const bool pass_eg = eg != 0 ? c >= -std::abs(eg) : c >= 0;
 
     const int ph = g_rest.ph;
@@ -878,7 +889,15 @@ static bool model_row(const Board& b, int served_stm, RowModel& out, std::string
 }
 
 // A row's coefficient of slot idx: d played / d weight at the seed.
+// The two indices past the slots are the constant for White (--white-constant):
+// a middlegame and an endgame unit added to White's sum before the first exit.
+static constexpr int WHITE_CONSTANT_MG = EVAL_PARAM_FLAT_SIZE;
+static constexpr int WHITE_CONSTANT_EG = EVAL_PARAM_FLAT_SIZE + 1;
+static constexpr int FIT_SIZE = EVAL_PARAM_FLAT_SIZE + 2;
+
 static double row_coeff(const RowModel& model, int idx) {
+    if (idx >= EVAL_PARAM_FLAT_SIZE)
+        return idx == WHITE_CONSTANT_MG ? model.scale_mg : model.scale_eg;
     return model.trace->mg[idx] * model.scale_mg + model.trace->eg[idx] * model.scale_eg
          + (idx == eval_param_offset(EPG_Tempo) ? model.tempo : 0.0);
 }
@@ -1243,6 +1262,88 @@ static void cmd_dump_row_lines(const std::string& path, const std::string& out_p
     }
     for_each_coeff_row(path, limit, [&](const std::vector<double>&, int line, const RowModel& model) {
         out << line << ' ' << model.played_white << ' ' << (model.lazy ? 1 : 0) << '\n';
+    });
+}
+
+// What a term the engine does not have would do to the played score, for the
+// rows --dump-row-lines writes, in the same order: one record a row, packed and
+// little-endian. The weights are d played / d unit, White's view, for a unit
+// added to the middlegame or the endgame sum at a placement:
+//   - `first`: before the first lazy exit, so every path serves it;
+//   - `second`: between the two exits, so nothing at the first exit;
+//   - `served`: where the tempo enters. Its unit is White's, so the tempo's own
+//     count is +1 with White to move and -1 with Black.
+// A row clamped at the known-win bound has no derivative. `ph` is the taper's
+// phase, 0 to 128.
+#pragma pack(push, 1)
+struct TailRecord {
+    int32_t line, played, exit, ph;
+    double first_mg, first_eg, second_mg, second_eg, served;
+};
+#pragma pack(pop)
+static_assert(sizeof(TailRecord) == 56);
+
+static void cmd_dump_tail(const std::string& path, const std::string& out_path, int limit) {
+    std::ofstream out(out_path, std::ios::binary);
+    if (!out) {
+        std::cerr << "Cannot write " << out_path << "\n";
+        std::exit(1);
+    }
+    for_each_coeff_row(path, limit, [&](const std::vector<double>&, int line, const RowModel& m) {
+        const bool reached = m.exit != 1;
+        const TailRecord r{line, m.played_white, m.exit, g_rest.ph,
+                           m.scale_mg, m.scale_eg,
+                           reached ? m.scale_mg : 0.0, reached ? m.scale_eg : 0.0,
+                           std::abs(m.tempo)};
+        out.write(reinterpret_cast<const char*>(&r), sizeof r);
+    });
+}
+
+// The coefficient columns of named groups on the same rows, sparse: one record
+// a nonzero coefficient, packed and little-endian, holding the row's position
+// among the rows (not its line), the slot and the coefficient. A tool frees an
+// existing group beside a new one without the dense matrix of --dump-coeffs.
+#pragma pack(push, 1)
+struct ColumnRecord {
+    uint32_t row, slot;
+    float value;
+};
+#pragma pack(pop)
+static_assert(sizeof(ColumnRecord) == 12);
+
+static void cmd_dump_columns(const std::string& path, const std::string& out_path,
+                             const std::string& names, int limit) {
+    const std::vector<Slot> all = slots();
+    std::vector<int> wanted;
+    std::stringstream list(names);
+    for (std::string name; std::getline(list, name, ',');) {
+        const size_t before = wanted.size();
+        for (size_t i = 0; i < all.size(); ++i)
+            if (name == all[i].group)
+                wanted.push_back(static_cast<int>(i));
+        if (wanted.size() == before) {
+            std::cerr << "FATAL: no group is named '" << name << "'.\n";
+            std::exit(2);
+        }
+    }
+    std::sort(wanted.begin(), wanted.end());
+    if (wanted.empty() || std::adjacent_find(wanted.begin(), wanted.end()) != wanted.end()) {
+        std::cerr << "FATAL: the groups '" << names << "' are empty or name one twice.\n";
+        std::exit(2);
+    }
+    std::ofstream out(out_path, std::ios::binary);
+    if (!out) {
+        std::cerr << "Cannot write " << out_path << "\n";
+        std::exit(1);
+    }
+    uint32_t row = 0;
+    for_each_coeff_row(path, limit, [&](const std::vector<double>& coeff, int, const RowModel&) {
+        for (int i : wanted)
+            if (const double c = coeff[static_cast<size_t>(i)]; c != 0.0) {
+                const ColumnRecord r{row, static_cast<uint32_t>(i), static_cast<float>(c)};
+                out.write(reinterpret_cast<const char*>(&r), sizeof r);
+            }
+        ++row;
     });
 }
 
@@ -1643,10 +1744,17 @@ static void cmd_tune(const TuneOptions& opts) {
     constexpr double BETA2 = 0.999;
     constexpr double EPS = 1e-8;
 
-    std::vector<int> active = active_indices_for_group(opts.group);
+    const std::vector<int> fitted = active_indices_for_group(opts.group);
+    // What the optimiser moves: the fitted slots, then the constant for White.
+    std::vector<int> active = fitted;
+    if (opts.white_constant) {
+        active.push_back(WHITE_CONSTANT_MG);
+        active.push_back(WHITE_CONSTANT_EG);
+    }
 
     std::cout << "Tune group: " << opts.group
-              << " (" << active.size() << " active params)\n";
+              << " (" << fitted.size() << " active params)"
+              << (opts.white_constant ? ", with a constant for White" : "") << "\n";
 
     std::cout << "Loading train dataset from " << opts.train_path << " ...\n";
     TuneSet train = load_tune_dataset(opts.train_path, active, opts.max_positions);
@@ -1672,10 +1780,10 @@ static void cmd_tune(const TuneOptions& opts) {
         ks = KSchedule::constant(fit_K(holdout));
     }
 
-    double base_w[EVAL_PARAM_FLAT_SIZE];
-    double w[EVAL_PARAM_FLAT_SIZE];
+    double base_w[FIT_SIZE] = {};
+    double w[FIT_SIZE];
     read_weights(g_eval_params, base_w);
-    std::copy(base_w, base_w + EVAL_PARAM_FLAT_SIZE, w);
+    std::copy(base_w, base_w + FIT_SIZE, w);
 
     // The second-difference penalty (--smooth, off by default): for each run
     // of three consecutive active entries of an ordered table -- the mobility
@@ -1730,32 +1838,80 @@ static void cmd_tune(const TuneOptions& opts) {
         }
     }
     std::vector<char> is_active(EVAL_PARAM_FLAT_SIZE, 0);
-    for (int idx : active)
+    for (int idx : fitted)
         is_active[static_cast<size_t>(idx)] = 1;
     std::vector<char> held(EVAL_PARAM_FLAT_SIZE, 1);
-    for (int idx : active)
+    for (int idx : fitted)
         held[static_cast<size_t>(idx)] = 0;
     // A `mean:<set>` anchor holds the mean of its set at the seed: a set whose
     // level the data cannot see (each king PST, each mobility table) moves
     // only in shape. Its members are all free linear slots.
+    //
+    // A `level:<set>:<weight>` anchor holds its set's weighted sum at the seed:
+    // a level another table carries, in the same model as a screen that weighed
+    // each cell by its rows. The optimiser steps each slot at its own rate, so
+    // projecting the vector alone would rest where the rates balance and not at
+    // the least loss under the constraint. The gradient is projected too.
+    struct LevelAnchor {
+        std::vector<int> members;
+        std::vector<double> unit;  // the weights over their norm
+    };
+    std::vector<LevelAnchor> level_anchors;
     std::vector<std::vector<int>> mean_sets;
     if (opts.group == "surface") {
         const std::vector<SurfaceRow> rows = load_surface(g_surface_path);
         std::map<std::string, std::vector<int>> sets;
+        std::map<std::string, LevelAnchor> levels;
         for (size_t i = 0; i < rows.size(); ++i) {
-            if (rows[i].anchor.rfind("mean:", 0) != 0)
+            const std::string& anchor = rows[i].anchor;
+            if (anchor.empty())
                 continue;
             if (rows[i].stage != "linear") {
-                std::cerr << "FATAL: anchor " << rows[i].anchor << " names a slot the linear stage does not fit.\n";
+                std::cerr << "FATAL: anchor " << anchor << " names a slot the linear stage does not fit.\n";
                 std::exit(2);
             }
-            sets[rows[i].anchor].push_back(static_cast<int>(i));
+            if (anchor.rfind("mean:", 0) == 0) {
+                sets[anchor].push_back(static_cast<int>(i));
+                continue;
+            }
+            const size_t colon = anchor.rfind(':');
+            char* end = nullptr;
+            const double weight = std::strtod(anchor.c_str() + colon + 1, &end);
+            if (anchor.rfind("level:", 0) != 0 || colon <= 6 || *end != '\0' || !std::isfinite(weight)
+                || weight <= 0.0) {
+                std::cerr << "FATAL: anchor '" << anchor << "' is neither mean:<set> nor level:<set>:<weight>.\n";
+                std::exit(2);
+            }
+            LevelAnchor& level = levels[anchor.substr(6, colon - 6)];
+            level.members.push_back(static_cast<int>(i));
+            level.unit.push_back(weight);
         }
         for (auto& [name, members] : sets)
             mean_sets.push_back(members);
-        std::cout << "Surface: " << active.size() << " free linear slots, " << mean_sets.size()
+        std::cout << "Surface: " << fitted.size() << " free linear slots, " << mean_sets.size()
                   << " mean anchors.\n";
+        for (auto& [name, level] : levels) {
+            if (level.members.size() < 2) {
+                std::cerr << "FATAL: level anchor " << name << " has one slot, which it would fix.\n";
+                std::exit(2);
+            }
+            double total = 0.0, square = 0.0;
+            for (double x : level.unit) {
+                total += x;
+                square += x * x;
+            }
+            for (double& x : level.unit)
+                x /= std::sqrt(square);
+            std::printf("Level anchor: %s, %zu slots, weight %.0f.\n", name.c_str(), level.members.size(), total);
+            level_anchors.push_back(level);
+        }
     }
+    auto along = [&](const LevelAnchor& level, const double* x, const double* from) {
+        double sum = 0.0;
+        for (size_t i = 0; i < level.members.size(); ++i)
+            sum += level.unit[i] * (x[level.members[i]] - (from ? from[level.members[i]] : 0.0));
+        return sum;
+    };
     auto project_anchors = [&](double* x) {
         for (const std::vector<int>& set : mean_sets) {
             double shift = 0.0;
@@ -1765,10 +1921,15 @@ static void cmd_tune(const TuneOptions& opts) {
             for (int i : set)
                 x[i] -= shift;
         }
+        for (const LevelAnchor& level : level_anchors) {
+            const double off = along(level, x, base_w);
+            for (size_t i = 0; i < level.members.size(); ++i)
+                x[level.members[i]] -= off * level.unit[i];
+        }
     };
     auto l2_penalty = [&](const double* x) {
         double sum = 0.0;
-        for (int idx : active)
+        for (int idx : fitted)
             sum += (x[idx] - base_w[idx]) * (x[idx] - base_w[idx]);
         return opts.l2 * sum;
     };
@@ -1778,8 +1939,8 @@ static void cmd_tune(const TuneOptions& opts) {
     std::cout << "Initial train loss  = " << initial_train_loss << "\n";
     std::cout << "Initial holdout loss= " << initial_holdout_loss << "\n";
 
-    double best_w[EVAL_PARAM_FLAT_SIZE];
-    std::copy(w, w + EVAL_PARAM_FLAT_SIZE, best_w);
+    double best_w[FIT_SIZE];
+    std::copy(w, w + FIT_SIZE, best_w);
     double best_holdout = initial_holdout_loss;
     int best_epoch = 0;
     int last_epoch = 0;
@@ -1818,7 +1979,7 @@ static void cmd_tune(const TuneOptions& opts) {
 
         std::vector<double> smooth_grad;
         if (!triples.empty()) {
-            smooth_grad.assign(EVAL_PARAM_FLAT_SIZE, 0.0);
+            smooth_grad.assign(FIT_SIZE, 0.0);
             for (const auto& tri : triples) {
                 const double d = w[tri[0]] - 2.0 * w[tri[1]] + w[tri[2]];
                 smooth_grad[static_cast<size_t>(tri[0])] += 2.0 * opts.smooth * d;
@@ -1826,15 +1987,25 @@ static void cmd_tune(const TuneOptions& opts) {
                 smooth_grad[static_cast<size_t>(tri[2])] += 2.0 * opts.smooth * d;
             }
         }
+        std::vector<double> step(FIT_SIZE, 0.0);  // the gradient, by slot
         for (size_t j = 0; j < active.size(); ++j) {
             // Data gradient + optional L2-to-prior (pull toward the default/base
             // weights; a guard for sparse/suspect terms, off by default) + the
             // optional smoothness penalty.
             double g = grad[j] / n;
-            if (opts.l2 > 0.0)
+            if (opts.l2 > 0.0 && active[j] < EVAL_PARAM_FLAT_SIZE)
                 g += 2.0 * opts.l2 * (w[active[j]] - base_w[active[j]]);
             if (!smooth_grad.empty())
                 g += smooth_grad[static_cast<size_t>(active[j])];
+            step[static_cast<size_t>(active[j])] = g;
+        }
+        for (const LevelAnchor& level : level_anchors) {
+            const double off = along(level, step.data(), nullptr);
+            for (size_t i = 0; i < level.members.size(); ++i)
+                step[static_cast<size_t>(level.members[i])] -= off * level.unit[i];
+        }
+        for (size_t j = 0; j < active.size(); ++j) {
+            const double g = step[static_cast<size_t>(active[j])];
             m[j] = BETA1 * m[j] + (1.0 - BETA1) * g;
             v[j] = BETA2 * v[j] + (1.0 - BETA2) * g * g;
             double m_hat = m[j] / bc1;
@@ -1859,7 +2030,7 @@ static void cmd_tune(const TuneOptions& opts) {
         if (holdout_loss < best_holdout) {
             best_holdout = holdout_loss;
             best_epoch = epoch;
-            std::copy(w, w + EVAL_PARAM_FLAT_SIZE, best_w);
+            std::copy(w, w + FIT_SIZE, best_w);
         }
         if (holdout_loss < gain_holdout - opts.min_delta) {
             gain_holdout = holdout_loss;
@@ -1914,7 +2085,7 @@ static void cmd_tune(const TuneOptions& opts) {
     }
 
     if (best_epoch != last_epoch) {
-        std::copy(best_w, best_w + EVAL_PARAM_FLAT_SIZE, w);
+        std::copy(best_w, best_w + FIT_SIZE, w);
         std::cout << "Restored best holdout epoch " << best_epoch
                   << " (holdout=" << best_holdout << ").\n";
     } else {
@@ -1922,6 +2093,24 @@ static void cmd_tune(const TuneOptions& opts) {
                   << " (holdout=" << best_holdout << ").\n";
     }
 
+    // The clamps run after the anchors; one that moved an anchored slot would
+    // have broken its set's sum.
+    for (const LevelAnchor& level : level_anchors) {
+        if (std::abs(along(level, w, base_w)) > 1e-6) {
+            std::cerr << "FATAL: a level anchor does not hold at the kept vector.\n";
+            std::exit(2);
+        }
+    }
+
+    if (opts.white_constant) {
+        // The constants leave with the pool: the vector is read without them.
+        double without[FIT_SIZE];
+        std::copy(w, w + FIT_SIZE, without);
+        without[WHITE_CONSTANT_MG] = without[WHITE_CONSTANT_EG] = 0.0;
+        std::printf("Constant for White: %+.3f %+.3f units, not written; holdout without it %.8f\n",
+                    w[WHITE_CONSTANT_MG], w[WHITE_CONSTANT_EG],
+                    traced_loss(holdout, active, base_w, without, ks));
+    }
     report_phase_buckets(holdout, active, base_w, w, ks);
 
     for (int i = 0; i < EVAL_PARAM_FLAT_SIZE; ++i) {
@@ -1933,7 +2122,7 @@ static void cmd_tune(const TuneOptions& opts) {
 
     write_weights(g_eval_params, w);
     print_material_delta(base_w, w);
-    print_active_deltas(active, base_w, w);
+    print_active_deltas(fitted, base_w, w);
     write_eval_params_file(opts.out_path);
     std::cout << "Tuned weights written to " << opts.out_path << "\n";
 }
@@ -2273,6 +2462,18 @@ int main(int argc, char* argv[]) {
             return 1;
         }
         cmd_dump_row_lines(argv[2], argv[3], argc == 6 ? parse_int_arg(argv[5], "--max-positions") : 0);
+    } else if (mode == "--dump-tail") {
+        if (argc != 4 && !(argc == 6 && std::string(argv[4]) == "--max-positions")) {
+            usage(argv[0]);
+            return 1;
+        }
+        cmd_dump_tail(argv[2], argv[3], argc == 6 ? parse_int_arg(argv[5], "--max-positions") : 0);
+    } else if (mode == "--dump-columns") {
+        if (argc != 5 && !(argc == 7 && std::string(argv[5]) == "--max-positions")) {
+            usage(argv[0]);
+            return 1;
+        }
+        cmd_dump_columns(argv[2], argv[3], argv[4], argc == 7 ? parse_int_arg(argv[6], "--max-positions") : 0);
     } else if (mode == "--verify") {
         if (argc != 3 && !(argc == 5 && std::string(argv[3]) == "--max-positions")) {
             usage(argv[0]);

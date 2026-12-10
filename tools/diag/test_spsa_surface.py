@@ -116,10 +116,10 @@ class SurfaceTests(unittest.TestCase):
         self.assertEqual([item[0] for item in parameters], list(generated))
         self.assertEqual(list(generated), ["B5AspBase", "B5AspMsqDiv", "B5AspGrowth"])
         # The base counts thousandths of a unit: seeded at the donor's 5 x 282,
-        # fitted to 2202 (B.5.4) and 2139 (B.6.7), on a range whose every point
-        # the window's growth can leave.
+        # fitted to 2202 (B.5.4), 2139 (B.6.7) and 2391 (C.8.6), on a range
+        # whose every point the window's growth can leave.
         base = generated["B5AspBase"]
-        self.assertEqual((base["value"], base["min_value"], base["max_value"]), (2139, 500, 40000))
+        self.assertEqual((base["value"], base["min_value"], base["max_value"]), (2391, 500, 40000))
         # Its table stays off every other surface.
         for other in (surface.parse_parameters(text), surface.parse_parameters(text, core=True),
                       surface.parse_parameters(text, b3=True), surface.parse_parameters(text, b4=True)):
@@ -231,7 +231,7 @@ class SurfaceTests(unittest.TestCase):
         # the smaller of the generator's and half the start value, so the low
         # perturbation does not clamp at the seed. The other two keep theirs.
         generated = json.loads(surface.B5_CONFIG.read_text(encoding="utf-8"))
-        self.assertEqual(generated["B5AspBase"]["step"], 1070)
+        self.assertEqual(generated["B5AspBase"]["step"], 1196)
         self.assertEqual(generated["B5AspMsqDiv"]["step"], surface.perturbation(1000, 12000))
         self.assertEqual(generated["B5AspGrowth"]["step"], surface.perturbation(32, 96))
         for start, step in ((1410, 705), (2820, 1410), (4938, 2469), (19000, 2469), (1411, 706)):
@@ -309,6 +309,51 @@ class SurfaceTests(unittest.TestCase):
             with self.assertRaises(ValueError, msg=text):
                 surface.b67_parameters(header, literals, text)
 
+    def c85(self, text):
+        return surface.c85_parameters(surface.HEADER.read_text(encoding="utf-8"),
+                                      surface.LITERALS.read_text(encoding="utf-8"),
+                                      surface.EVAL_STRUCTURE.read_text(encoding="utf-8"),
+                                      surface.EVAL_PARAMS_HEADER.read_text(encoding="utf-8"), text)
+
+    def test_c85_surface_takes_fixed_and_evaluation_lines_by_name(self):
+        chosen = self.c85("B3SingMargin\nF B3SingCorrCap 50 200\nEVAL EvalTempo\nEVAL EvalScale\nLitLmrBase\n")
+        self.assertEqual([p[0] for p in chosen],
+                         ["B3SingMargin", "B3SingCorrCap", "EvalTempo", "EvalScale", "LitLmrBase"])
+        for name, seed, low, high in chosen:
+            self.assertTrue(low < seed < high, name)
+        self.assertEqual(chosen[1][2:], (50, 200))
+        params = surface.EVAL_PARAMS_HEADER.read_text(encoding="utf-8")
+        self.assertEqual(chosen[2][1], surface.member_default(params, "tempo", None))
+
+    def test_c85_surface_rejects_what_it_cannot_place(self):
+        for text in ("B3SingCorrCap\n",              # a fixed line, not asked for as one
+                     "F B3SingCorrCap\n", "F B3SingCorrCap 50 400\n", "F B3SingCorrCap 150 200\n",
+                     "F B3SingMargin 100 200\n",      # an X line is no fixed line
+                     "EvalTempo\n", "EVAL EvalTempo 8 72\n", "EVAL EvalKdOffset\n",
+                     "EVAL EvalTempo\nEVAL EvalTempo\n"):
+            with self.assertRaises(ValueError, msg=text):
+                self.c85(text)
+
+    def test_c85_surface_is_the_registered_one(self):
+        # C.8.5's surface and tune file are BAS-S69's frozen pre-bake record;
+        # baking moved LitBoundCont (30169 -> 30573), so its narrowed lower
+        # bound no longer fits inside the new literal range, as B.6.7's did.
+        raw_lines = [line.split("#", 1)[0].split() for line in
+                     surface.C85_SURFACE.read_text(encoding="utf-8").splitlines()
+                     if line.split("#", 1)[0].split()]
+        names = {parts[1] if parts[0] in ("F", "EVAL") else parts[0] for parts in raw_lines}
+        b67 = [line.split("#", 1)[0].split()[0] for line in
+               surface.B67_SURFACE.read_text(encoding="utf-8").splitlines() if line.split("#", 1)[0].split()]
+        self.assertEqual(len(b67), 170)
+        # One coordinate of each exactly flat direction is held: a history whose
+        # increments, bound and reader are all on the surface scales freely.
+        self.assertEqual(sorted(set(b67) - names), ["LitPickLowPlyScale", "LitSingTmhDen"])
+        self.assertEqual(len(raw_lines), 177)
+        self.assertEqual(len(names), 177)
+        self.assertEqual(sorted(names - set(b67)),
+                         ["B3NmpBetaFloor", "B3SingCorrCap", "B3SingCorrDiv", "B3SingDoubleDeep", "B3SingMcCorr",
+                          "B3SingMcTmhBase", "B3SingMcTmhSlope", "B3SingTripleQuiet", "EvalTempo"])
+
     def test_c6_surface_is_the_registered_53(self):
         parameters = surface.c6_parameters(surface.EVAL_STRUCTURE.read_text(encoding="utf-8"),
                                            surface.EVAL_PARAMS_HEADER.read_text(encoding="utf-8"))
@@ -349,14 +394,17 @@ class SurfaceTests(unittest.TestCase):
         # of one. B.8.2 removed B3ProbCutTtMargin, which only the deleted
         # small ProbCut read: 73, the same 9 short. B-63 removed
         # CoreResearchShallower, one of the four under one step: 72, 8 short.
+        # C.8.6's rails widened five ranges: 3 short, 2 of them of one. C.8.6's
+        # bake moved the seeds: 8 short, 2 of them of one (CoreCaptFutDepthCap
+        # and CoreLmrAlphaEvalScale).
         text = surface.HEADER.read_text(encoding="utf-8")
         parameters = surface.head_parameters(text)
         _, report = surface.render_rule7c(parameters, 6000, "head")
         self.assertEqual(len(parameters), 72)
         self.assertEqual(len(report), 8)
-        self.assertEqual(sum("under one step" in line for line in report), 3)
+        self.assertEqual(sum("under one step" in line for line in report), 2)
         names = {line.split(":")[0] for line in report if "under one step" in line}
-        self.assertEqual(names, {"CoreCaptFutHistDiv", "CoreLmrAlphaEvalScale", "B3SingTripleQuiet"})
+        self.assertEqual(names, {"CoreCaptFutDepthCap", "CoreLmrAlphaEvalScale"})
 
     def test_rule7c_seeds_are_the_values_the_head_runs(self):
         # The head's seeds are its tables' lines, whose defaults the engine runs.

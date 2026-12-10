@@ -103,8 +103,8 @@ def options_of(exe):
         m = OPTION.match(line)
         if m:
             found.append((m.group(1), int(m.group(2)), int(m.group(3)), int(m.group(4))))
-    if len(found) != 53:
-        raise HarnessError(f"{len(found)} Eval options advertised, expected 53")
+    if len(found) != 55:
+        raise HarnessError(f"{len(found)} Eval options advertised, expected 55")
     return found
 
 
