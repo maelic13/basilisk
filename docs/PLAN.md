@@ -4610,6 +4610,30 @@ has lost games in both engines (BAS-X02).
       - **Off the tree.** Branches (2), tags (31), releases (29) and
         their assets, pull-request refs (35), and the Actions artifacts
         and caches. Each is kept with its reason or listed to go.
+      - **Off-by-default switches and local branches added or left since
+        2026-11-26 (recorded 2026-12-10 for C.10.3's ruling):**
+        - `EVAL_RELATIONAL` (`BASILISK_EVAL_RELATIONAL`, default `OFF`):
+          C.7's rejected relational tables (`BAS-E72`, retry in H.1) —
+          `src/eval_rb_relational.h`, `#ifdef BASILISK_EVAL_RELATIONAL`
+          across six `src/eval*.h/.cpp` files, `CMakeLists.txt`,
+          `tests/data/endgame_verdicts_golden_relational.txt`,
+          `tests/test_eval_rebuild.cpp`, `tools/texel/*relational*`
+          (including `surface_relational_v1.tsv`), and the two CI steps
+          (`flavors` and `texel`). Preserved under `origin/pr/42` if H.1
+          ever triggers a retry.
+        - `BASILISK_BOARD_TRACE` (default `OFF`): retired B.7
+          board-operation tracing hook (`src/board_trace.{h,cpp}` and five
+          `#ifdef` sites in `src/board.{h,cpp}` and `src/eval.cpp`), not
+          exercised by CI or upcoming phases.
+        - `ABLATION` (`BASILISK_ABLATION`, default `OFF`): matched
+          evaluation-ablation instrument (CI `flavors`); rule on keeping
+          it for H.6 or retiring it once HCE is frozen at C.9.
+        - Frozen historical SPSA inputs under `tools/spsa_configs/`
+          (`b67_surface.txt`, `c85_surface.txt`, `c85.rule7c.tune.toml`)
+          whose narrowed `LitBoundCont` ranges no longer regenerate after
+          baking, and local branches `c71-second-cycle` (folded into
+          `4720b51`, preserved under `origin/pr/42`) and `own-unit-names`
+          (unmerged naming branch; rule on keep or drop).
       - **For each class that goes:** what reads it (a check, a test,
         CI, a citation, a procedure), where it lives afterwards
         (ignored local storage with a manifest, or nowhere), and what
