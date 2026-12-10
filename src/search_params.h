@@ -104,59 +104,59 @@
 // neighbouring coefficients prune the same quiets at every common lmrDepth.
 #define BASILISK_CORE_KERNEL_PARAMS(X, F)                                \
     /* Node margins */                                                   \
-    X(razor_margin,          CoreRazorMargin,       258,  128,   527)    \
-    X(rfp_per_ply,           CoreRfpPerPly,         101,   40,   227)    \
-    X(rfp_improving,         CoreRfpImproving,       93,   35,   160)    \
-    X(rfp_worsening,         CoreRfpWorsening,       12,    0,    60)    \
-    X(rfp_corr_mult,         CoreRfpCorrMult,       504,    0,  2048)    \
-    X(rfp_depth_cap,         CoreRfpDepthCap,          9,    3,    19)    \
-    X(rfp_beta_weight,       CoreRfpBetaWeight,     646,  512,  1024)    \
+    X(razor_margin,          CoreRazorMargin,       259,  128,   527)    \
+    X(rfp_per_ply,           CoreRfpPerPly,          89,   40,   227)    \
+    X(rfp_improving,         CoreRfpImproving,       89,   35,   160)    \
+    X(rfp_worsening,         CoreRfpWorsening,       13,    0,    60)    \
+    X(rfp_corr_mult,         CoreRfpCorrMult,       407,    0,  2048)    \
+    X(rfp_depth_cap,         CoreRfpDepthCap,          7,    3,    19)    \
+    X(rfp_beta_weight,       CoreRfpBetaWeight,     638,  512,  1024)    \
     /* Move-loop pruning */                                              \
-    X(lmp_base,              CoreLmpBase,             4,    0,     8)    \
+    X(lmp_base,              CoreLmpBase,             3,    0,     8)    \
     X(lmp_square_scale,      CoreLmpSquareScale,     16,    8,    32)    \
-    X(quiet_fut_base,        CoreQuietFutBase,      171,   80,   300)    \
-    X(quiet_fut_slope,       CoreQuietFutSlope,     110,   34,   190)    \
-    X(quiet_fut_alpha_term,  CoreQuietFutAlphaTerm,  32,    0,    90)    \
-    X(quiet_fut_depth_cap,   CoreQuietFutDepthCap,    8,    4,    12)    \
-    X(capt_fut_base,         CoreCaptFutBase,        68,   40,   270)    \
-    X(capt_fut_slope,        CoreCaptFutSlope,       92,   30,   390)    \
-    X(capt_fut_hist_div,     CoreCaptFutHistDiv,     15,    8,   128)    \
-    X(capt_fut_depth_cap,    CoreCaptFutDepthCap,     6,    2,    10)    \
-    X(cont_hist_prune_slope, CoreContHistPruneSlope, 3594, 1500, 8000)   \
+    X(quiet_fut_base,        CoreQuietFutBase,      176,   80,   300)    \
+    X(quiet_fut_slope,       CoreQuietFutSlope,     106,   34,   190)    \
+    X(quiet_fut_alpha_term,  CoreQuietFutAlphaTerm,  27,    0,    90)    \
+    X(quiet_fut_depth_cap,   CoreQuietFutDepthCap,   10,    4,    12)    \
+    X(capt_fut_base,         CoreCaptFutBase,        73,   40,   270)    \
+    X(capt_fut_slope,        CoreCaptFutSlope,       95,   30,   390)    \
+    X(capt_fut_hist_div,     CoreCaptFutHistDiv,     17,    8,   128)    \
+    X(capt_fut_depth_cap,    CoreCaptFutDepthCap,     3,    2,    10)    \
+    X(cont_hist_prune_slope, CoreContHistPruneSlope, 3386, 1500, 8000)   \
     F(quiet_see_coeff,       CoreQuietSeeCoeff,      10,    4,    30)    \
-    X(capt_see_coeff,        CoreCaptSeeCoeff,       65,   30,   200)    \
-    X(capt_see_hist_div,     CoreCaptSeeHistDiv,     75,   20,   200)    \
+    X(capt_see_coeff,        CoreCaptSeeCoeff,       60,   30,   200)    \
+    X(capt_see_hist_div,     CoreCaptSeeHistDiv,     72,   20,   200)    \
     /* Late-move reductions (1024ths of a ply) and re-search */          \
-    X(lmr_table_scale,       CoreLmrTableScale,    3119, 1500,  4500)    \
-    X(lmr_offset,            CoreLmrOffset,          947,    0,  2000)    \
-    X(lmr_not_improving,     CoreLmrNotImproving,   224,    0,   500)    \
-    X(lmr_tt_pv,             CoreLmrTtPv,           978,    0,  2000)    \
-    X(lmr_tt_pv_base,        CoreLmrTtPvBase,      3025,    0,  6000)    \
-    X(lmr_tt_pv_pv_node,     CoreLmrTtPvPvNode,     964,    0,  2500)    \
-    X(lmr_tt_pv_above_alpha, CoreLmrTtPvAboveAlpha, 763,    0,  2000)    \
-    X(lmr_tt_pv_depth_ok,    CoreLmrTtPvDepthOk,    838,    0,  2000)    \
-    X(lmr_cut_node,          CoreLmrCutNode,       3782, 1500,  7000)    \
-    X(lmr_cut_node_no_tt,    CoreLmrCutNodeNoTt,    762,    0,  2500)    \
-    X(lmr_tt_capture,        CoreLmrTtCapture,      969,    0,  2500)    \
-    X(lmr_cutoff_cnt,        CoreLmrCutoffCnt,      253,    0,  1000)    \
-    X(lmr_cutoff_cnt2,       CoreLmrCutoffCnt2,    1006,    0,  2500)    \
-    X(lmr_cutoff_cnt_all,    CoreLmrCutoffCntAll,   874,    0,  2500)    \
-    X(lmr_stat_scale,        CoreLmrStatScale,      573,  100,  1200)    \
+    X(lmr_table_scale,       CoreLmrTableScale,    3260, 1500,  4500)    \
+    X(lmr_offset,            CoreLmrOffset,          909,    0,  2000)    \
+    X(lmr_not_improving,     CoreLmrNotImproving,   221,    0,   500)    \
+    X(lmr_tt_pv,             CoreLmrTtPv,           950,    0,  2000)    \
+    X(lmr_tt_pv_base,        CoreLmrTtPvBase,      3035,    0,  6000)    \
+    X(lmr_tt_pv_pv_node,     CoreLmrTtPvPvNode,    1014,    0,  2500)    \
+    X(lmr_tt_pv_above_alpha, CoreLmrTtPvAboveAlpha, 736,    0,  2000)    \
+    X(lmr_tt_pv_depth_ok,    CoreLmrTtPvDepthOk,    886,    0,  2000)    \
+    X(lmr_cut_node,          CoreLmrCutNode,       3412, 1500,  7000)    \
+    X(lmr_cut_node_no_tt,    CoreLmrCutNodeNoTt,    821,    0,  2500)    \
+    X(lmr_tt_capture,        CoreLmrTtCapture,     1005,    0,  2500)    \
+    X(lmr_cutoff_cnt,        CoreLmrCutoffCnt,      324,    0,  1000)    \
+    X(lmr_cutoff_cnt2,       CoreLmrCutoffCnt2,    1058,    0,  2500)    \
+    X(lmr_cutoff_cnt_all,    CoreLmrCutoffCntAll,   909,    0,  2500)    \
+    X(lmr_stat_scale,        CoreLmrStatScale,      579,  100,  1200)    \
     X(lmr_alpha_eval_scale,  CoreLmrAlphaEvalScale,   2,    1,    10)    \
-    X(lmr_all_node_scale,    CoreLmrAllNodeScale,   242,    0,   800)    \
-    X(research_deeper,       CoreResearchDeeper,     14,    4,    40)    \
+    X(lmr_all_node_scale,    CoreLmrAllNodeScale,   246,    0,   800)    \
+    X(research_deeper,       CoreResearchDeeper,     13,    4,    40)    \
     /* History update policy */                                          \
-    X(quiet_bonus_cap,       CoreQuietBonusCap,    1459,  600,  3000)    \
-    X(quiet_bonus_slope,     CoreQuietBonusSlope,   144,   60,   300)    \
-    X(malus_cap,             CoreMalusCap,         2410,  900,  4500)    \
-    X(malus_slope,           CoreMalusSlope,        931,  400,  2000)    \
-    X(malus_decay,           CoreMalusDecay,        937,  700,  1024)    \
-    X(main_hist_decay,       CoreMainHistDecay,     776,  400,  1024)    \
+    X(quiet_bonus_cap,       CoreQuietBonusCap,    1501,  600,  3000)    \
+    X(quiet_bonus_slope,     CoreQuietBonusSlope,   147,   60,   300)    \
+    X(malus_cap,             CoreMalusCap,         2262,  900,  4500)    \
+    X(malus_slope,           CoreMalusSlope,        939,  400,  2000)    \
+    X(malus_decay,           CoreMalusDecay,        947,  700,  1024)    \
+    X(main_hist_decay,       CoreMainHistDecay,     779,  400,  1024)    \
     /* TT cutoff training */                                             \
-    X(tt_cutoff_bonus_slope, CoreTtCutoffBonusSlope, 139,    0,   300)   \
+    X(tt_cutoff_bonus_slope, CoreTtCutoffBonusSlope, 144,    0,   300)   \
     /* Correction */                                                     \
-    X(corr_update_scale,     CoreCorrUpdateScale,    20,    4,    64)     \
-    X(corr_cont_weight,      CoreCorrContWeight,  10045, 2000, 16000)
+    X(corr_update_scale,     CoreCorrUpdateScale,    24,    4,    64)     \
+    X(corr_cont_weight,      CoreCorrContWeight,  10424, 2000, 16000)
 
 // Cluster 1's small-range lines: S(field, UciName, default, min, max). Tune
 // builds advertise them as options; they are never SPSA coordinates, which is
@@ -217,41 +217,41 @@
 //   depth 6 or more whose bound lies on the wrong side of beta loses a ply.
 #define BASILISK_B3_PARAMS(X, F, S)                                   \
     /* Null move */                                                    \
-    X(b3_nmp_per_ply,        B3NmpPerPly,           11,    2,    32)     \
+    X(b3_nmp_per_ply,        B3NmpPerPly,           10,    2,    32)     \
     X(b3_nmp_improving,      B3NmpImproving,        15,    0,    40)     \
-    X(b3_nmp_base,           B3NmpBase,            180,   50,   300)     \
-    X(b3_nmp_red_base,       B3NmpRedBase,           5,    1,    10)     \
-    X(b3_nmp_red_eval_div,   B3NmpRedEvalDiv,       75,   36,   256)     \
+    X(b3_nmp_base,           B3NmpBase,            182,   50,   300)     \
+    X(b3_nmp_red_base,       B3NmpRedBase,           4,    1,    10)     \
+    X(b3_nmp_red_eval_div,   B3NmpRedEvalDiv,       81,   36,   256)     \
     F(b3_nmp_red_depth_div,  B3NmpRedDepthDiv,       3,    2,     6)     \
-    F(b3_nmp_beta_floor,     B3NmpBetaFloor,      -564, -2000,    0)     \
+    F(b3_nmp_beta_floor,     B3NmpBetaFloor,      -501, -2000,    0)     \
     F(b3_nmp_verify_depth,   B3NmpVerifyDepth,      16,    8,    32)     \
     /* Internal iterative reduction */                                   \
-    X(b3_iir_min_depth,      B3IirMinDepth,          8,    3,    14)     \
+    X(b3_iir_min_depth,      B3IirMinDepth,          7,    3,    14)     \
     /* ProbCut */                                                        \
-    X(b3_probcut_base,       B3ProbCutBase,         70,   34,   240)     \
-    X(b3_probcut_improving,  B3ProbCutImproving,    20,    0,    48)     \
+    X(b3_probcut_base,       B3ProbCutBase,         64,   34,   240)     \
+    X(b3_probcut_improving,  B3ProbCutImproving,    17,    0,    48)     \
     F(b3_probcut_min_depth,  B3ProbCutMinDepth,      3,    2,     8)     \
     F(b3_probcut_depth,      B3ProbCutDepth,         3,    2,     6)     \
     F(b3_probcut_depth_improving, B3ProbCutDepthImproving, 5, 3,    8)     \
     /* Singular extension */                                             \
     F(b3_sing_min_depth,     B3SingMinDepth,         6,    4,    10)     \
-    X(b3_sing_margin,        B3SingMargin,         160,   13,   378)     \
-    X(b3_sing_margin_ttpv,   B3SingMarginTtPv,      17,    0,   126)     \
-    X(b3_sing_double_base,   B3SingDoubleBase,       0,  -40,    40)     \
-    X(b3_sing_double_pv,     B3SingDoublePv,        58,    0,   120)     \
-    X(b3_sing_double_quiet,  B3SingDoubleQuiet,    -44,  -90,     0)     \
+    X(b3_sing_margin,        B3SingMargin,         125,   13,   378)     \
+    X(b3_sing_margin_ttpv,   B3SingMarginTtPv,       9,    0,   126)     \
+    X(b3_sing_double_base,   B3SingDoubleBase,      -3,  -40,    40)     \
+    X(b3_sing_double_pv,     B3SingDoublePv,        62,    0,   120)     \
+    X(b3_sing_double_quiet,  B3SingDoubleQuiet,    -43,  -90,     0)     \
     X(b3_sing_double_deep,   B3SingDoubleDeep,     -11,  -30,     0)     \
-    X(b3_sing_triple_base,   B3SingTripleBase,      23,  -20,    60)     \
-    X(b3_sing_triple_pv,     B3SingTriplePv,        82,    0,   160)     \
-    X(b3_sing_triple_quiet,  B3SingTripleQuiet,     -2, -110,    60)     \
-    X(b3_sing_triple_ttpv,   B3SingTripleTtPv,      19,    0,    60)     \
-    X(b3_sing_triple_deep,   B3SingTripleDeep,     -11,  -30,     0)     \
-    F(b3_sing_corr_div,      B3SingCorrDiv,     198368, 50000, 800000)   \
-    F(b3_sing_corr_cap,      B3SingCorrCap,        101,    0,   300)     \
+    X(b3_sing_triple_base,   B3SingTripleBase,      25,  -20,    60)     \
+    X(b3_sing_triple_pv,     B3SingTriplePv,        86,    0,   160)     \
+    X(b3_sing_triple_quiet,  B3SingTripleQuiet,      2, -110,    60)     \
+    X(b3_sing_triple_ttpv,   B3SingTripleTtPv,      17,    0,    60)     \
+    X(b3_sing_triple_deep,   B3SingTripleDeep,      -9,  -30,     0)     \
+    F(b3_sing_corr_div,      B3SingCorrDiv,     202423, 50000, 800000)   \
+    F(b3_sing_corr_cap,      B3SingCorrCap,         97,    0,   300)     \
     F(b3_sing_tmh_mult,      B3SingTmhMult,        331,    0,  1000)     \
     F(b3_sing_negative,      B3SingNegative,         3,    0,     4)     \
-    F(b3_sing_mc_tmh_base,   B3SingMcTmhBase,      421,    0,  1000)     \
-    F(b3_sing_mc_tmh_slope,  B3SingMcTmhSlope,     110,    0,   300)     \
+    F(b3_sing_mc_tmh_base,   B3SingMcTmhBase,      409,    0,  1000)     \
+    F(b3_sing_mc_tmh_slope,  B3SingMcTmhSlope,     111,    0,   300)     \
     F(b3_sing_mc_corr,       B3SingMcCorr,         177,    0,   400)     \
     F(b3_seek_mate_depth,    B3SeekMateDepth,       12,    8,    64)     \
     F(b3_seek_mate_score,    B3SeekMateScore,      564,  100,  2000)
@@ -277,9 +277,9 @@
 // tested where quiescence's cheap conditions hold. The gain rules credit the
 // search's PIECE_VALUE, and no quiet check is searched.
 #define BASILISK_B4_PARAMS(X, F, S)                                      \
-    X(b4_qs_fut_base,        B4QsFutBase,           87,   40,   220)     \
-    X(b4_qs_stand_pat_blend, B4QsStandPatBlend,    436,  256,  1024)     \
-    X(b4_qs_fail_high_blend, B4QsFailHighBlend,    469,  256,  1024)     \
+    X(b4_qs_fut_base,        B4QsFutBase,           91,   40,   220)     \
+    X(b4_qs_stand_pat_blend, B4QsStandPatBlend,    435,  256,  1024)     \
+    X(b4_qs_fail_high_blend, B4QsFailHighBlend,    464,  256,  1024)     \
     F(b4_qs_move_count,      B4QsMoveCount,          2,    1,    64)     \
     F(b4_qs_see_margin,      B4QsSeeMargin,        -28, -200,     0)
 
@@ -302,9 +302,9 @@
 //   more often than the older loop's, and there the stop at the optimum itself
 //   lost to the stop at twice it, so its default is 200.
 #define BASILISK_B5_PARAMS(X, F, S)                                      \
-    X(b5_asp_base,           B5AspBase,           2139,  500, 40000)     \
-    X(b5_asp_msq_div,        B5AspMsqDiv,         3260, 1000, 12000)     \
-    X(b5_asp_growth,         B5AspGrowth,           47,   32,    96)     \
+    X(b5_asp_base,           B5AspBase,           2391,  500, 40000)     \
+    X(b5_asp_msq_div,        B5AspMsqDiv,         3647, 1000, 12000)     \
+    X(b5_asp_growth,         B5AspGrowth,           46,   32,    96)     \
     S(b5_fail_high_stop,     B5FailHighStop,       200,    0,   400)
 
 #define BASILISK_KERNEL_PARAMS(X) BASILISK_CORE_KERNEL_PARAMS(X, X)
