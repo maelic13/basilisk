@@ -4739,7 +4739,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.8.6 | GAME_GATE | V | Registered (BAS-S69): the tune is ready to run; then the constant analysis, the bake, PGO and the gate (BAS-S70) |
+| C.8.6 | GAME_GATE | V | BAS-S69 STOP_QUIET at 4,000; baked (`5d90d0b`, `bench 13` 3,450,032), PGO built and pre-game qualified; awaiting BAS-S70 SPRT |
 | C.9 | RESEARCH | V | Not started |
 | C.10.1 | RESEARCH | I1 | Not started |
 | C.10.3 | RESEARCH | R2 | Not started |
