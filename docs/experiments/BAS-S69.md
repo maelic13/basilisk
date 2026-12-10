@@ -133,4 +133,53 @@ unsupported, and untested directly. No prediction moved.
 - **Verdicts** are in the run's `spsa-read.txt` and `spsa-read.jsonl`, and in
   `tools/results/colosseum_spsa_c86-spsa_<time>.manifest.txt`.
 
-#### RESULT — append after exposure
+#### RESULT — appended 2026-12-10, after exposure
+
+- **The tune** (`tools/results/c86-spsa/`, seed 860069, four stretches across
+  2026-12-09 01:53 UTC to 2026-12-10 08:08 UTC, no pause made on a result;
+  final manifest
+  `tools/results/colosseum_spsa_c86-spsa_20261209_230833.manifest.txt`):
+  **4,000 iterations, 120,000 games**, ~24.8 h elapsed, **0 engine faults,
+  0 time losses, 0 infrastructure faults**.
+  - **Checkpoint 2,000 (window 0–2,000):** `CONTINUE` (**LIVE**), largest
+    `|z|` 3.29 (line 3.62), `Σz² − n = +49.6` (+2.6 SD, line 37.6),
+    internal gain read +11.8 Elo (null SD 7.8), forecast for 2,000–4,000
+    at most +4.3 ± 1.6 Elo. No rail, no clamping > 1%.
+  - **Checkpoint 4,000 (window 2,000–4,000):** **`STOP_QUIET`**, largest
+    `|z|` 3.27 (line 3.62), `Σz² − n = +5.4` (+0.3 SD, line 37.6),
+    forecast for 4,000–6,000 at most +0.5 ± 1.7 Elo. No rail; one rail
+    candidate (`CoreCaptFutDepthCap`, `6 → 3`, `z` −2.52, arms clamped on
+    32.15% of iterations).
+  - **Internal gain read (0–4,000):** **+23.4 Elo** (null SD 9.3; second-half
+    gain read +11.7 ± 6.6 Elo, within 2 combined SD of the 2,000 forecast).
+- **Theta** (`theta-4000.txt`, SHA-256 `F033D068…165C`; `theta-4000.toml`,
+  `28CB380A…FC3C`; `result.json`, `BC32550A…9C01`): 167 of 177 rounded
+  centres moved (10 by a full generator step, 60 by ≥ 0.5 steps; 73 of 77
+  search-parameter lines, 94 of 99 literals, 0 of 1 eval coordinate —
+  `EvalTempo` ended unchanged at 36).
+- **Fitted-constant analysis:** `analysis/c86_constants_2026-12-10.md`
+  (`tools/results/c86-bake/table.txt`, `E039F160…82DF`). Zero-game reads on
+  the tune binary: `bench 13` replay **3,450,032** (−8.76% vs. 3,781,256
+  control), WAC at 100,000 nodes **260 of 300** (control 264, floor 246).
+- **Gate instrument (BAS-S70):** no departure was recorded before the 2,000
+  checkpoint was read, so the registered default stands: **SPRT `[0,3]`
+  nElo, cap 12,070 pairs**, release against release after bake and final
+  PGO, with the standing endgame audit.
+- Disposition: `retained` (tune finished `STOP_QUIET`, theta baked and
+  handed to BAS-S70 for strength acceptance).
+
+#### PREDICTION CALIBRATION — tune predictions only (P7/P8 await BAS-S70)
+
+- **T1** (no rail stop by 4,000, 0.93): **hit** (no rail stop; one rail
+  candidate `CoreCaptFutDepthCap` under the familywise line).
+- **T2** (0–2,000 live, 0.50): **hit** (`+49.6`, +2.6 SD).
+- **T3** (2,000–4,000 quiet and stop at 4,000, 0.80): **hit** (`+5.4`,
+  +0.3 SD, `STOP_QUIET`).
+- **T4** (internal gain read at 4,000 ≥ +5, 0.70): **hit** (`+23.4`, null
+  SD 9.3).
+- **T5** (`B3SingMargin` < 160, fourth fall running, 0.60): **hit**
+  (`160 → 125`, −1.53 steps, `z` −2.67 then −2.10).
+- **T6** (`EvalTempo` |z| ≥ 2 in a window, 0.25): **miss** (`z` −0.87 then
+  +0.89; centre 35.69, rounded unchanged at 36).
+- **P7 / P8** (+9 Elo at gate, 80% band +1 to +18; passes 0.60) and the
+  gate falsifier (under +2): unexposed; scored in BAS-S70.

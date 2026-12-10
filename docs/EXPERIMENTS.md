@@ -639,7 +639,7 @@ bench 967,078 as the unpatched oracle) and the official Stockfish 19
 - [BAS-S63](experiments/BAS-S63.md) — B.7.1's repair gate: a return to the root counts as a repetition only when it recurs, `[-5,5]` — CLOSED 2026-11-14: the cap, 8,000 games, +1.9 ± 4.1 Elo, LLR +2.29; the repair stays, `bench 13` 4,247,965
 - [BAS-S67](experiments/BAS-S67.md) — B.11.4: the 1.11.0 candidate against 1.10.2, SPRT `[0,3]`, the release licence — COMPLETE: H1 at 536 games, +406.9 ± 39.2 Elo, zero faults
 - [BAS-S68](experiments/BAS-S68.md) — C.8.3's count and C.8.4's gate: a refutation stage ahead of quiet generation against the head, release against release, SPRT `[0,3]` — COMPLETE 2026-12-08, NO_CHANGE: the shadow count reads 10.0 ns a node (2.65%) for two killers and a countermove, under its line of 11.4; no build and no game
-- [BAS-S69](experiments/BAS-S69.md) — C.8.5 and C.8.6: the joint search tune on the new evaluation, 177 coordinates, its reads and its run — registered 2026-12-09: the reads are done (B.6.7's fit +6.0 [−1.0, +13.0] on this evaluation; `EvalScale` −5.6 [−12.8, +1.6], off); reviewed and amended; the tune has not run
+- [BAS-S69](experiments/BAS-S69.md) — C.8.5 and C.8.6: the joint search tune on the new evaluation, 177 coordinates, its reads and its run — STOP_QUIET at 4,000 iterations (120,000 games, 0 faults; window 0–2,000 LIVE +2.6 SD, 2,000–4,000 quiet +0.3 SD; internal gain +23.4 Elo, null SD 9.3); baked (`bench 13` 3,450,032); awaiting BAS-S70
 
 | ID | Title | Disposition |
 |---|---|---|
