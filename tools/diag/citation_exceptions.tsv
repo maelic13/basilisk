@@ -152,3 +152,5 @@ a4cb4a0	external	Rarog: RAR-R40's registration (branch d22), cited by BAS-X42
 dd396e8	external	Rarog: RAR-R40's read (branch d22), cited by BAS-X42
 61079ba	external	Rarog: RAR-R40's after-the-fact checks (branch d22), the commit BAS-X42 read, under the maintainer-asked exception
 886bae0	external	Rarog: the dev build that played RAR-R40's field beside Basilisk, cited by BAS-X42
+7b46079	external	Rarog development snapshot for the cross-engine review
+e564c17	external	Manta development snapshot for the cross-engine review

@@ -4774,6 +4774,12 @@ has lost games in both engines (BAS-X02).
 
 ### Active workflow register
 
+Before resuming roadmap work, read the
+[cross-engine review](../analysis/cross_engine_review_2026-12-10.md).
+Bring the maintainer a short list of relevant suggestions and the
+cheapest checks for each. Agree which, if any, to schedule before
+starting work from the review.
+
 One row per open leaf of the current phase. The checker requires every open
 leaf of the current phase to have a row, and each row's class to match the
 leaf's tag. Later phases carry only a class until they open.
