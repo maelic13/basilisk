@@ -1,48 +1,48 @@
 {
     "B5AspBase": {
-        "value": 2139,
+        "value": 2391,
         "min_value": 500,
         "max_value": 40000,
-        "step": 1070
+        "step": 1196
     },
     "B5AspMsqDiv": {
-        "value": 3260,
+        "value": 3647,
         "min_value": 1000,
         "max_value": 12000,
         "step": 688
     },
     "B5AspGrowth": {
-        "value": 47,
+        "value": 46,
         "min_value": 32,
         "max_value": 96,
         "step": 4
     },
     "CoreContHistPruneSlope": {
-        "value": 3594,
+        "value": 3386,
         "min_value": 1500,
         "max_value": 8000,
         "step": 406
     },
     "CoreCorrUpdateScale": {
-        "value": 20,
+        "value": 24,
         "min_value": 4,
         "max_value": 64,
         "step": 4
     },
     "B3NmpPerPly": {
-        "value": 11,
+        "value": 10,
         "min_value": 2,
         "max_value": 32,
         "step": 2
     },
     "B3SingMargin": {
-        "value": 160,
+        "value": 125,
         "min_value": 13,
         "max_value": 378,
         "step": 23
     },
     "B3IirMinDepth": {
-        "value": 8,
+        "value": 7,
         "min_value": 3,
         "max_value": 14,
         "step": 2

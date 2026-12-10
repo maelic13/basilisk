@@ -1,18 +1,18 @@
 {
     "B4QsFutBase": {
-        "value": 87,
+        "value": 91,
         "min_value": 40,
         "max_value": 220,
         "step": 11
     },
     "B4QsStandPatBlend": {
-        "value": 436,
+        "value": 435,
         "min_value": 256,
         "max_value": 1024,
         "step": 48
     },
     "B4QsFailHighBlend": {
-        "value": 469,
+        "value": 464,
         "min_value": 256,
         "max_value": 1024,
         "step": 48

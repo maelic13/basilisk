@@ -1,90 +1,90 @@
 {
     "B4QsFutBase": {
-        "value": 87,
+        "value": 91,
         "min_value": 40,
         "max_value": 220,
         "step": 11
     },
     "B4QsStandPatBlend": {
-        "value": 436,
+        "value": 435,
         "min_value": 256,
         "max_value": 1024,
         "step": 48
     },
     "B4QsFailHighBlend": {
-        "value": 469,
+        "value": 464,
         "min_value": 256,
         "max_value": 1024,
         "step": 48
     },
     "CoreRazorMargin": {
-        "value": 258,
+        "value": 259,
         "min_value": 128,
         "max_value": 527,
         "step": 25
     },
     "CoreRfpPerPly": {
-        "value": 101,
+        "value": 89,
         "min_value": 40,
         "max_value": 227,
         "step": 12
     },
     "CoreRfpImproving": {
-        "value": 93,
+        "value": 89,
         "min_value": 35,
         "max_value": 160,
         "step": 8
     },
     "CoreRfpWorsening": {
-        "value": 12,
+        "value": 13,
         "min_value": 0,
         "max_value": 60,
         "step": 4
     },
     "CoreRfpCorrMult": {
-        "value": 504,
+        "value": 407,
         "min_value": 0,
         "max_value": 2048,
         "step": 128
     },
     "CoreRfpBetaWeight": {
-        "value": 646,
+        "value": 638,
         "min_value": 512,
         "max_value": 1024,
         "step": 32
     },
     "CoreRfpDepthCap": {
-        "value": 9,
+        "value": 7,
         "min_value": 3,
         "max_value": 19,
         "step": 2
     },
     "B3NmpBase": {
-        "value": 180,
+        "value": 182,
         "min_value": 50,
         "max_value": 300,
         "step": 16
     },
     "B3IirMinDepth": {
-        "value": 8,
+        "value": 7,
         "min_value": 3,
         "max_value": 14,
         "step": 2
     },
     "CoreLmrCutNodeNoTt": {
-        "value": 762,
+        "value": 821,
         "min_value": 0,
         "max_value": 2500,
         "step": 156
     },
     "B3NmpPerPly": {
-        "value": 11,
+        "value": 10,
         "min_value": 2,
         "max_value": 32,
         "step": 2
     },
     "CoreResearchDeeper": {
-        "value": 14,
+        "value": 13,
         "min_value": 4,
         "max_value": 40,
         "step": 2
