@@ -11,7 +11,7 @@ in `docs/PROCESS.md`; where the engine stands is PLAN §1.
 | Item | Value |
 |---|---|
 | Released baseline | **1.11.0** on `master`, tagged `v1.11.0` (2026-11-18), `bench 13` 4,777,412 |
-| Bench fingerprint | **3,781,256** (`bench 13`, since C.6's tuned structure constants, baked in `bb522d9` and kept by BAS-E70; 3,525,148 after C.3.6's refit R on corpus C, baked in `1f07c8e` and kept by BAS-E66; 3,880,333 after C.3.5's flip of `EVAL_REBUILD` to default `ON` (`e60aa45`); `3,359,329` after C.2.8's whole-surface refit `cbc3676`; 4,392,040 after the top-tier repair `cd4e453`; 4,777,412 before it; HISTORY's 1.11.0 record lists the earlier counts) |
+| Bench fingerprint | **3,450,032** (`bench 13`, since C.8.6's joint search fit on the new evaluation, baked in `5d90d0b` and kept by BAS-S70; 3,781,256 after C.6's tuned structure constants, baked in `bb522d9` and kept by BAS-E70; 3,525,148 after C.3.6's refit R on corpus C, baked in `1f07c8e` and kept by BAS-E66; 3,880,333 after C.3.5's flip of `EVAL_REBUILD` to default `ON` (`e60aa45`); `3,359,329` after C.2.8's whole-surface refit `cbc3676`; 4,392,040 after the top-tier repair `cd4e453`; 4,777,412 before it; HISTORY's 1.11.0 record lists the earlier counts) |
 | Active experiment | None running |
 | Long job | None |
 | Next release | **1.12.0** after C (C.10), then 1.13.0 after E; **2.0.0** is the first NNUE release |
@@ -36,7 +36,7 @@ not measured rankings.
 
 <!-- BEGIN GENERATED FROM docs/PLAN.md by `python tools/diag/check_roadmap.py --write-guide`; edit PLAN, not this block -->
 
-**Next step:** **C.8.6** `[V]` The joint fit, PGO and gate — Claude Sonnet
+**Next step:** **C.9** `[V]` Freeze the classical evaluation — Claude Sonnet
 
 ### Phase A — Reset: documents, harness, instruments, baselines (EXTENDED)
 
@@ -122,11 +122,11 @@ the six-stage gating shape), are in
     - [x] **C.7.5** `[I2]` Relational forms: build behind a switch
     - [x] **C.7.6** `[V]` Relational forms: fit and gate
     - [x] **C.7.7** `[V]` Further cycles while one accepts
-- [ ] **C.8** Joint re-fit on the new evaluation
+- [x] **C.8** Joint re-fit on the new evaluation
     - [x] **C.8.3** `[R3]` The quiet stage's unread work: design
     - [x] **C.8.4** `[I2]` The quiet stage: build and gate
     - [x] **C.8.5** `[R2]` Joint-fit investigation and registration
-    - [ ] **C.8.6** `[V]` The joint fit, PGO and gate
+    - [x] **C.8.6** `[V]` The joint fit, PGO and gate
 - [ ] **C.9** `[V]` Freeze the classical evaluation
 - [ ] **C.10** Interim release after the evaluation programme
     - [ ] **C.10.1** `[I1]` Reported score and WDL in Stockfish's form

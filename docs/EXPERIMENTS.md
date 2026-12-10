@@ -639,8 +639,8 @@ bench 967,078 as the unpatched oracle) and the official Stockfish 19
 - [BAS-S63](experiments/BAS-S63.md) — B.7.1's repair gate: a return to the root counts as a repetition only when it recurs, `[-5,5]` — CLOSED 2026-11-14: the cap, 8,000 games, +1.9 ± 4.1 Elo, LLR +2.29; the repair stays, `bench 13` 4,247,965
 - [BAS-S67](experiments/BAS-S67.md) — B.11.4: the 1.11.0 candidate against 1.10.2, SPRT `[0,3]`, the release licence — COMPLETE: H1 at 536 games, +406.9 ± 39.2 Elo, zero faults
 - [BAS-S68](experiments/BAS-S68.md) — C.8.3's count and C.8.4's gate: a refutation stage ahead of quiet generation against the head, release against release, SPRT `[0,3]` — COMPLETE 2026-12-08, NO_CHANGE: the shadow count reads 10.0 ns a node (2.65%) for two killers and a countermove, under its line of 11.4; no build and no game
-- [BAS-S69](experiments/BAS-S69.md) — C.8.5 and C.8.6: the joint search tune on the new evaluation, 177 coordinates, its reads and its run — STOP_QUIET at 4,000 iterations (120,000 games, 0 faults; window 0–2,000 LIVE +2.6 SD, 2,000–4,000 quiet +0.3 SD; internal gain +23.4 Elo, null SD 9.3); baked (`bench 13` 3,450,032); awaiting BAS-S70
-- [BAS-S70](experiments/BAS-S70.md) — C.8.6's gate: the C.8.6 joint search bake against the head before it, SPRT `[0,3]`, release against release — registered 2026-12-10, pre-game checks and dry run accepted; awaiting maintainer SPRT
+- [BAS-S69](experiments/BAS-S69.md) — C.8.5 and C.8.6: the joint search tune on the new evaluation, 177 coordinates, its reads and its run — STOP_QUIET at 4,000 iterations (120,000 games, 0 faults; window 0–2,000 LIVE +2.6 SD, 2,000–4,000 quiet +0.3 SD; internal gain +23.4 Elo, null SD 9.3); baked (`bench 13` 3,450,032) — CLOSED 2026-12-10: accepted by BAS-S70
+- [BAS-S70](experiments/BAS-S70.md) — C.8.6's gate: the C.8.6 joint search bake against the head before it, SPRT `[0,3]`, release against release — CLOSED 2026-12-10: H1 at 5,510 games, first-crossing +13.1 ± 5.2 Elo (+23.1 ± 9.2 nElo), standing endgame audit clean (98 vs. 109 half points); bake accepted (`bench 13` 3,450,032)
 
 | ID | Title | Disposition |
 |---|---|---|

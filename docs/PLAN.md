@@ -4243,7 +4243,7 @@ has lost games in both engines (BAS-X02).
         screen first read, the net is above the gross, so the old values
         carry part of what the tables say. Refitting them beside the tables
         was this leaf's cycle, and is now one of H.1's two retries.
-- [ ] **C.8** Joint re-fit on the new evaluation
+- [x] **C.8** Joint re-fit on the new evaluation
   It was C.10 until 2026-11-25.
   One joint SPSA over the registered cp-valued search coordinates, including
   B.4's value surface if it exists, then PGO and SPRT `[0,3]`.
@@ -4434,10 +4434,27 @@ has lost games in both engines (BAS-X02).
         of the king-danger knobs, and none passed the line.
       - **E7's switch** stays out: it is categorical, and C.5.2 found no
         game-level cost to recover.
-    - [ ] **C.8.6** `[V]` The joint fit, PGO and gate
+    - [x] **C.8.6** `[V]` The joint fit, PGO and gate
       It was C.8.2 until 2026-12-03.
       Runs C.8.5's registration, then the fitted-constant analysis, the
       bake, PGO and the SPRT.
+      **Closed 2026-12-10 (`ACCEPTED`; BAS-S69, BAS-S70,
+      `analysis/c86_constants_2026-12-10.md`):**
+      - BAS-S69 finished `STOP_QUIET` at 4,000 iterations (120,000 games,
+        0 faults, 0 rail stops; 0–2,000 LIVE +2.6 SD, 2,000–4,000 quiet
+        +0.3 SD; internal gain +23.4 Elo, null SD 9.3; 167 of 177 rounded
+        centres moved, `EvalTempo` unchanged at 36).
+      - Baked in `5d90d0b` (73 search-parameter lines, 94 kernel literals;
+        SPSA surfaces synced in `f5e319e`), `bench 13` **3,450,032**
+        (−8.76%, identical to the tune binary's replay); 59/59 Release
+        CTest, 24/24 endgame conversion, WAC 100k 260/300, C.2.7 bracket
+        439/450/462 vs. 440/456/459 (0 hard failures).
+      - BAS-S70 (SPRT `[0,3]` nElo, cap 12,070 pairs, final-PGO PEXT
+        release vs. release): **H1 accepted** at 5,510 games (LLR +2.95,
+        first-crossing **+13.1 ± 5.2 Elo**, **+23.1 ± 9.2 nElo**, W/D/L
+        1,540/2,638/1,332, 0 faults). Standing endgame audit clean
+        (`flagged: none`; 98 vs. 109 half points discarded). Fingerprint
+        updated to **3,450,032**.
   Cluster 1's margins (RFP, futility, razoring) were fitted on the eval
   before B.10's flip, which moves it by 31.7 cp mean; B.6.7's joint fit
   re-reads them on the B head, and this leaf refits them on the new
@@ -4739,7 +4756,6 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.8.6 | GAME_GATE | V | BAS-S69 STOP_QUIET at 4,000; baked (`5d90d0b`, `bench 13` 3,450,032), PGO built and pre-game qualified; awaiting BAS-S70 SPRT |
 | C.9 | RESEARCH | V | Not started |
 | C.10.1 | RESEARCH | I1 | Not started |
 | C.10.3 | RESEARCH | R2 | Not started |

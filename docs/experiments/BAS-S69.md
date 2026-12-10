@@ -165,10 +165,10 @@ unsupported, and untested directly. No prediction moved.
   checkpoint was read, so the registered default stands: **SPRT `[0,3]`
   nElo, cap 12,070 pairs**, release against release after bake and final
   PGO, with the standing endgame audit.
-- Disposition: `retained` (tune finished `STOP_QUIET`, theta baked and
-  handed to BAS-S70 for strength acceptance).
+- Disposition: `accepted` (tune finished `STOP_QUIET`, theta baked and
+  accepted by BAS-S70).
 
-#### PREDICTION CALIBRATION — tune predictions only (P7/P8 await BAS-S70)
+#### PREDICTION CALIBRATION — full record (updated after BAS-S70)
 
 - **T1** (no rail stop by 4,000, 0.93): **hit** (no rail stop; one rail
   candidate `CoreCaptFutDepthCap` under the familywise line).
@@ -181,5 +181,6 @@ unsupported, and untested directly. No prediction moved.
   (`160 → 125`, −1.53 steps, `z` −2.67 then −2.10).
 - **T6** (`EvalTempo` |z| ≥ 2 in a window, 0.25): **miss** (`z` −0.87 then
   +0.89; centre 35.69, rounded unchanged at 36).
-- **P7 / P8** (+9 Elo at gate, 80% band +1 to +18; passes 0.60) and the
-  gate falsifier (under +2): unexposed; scored in BAS-S70.
+- **P7 / P8** (+9 Elo at gate, 80% band +1 to +18; passes 0.60): **both
+  hit** in BAS-S70 (H1 accepted at 5,510 games, first-crossing +13.1 ± 5.2
+  Elo, +23.1 ± 9.2 nElo; falsifier under +2 not triggered).
