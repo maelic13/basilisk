@@ -433,15 +433,28 @@ function Get-EngineUciOptions {
     $psi.UseShellExecute = $false
     $proc = [System.Diagnostics.Process]::Start($psi)
     try {
-        $stdout = $proc.StandardOutput.ReadToEndAsync()
         $stderr = $proc.StandardError.ReadToEndAsync()
+        $clock = [System.Diagnostics.Stopwatch]::StartNew()
+        $lines = [System.Collections.Generic.List[string]]::new()
         $proc.StandardInput.WriteLine("uci")
-        $proc.StandardInput.WriteLine("quit")
-        $proc.StandardInput.Close()
-        if (-not $proc.WaitForExit($TimeoutMs)) {
-            throw "Engine '$Path' did not answer 'uci' within ${TimeoutMs} ms."
+        # "quit" waits for "uciok": an engine may act on a queued quit before
+        # it has answered (Dragon 3.3 does).
+        while ($true) {
+            $next = $proc.StandardOutput.ReadLineAsync()
+            $left = [int][Math]::Max(0, $TimeoutMs - $clock.ElapsedMilliseconds)
+            if (-not $next.Wait($left)) { throw "Engine '$Path' did not answer 'uci' within ${TimeoutMs} ms." }
+            if ($null -eq $next.Result) { break }
+            $lines.Add($next.Result)
+            if ($next.Result.Trim() -eq 'uciok') { break }
         }
-        $text = $stdout.Result
+        if (-not $proc.HasExited) {
+            # An engine that closes its input first has exited; its code is read below.
+            try { $proc.StandardInput.WriteLine("quit"); $proc.StandardInput.Close() } catch [System.IO.IOException] { }
+        }
+        if (-not $proc.WaitForExit([int][Math]::Max(1000, $TimeoutMs - $clock.ElapsedMilliseconds))) {
+            throw "Engine '$Path' did not quit within ${TimeoutMs} ms of 'uci'."
+        }
+        $text = $lines -join "`n"
         $errorText = $stderr.Result
         if ($proc.ExitCode -ne 0) {
             throw "Engine '$Path' exited $($proc.ExitCode) during UCI discovery: $errorText"
