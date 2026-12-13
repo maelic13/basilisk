@@ -674,12 +674,6 @@ bool Board::set_ep_square(Square ep) noexcept {
 
 // ---- Draws -----------------------------------------------------------------------------------------
 
-bool Board::has_legal_move() const noexcept {
-    MoveList list;
-    gen_legal(list);
-    return !list.empty();
-}
-
 // No pawn, rook or queen is on the board.
 bool Board::minors_cannot_mate() const noexcept {
     const Bitboard knights = by_type_[KNIGHT], bishops = by_type_[BISHOP];

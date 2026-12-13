@@ -9,7 +9,8 @@
 ///   - captures, quiets and the full list are exactly the expected ones, in
 ///     and out of check, and so is the split of the promotions;
 ///   - the list a caller passes is appended to, not replaced;
-///   - an attack map handed to the quiet stage changes nothing.
+///   - an attack map handed to the quiet stage changes nothing;
+///   - count_legal() is the full list's length.
 
 #include "attacks.h"
 #include "bitboard.h"
@@ -129,6 +130,7 @@ static void test_order() {
                 b.gen_legal_quiets(mapped, &threats.all);
                 ok = ok && same(mapped, second);
             }
+            ok = ok && b.count_legal() == all.size();
             MoveList appended;
             appended.push(MOVE_NULL);
             b.gen_legal_captures(appended);

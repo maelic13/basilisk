@@ -367,9 +367,9 @@ Pass search_path_perft(SearchPerft& sp) {
 
 // The board's own perft over the same roots: gen_legal, make and unmake.
 uint64_t plain_perft(Board& b, int depth) {
+    if (depth == 1) return uint64_t(b.count_legal());
     MoveList ml;
     b.gen_legal(ml);
-    if (depth == 1) return uint64_t(ml.size());
     uint64_t n = 0;
     for (Move m : ml) {
         b.make_move(m);

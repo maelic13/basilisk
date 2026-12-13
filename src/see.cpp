@@ -8,48 +8,6 @@
 
 #include "board.h"
 
-namespace {
-
-constexpr int VALUE[PIECE_TYPE_NB] = {0, 100, 300, 300, 500, 900, 20000};
-constexpr int PROMOTION_GAIN = VALUE[QUEEN] - VALUE[PAWN];
-
-constexpr bool on_back_rank(Square s) { return rank_of(s) == RANK_1 || rank_of(s) == RANK_8; }
-
-} // namespace
-
-bool Board::see_ge(Move m, int threshold) const noexcept {
-    DIAG_COUNT(++see_ge_calls_);
-    const Square from = from_sq(m), to = to_sq(m);
-    const PieceType mover = type_of(piece_on(from));
-
-    // What the move wins at once. Nobody can take back a king that has moved,
-    // and its castling wins nothing.
-    int gain = VALUE[type_of(piece_on(to))] - threshold;
-    Bitboard occ = (all_pieces() ^ sq_bb(from)) & ~sq_bb(to);
-    PieceType stands = mover;
-    if (move_type(m) != NORMAL) [[unlikely]] {
-        if (move_type(m) == EN_PASSANT) {
-            gain += VALUE[PAWN];
-            occ ^= sq_bb(to - pawn_push(turn()));
-        } else if (move_type(m) == PROMOTION) {
-            stands = promo_type(m);
-            gain += VALUE[stands] - VALUE[PAWN];
-        }
-    }
-    if (gain < 0)
-        return false;
-    if (mover == KING)
-        return true;
-
-    // `swap` is what the side to take back stands to win by it. Losing the
-    // piece on `to` costs a promotion as well when a pawn retakes on a back
-    // rank, so the test cannot end here on one.
-    const int swap = VALUE[stands] - gain;
-    if (on_back_rank(to)) [[unlikely]]
-        return see_exchange<true>(to, occ, swap);
-    return swap <= 0 || see_exchange<false>(to, occ, swap);
-}
-
 // Of `men` of c, all attacking `to`, those free to take there. `snipers` are
 // the enemy sliders on c's king's lines that are still in the exchange.
 [[gnu::noinline]] static Bitboard unpinned(Bitboard men, Bitboard snipers, Square king, Square to, Bitboard occ) {
@@ -82,7 +40,7 @@ bool Board::see_exchange(Square to, Bitboard occ, int swap) const noexcept {
         return sn && (men & QueenRays[king_square(c)]) ? unpinned(men, sn, king_square(c), to, occ) : men;
     };
     // What c would gain on top by taking back with a pawn that promotes.
-    const auto promotion_gain = [&](Color c) { return takers_of(c) & by_type_[PAWN] ? PROMOTION_GAIN : 0; };
+    const auto promotion_gain = [&](Color c) { return takers_of(c) & by_type_[PAWN] ? SEE_VALUE[QUEEN] - SEE_VALUE[PAWN] : 0; };
     if constexpr (BackRank)
         if (swap + promotion_gain(~us) <= 0)
             return true;
@@ -99,7 +57,7 @@ bool Board::see_exchange(Square to, Bitboard occ, int swap) const noexcept {
         // The least valuable steps onto the square and opens the line it
         // stood on; a side that stays behind even so has lost the exchange.
         const auto step = [&](Bitboard takers, PieceType pt) {
-            swap = VALUE[pt] - swap;
+            swap = SEE_VALUE[pt] - swap;
             if (!BackRank && swap < result)
                 return false;
             occ ^= takers & (0 - takers);
@@ -135,3 +93,6 @@ bool Board::see_exchange(Square to, Bitboard occ, int swap) const noexcept {
     }
     return result != 0;
 }
+
+template bool Board::see_exchange<false>(Square, Bitboard, int) const noexcept;
+template bool Board::see_exchange<true>(Square, Bitboard, int) const noexcept;

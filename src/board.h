@@ -161,6 +161,8 @@ public:
 
     // The legal moves, in Stockfish's order (movegen.cpp says which).
     void gen_legal(MoveList& list) const noexcept;
+    // How many there are, without writing them.
+    [[nodiscard]] int count_legal() const noexcept;
     // The capture stage: captures, en passant and queen promotions.
     void gen_legal_captures(MoveList& list) const noexcept;
     // The rest. `danger` is every square the enemy attacks with our king off
@@ -188,7 +190,7 @@ public:
     // For a caller outside a search: any earlier occurrence counts.
     [[nodiscard]] bool is_draw() const noexcept;
     [[nodiscard]] bool rule50_draw() const noexcept {
-        return st_->rule50 >= 100 && (!st_->checkers || has_legal_move());
+        return st_->rule50 >= 100 && (!st_->checkers || count_legal() != 0);
     }
     [[nodiscard]] bool is_insufficient_material() const noexcept {
         return !(by_type_[PAWN] | by_type_[ROOK] | by_type_[QUEEN]) && minors_cannot_mate();
@@ -250,6 +252,9 @@ private:
         return t;
     }();
 
+    // The exchange test's own values.
+    static constexpr int SEE_VALUE[PIECE_TYPE_NB] = {0, 100, 300, 300, 500, 900, 20000};
+
     static constexpr int CHECKS_KNOWN = 4;
     // node[PAWN..QUEEN] are the check squares by type and node[KING] is
     // empty; the two kings' blockers take the slots on either side.
@@ -298,7 +303,6 @@ private:
     [[nodiscard]] bool see_exchange(Square to, Bitboard occ, int swap) const noexcept;
     [[nodiscard]] bool ep_capture_legal(Square ep, Color capturer) const noexcept;
     [[nodiscard]] bool ep_capture_legal_from(Square from, Square ep, Color capturer) const noexcept;
-    [[nodiscard]] bool has_legal_move() const noexcept;
     [[nodiscard]] bool minors_cannot_mate() const noexcept;
     void make_special(Move m) noexcept;
     void unmake_special(Move m) noexcept;
@@ -307,13 +311,17 @@ private:
     void take(Square s) noexcept;
     void shift_piece(Square from, Square to) noexcept;
 
-    template<Color Us, bool Captures, bool Quiets, bool InCheck>
+    template<Color Us, bool Captures, bool Quiets, bool InCheck, bool Count>
     Move* generate(Move* out, const Bitboard* danger) const noexcept;
-    template<Color Us, bool Captures, bool Quiets, bool InCheck>
+    template<Color Us>
+    Move* generate_both(Move* out) const noexcept;
+    template<Color Us, class Fn>
+    void each_piece(Bitboard pinned, Fn&& fn) const noexcept;
+    template<Color Us, bool Captures, bool Quiets, bool InCheck, bool Count>
     Move* generate_pawns(Move* out, Bitboard pinned, Bitboard blocks) const noexcept;
     template<Color Us>
     [[nodiscard]] Bitboard safe_king_targets(Bitboard targets, const Bitboard* danger) const noexcept;
-    template<Color Us>
+    template<Color Us, bool Count>
     Move* generate_castling(Move* out, const Bitboard* danger) const noexcept;
 };
 
@@ -434,4 +442,39 @@ inline void Board::unmake_move(Move m) noexcept {
     stm_ = std::uint8_t(us);
     --st_;
     --key_;
+}
+
+// Most exchanges are settled by what the move wins and risks; the rest are
+// played out in see.cpp.
+inline bool Board::see_ge(Move m, int threshold) const noexcept {
+    DIAG_COUNT(++see_ge_calls_);
+    const Square from = from_sq(m), to = to_sq(m);
+    const PieceType mover = type_of(piece_on(from));
+
+    // What the move wins at once. Nobody can take back a king that has moved,
+    // and its castling wins nothing.
+    int gain = SEE_VALUE[type_of(piece_on(to))] - threshold;
+    Bitboard occ = (all_pieces() ^ sq_bb(from)) & ~sq_bb(to);
+    PieceType stands = mover;
+    if (move_type(m) != NORMAL) [[unlikely]] {
+        if (move_type(m) == EN_PASSANT) {
+            gain += SEE_VALUE[PAWN];
+            occ ^= sq_bb(to - pawn_push(turn()));
+        } else if (move_type(m) == PROMOTION) {
+            stands = promo_type(m);
+            gain += SEE_VALUE[stands] - SEE_VALUE[PAWN];
+        }
+    }
+    if (gain < 0)
+        return false;
+    if (mover == KING)
+        return true;
+
+    // `swap` is what the side to take back stands to win by it. Losing the
+    // piece on `to` costs a promotion as well when a pawn retakes on a back
+    // rank, so the test cannot end here on one.
+    const int swap = SEE_VALUE[stands] - gain;
+    if (rank_of(to) == RANK_1 || rank_of(to) == RANK_8) [[unlikely]]
+        return see_exchange<true>(to, occ, swap);
+    return swap <= 0 || see_exchange<false>(to, occ, swap);
 }

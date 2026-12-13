@@ -152,9 +152,7 @@ static inline void set_negext(SearchStack* ss, int taken) {
 }
 
 [[maybe_unused]] static bool has_no_legal_move(const Board& board) {
-    MoveList legal;
-    board.gen_legal(legal);
-    return legal.empty();
+    return board.count_legal() == 0;
 }
 
 // Fail-soft throughout, in Stockfish's form: every return is the node's best
@@ -553,9 +551,7 @@ int Searcher::quiescence(int alpha, int beta, int ply, int qply, SearchStack* ss
     // so it takes no blend and may lie on either side of the window.
     if (nm == 0 && type_of(state_.board->captured_piece()) >= KNIGHT
         && !state_.board->has_non_pawn_material(state_.board->turn())) {
-        MoveList legal;
-        state_.board->gen_legal(legal);
-        if (legal.empty()) {
+        if (state_.board->count_legal() == 0) {
             DIAG_COUNT(++state_.diag.qs_stalemates);
             TRACE_DECISION(.event = TraceEvent::QsStalemate, .ply = ply, .depth = 0,
                            .move = MOVE_NONE, .alpha = alpha, .beta = beta,
