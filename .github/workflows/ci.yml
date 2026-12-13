@@ -284,6 +284,7 @@ jobs:
         with:
           name: bench-${{ matrix.bench_id }}
           path: bench-${{ matrix.bench_id }}.txt
+          retention-days: 7  # a hand-over to the agreement job
 
       - name: Verify x86 ISA contract
         if: matrix.arch == 'x86_64'

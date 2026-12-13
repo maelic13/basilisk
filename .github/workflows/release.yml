@@ -102,6 +102,7 @@ jobs:
           name: release-notes
           path: release-notes.md
           if-no-files-found: error
+          retention-days: 7  # a hand-over to the publish job
 
   build:
     name: Build ${{ matrix.os_name }} ${{ matrix.arch }}${{ matrix.asset_suffix }}
@@ -507,6 +508,7 @@ jobs:
           name: asset-${{ matrix.os_name }}-${{ matrix.arch }}${{ matrix.asset_suffix }}
           path: asset/*
           if-no-files-found: error
+          retention-days: 7  # a hand-over to the later jobs; a release keeps its own copy
 
   # ---- The universal binary's tier selection, under Intel SDE ---------------
   # SDE emulates older and newer Intel CPUs on the runner: each must start the

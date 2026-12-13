@@ -24,7 +24,7 @@
       "sha256": "9eb9c54e6c82b49f0e1876da45cdec6b79309823039d107a0ab6500cef22520c"
     },
     "oracle": {
-      "path": "C:/Users/miloslav.macurek/.codex/worktrees/oracle-canaries/basilisk/hybrid/dist/basilisk-stockfish-hce-oracle.exe",
+      "path": "hybrid/dist/basilisk-stockfish-hce-oracle.exe",
       "sha256": "ef9499cb14a97359a1b1639ef41ad9fd573a04060d98d4d8cb4a53f722baad46"
     }
   },
