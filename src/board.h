@@ -68,6 +68,12 @@ public:
     try_set_fen(const std::string& fen, bool validate_legal_position = false);
     [[nodiscard]] std::string get_fen() const;
 
+    // One position without its history, for a caller that keeps millions.
+    // Restoring it gives the same position at a fresh root.
+    class PositionSnapshot;
+    [[nodiscard]] PositionSnapshot snapshot_position() const noexcept;
+    void restore_position(const PositionSnapshot& snapshot) noexcept;
+
     // ---- The placement ----------------------------------------------------------
     [[nodiscard]] Bitboard all_pieces() const noexcept { return by_type_[NO_PIECE_TYPE]; }
     [[nodiscard]] Bitboard occupancy_bb(int c) const noexcept { return by_color_[c]; }
@@ -309,6 +315,17 @@ private:
     [[nodiscard]] Bitboard safe_king_targets(Bitboard targets, const Bitboard* danger) const noexcept;
     template<Color Us>
     Move* generate_castling(Move* out, const Bitboard* danger) const noexcept;
+};
+
+class Board::PositionSnapshot {
+    friend class Board;
+    Bitboard     by_type[8];
+    Bitboard     by_color[NCOLORS];
+    Key          key;
+    std::uint8_t king_sq[NCOLORS];
+    std::uint8_t stm;
+    std::uint8_t mailbox[SQUARE_NB];
+    State        state;
 };
 
 // ---- The hot paths, inlined in their callers ----------------------------------------

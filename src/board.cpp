@@ -347,6 +347,36 @@ std::string Board::get_fen() const {
     return fen + ' ' + std::to_string(rule50_count()) + ' ' + std::to_string(fullmove());
 }
 
+Board::PositionSnapshot Board::snapshot_position() const noexcept {
+    PositionSnapshot s;
+    std::ranges::copy(by_type_, s.by_type);
+    std::ranges::copy(by_color_, s.by_color);
+    std::ranges::copy(king_sq_, s.king_sq);
+    std::ranges::copy(mailbox_, s.mailbox);
+    s.stm   = stm_;
+    s.key   = *key_;
+    s.state = *st_;
+    s.state.known = 0;
+    return s;
+}
+
+void Board::restore_position(const PositionSnapshot& s) noexcept {
+    std::ranges::copy(s.by_type, by_type_);
+    std::ranges::copy(s.by_color, by_color_);
+    std::ranges::copy(s.king_sq, king_sq_);
+    std::ranges::copy(s.mailbox, mailbox_);
+    stm_  = s.stm;
+    st_   = states_.get();
+    key_  = keys_.get();
+    *st_  = s.state;
+    *key_ = s.key;
+    // No position before this one is on the stacks for the repetition tests.
+    st_->since_null = 0;
+    // A snapshot may outlive a rebake of the tables.
+    rebuild_psq();
+    reset_diag_counters();
+}
+
 void Board::rebuild_psq() noexcept {
     PieceSquareValue sum;
     for (int s = 0; s < SQUARE_NB; ++s) {

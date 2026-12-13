@@ -251,7 +251,12 @@ using InfoCallback = std::function<void(const std::string&)>;
        that reached the loop), those where it was searched first and cut,   \
        and the captures generated and scored at those nodes, which staged   \
        delivery of the table move would not generate. */                    \
-    X(qs_tt_capture_nodes) X(qs_tt_capture_cuts) X(qs_tt_cut_generated)
+    X(qs_tt_capture_nodes) X(qs_tt_capture_cuts) X(qs_tt_cut_generated)    \
+    /* The table prefetch from the key make reports: moves whose first key  \
+       was the child's, and those an en-passant square then corrected.      \
+       Their sum is every move made, those made only to read the table one  \
+       ply down included. */                                                \
+    X(key_predicted) X(key_corrected)
 
 inline constexpr bool kDiagCountersCompiled =
 #if defined(BASILISK_TUNE) || defined(BASILISK_DIAGNOSTIC)

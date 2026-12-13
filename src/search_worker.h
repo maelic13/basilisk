@@ -352,6 +352,8 @@ private:
         ss->cont_corr   = &hist_.cont_corr->row[hist_piece(piece)][to];
         // The child's cluster is fetched across the rest of the make.
         state_.board->make_move(m, [this](Key key) { shared_.tt.prefetch(key); });
+        DIAG_COUNT(++(state_.board->ep_square() != SQ_NONE ? state_.diag.key_corrected
+                                                           : state_.diag.key_predicted));
         if (counted)
             count_node();
     }
