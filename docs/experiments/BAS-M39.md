@@ -24,3 +24,17 @@
   in BAS-M35 against Rarog's head of 2026-12-03.
 
 #### RESULT — append after exposure
+
+Run 2026-12-13, 5 minutes, 400 games (`tools/results/c9-rarog/`): no fault, no
+time loss, the recount agrees.
+
+- **The head less Rarog 2.8.0: +86.0 Elo ± 21.9**, +139.5 ± 34.0 nElo,
+  164-169-67, pentanomial [2, 23, 70, 86, 19].
+- **The standing endgame audit:** no family flagged and no trigger; the head
+  discards 4 half points, Rarog 3. Conversion: 10 draws and 1 loss a piece up.
+
+#### PREDICTION CALIBRATION
+
+- +105 (band +80 to +132): held, 19 below the point. The basis was Rarog's
+  head of 2026-12-03.
+- Disposition: COMPLETE. It carries no verdict.

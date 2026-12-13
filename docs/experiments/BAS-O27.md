@@ -35,3 +35,47 @@
 - Falsifier: `e0` less `e0n` below zero by more than its interval.
 
 #### RESULT — append after exposure
+
+Run 2026-12-13, 3,000 games each (`tools/results/c9-e0/`,
+`tools/results/c9-e0n/`): no fault, no time loss. The recounts agree, run
+after the wrapper stopped as in [BAS-M37](BAS-M37.md).
+
+| | E, the donor's evaluation less the head's | Pentanomial | Rescored | BAS-O21 |
+|---|---|---|---|---|
+| `e0`, equal time | **+52.9** [+44.9, +60.9] | [27, 234, 622, 493, 124] | +49.0 [+41.0, +57.0] | +51.0 |
+| `e0n`, equal nodes | **+27.7** [+19.8, +35.7] | [43, 300, 614, 461, 82] | +19.0 [+10.8, +27.2] | +28.0 |
+
+- Drawn bare-king wins, all by the head's arm: 33 at equal time and 75 on the
+  node clock.
+- `e0` less `e0n`: +25.1 ± 11.3. Nodes a move on `e0n` are 0.8% apart.
+- **At equal nodes the deficit has not moved since BAS-O21.** C.6's fit does
+  not show in the donor's search.
+- **`e0` is not a clean equal-time read of this head, and the registration
+  missed it.**
+  - The speed pass moved the piece-square sums out of the evaluation and into
+    the board's moves (`d74d917`). The oracle has no such moves: its bridge
+    rebuilds the sums with a walk of the board before every evaluation
+    (`tools/oracle/bridge-board-access.patch`). The head's arm pays here for
+    the work the engine no longer does.
+  - The donor's arm ran 1.192 times the head's nodes a second, against 1.136
+    in BAS-O21. In the engine's own games against Stockfish 16 HCE the pass
+    gained 3.6% (BAS-M32) and 1.8% has gone since (BAS-M36), which would give
+    1.116. The bridge then costs the head's arm about 7%.
+  - At BAS-O21's 145 Elo a doubling that is about 14 Elo, so a clean figure
+    would be near +39. That is an estimate from three reads, not a read.
+- By BAS-O08's meter the deficit at C.0 was +217.3. What is left is about
+  +28 at equal nodes.
+
+#### PREDICTION CALIBRATION
+
+- `e0` +38 (band +26 to +50): **missed**, 2.9 above the band, on a basis the
+  instrument could not show.
+- `e0n` +23 (band +11 to +35): held. Nodes within 3% (0.9): held. The
+  falsifier did not fire.
+- Conditional lesson: when the engine moves work from the evaluation into the
+  board, an oracle that calls only the evaluation starts paying for it. Read
+  its nodes a second against the last read's before its Elo.
+- Disposition: COMPLETE, a measurement.
+- Objective retry trigger: none for this evaluation, which is frozen. A later
+  same-search read keeps the sums across the donor's moves, or reads equal
+  nodes only.

@@ -23,3 +23,17 @@
 - Falsifier: beyond ±15% points at a build first.
 
 #### RESULT — append after exposure
+
+- Read 2026-12-12 on an idle host (`tools/results/c9-nps/`): two cycles, host
+  load 0.3% and 0.2%, none disturbed, every reading at its arm's fingerprint.
+- 1.11.0 **2.535M** (builds 2.528M to 2.541M); the head **2.507M** (2.501M to
+  2.511M). **−1.09%** [−1.44%, −0.74%]; the tool's word for the gain form is
+  `NO_CHANGE`.
+- Disposition: COMPLETE, a measurement. The rebuilt evaluation and the search
+  fit cost 1.1% of nodes a second in all, and the bench tree is 27.8% smaller.
+
+#### PREDICTION CALIBRATION
+
+- −2% (band −7% to +3%): held, 0.9 above the point. The three earlier reads
+  summed to −1.3%.
+- `CLOSED`.

@@ -56,7 +56,8 @@ stages (maintainer decision 2026-09-28: Rarog's targets):
        After C.2.8's refit it is −120.0 head to head (BAS-M24); after
        C.3.5's rebuild flip it is −39.8 head to head (BAS-M27); after
        C.3.6's refit it is −28.4 (BAS-M31), and +33.2 when both engines
-       search the same nodes a move.
+       search the same nodes a move. With the evaluation frozen (C.9) it is
+       −15.6 head to head (BAS-M36) and 2.5 in the field (BAS-M37).
 2. **NNUE stage.** Train networks on Basilisk's own data only, then reach the
    **CCRL top 100**, and later the top 50.
 
@@ -108,6 +109,15 @@ increments to the co-adapted optimum had measured zero or less
 (BAS-S13–S16). The evaluation programme now does the same for the evaluation
 families with the search frozen, and a joint re-fit closes the classical
 stage.
+
+### The frozen classical head (C.9, 2026-12-13)
+
+Phase C rebuilt the evaluation; `bench 13` **3,450,032**, not released yet:
+- **3602.5** in the HCE frontier field, +199 since 1.11.0's head: second, 2.5
+  below Stockfish 16 HCE (BAS-M37), and −15.6 ± 8.0 head to head (BAS-M36).
+- **3607.0** on the four targets' scale at 1T, +191 (BAS-M38).
+- The same-search evaluation deficit is +27.7 ± 8.0 at equal nodes
+  (BAS-O27), from +217.3 at C.0.
 
 ### Elo budget, stated so it can be wrong
 
@@ -443,7 +453,7 @@ their leaves or are carried below; B.9.4 read each one before the release.
 |---|---|
 | C.3 | C-10 outpost ranks; C-11 a rear doubled passer scored as a passer; C-12 "opposed" read over the whole file; C-13 own-colour king blockers only |
 | C.5 | B.9.3's V5, KBN-K's known win (C.5.5): an override that states a win, false in 0.69% of quiet positions, where the bare king forks or traps a minor. Kept as the one exception above: no static narrowing is exact, the known win drives the conversion, and 42 of 42 KBN-K games were won (BAS-D25). Retry trigger: a KBN-K game lost to a fork or trap in any gate's conversion read. V3, V4 and V6 stood in this row until 2026-12-04. They are gaps, discounts that claim no verdict, and C.5.4 decided them: not built, each with its retry trigger |
-| C.9 | A question, not yet a shown defect: does the head misjudge pawn races statically? Among the ending classes pawn-only endings differ most from Stockfish 19's expected score (mean square of r 0.037; BAS-O25; `analysis/c72_relational_forms_2026-12-07.md`, *Step 3*). The rule of the square is the classical term. C.9's zero-game read by material class answers it |
+| C.9 | A question, not yet a shown defect: does the head misjudge pawn races statically? Among the ending classes pawn-only endings differ most from Stockfish 19's expected score (mean square of r 0.037; BAS-O25; `analysis/c72_relational_forms_2026-12-07.md`, *Step 3*). The rule of the square is the classical term. Answered at C.9: not shown. On 1,468 race rows the head reads the reference better than Stockfish 11's evaluation, +9.8e-3 [+4.9e-3, +15.3e-3] (BAS-O28) |
 | D.1 | A-47 the fail-high stop's hole: a window that never returns is never checked (`analysis/b5_failhigh_stop_2026-10-25.md` §2.3); A-46 reserve arithmetic; A-45 no sub-second horizon (both kept by B.9.4) |
 | D.3 | A-59 the tablebase root's DTZ ranking; A-57 cold root reads on the clock, a known limitation (both kept by B.9.4) |
 | D.2 | BAS-C05 the TT key and payload published separately; A-46's join before `bestmove` and DRIVER-15, a join behind a table read, a known limitation (kept by B.9.4) |
@@ -4495,7 +4505,7 @@ has lost games in both engines (BAS-X02).
     inventory, `tools/diag/rb_structure_constants.tsv`), so C.6 fits
     them and C.9 freezes them. This leaf reads them again only if
     C.8.5 puts evaluation coordinates on the joint surface.
-- [ ] **C.9** `[V]` Freeze the classical evaluation
+- [x] **C.9** `[V]` Freeze the classical evaluation
   It was C.11 until 2026-11-25.
   Checkpoint and freeze (archived 8.11).
   - Re-measure the same-search deficit against a fresh classical-Stockfish
@@ -4524,6 +4534,52 @@ has lost games in both engines (BAS-X02).
     the C.0 head as anchors, by material class. It locates where the
     programme moved the evaluation and accepts nothing. Its prior is
     Rarog's read of the 2026-11-14 head (C.2.10).
+  **Closed 2026-12-13 (the classical evaluation is frozen; BAS-M36 to
+  BAS-M39, BAS-O27, BAS-O28, BAS-E73, BAS-P70):**
+  - **The freeze.** `src/`'s evaluation and its constants stay as they are at
+    `85b0aab`, `bench 13` **3,450,032**, until the NNUE stage. C.10.1 changes
+    what is printed, not a move. A wrong result or a legality defect still
+    reopens it; a strength idea goes to Phase H.
+  - **The aim's meter.**
+    - Head to head the head is **−15.6 ± 8.0** against Stockfish 16 HCE
+      (BAS-M36, from −12.9 ± 7.9 in BAS-M32). C.6's and C.8's self-play gains
+      do not show against this opponent.
+    - In BAS-M18's field it rates **3602.5** [3596.6, 3609.2], second, 2.5
+      below Stockfish 16 HCE and 199 above its 2026-11-18 rating (BAS-M37).
+      So the aim is close and not met.
+  - **The four targets:** 3607.0 against BAS-M16's 3416.3 (BAS-M38). Rarog
+    2.8.0: +86.0 ± 21.9 (BAS-M39).
+  - **The same-search deficit** (BAS-O27): +27.7 ± 8.0 at equal nodes,
+    unmoved since BAS-O21's +28.0, from +217.3 at C.0. The equal-time +52.9
+    overstates it: the oracle's bridge rebuilds before every evaluation the
+    sums the speed pass put into the board.
+  - **The evaluation alone** (BAS-O28): closer to Stockfish 19's expected
+    score than Stockfish 11's, Stockfish 16's classical and the C.0 head's.
+    The gain since C.0 is on the full board and in the rook and light
+    endings. No pawn-race defect shows.
+  - **Conversion**, within the pool: 6.3 games thrown per 1,000, against 11.3
+    for BAS-M16's head and 23.3 for 1.10.0.
+  - **The truth cohort** (the C.2.7 bracket, the head's kept run against
+    C.2.7's head): 27 positions of 480 failed at two or more budgets against
+    28, sign test 0.71. `endgame_budget_bracket.py veto` blocks on three
+    clean-win discards (`KBPP-KB/EG0745`, `KNN-KP/EG0457`, `KNN-KP/EG0471`)
+    and `endgame_bracket_read.py` holds two positions, `KQ-KRP/EG0691` and
+    `EG0699`, out of moves at 21,000 and 64,000 nodes and won at 190,000. KQ-KRP
+    and the retry triggers were then read in the games (BAS-M36): no hold.
+  - **Floors and mate bounds.** `floors_grid.py` passes: KQ-K, KR-K, KBB-K
+    and KBN-K 600 of 600 each, KBN-K's five budgets 120 (floor 112), the
+    wrong-bishop and correctness suites. Release CTest 59 of 59. In the
+    reads' games every winning mate score the head printed, 48,087 of them,
+    was won, and every score of its known-win band.
+  - **The score scale.** In the frontier pair an even chance of winning lies
+    at about 123 internal units at material 55 to 61 and 303 at 17 and
+    below, against 135 and 334 in BAS-C14's fit. `scale_ratio.py` was not
+    run: its B.0 inputs are gone, and the search constants were refitted on
+    this evaluation.
+  - **Low-information terms** (BAS-E73): three of 63 carry nothing
+    (`BadOutpost`, `WeakLever`, `KdBlockers`). They stay: from the code,
+    not from a read, removing them cannot gain 1% in nodes a second.
+  - **NPS** (BAS-P70): −1.09% [−1.44, −0.74] against 1.11.0.
 - [ ] **C.10** Interim release after the evaluation programme
   It was C.13 until 2026-11-25.
   Maintainer decision 2026-10-24: the evaluation programme's head is released
@@ -4558,6 +4614,14 @@ has lost games in both engines (BAS-X02).
           score at each move it searched, the material, and the result
           from its side. The leaf records the games, the control and the
           positions kept.
+        - **Which of C.9's games matters** (C.9, 2026-12-13). The form
+          assumes an even match, and the field's opponents are weaker: at a
+          score within 30 of zero the head takes 55.7% there and 48.7%
+          against Stockfish 16 HCE. An even chance at material 55 to 61
+          reads 101 internal units in the field and 123 in the frontier
+          pair. BAS-M36's 3,000 games (188,478 positions) are the even
+          ones; the field's and the pool's would make the printed score
+          too large.
         - Mate scores and scores in the clamped bands are left out, and
           each material count from 17 to 78 needs a stated minimum of
           positions.
@@ -4631,9 +4695,9 @@ has lost games in both engines (BAS-X02).
         - Frozen historical SPSA inputs under `tools/spsa_configs/`
           (`b67_surface.txt`, `c85_surface.txt`, `c85.rule7c.tune.toml`)
           whose narrowed `LitBoundCont` ranges no longer regenerate after
-          baking, and local branches `c71-second-cycle` (folded into
-          `4720b51`, preserved under `origin/pr/42`) and `own-unit-names`
-          (unmerged naming branch; rule on keep or drop).
+          baking. The local branches `c71-second-cycle` and
+          `own-unit-names` are gone since 2026-12-12 (maintainer): the first
+          is preserved under `origin/pr/42`, the second landed with C.9.
       - **For each class that goes:** what reads it (a check, a test,
         CI, a citation, a procedure), where it lives afterwards
         (ignored local storage with a manifest, or nowhere), and what
@@ -4786,7 +4850,6 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.9 | RESEARCH | V | Not started |
 | C.10.1 | RESEARCH | I1 | Not started |
 | C.10.3 | RESEARCH | R2 | Not started |
 | C.10.4 | RESEARCH | M | Not started |

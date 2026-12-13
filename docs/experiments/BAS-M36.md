@@ -29,3 +29,75 @@
   gains did not reach this opponent.
 
 #### RESULT — append after exposure
+
+Run 2026-12-12 to 2026-12-13, 34 minutes, 3,000 games
+(`tools/results/c9-frontier/`): no fault, no time loss, the recount agrees.
+
+- **The head less Stockfish 16 HCE: −15.6 Elo ± 8.0** [−23.6, −7.7],
+  −24.4 ± 12.4 nElo, 806-1253-941, pentanomial [76, 406, 648, 317, 53].
+- Less BAS-M32, the same openings: −2.7 ± 11.3. The two gains accepted
+  since, +4.9 and +13.1 in self-play, do not show against this opponent.
+- From the move comments: the head 2.04M nodes a second and 138,082 nodes a
+  move; Stockfish 2.79M and 190,135. Stockfish searches 1.364 times the
+  head's nodes a second, against 1.340 in BAS-M32.
+- BAS-M37's 600 games of this pairing read −4.1 [−20.9, +12.7], inside this
+  interval. This read stays the meter's value.
+- **The standing endgame audit** (`endgame-audit.json` beside the games):
+  no family flagged. The head discards 36 half points, Stockfish 49; in
+  BAS-M31 it was 47 and 63, in BAS-M32 40 and 50.
+- **Conversion**, BAS-M08's settings: the head throws 91 games a piece up
+  (76 draws, 15 losses), Stockfish 91 (85 and 6).
+
+#### RESEARCH READ OF THE RETRY TRIGGERS — 2026-12-13
+
+**Ruling: no hold, for this read and for BAS-M37 to BAS-M39.** Zero games;
+read by the agent that ran C.9 (Opus), not by a second one.
+`tools/results/c9/analysis/trigger_read.txt`.
+
+- **BAS-D25's family trigger fires on the count,** three or more half points
+  in a family against a foreign engine. A pairing's games hold a discard in
+  many families, and the count reads no exposure.
+
+  | Read | Family | Games | Head, half points (games) | Opponent |
+  |---|---|---:|---|---|
+  | BAS-M36 | KRPP-KRP | 302 | 11 (8) | 16 (12) |
+  | BAS-M36 | KRB-KB | 11 | 4 (1) | 3 (1) |
+  | BAS-M36 | KRPP-KR | 137 | 3 (2) | 5 (4) |
+  | BAS-M36 | KQP-KQ | 27 | 3 (3) | 7 (5) |
+  | BAS-M36 | KRR-KR | 10 | 3 (1) | 2 (1) |
+  | BAS-M37 | KRPP-KRP | 563 | 12 (10) | 23 (19) |
+  | BAS-M37 | KRP-KNP | 50 | 6 (2) | 9 (4) |
+  | BAS-M37 | KRP-KR | 386 | 5 (4) | 8 (6) |
+  | BAS-M37 | KBB-KN | 1 | 5 (1) | 6 (1) |
+  | BAS-M37 | KBP-KP | 79 | 4 (2) | 6 (3) |
+  | BAS-M37 | KRP-KRP | 270 | 3 (3) | 7 (7) |
+  | BAS-M37 | KR-KB | 66 | 3 (3) | 3 (3) |
+  | BAS-M37 | KQ-KRP | 32 | 3 (2) | 3 (2) |
+
+  BAS-M37's rows add its twelve pairings; four families reach three against
+  one opponent there (KBB-KN, KRPP-KRP, KBP-KP and KRP-KNP).
+- **In none of these families does the head discard in more games than its
+  opponents.** Where its half points are higher (KRB-KB, KRR-KR), one game
+  passes a verdict back and forth.
+- **The kind is BAS-D25's:** wrong moves in positions the score already calls
+  right. In the frontier games one move kept the verdict at 25 of the 36
+  discards. The head's own score is +376 at the median when it lets a win go
+  and −399 when it lets a draw go. No scale repairs that.
+- **C.5.3's trigger fires once:** a KPP-KPP win drawn in BAS-M37 (game 938),
+  at a score of +287, one discard in 96 games of the family. No
+  opposite-bishop ending lost one.
+- **KQ-KRP**, held by C.9's truth bracket (EG0691 and EG0699, out of moves at
+  21,000 and 64,000 nodes, won at 190,000): five half points by the head in 55
+  games over the four reads, four by its opponents; 34 wins entered by either
+  side, 33 won. It holds nothing.
+
+#### PREDICTION CALIBRATION
+
+- Elo 0 (band −11 to +11): **missed**, 4.6 below the band. The point assumed
+  two thirds of the self-play gains would carry. The falsifier (under −20.8)
+  did not fire.
+- Ahead at all (0.5): no. No fault (0.97): held.
+- Conditional lesson: a first-crossing self-play gain predicts poorly what a
+  pairing with a different engine reads. No cause is established.
+- Disposition: COMPLETE, a measurement. The frozen head is about 16 Elo below
+  the aim's target.

@@ -60,6 +60,7 @@ kept so the run can be reproduced from its ledger entry.
 | `run_a16_nps_read.ps1` | BAS-P25, the zero-weight evaluation terms no longer computed |
 | `run_a17_nps_reads.ps1` | BAS-P26, compressed PEXT tables and code generation |
 | `run_b57_reads.ps1` | BAS-S58, 28 or 30 games on SMT siblings against 15 on 15 cores |
+| `run_c9_reads.py` | BAS-M36 to BAS-M39 and BAS-O27, C.9's six game reads of the frozen head |
 
 ### Backup path: fastchess and weather-factory
 
@@ -158,6 +159,8 @@ tools serve C.2's corpus work.
 |---|---|---|
 | `datagen.ps1` | A self-play PGN dataset for Texel fitting | PROCESS *Adjudication*; C.2 |
 | `texel/` | The Texel pipeline: `extract.py` and `extract_parallel.py` (PGN to labelled FENs), `audit_starts.py`, `sample_fens.py`, `tuner.cpp`, `bake.py` (weights back into `src/eval_rb_params.h`), `surface.py` (the fit's surface manifest), `fit.py` (the fit driver; `phase911.ps1` retired 2026-11-22), `claim_test.py`, and their tests. The obsolete `import_beast.py` was removed on 2026-11-22 (last at `23f5557`) | PROCESS *Texel procedure*; `texel/README.md` |
+| `diag/term_ablation.py`, `diag/test_term_ablation.py` | Every evaluation term zeroed in turn and its held-out loss read against the head's | BAS-E73 |
+| `diag/reference_read.py`, `diag/test_reference_read.py` | Static evaluations scored against the reference's expected score by material class, at each class's own scale | BAS-O28 |
 
 ## Tests of the tools
 

@@ -36,7 +36,7 @@ not measured rankings.
 
 <!-- BEGIN GENERATED FROM docs/PLAN.md by `python tools/diag/check_roadmap.py --write-guide`; edit PLAN, not this block -->
 
-**Next step:** **C.9** `[V]` Freeze the classical evaluation — Claude Sonnet
+**Next step:** **C.10.1** `[I1]` Reported score and WDL in Stockfish's form — Claude Sonnet
 
 ### Phase A — Reset: documents, harness, instruments, baselines (EXTENDED)
 
@@ -127,7 +127,7 @@ the six-stage gating shape), are in
     - [x] **C.8.4** `[I2]` The quiet stage: build and gate
     - [x] **C.8.5** `[R2]` Joint-fit investigation and registration
     - [x] **C.8.6** `[V]` The joint fit, PGO and gate
-- [ ] **C.9** `[V]` Freeze the classical evaluation
+- [x] **C.9** `[V]` Freeze the classical evaluation
 - [ ] **C.10** Interim release after the evaluation programme
     - [ ] **C.10.1** `[I1]` Reported score and WDL in Stockfish's form
     - [ ] **C.10.3** `[R2]` Remote inventory and the ruling

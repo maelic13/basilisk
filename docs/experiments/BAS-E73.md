@@ -43,3 +43,39 @@
   danger) can read cheap here and matter in play.
 
 #### RESULT — append after exposure
+
+Read 2026-12-12 (`tools/results/c9/terms/report.json`, `terms.txt` beside
+it): 394,578 rows of 49,727 starts, the head's loss 0.08833974.
+
+- **The controls pass.** The unchanged vector moves no row; `KingProtector`
+  costs 266e-6 [217e-6, 316e-6].
+- **Three of 63 terms are flagged**, in units of 1e-6:
+
+  | Term | Cost | 95% interval | Rows moved |
+  |---|---:|---|---:|
+  | `BadOutpost` | −0.94 | [−3.06, +1.22] | 2,832 |
+  | `WeakLever` | −0.31 | [−0.88, +0.21] | 120 |
+  | `KdBlockers` | −0.12 | [−0.47, +0.21] | 9,390 |
+  | the three together | −1.38 | [−3.60, +0.79] | 12,243 |
+
+  No term is dead. The next are `RookOnQueenFile` +2.0 [−3.8, +7.9] and
+  `QueenInfiltration` +5.9 [−0.8, +12.3], whose intervals pass the line.
+- `BadOutpost`'s arm drops its value and keeps its branch, so the knight
+  still gets no outpost bonus there.
+- **Nothing is removed.** The three are a candidate set, and the rule builds
+  one only if it can reach +1.0% in nodes a second. Their code is one
+  popcount and product on a value already computed (`src/eval_rb_king.h`),
+  one branch on a pawn-hash miss (`src/eval_rb_pawns.h`) and one branch a
+  knight (`src/eval_rb_pieces.h`). That they cannot reach 1% is a judgement
+  from the code, not a read.
+- Disposition: OBSERVATION. The evaluation freezes with every term.
+
+#### PREDICTION CALIBRATION
+
+- Terms flagged, 6 (band 2 to 12): held, 3. Under the line together (0.35):
+  it is. A removal built (0.05): none.
+- The likeliest terms were named as the king's small knobs and the one-slot
+  threats: one knob is there, no threat is. The cheap terms are the rare
+  ones.
+- Objective retry trigger: the next refit of the classical surface, which
+  would start without these three.
