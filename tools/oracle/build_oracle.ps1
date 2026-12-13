@@ -62,11 +62,10 @@ try {
     Invoke-Checked 'src/ identity check' { git -C $work diff --quiet $srcCommit -- src }
     # Instrument patches. The same-search deficit at a current revision needs
     # none of them: the bridge patch alone builds its oracle. The local
-    # oracle-hybrid-ablate.patch adds the search's AblationMask.
-    # oracle-eval-transplant.patch and oracle-eval-rebuild.patch belong to older
-    # revisions and apply after oracle-eval-ablate.patch, which HISTORY says how
-    # to read. They never touch src/, so the identity check binds again after
-    # each one.
+    # oracle-hybrid-ablate.patch adds the search's AblationMask. The four
+    # oracle-eval-*.patch files of Phase C's reads left the tree; HISTORY says
+    # how to read them. No patch touches src/, so the identity check binds again
+    # after each one.
     $extraPatchRecords = @()
     foreach ($extra in $ExtraPatch) {
         $extraPath = (Resolve-Path -LiteralPath $extra).Path

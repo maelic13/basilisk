@@ -4816,9 +4816,11 @@ has lost games in both engines (BAS-X02).
           four patches before. A later deficit read builds it so and drops
           `EvalAblationMask` from its launcher, since that oracle has no such
           option.
-        - Two oracle patches stay for older revisions and no longer apply
-          alone: `oracle-eval-transplant.patch` and
-          `oracle-eval-rebuild.patch` follow the ablation patch at `0108b1b`.
+        - Two more oracle patches left the same day (maintainer):
+          `oracle-eval-transplant.patch` and `oracle-eval-rebuild.patch`
+          applied only after the ablation patch, and their reads are closed.
+          That makes 35 files, all read at `0108b1b`. The build script and
+          the two bridge patches stay for E.1's deficit meters.
     - [ ] **C.10.5** `[M]` The 1.12.0 cut
       It was C.10.2 until 2026-11-26.
       Licensed as B.11.4 is: an accepted SPRT over the 1.11.0 release at

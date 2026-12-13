@@ -36,7 +36,10 @@ below says where.
 On 2026-12-13 C.10.4 removed 33 files: the rejected relational tables, the
 evaluation-family ablation, the Stockfish side of the evaluation fixture and
 the weather-factory tuner
-(`analysis/c103_remote_inventory_2026-12-13.md` §7 lists them). A record that
+(`analysis/c103_remote_inventory_2026-12-13.md` §7 lists them). The same day
+two oracle patches followed, `tools/oracle/oracle-eval-transplant.patch` and
+`tools/oracle/oracle-eval-rebuild.patch`: their reads are closed, and they
+applied only after the ablation patch that went with the 33. A record that
 names one of them is read at `0108b1b`, the last `master` commit that holds
 them all: `git show 0108b1b:<path>`.
 

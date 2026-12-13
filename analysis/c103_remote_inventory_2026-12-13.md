@@ -192,7 +192,8 @@ and every `BASILISK_BOARD_TRACE` site.
   apply only after the ablation patch that leaves. Nothing is lost: the source
   no longer reads the flag the rebuild patch sets, and the oracle built from the bridge
   patch alone around `85b0aab` gives the same 936,183 nodes as C.9's build with
-  four patches.
+  four patches. Both left the tree the same day (maintainer), read like the 33
+  at `0108b1b`.
 - **The trimmed fixture is 878 KiB**, not the 801 of §2.
 - **`watch.ps1` had one reader, `spsa.ps1`**, though the tool README also
   named `sprt.ps1`. It is not on the signed list and stays, as a filter run by
