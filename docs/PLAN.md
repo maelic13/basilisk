@@ -4745,6 +4745,18 @@ has lost games in both engines (BAS-X02).
         move, and GitHub keeps the old commits under its pull-request
         refs, which a push cannot rewrite. The packet prices both and
         the maintainer rules: the tip only, or the history too.
+      - **The list is ready to sign, 2026-12-13**
+        (`analysis/c103_remote_inventory_2026-12-13.md`). Nothing is
+        removed yet.
+        - Recommended: nine classes leave the tip, 247 files, which takes
+          the tree from 23.2 to about 10 MiB; the history stays. A removed
+          file is read at its last commit on `master`.
+        - The price of a rewrite, measured: a clone falls from 17.4 to 7.3
+          MiB. It breaks 37 citations and not 762, since the others
+          resolve under pull-request refs or the archive tags, but it
+          moves all 29 release tags.
+        - Classes 5 to 9 touch code, so a new `[I1]` leaf, C.10.7, would
+          take them before C.10.5. It is added when the list is signed.
       - It reads `READY_FOR_IMPLEMENTATION` when the list is signed.
         If the ruling includes the history, C.10.4's class is raised
         here.
@@ -4886,7 +4898,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.10.3 | RESEARCH | R2 | Not started |
+| C.10.3 | RESEARCH | R2 | List ready 2026-12-13; waits for the maintainer's signature, class by class |
 | C.10.4 | RESEARCH | M | Not started |
 | C.10.5 | RESEARCH | M | Not started |
 

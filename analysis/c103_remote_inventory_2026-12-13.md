@@ -102,7 +102,9 @@ Rarog's and Triumviratus's files, removed on 2026-11-25, are 2.5.
 **Recommended: the tip only.** The rewrite is cheaper than the leaf assumed, and
 it still buys 10 MiB once per clone at the price of 29 moved release tags. It
 would not take the removed copies off GitHub either. What would change this: a
-file that must not be public at all. The scan of §4 found none.
+file that must not be public at all. The scan of §4 found none. The one licence
+misfit in the history, the Reckless patch, was ruled on in the licence audit:
+out of the tree, and the history keeps it.
 
 ## 6. What C.10.4 and C.10.7 change so that nothing breaks
 
@@ -123,7 +125,7 @@ file that must not be public at all. The scan of §4 found none.
   `check_rb_constants.py` (class 6); the two profile maps, `tools/README.md` and
   the texel handbook (all).
 - **Proof:** a fresh clone builds, passes CTest, CI and the document checks, and
-  for classes 5 to 9 the release binary is byte-identical.
+  for classes 5 to 9 the `nopgo` binary is compared byte for byte.
 
 ## 7. The files
 
