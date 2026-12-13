@@ -242,7 +242,7 @@ that runs the fastest one the processor supports.
 | `pext` | Intel Haswell (2013) and newer, AMD Zen 3 (2020) and newer | Fastest |
 | `avx2` | AMD Zen 1 and Zen 2, and other AVX2 processors | About 3% slower |
 | `sse41-popcnt` | Intel Nehalem to Ivy Bridge (2008–2012), AMD Bulldozer to Steamroller | About 3% slower |
-| `base` | Any other 64-bit Intel or AMD processor | About 8% slower |
+| `base` | Any other 64-bit Intel or AMD processor | About 10% slower |
 
 The first line Basilisk prints names the build it chose. To run one build on
 purpose, for testing, set the environment variable `BASILISK_ISA` to `base`,
