@@ -10,7 +10,7 @@ in `docs/PROCESS.md`; where the engine stands is PLAN §1.
 
 | Item | Value |
 |---|---|
-| Released baseline | **1.12.0** on `master`, tagged `v1.12.0` (2026-12-13), `bench 13` 3,175,461 |
+| Released baseline | **1.12.0** on `master`, tagged `v1.12.0` (2026-12-14), `bench 13` 3,175,461 |
 | Bench fingerprint | **3,175,461** (`bench 13`, since C.10.9's board and its move order, `07ac93c`, kept by BAS-S71; 3,450,032 after C.8.6's joint search fit on the new evaluation, baked in `5d90d0b` and kept by BAS-S70; 3,781,256 after C.6's tuned structure constants, baked in `bb522d9` and kept by BAS-E70; 3,525,148 after C.3.6's refit R on corpus C, baked in `1f07c8e` and kept by BAS-E66; 3,880,333 after C.3.5's flip of `EVAL_REBUILD` to default `ON` (`e60aa45`); `3,359,329` after C.2.8's whole-surface refit `cbc3676`; 4,392,040 after the top-tier repair `cd4e453`; 4,777,412 before it; HISTORY's 1.11.0 record lists the earlier counts) |
 | Active experiment | None running |
 | Long job | None |

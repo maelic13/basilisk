@@ -14,7 +14,7 @@ and next step).
 
 ## [Unreleased]
 
-## [1.12.0] - 2026-12-13
+## [1.12.0] - 2026-12-14
 
 The evaluation's release. Basilisk now judges positions with a new evaluation,
 built in the form of classical Stockfish's and fitted on Basilisk's own games,
