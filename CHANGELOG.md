@@ -80,13 +80,13 @@ and next step).
 - The board, the part of the engine that knows where the pieces stand and
   which moves are legal, was written again from scratch. Basilisk searches
   about **9% more positions per second** on one thread, and about 7% more on
-  the oldest processors it supports. It also goes through a position's moves in the
-  order Stockfish does, which decides between moves that look equally good, so
-  it will not always play the move it played before. Against the version
-  before this change it measured **+11.9 ± 4.9 Elo** at `3+0.03` (6,064
-  games, a sequential test stopped when it was sure, so the figure is the
-  estimate at the stop rather than a precise size). The `bench` fingerprint is
-  now **3,175,461**.
+  the oldest processors it supports. It also goes through a position's moves
+  in the order Stockfish does, which decides between moves that look equally
+  good, so it will not always play the move it played before. Against the
+  version before this change it measured **+11.9 ± 4.9 Elo** at `3+0.03`
+  (6,064 games, a sequential test stopped when it was sure, so the figure is
+  the estimate at the stop rather than a precise size). The `bench`
+  fingerprint is now **3,175,461**.
 
 ---
 
