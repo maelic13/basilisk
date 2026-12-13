@@ -71,3 +71,31 @@
   family goes to research before the verdict is recorded.
 - One run, never extended or scored again. The estimate at a stop is a
   first-crossing estimate, not the effect size.
+
+#### RESULT — appended 2026-12-13, after exposure
+
+- **The games** (maintainer-run 2026-12-13, 6 min 51 s;
+  `tools/results/c1012-sprt/`, `games.pgn` SHA-256 `2B2E3EB7…C3F8`, manifest
+  `colosseum_sprt_c1012-sprt_20261213_211457.manifest.txt`): **H1 accepted**
+  at game **674** (337 pairs), LLR +2.953 in [−2.944, +2.944]. First-crossing
+  estimate **+207.0 ± 20.7 Elo**, +329.8 ± 26.2 nElo. W/D/L 417 / 200 / 57;
+  pentanomial [2, 9, 57, 165, 104]. No engine fault and no time loss on either
+  side; every game ended normally and the independent recount agrees.
+  Twenty-eight games finished after the boundary are kept and not counted.
+- **In the games** 1.12.0 searched 2.17M nodes a second against 1.96M,
+  156,968 nodes a move against 144,368, at 72.2 and 73.8 ms a move; mean depth
+  without mate scores 16.51 against 16.01.
+- **The standing endgame audit** (`tools/diag/endgame_game_audit.py
+  --candidate`, both Syzygy sets): `flagged: none`. Of 674 games 319 reach
+  seven men; each side discarded one half point, both in KRPP-KRP. So few
+  endings say little about any one family.
+- **Disposition: `COMPLETE`.** H1 with no hold: the SPRT's part of 1.12.0's
+  licence is met. BAS-M40's two checks remain.
+
+#### PREDICTION CALIBRATION
+
+- +205 Elo (band +175 to +235): held, 2 above the point.
+- H1 in 280 to 440 pairs: held, 337 against the model's 340. No candidate
+  fault (0.97): held.
+- The gates since BAS-M28 sum to +51, and 36 of that shows here over the
+  +171.3 it read, inside both intervals.

@@ -4885,6 +4885,9 @@ has lost games in both engines (BAS-X02).
         naming, and README's acknowledgements are brought up to date.
       - **Registered 2026-12-13, maintainer-run:** the SPRT as BAS-S72, the
         two direction checks as BAS-M40, by `tools/run_c1012_gates.py`.
+      - **The SPRT is accepted 2026-12-13** (BAS-S72): H1 at 674 games,
+        +207.0 ± 20.7 Elo, the estimate at the stop; no fault, and the
+        endgame audit clean.
     - [x] **C.10.6** `[V]` The clock under `movestogo`: time-loss read (ANY TIME)
       Added 2026-11-30 (maintainer; `analysis/rarog_import_2026-11-30.md`
       §3.6, §3.7 and §5 B, after Rarog's D.20 and D.22). Out of turn: it
@@ -5003,7 +5006,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.10.12 | GAME_GATE | M | Scans done, candidate pinned; BAS-S72 and BAS-M40 await the maintainer's games, then the release commit |
+| C.10.12 | GAME_GATE | M | Scans done, BAS-S72 accepted; BAS-M40's two checks await the maintainer's games, then the release commit |
 
 ## Phase D — Clock, threads, tablebases
 

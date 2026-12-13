@@ -650,7 +650,7 @@ bench 967,078 as the unpatched oracle) and the official Stockfish 19
 - [BAS-S69](experiments/BAS-S69.md) — C.8.5 and C.8.6: the joint search tune on the new evaluation, 177 coordinates, its reads and its run — STOP_QUIET at 4,000 iterations (120,000 games, 0 faults; window 0–2,000 LIVE +2.6 SD, 2,000–4,000 quiet +0.3 SD; internal gain +23.4 Elo, null SD 9.3); baked (`bench 13` 3,450,032) — CLOSED 2026-12-10: accepted by BAS-S70
 - [BAS-S70](experiments/BAS-S70.md) — C.8.6's gate: the C.8.6 joint search bake against the head before it, SPRT `[0,3]`, release against release — CLOSED 2026-12-10: H1 at 5,510 games, first-crossing +13.1 ± 5.2 Elo (+23.1 ± 9.2 nElo), standing endgame audit clean (98 vs. 109 half points); bake accepted (`bench 13` 3,450,032)
 - [BAS-S71](experiments/BAS-S71.md) — C.10.11's gate: the new board and Stockfish's move order against the old board, SPRT `[0,3]`, release against release — CLOSED 2026-12-13: H1 at 6,064 games, first-crossing +11.9 ± 4.9 Elo (+21.1 ± 8.7 nElo), standing endgame audit clean (114 against 127 half points); the board and the order stay (`bench 13` 3,175,461)
-- [BAS-S72](experiments/BAS-S72.md) — C.10.12's release licence: the 1.12.0 candidate against 1.11.0, SPRT `[0,3]` — registered
+- [BAS-S72](experiments/BAS-S72.md) — C.10.12's release licence: the 1.12.0 candidate against 1.11.0, SPRT `[0,3]` — COMPLETE 2026-12-13: H1 at 674 games, first-crossing +207.0 ± 20.7 Elo, zero faults
 
 | ID | Title | Disposition |
 |---|---|---|
