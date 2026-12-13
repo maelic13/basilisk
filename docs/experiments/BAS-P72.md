@@ -28,3 +28,20 @@
   `bench` figure for B.8's pass (BAS-P53) and 0.75 for C.4.4's (BAS-P66).
 - Falsifier: a resolved loss. BAS-P71's gain is then not the game's.
 - Decides nothing. It is the speed BAS-S71's games are read against.
+
+#### RESULT — append after exposure
+
+- Read 2026-12-13 on an idle host, no cycle disturbed in either read.
+- **Under load** (`tools/results/c10-loaded/`, six cycles, foreign load 0.12 to
+  0.19 CPUs): the old board 2.0639M, the new one 2.2115M. **+7.16%** [+6.79%,
+  +7.52%], ACCEPT, and the loaded rule is met.
+- **Alone on `bench`** (`tools/results/c10-same/`, two cycles): 2.3401M against
+  2.5554M. **+9.20%** [+8.98%, +9.42%], ACCEPT.
+- Disposition: COMPLETE. The board alone, on one tree, is worth 9.2% on an
+  idle host and 7.2% when the host is shared, 0.78 of it.
+
+#### PREDICTION CALIBRATION
+
+- Under load +7% (band +4.5% to +9%): held, 0.2 above the point. Alone +9%
+  (band +8% to +10%): held, 0.2 above.
+- `CLOSED`.

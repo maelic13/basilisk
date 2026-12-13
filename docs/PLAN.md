@@ -4863,9 +4863,11 @@ has lost games in both engines (BAS-X02).
       Pooled NPS against the present board decides, on the PGO build; the
       plain build, the four x86 tiers and GCC are read beside it. A board
       that does not win does not ship. The order change then plays its SPRT.
-      - **Registered 2026-12-13:** BAS-P71 (pooled `bench`), BAS-P72 (under
-        load) and BAS-S71 (the gate). The tiers and GCC were read at an
-        identical tree (the packet's §6).
+      - **Read 2026-12-13:** on one tree the new board is worth +9.20% alone
+        and +7.16% under match load (BAS-P72); on the trees the two engines
+        search, +12.27% (BAS-P71). The tiers and GCC read +7% to +12% at one
+        tree (the packet's §6).
+      - **The gate is BAS-S71.**
     - [ ] **C.10.12** `[M]` The 1.12.0 cut
       It was C.10.5 until 2026-12-13 and C.10.2 until 2026-11-26.
       Licensed as B.11.4 is: an accepted SPRT over the 1.11.0 release at
@@ -4991,7 +4993,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.10.11 | GAME_GATE | V | BAS-P71 and BAS-P72, then BAS-S71 |
+| C.10.11 | GAME_GATE | V | The speed is read and accepted; BAS-S71 plays |
 | C.10.12 | RESEARCH | M | Not started; waits for the board |
 
 ## Phase D — Clock, threads, tablebases

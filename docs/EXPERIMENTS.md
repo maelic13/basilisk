@@ -793,7 +793,7 @@ not accept any new feature, vector or label policy by themselves.
 | [BAS-P69](experiments/BAS-P69.md) | C.4.5: the node beside Stockfish 16's, split by one attribution rule. | CLOSED: H2 stands, the search side holds 80% of the gap outside the evaluation; the tree's shape nil, mechanisms 19.9 ns, the remainder 68.0 ns; the stop rule does not fire |
 | [BAS-P70](experiments/BAS-P70.md) | C.9: pooled-PGO NPS, the frozen head against 1.11.0. | COMPLETE: −1.09% [−1.44, −0.74] (2.507M against 2.535M) |
 | [BAS-P71](experiments/BAS-P71.md) | C.10.11: the new board in the engine, pooled-PGO NPS against the old one. | COMPLETE: ACCEPT, +12.27% [+11.68, +12.86] (2.812M against 2.505M), the trees differing; about +9% at an identical tree |
-| [BAS-P72](experiments/BAS-P72.md) | C.10.11: the new board under load on the game cohort. | REGISTERED 2026-12-13 |
+| [BAS-P72](experiments/BAS-P72.md) | C.10.11: the new board on one tree, under load on the game cohort and alone on `bench`. | COMPLETE: ACCEPT, +7.16% [+6.79, +7.52] under load, +9.20% [+8.98, +9.42] alone |
 
 ## 7. Correctness and protocol lessons
 

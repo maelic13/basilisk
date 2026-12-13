@@ -56,3 +56,20 @@
   family goes to research before the verdict is recorded.
 - One run, never extended or scored again. The estimate at a stop is a
   first-crossing estimate, not the effect size.
+
+#### PRE-GAME RECORD — 2026-12-13, before the first game
+
+- **Candidate:** revision `c6f12b3`, `bench 13` 3,175,461,
+  `tools/test_engines/basilisk-c10-new-pgo2-pext-pgo.exe`, SHA-256
+  `5E9929A4604C93FE34624E98690146BC11A0C1689DB0A2ED34A6061785FF0159`
+  (2.814M on `bench`, its pool's mean 2.812M).
+- **Base:** revision `91ae659`, `bench 13` 3,450,032,
+  `tools/test_engines/basilisk-c10-old-pgo3-pext-pgo.exe`, SHA-256
+  `F6270E1096775BA1EAD5D141C2DC9C973C66B594CC0B8CB7D2E9AA19CFAE4686`
+  (2.508M, its pool's mean 2.505M).
+- Both: clean final-PGO PEXT release builds, Clang 23.1.7, one compiler
+  build.
+- Release CTest 61 of 61, the independent review accepted, BAS-P71 ACCEPT,
+  BAS-P72 +7.16% under load.
+- Dry run accepted: runner pin, manifests, fingerprints and the resolved
+  configuration.
