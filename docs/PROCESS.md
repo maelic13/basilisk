@@ -293,24 +293,28 @@ Rarog repository.
   pointing at the donor, it is not understood well enough to ship.
 - `README.md`'s acknowledgements name what crossed, by category (B.11.3,
   2026-11-18), and each release's check keeps them true (C.10, E.3, F.9).
-  What crossed unchanged into 1.11.0:
+  What crossed unchanged into 1.12.0:
   - Stockfish 19's time-manager formula and its constants;
   - three small search tables:
     - the LMR history divisors;
     - the history-consistency multipliers;
     - the piece values inside the histories;
-  - the search constants that kept their Stockfish seed: those B.6.7's fit
-    left out or rounded back to it;
-  - several of classical Stockfish's endgame scaling rules;
-  - the piece-square tables: still largely PeSTO's values (attribution
-    under CC BY-SA 3.0), with part of one pawn row from classical
-    Stockfish.
+  - the search constants that kept their Stockfish seed: those B.6.7's and
+    C.8.6's fits left out or rounded back to it;
+  - several of classical Stockfish's endgame scaling rules, and its formulas
+    for mating a lone king;
+  - of the classical evaluation, 102 of 1,450 weights, 38 of them in entries
+    no position reaches, and the fixed numbers C.6 did not tune
+    (`tools/diag/rb_structure_constants.tsv`);
+  - the order in which the moves are generated.
   - Three small routines with one natural form also stay close to
     Stockfish's code: the Windows large-page set-up, the cuckoo table and
     the compile date.
 
   Everything else from the donors is mechanism and structure in Basilisk's
-  own code. The scan record is `analysis/b113_originality_2026-11-18.md`.
+  own code. PeSTO's piece-square tables, in every release up to 1.11.0, are
+  gone. The scan records are `analysis/b113_originality_2026-11-18.md` and
+  `analysis/c1012_originality_2026-12-13.md`.
   Rarog, the oracle and Triumviratus need no disclosure: Rarog is the
   maintainer's own engine, the oracle never ships, and Triumviratus gave
   mechanisms and lessons only.

@@ -4880,6 +4880,11 @@ has lost games in both engines (BAS-X02).
       exclude a loss, the 4T check sibling-free. Cut through A.8.6's
       tag-driven flow, after B.11.3's scans are repeated on the candidate
       (PLAN §5).
+      - **Scans repeated 2026-12-13**
+        (`analysis/c1012_originality_2026-12-13.md`): nothing needs more than
+        naming, and README's acknowledgements are brought up to date.
+      - **Registered 2026-12-13, maintainer-run:** the SPRT as BAS-S72, the
+        two direction checks as BAS-M40, by `tools/run_c1012_gates.py`.
     - [x] **C.10.6** `[V]` The clock under `movestogo`: time-loss read (ANY TIME)
       Added 2026-11-30 (maintainer; `analysis/rarog_import_2026-11-30.md`
       §3.6, §3.7 and §5 B, after Rarog's D.20 and D.22). Out of turn: it
@@ -4998,7 +5003,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.10.12 | RESEARCH | M | Not started; the board is in |
+| C.10.12 | GAME_GATE | M | Scans done, candidate pinned; BAS-S72 and BAS-M40 await the maintainer's games, then the release commit |
 
 ## Phase D — Clock, threads, tablebases
 

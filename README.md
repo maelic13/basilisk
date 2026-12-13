@@ -298,7 +298,8 @@ it come from other people's published work:
 
 - **Stockfish** (GPL-3, the Stockfish developers). Basilisk's search is a
   reimplementation of Stockfish's design: its search, transposition table,
-  histories, move ordering and time management follow Stockfish 19. Many
+  histories, move ordering and time management follow Stockfish 19, and the
+  move generator lists moves in Stockfish's order. Many
   search constants started from Stockfish's values; most have since been
   refitted for Basilisk, and some are still Stockfish's. The time manager's
   formula and constants are Stockfish's, as are a few small tables in the
@@ -306,12 +307,14 @@ it come from other people's published work:
   Stockfish's, as does the technique for mating a lone king with a queen or
   a rook, with its tables. The scale of printed scores is Stockfish's
   win-rate model, with constants fitted on Basilisk's own games. A few small
-  utility routines stay close to Stockfish's code. Classical Stockfish (`9587eeeb`) is the form of
-  Basilisk's classical evaluation, with its parameter values refitted on
-  Basilisk's own games (`src/eval_rb_params.h`); the remaining fixed
-  structure constants copied from that form are tracked in
+  utility routines stay close to Stockfish's code. The evaluation is built in
+  the form of classical Stockfish's (`9587eeeb`). Its weights started from
+  Stockfish's and were refitted on Basilisk's own games
+  (`src/eval_rb_params.h`), which left a few of them unchanged. The fixed
+  numbers of that form, such as the piece values that count material, were
+  partly retuned in games, and the rest are Stockfish's;
   [tools/diag/rb_structure_constants.tsv](tools/diag/rb_structure_constants.tsv)
-  until C.7 replaces them.
+  lists them all.
 - **PeSTO** (Ronald Friederich, published on the Chess Programming Wiki under
   CC BY-SA 3.0). Releases up to 1.11.0 used piece-square tables derived
   from PeSTO's; later versions no longer do.
