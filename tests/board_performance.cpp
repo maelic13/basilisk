@@ -95,10 +95,10 @@ inline void keep_alive(const void* p) { (void)p; }
 static uint64_t perft(Board& b, int depth) {
     if (depth == 0) return 1;
 
+    if (depth == 1) return static_cast<uint64_t>(b.count_legal());
+
     MoveList ml;
     b.gen_legal(ml);
-
-    if (depth == 1) return static_cast<uint64_t>(ml.size());
 
     uint64_t nodes = 0;
     for (Move m : ml) {

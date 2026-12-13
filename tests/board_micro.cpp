@@ -61,7 +61,7 @@ struct Inputs {
     // belongs to it.
     std::vector<MoveList> legal;
     std::vector<std::pair<uint32_t, Move>> all_moves;   // every legal move
-    std::vector<std::pair<uint32_t, Move>> captures;    // the capture stage's moves
+    std::vector<std::pair<uint32_t, Move>> captures;    // the tactical moves
     std::vector<std::pair<uint32_t, Move>> quiets;      // the quiet moves
     std::vector<std::pair<uint32_t, Move>> table_moves; // candidates for the table-move test
     std::vector<uint32_t> not_in_check;                  // boards whose side to move is not in check
@@ -89,7 +89,9 @@ std::vector<std::string> read_fens(const char* path, Oracle& oracle) {
     return fens;
 }
 
-bool capture_stage(const Board& b, Move m) { return is_capture_stage(b, m); }
+// The cross-engine contract's tactical moves: captures and every promotion.
+// The board's own capture stage leaves a push's underpromotions to the quiets.
+bool tactical(const Board& b, Move m) { return is_capture_stage(b, m) || move_type(m) == PROMOTION; }
 
 Inputs build_inputs(const std::vector<std::string>& fens) {
     Inputs in;
@@ -108,7 +110,7 @@ Inputs build_inputs(const std::vector<std::string>& fens) {
         if (!in.boards[i].is_in_check()) in.not_in_check.push_back(i);
         for (Move m : in.legal[i]) {
             in.all_moves.emplace_back(i, m);
-            (capture_stage(in.boards[i], m) ? in.captures : in.quiets).emplace_back(i, m);
+            (tactical(in.boards[i], m) ? in.captures : in.quiets).emplace_back(i, m);
         }
     }
     // The table-move test meets the node's own moves and, after a key
@@ -234,6 +236,43 @@ Pass gives_check(Inputs& in) {
     return p;
 }
 
+// The same generators on a position just reached: nothing a node's queries
+// share is known yet, and the move and its take-back are in the figure.
+Pass child_legal(Inputs& in) {
+    Pass p{0, 0};
+    MoveList ml;
+    for (const auto& [i, m] : in.all_moves) {
+        Board& b = in.boards[i];
+        b.make_move(m);
+        ml.reset();
+        b.gen_legal(ml);
+        keep(&ml);
+        p.sum = p.sum * 31 + uint64_t(ml.size());
+        b.unmake_move(m);
+        p.ops += 1;
+    }
+    return p;
+}
+
+Pass child_staged(Inputs& in) {
+    Pass p{0, 0};
+    MoveList caps, quiets;
+    for (const auto& [i, m] : in.all_moves) {
+        Board& b = in.boards[i];
+        b.make_move(m);
+        caps.reset();
+        quiets.reset();
+        b.gen_legal_captures(caps);
+        b.gen_legal_quiets(quiets);
+        keep(&caps);
+        keep(&quiets);
+        p.sum = p.sum * 31 + uint64_t(caps.size()) * 256 + uint64_t(quiets.size());
+        b.unmake_move(m);
+        p.ops += 1;
+    }
+    return p;
+}
+
 // What Stockfish's StateInfo holds for a node, in Basilisk's per-call form:
 // the squares from which each piece type checks the enemy king, and the
 // checkers of the side to move.
@@ -243,8 +282,8 @@ Pass check_info(Inputs& in) {
         const Color us = b.turn();
         Bitboard s = 0;
         for (PieceType pt : {PAWN, KNIGHT, BISHOP, ROOK, QUEEN})
-            s ^= b.check_squares(pt, us) * (uint64_t(pt) * 2 + 1);
-        s ^= b.attackers_to(b.king_square(us), b.all_pieces(), ~us);
+            s ^= b.check_squares(pt) * (uint64_t(pt) * 2 + 1);
+        s ^= b.attackers_to(b.king_square(us), b.all_pieces()) & b.occupancy_bb(~us);
         keep(s);
         p.sum += s;
         p.ops += 1;
@@ -328,9 +367,9 @@ Pass search_path_perft(SearchPerft& sp) {
 
 // The board's own perft over the same roots: gen_legal, make and unmake.
 uint64_t plain_perft(Board& b, int depth) {
+    if (depth == 1) return uint64_t(b.count_legal());
     MoveList ml;
     b.gen_legal(ml);
-    if (depth == 1) return uint64_t(ml.size());
     uint64_t n = 0;
     for (Move m : ml) {
         b.make_move(m);
@@ -415,6 +454,8 @@ int main(int argc, char** argv) {
         {"gives_check", "moves", [&] { return gives_check(in); }},
         {"check_info", "positions", [&] { return check_info(in); }},
         {"table_move_test", "moves", [&] { return table_move_test(in); }},
+        {"child_legal", "moves", [&] { return child_legal(in); }},
+        {"child_staged", "moves", [&] { return child_staged(in); }},
         {"search_perft", "leaves", [&] { return search_path_perft(*sp); }},
         {"board_perft", "leaves", [&] { return board_perft(*sp); }},
     };
@@ -467,13 +508,22 @@ int main(int argc, char** argv) {
     // promotions, on the positions not in check; and the generator's total.
     uint64_t quiet_legal = 0, quiet_generated = 0;
     for (uint32_t i : in.not_in_check) {
-        for (Move m : in.legal[i]) quiet_legal += capture_stage(in.boards[i], m) ? 0u : 1u;
+        for (Move m : in.legal[i]) quiet_legal += tactical(in.boards[i], m) ? 0u : 1u;
         MoveList ml;
         in.boards[i].gen_legal_quiets(ml);
         quiet_generated += uint64_t(ml.size());
     }
     std::printf("semantic quiet_positions %zu\n", in.not_in_check.size());
     std::printf("semantic quiet %llu\n", (unsigned long long)quiet_legal);
+    uint64_t captures_generated = 0;
+    for (const Board& b : in.boards) {
+        MoveList ml;
+        b.gen_legal_captures(ml);
+        captures_generated += uint64_t(ml.size());
+    }
+    if (captures_generated != in.captures.size())
+        std::printf("noncomparable capture_gen %llu of %zu\n", (unsigned long long)captures_generated,
+                    in.captures.size());
     if (quiet_generated != quiet_legal)
         std::printf("noncomparable quiet_gen %llu of %llu\n", (unsigned long long)quiet_generated,
                     (unsigned long long)quiet_legal);

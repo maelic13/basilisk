@@ -69,8 +69,7 @@ and next step).
   is the estimate at the stop rather than a precise size), while searching
   8.8% fewer nodes on the standard depth-13 benchmark. On the 480 won
   endgames it converts 439, 450 and 462 at the three search sizes, and
-  discarded fewer half points in the gate games (98 against 109). The
-  `bench` fingerprint is now **3,450,032**.
+  discarded fewer half points in the gate games (98 against 109).
 - Scores now mean the same thing at every stage of a game: **+1.00 is an even
   chance of winning**, as in Stockfish. Until now Basilisk printed its own
   internal units, and the same number stood for a much smaller advantage in
@@ -78,6 +77,16 @@ and next step).
   in the middlegame, or +2.26 in an endgame, now shows as +1.00. The scale
   was fitted on 5,544 of Basilisk's own games. Mates and tablebase results
   print as before, and the moves are unchanged.
+- The board, the part of the engine that knows where the pieces stand and
+  which moves are legal, was written again from scratch. Basilisk searches
+  about **9% more positions per second** on one thread, and about 7% more on
+  the oldest processors it supports. It also goes through a position's moves
+  in the order Stockfish does, which decides between moves that look equally
+  good, so it will not always play the move it played before. Against the
+  version before this change it measured **+11.9 ± 4.9 Elo** at `3+0.03`
+  (6,064 games, a sequential test stopped when it was sure, so the figure is
+  the estimate at the stop rather than a precise size). The `bench`
+  fingerprint is now **3,175,461**.
 
 ---
 

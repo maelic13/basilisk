@@ -11,7 +11,7 @@ in `docs/PROCESS.md`; where the engine stands is PLAN §1.
 | Item | Value |
 |---|---|
 | Released baseline | **1.11.0** on `master`, tagged `v1.11.0` (2026-11-18), `bench 13` 4,777,412 |
-| Bench fingerprint | **3,450,032** (`bench 13`, since C.8.6's joint search fit on the new evaluation, baked in `5d90d0b` and kept by BAS-S70; 3,781,256 after C.6's tuned structure constants, baked in `bb522d9` and kept by BAS-E70; 3,525,148 after C.3.6's refit R on corpus C, baked in `1f07c8e` and kept by BAS-E66; 3,880,333 after C.3.5's flip of `EVAL_REBUILD` to default `ON` (`e60aa45`); `3,359,329` after C.2.8's whole-surface refit `cbc3676`; 4,392,040 after the top-tier repair `cd4e453`; 4,777,412 before it; HISTORY's 1.11.0 record lists the earlier counts) |
+| Bench fingerprint | **3,175,461** (`bench 13`, since C.10.9's board and its move order, `07ac93c`, kept by BAS-S71; 3,450,032 after C.8.6's joint search fit on the new evaluation, baked in `5d90d0b` and kept by BAS-S70; 3,781,256 after C.6's tuned structure constants, baked in `bb522d9` and kept by BAS-E70; 3,525,148 after C.3.6's refit R on corpus C, baked in `1f07c8e` and kept by BAS-E66; 3,880,333 after C.3.5's flip of `EVAL_REBUILD` to default `ON` (`e60aa45`); `3,359,329` after C.2.8's whole-surface refit `cbc3676`; 4,392,040 after the top-tier repair `cd4e453`; 4,777,412 before it; HISTORY's 1.11.0 record lists the earlier counts) |
 | Active experiment | None running |
 | Long job | None |
 | Next release | **1.12.0** after C (C.10), then 1.13.0 after E; **2.0.0** is the first NNUE release |
@@ -36,7 +36,7 @@ not measured rankings.
 
 <!-- BEGIN GENERATED FROM docs/PLAN.md by `python tools/diag/check_roadmap.py --write-guide`; edit PLAN, not this block -->
 
-**Next step:** **C.10.5** `[M]` The 1.12.0 cut — Claude Sonnet
+**Next step:** **C.10.12** `[M]` The 1.12.0 cut — Claude Sonnet
 
 ### Phase A — Reset: documents, harness, instruments, baselines (EXTENDED)
 
@@ -132,7 +132,11 @@ the six-stage gating shape), are in
     - [x] **C.10.1** `[I1]` Reported score and WDL in Stockfish's form
     - [x] **C.10.3** `[R2]` Remote inventory and the ruling
     - [x] **C.10.4** `[I1]` The remote clean-up
-    - [ ] **C.10.5** `[M]` The 1.12.0 cut
+    - [x] **C.10.8** `[R2]` The board beside Manta's and Rarog's
+    - [x] **C.10.9** `[I2]` The new board, from scratch
+    - [x] **C.10.10** `[I2]` The new board in the engine
+    - [x] **C.10.11** `[V]` The new board's speed and its gate
+    - [ ] **C.10.12** `[M]` The 1.12.0 cut
     - [x] **C.10.6** `[V]` The clock under `movestogo`: time-loss read (ANY TIME)
     - [x] **C.10.7** `[I1]` The even share under `movestogo` (ANY TIME)
 

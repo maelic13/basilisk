@@ -41,8 +41,9 @@ class ChargeTests(unittest.TestCase):
         self.assertEqual(rule("basilisk").charge(chain)[0], "search.score_quiets")
 
     def test_the_same_code_lands_in_one_unit_whether_or_not_it_was_inlined(self):
-        inlined = [("see_ge", SRC + "board.cpp", 1760), ("score_quiets", SRC + "move_picker_core.cpp", 113)]
-        outlined = [("basilisk::Board::see_ge(unsigned short, int) const", SRC + "board.cpp", 1760)]
+        inlined = [("see_ge", SRC + "board.h", 440), ("score_quiets", SRC + "move_picker_core.cpp", 113)]
+        outlined = [("bool basilisk::Board::see_exchange<false>(basilisk::Square, unsigned long long, int) const",
+                     SRC + "see.cpp", 40)]
         self.assertEqual(rule("basilisk").charge(inlined)[0], "board.see")
         self.assertEqual(rule("basilisk").charge(outlined)[0], "board.see")
 

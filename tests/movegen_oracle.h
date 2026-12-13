@@ -25,6 +25,10 @@
 namespace test_oracle {
 
 
+inline bool attacked(const Board& b, Square s, Color by) {
+    return (b.attackers_to(s, b.all_pieces()) & b.occupancy_bb(by)) != 0;
+}
+
 // Castling-rights helpers. Deliberately re-stated here rather than exported
 // from Board.cpp: the oracle's whole value is being an independent
 // implementation, so it does not borrow the engine's internals (8.6.2b).
@@ -64,12 +68,14 @@ inline void gen_pseudo_legal(const Board& b, std::vector<Move>& moves) {
     // writable redundant Board state.
     const Color&    side_to_move    = b.turn();
     const Bitboard& all_occ         = b.all_pieces();
-    const auto&     occupancy       = b.occupancies();
-    const auto&     pieces          = b.piece_bitboards();
+    const Bitboard  occupancy[]     = {b.occupancy_bb(WHITE), b.occupancy_bb(BLACK)};
+    Bitboard        pieces[NCOLORS][PIECE_TYPE_NB];
+    for (int c = 0; c < NCOLORS; ++c)
+        for (int pt = 0; pt < PIECE_TYPE_NB; ++pt)
+            pieces[c][pt] = b.piece_bb(c, pt);
     const Square&   ep_sq           = b.ep_square();
-    const auto&     king_sq         = b.king_squares();
     const int&      castling_rights = b.castling();
-    (void)king_sq; (void)castling_rights;
+    (void)castling_rights;
 
     Color us   = side_to_move;
     Color them = ~us;
@@ -221,7 +227,7 @@ inline void gen_pseudo_legal(const Board& b, std::vector<Move>& moves) {
 
     // ---- King ----
     {
-        int from = king_sq[us];
+        int from = b.king_square(us);
         Bitboard att = KingAttacks[from] & ~friendly;
         while (att) {
             int to = pop_lsb(att);
@@ -232,31 +238,31 @@ inline void gen_pseudo_legal(const Board& b, std::vector<Move>& moves) {
         if (us == WHITE) {
             if (can_castle_kingside(b, WHITE)
                 && !(all_occ & ((sq_bb(F1) | sq_bb(G1))))
-                && !b.is_square_attacked(E1, BLACK)
-                && !b.is_square_attacked(F1, BLACK)
-                && !b.is_square_attacked(G1, BLACK)) {
+                && !attacked(b, E1, BLACK)
+                && !attacked(b, F1, BLACK)
+                && !attacked(b, G1, BLACK)) {
                 moves.push_back(make_castling(E1, G1));
             }
             if (can_castle_queenside(b, WHITE)
                 && !(all_occ & (sq_bb(B1) | sq_bb(C1) | sq_bb(D1)))
-                && !b.is_square_attacked(E1, BLACK)
-                && !b.is_square_attacked(D1, BLACK)
-                && !b.is_square_attacked(C1, BLACK)) {
+                && !attacked(b, E1, BLACK)
+                && !attacked(b, D1, BLACK)
+                && !attacked(b, C1, BLACK)) {
                 moves.push_back(make_castling(E1, C1));
             }
         } else {
             if (can_castle_kingside(b, BLACK)
                 && !(all_occ & (sq_bb(F8) | sq_bb(G8)))
-                && !b.is_square_attacked(E8, WHITE)
-                && !b.is_square_attacked(F8, WHITE)
-                && !b.is_square_attacked(G8, WHITE)) {
+                && !attacked(b, E8, WHITE)
+                && !attacked(b, F8, WHITE)
+                && !attacked(b, G8, WHITE)) {
                 moves.push_back(make_castling(E8, G8));
             }
             if (can_castle_queenside(b, BLACK)
                 && !(all_occ & (sq_bb(B8) | sq_bb(C8) | sq_bb(D8)))
-                && !b.is_square_attacked(E8, WHITE)
-                && !b.is_square_attacked(D8, WHITE)
-                && !b.is_square_attacked(C8, WHITE)) {
+                && !attacked(b, E8, WHITE)
+                && !attacked(b, D8, WHITE)
+                && !attacked(b, C8, WHITE)) {
                 moves.push_back(make_castling(E8, C8));
             }
         }
@@ -268,12 +274,14 @@ inline void gen_pseudo_legal_captures(const Board& b, std::vector<Move>& moves) 
     // writable redundant Board state.
     const Color&    side_to_move    = b.turn();
     const Bitboard& all_occ         = b.all_pieces();
-    const auto&     occupancy       = b.occupancies();
-    const auto&     pieces          = b.piece_bitboards();
+    const Bitboard  occupancy[]     = {b.occupancy_bb(WHITE), b.occupancy_bb(BLACK)};
+    Bitboard        pieces[NCOLORS][PIECE_TYPE_NB];
+    for (int c = 0; c < NCOLORS; ++c)
+        for (int pt = 0; pt < PIECE_TYPE_NB; ++pt)
+            pieces[c][pt] = b.piece_bb(c, pt);
     const Square&   ep_sq           = b.ep_square();
-    const auto&     king_sq         = b.king_squares();
     const int&      castling_rights = b.castling();
-    (void)king_sq; (void)castling_rights;
+    (void)castling_rights;
 
     Color us   = side_to_move;
     Color them = ~us;

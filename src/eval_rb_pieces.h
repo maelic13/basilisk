@@ -30,8 +30,7 @@ struct Maps {
 // The pieces of either colour that alone stand between s and one of
 // `sliders` aligned with it (removing one would expose s).
 inline Bitboard slider_blockers(const Board& b, Bitboard sliders, Square s) {
-    const Bitboard snipers = ((rook_attacks(s, 0) & (pieces(b, QUEEN) | pieces(b, ROOK)))
-                            | (bishop_attacks(s, 0) & (pieces(b, QUEEN) | pieces(b, BISHOP)))) & sliders;
+    const Bitboard snipers = ((RookRays[s] & b.pieces(QUEEN, ROOK)) | (BishopRays[s] & b.pieces(QUEEN, BISHOP))) & sliders;
     const Bitboard occupancy = b.all_pieces() ^ snipers;
     Bitboard blockers = 0;
     for (Bitboard sn = snipers; sn; ) {
@@ -161,7 +160,7 @@ Score piece_terms(const Board& b, const PawnEntry& e, Maps& m) {
                 RB_TR2(BishopPawns, 0, -SG * bad);
 
                 // Their pawns on its diagonals, through everything.
-                const int xrayed = popcount(bishop_attacks(s, 0) & b.piece_bb(Them, PAWN));
+                const int xrayed = popcount(BishopRays[s] & b.piece_bb(Them, PAWN));
                 score -= Score{p.bishop_xray_pawns_mg, p.bishop_xray_pawns_eg} * xrayed;
                 RB_TR2(BishopXrayPawns, 0, -SG * xrayed);
 

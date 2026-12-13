@@ -43,6 +43,12 @@ applied only after the ablation patch that went with the 33. A record that
 names one of them is read at `0108b1b`, the last `master` commit that holds
 them all: `git show 0108b1b:<path>`.
 
+The board trace left the same day with C.10.10: the recorder
+(`src/board_trace.cpp`, `src/board_trace.h`, `src/board_trace_format.h`), its
+replay (`tests/board_replay.cpp`, `tests/board_replay_check.cmake`,
+`tools/diag/board_replay_run.py`) and the `BASILISK_BOARD_TRACE` option. They
+are read at `91ae659`.
+
 ## Preserved commits
 
 Commits kept only because no tracked recipe can replace them. None is
@@ -613,6 +619,11 @@ the rest of the node beside Stockfish 16's, and C.10.6, the clock under
 `movestogo`, marked `(ANY TIME)`. C.4.5 is the number the table above
 moved to C.5.5, so a record dated before 2026-11-28 that says C.4.5 means
 C.5.5. C.10.2 stays retired.
+
+Added in Phase C on 2026-12-13 (the maintainer's decision): C.10.8 to
+C.10.11, the new board, ahead of the cut, which moves from C.10.5 to
+C.10.12. C.10.5 is retired; a record dated before this that says C.10.5
+means the cut.
 
 Moved in Phase C on 2026-12-03 (C.4.5's close,
 `analysis/c45_node_split_2026-12-02.md` §16 and §18; the maintainer's

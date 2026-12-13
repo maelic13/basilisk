@@ -1,56 +1,68 @@
 diff --git a/hybrid/basilisk_bridge.cpp b/hybrid/basilisk_bridge.cpp
-index 468c8bf..32e6e51 100644
+index 468c8bf..3148e4e 100644
 --- a/hybrid/basilisk_bridge.cpp
 +++ b/hybrid/basilisk_bridge.cpp
-@@ -21,6 +21,35 @@
+@@ -21,6 +21,30 @@
  #include "types.h"
  #include "zobrist.h"
  
-+// Basilisk 1.10 made Board's state private (one writer keeps its redundant
-+// representations coherent). The oracle must still not edit src/, and a FEN
-+// round trip per evaluation would tax the oracle's speed in an equal-time
-+// measurement. Explicit template instantiation may name private members
-+// ([temp.spec.general]), so these tags yield member pointers to exactly the
-+// fields below, at zero runtime cost. conformance_test.cpp checks every result
-+// against a board built by Basilisk's own try_set_fen().
++// Board's state is private: one writer keeps its redundant representations
++// coherent. The oracle must still not edit src/, and a FEN round trip per
++// evaluation would tax its speed in an equal-time measurement. Explicit
++// template instantiation may name private members ([temp.spec.general]), so
++// these tags yield member pointers to exactly the fields below, at zero
++// runtime cost. conformance_test.cpp checks every result against a board
++// built by Basilisk's own try_set_fen().
 +namespace board_access {
-+template <typename Tag, typename Tag::type Member>
++template <typename Tag, auto Member>
 +struct Grant {
-+    friend typename Tag::type get(Tag) { return Member; }
++    friend constexpr auto get(Tag) { return Member; }
 +};
-+template <typename T>
-+using MemberPtr = T Board::*;
-+#define BASILISK_BRIDGE_FIELD(tag, type_, member)                              \
-+    struct tag { using type = MemberPtr<type_>; friend type get(tag); };       \
++#define BASILISK_BRIDGE_FIELD(tag, member)                                     \
++    struct tag { friend constexpr auto get(tag); };                            \
 +    template struct Grant<tag, &Board::member>;
-+BASILISK_BRIDGE_FIELD(Pieces,     Bitboard[NCOLORS][PIECE_TYPE_NB], pieces)
-+BASILISK_BRIDGE_FIELD(Occupancy,  Bitboard[NCOLORS],                occupancy)
-+BASILISK_BRIDGE_FIELD(AllOcc,     Bitboard,                         all_occ)
-+BASILISK_BRIDGE_FIELD(BoardSq,    Piece[SQUARE_NB],                 board_sq)
-+BASILISK_BRIDGE_FIELD(KingSq,     Square[NCOLORS],                  king_sq)
-+BASILISK_BRIDGE_FIELD(SideToMove, Color,                            side_to_move)
-+BASILISK_BRIDGE_FIELD(Castling,   int,                              castling_rights)
-+BASILISK_BRIDGE_FIELD(Rule50,     int,                              halfmove_clock)
-+BASILISK_BRIDGE_FIELD(PawnKey,    Key,                              pawn_key)
++BASILISK_BRIDGE_FIELD(ByType,     by_type_)
++BASILISK_BRIDGE_FIELD(ByColor,    by_color_)
++BASILISK_BRIDGE_FIELD(Mailbox,    mailbox_)
++BASILISK_BRIDGE_FIELD(KingSq,     king_sq_)
++BASILISK_BRIDGE_FIELD(SideToMove, stm_)
++BASILISK_BRIDGE_FIELD(St,         st_)
 +#undef BASILISK_BRIDGE_FIELD
 +} // namespace board_access
 +
  namespace BasiliskBridge {
  namespace {
  
-@@ -78,46 +107,55 @@ std::int32_t evaluate(const std::uint64_t* pieces,
-     // plausible-looking values that could mask a mistake. evaluate_fen() below
-     // is the reference that holds this claim to account.
- 
-+    using namespace board_access;
-+    auto& b_pieces    = b.*get(Pieces{});
-+    auto& b_occupancy = b.*get(Occupancy{});
-+    auto& b_board_sq  = b.*get(BoardSq{});
-+    auto& b_king_sq   = b.*get(KingSq{});
+@@ -71,53 +95,66 @@ std::int32_t evaluate(const std::uint64_t* pieces,
+     // byte for byte.
+     //
+     // The set of fields written here is not a guess. evaluate() and everything
+-    // it calls read exactly: pieces, occupancy, all_occ, board_sq, king_sq,
+-    // side_to_move, halfmove_clock, castling_rights and pawn_key. ep_sq,
+-    // checkers, hash, minor_key, nonpawn_key, ply and the move history are
+-    // never consulted, so they are left alone rather than filled with
+-    // plausible-looking values that could mask a mistake. evaluate_fen() below
+-    // is the reference that holds this claim to account.
++    // it calls read exactly: the bitboards by type and by colour, the mailbox,
++    // the kings' squares, the side to move, the rule-50 count, the castling
++    // rights, the pawn key, the table sums and, found on demand from these,
++    // the blockers. The en-passant square, the checkers, the other keys and
++    // the earlier positions are never consulted, so they are left alone rather
++    // than filled with plausible-looking values that could mask a mistake.
++    // evaluate_fen() below is the reference that holds this claim to account.
 +
++    using namespace board_access;
++    auto& by_type  = b.*get(ByType{});
++    auto& by_color = b.*get(ByColor{});
++    auto& mailbox  = b.*get(Mailbox{});
++    auto& king_sq  = b.*get(KingSq{});
++    auto& st       = *(b.*get(St{}));
+ 
      for (int sq = 0; sq < SQUARE_NB; ++sq)
 -        b.board_sq[sq] = NO_PIECE;
-+        b_board_sq[sq] = NO_PIECE;
++        mailbox[sq] = NO_PIECE;
++    for (int pt = 0; pt <= KING; ++pt)
++        by_type[pt] = 0ULL;
  
      Key pawn_key = 0ULL;
  
@@ -58,36 +70,39 @@ index 468c8bf..32e6e51 100644
          Bitboard side_occ = 0ULL;
  
 -        b.pieces[c][NO_PIECE_TYPE] = 0ULL;
-+        b_pieces[c][NO_PIECE_TYPE] = 0ULL;
- 
+-
          for (int pt = PAWN; pt <= KING; ++pt) {
              const Bitboard bb = pieces[c * 6 + pt - 1];
 -            b.pieces[c][pt] = bb;
-+            b_pieces[c][pt] = bb;
++            by_type[pt] |= bb;
              side_occ |= bb;
  
              for (Bitboard scan = bb; scan;) {
                  const int sq = pop_lsb(scan);
 -                b.board_sq[sq] = make_piece(static_cast<Color>(c),
-+                b_board_sq[sq] = make_piece(static_cast<Color>(c),
-                                             static_cast<PieceType>(pt));
+-                                            static_cast<PieceType>(pt));
++                const Piece piece = make_piece(static_cast<Color>(c),
++                                               static_cast<PieceType>(pt));
++                mailbox[sq] = static_cast<std::uint8_t>(piece);
                  if (pt == PAWN)
-                     pawn_key ^= Zobrist::PieceKeys[c][PAWN][sq];
+-                    pawn_key ^= Zobrist::PieceKeys[c][PAWN][sq];
++                    pawn_key ^= Zobrist::PieceKeys[piece][sq];
              }
          }
  
 -        b.occupancy[c] = side_occ;
-+        b_occupancy[c] = side_occ;
++        by_color[c] = side_occ;
++        by_type[NO_PIECE_TYPE] |= side_occ;
  
          // Exactly one king per side is required: several evaluation terms
          // index king_sq unconditionally, and the pawn-cache key would collide
          // across genuinely different positions if the board were malformed.
 -        const Bitboard kings = b.pieces[c][KING];
-+        const Bitboard kings = b_pieces[c][KING];
++        const Bitboard kings = pieces[c * 6 + KING - 1];
          if (!kings || more_than_one(kings))
              return EvalError;
 -        b.king_sq[c] = static_cast<Square>(lsb(kings));
-+        b_king_sq[c] = static_cast<Square>(lsb(kings));
++        king_sq[c] = static_cast<std::uint8_t>(lsb(kings));
      }
  
 -    b.all_occ         = b.occupancy[WHITE] | b.occupancy[BLACK];
@@ -95,17 +110,30 @@ index 468c8bf..32e6e51 100644
 -    b.side_to_move    = static_cast<Color>(stm);
 -    b.castling_rights = static_cast<int>(castling);
 -    b.halfmove_clock  = static_cast<int>(rule50);
-+    b.*get(AllOcc{})     = b_occupancy[WHITE] | b_occupancy[BLACK];
-+    b.*get(PawnKey{})    = pawn_key;
-+    b.*get(SideToMove{}) = static_cast<Color>(stm);
-+    b.*get(Castling{})   = static_cast<int>(castling);
-+    b.*get(Rule50{})     = static_cast<int>(rule50);
++    b.*get(SideToMove{}) = stm;
++    st.derived[0] = pawn_key;   // Board::PAWN_KEY
++    st.castling   = castling;
++    st.rule50     = rule50;
++    st.known      = 0;          // the last position's blockers are not this one's
 +    // The board keeps its table sums; the fields above were written behind
 +    // its back, so the sums are built here, as set_fen builds them.
 +    b.rebuild_psq();
-
+ 
      return tls_evaluator.evaluate(b);
  }
+diff --git a/hybrid/build.ps1 b/hybrid/build.ps1
+index 5a49662..9ad3e96 100644
+--- a/hybrid/build.ps1
++++ b/hybrid/build.ps1
+@@ -52,7 +52,7 @@ if ($Jobs -le 0) {
+ # Stockfish's search, and pulling in Basilisk's would only risk confusion
+ # about which search is under test.
+ $basiliskSources = @(
+-    "src\board.cpp", "src\bitboard.cpp", "src\move.cpp",
++    "src\board.cpp", "src\movegen.cpp", "src\see.cpp", "src\bitboard.cpp", "src\move.cpp",
+     "src\attacks.cpp", "src\zobrist.cpp", "src\eval.cpp"
+ ) | ForEach-Object { Join-Path $repoRoot $_ }
+ 
 diff --git a/hybrid/conformance_test.cpp b/hybrid/conformance_test.cpp
 index cd7e9fb..609ab86 100644
 --- a/hybrid/conformance_test.cpp

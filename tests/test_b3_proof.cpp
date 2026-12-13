@@ -336,8 +336,8 @@ static void test_cuckoo_tables_complete() {
                 for (int s2 = s1 + 1; s2 < SQUARE_NB; s2++) {
                     if (!(reach & sq_bb(Square(s2))))
                         continue;
-                    const Key key = Zobrist::PieceKeys[c][pt][s1]
-                                  ^ Zobrist::PieceKeys[c][pt][s2] ^ Zobrist::SideKey;
+                    const Key key = Zobrist::piece_key(Color(c), PieceType(pt), s1)
+                                  ^ Zobrist::piece_key(Color(c), PieceType(pt), s2) ^ Zobrist::SideKey;
                     const Move m = make_move(sq, Square(s2));
                     const int h1 = Zobrist::cuckoo_h1(key), h2 = Zobrist::cuckoo_h2(key);
                     if ((Zobrist::Cuckoo[h1] == key && Zobrist::CuckooMove[h1] == m)

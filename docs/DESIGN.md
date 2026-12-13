@@ -91,6 +91,24 @@ line names where it lives.
   refits them (`tools/wdl_fit.py`). A tool that reads a printed score names
   its unit.
 
+### The board
+- **The order of the generated moves is part of the search.** The picker
+  leaves ties and its unsorted tail in it. It is Stockfish's (`feb944e2`),
+  stated at the head of `src/movegen.cpp` and held by
+  `tests/test_move_order.cpp`. Changing it changes `bench` and owes a gate.
+- **Standard chess only.** The castling squares are fixed.
+- A `State` is two cache lines (`src/board.h`). Make writes the first; the
+  second, the blockers of both kings and the squares that check the enemy's,
+  is filled when first asked, and `known` says what is there. Code that
+  writes a position any other way clears `known`.
+- The en-passant square is set, and enters the key, only when some capture
+  there is legal.
+- The generators write a few slots past the moves they count
+  (`MoveList::CAPACITY`).
+- Outside code reads the board through its accessors. The search oracle's
+  bridge is the one exception (`tools/oracle/bridge-board-access.patch`); a
+  renamed field breaks its build, and its conformance test finds the rest.
+
 ### Endgame scaling
 - `SCALE_NORMAL = 64`, `SCALE_DRAW = 0`, `SCALE_MAX = 128` (amplifies),
   `SCALE_FLOOR = 24` (`src/eval.cpp`).
@@ -149,9 +167,10 @@ line names where it lives.
   must record the policy and never mix with natural-termination evidence.
 - Strength is measured at **3+0.03**, paired UHO openings, normalized Elo,
   **tablebases off** — the harness and the games are blind the same way.
-- **Bench signature** of the accepted head: `bench 13` = **3,450,032**
-  nodes (since C.8.6's joint search fit on the rebuilt evaluation,
-  `5d90d0b`, kept by BAS-S70; 3,781,256 after C.6's tuned structure
+- **Bench signature** of the accepted head: `bench 13` = **3,175,461**
+  nodes (since C.10.9's board and its move order, `07ac93c`, kept by
+  BAS-S71; 3,450,032 after C.8.6's joint search fit on the rebuilt
+  evaluation, `5d90d0b`, kept by BAS-S70; 3,781,256 after C.6's tuned structure
   constants, `bb522d9`, kept by BAS-E70; 3,525,148 after C.3.6's refit on
   corpus C, `1f07c8e`, kept by BAS-E66;
   3,880,333 after C.3.5's flip of `EVAL_REBUILD` to default `ON`,
@@ -185,21 +204,19 @@ The four layers, kept separate (`analysis/endgame_measurement_layers_v1.md`):
 
 ## 5. Performance assumptions
 
-- **The board is about a quarter of a node, and B.7 made it as fast as could
-  be measured** (maintainer decision 2026-11-14). B.7.1 was the defect hunt;
-  the review against Stockfish's and Triumviratus's boards (B.7.2) and the
-  frontier review (`analysis/b7_frontier_review_2026-11-14.md`) replaced a
-  component only where another form measured faster, and kept Basilisk's
-  otherwise. The final figures (B.7.9):
-  - **Speed:** B.7.6's rebuild read +3.21% pooled-PGO NPS [+2.90%, +3.52%]
-    (BAS-P30). No candidate of B.7.7's second round paid (BAS-P31).
-  - **Profile at `bench 13`:** the board is 23.4% of samples (26.9% with
-    its inlined frames): `see_ge` 5.51%, `gives_check` 4.12%, capture
-    generation 3.68%, `make_unmake` 3.37% and 1.46%.
-  - **Against the donors** (contract v3, Basilisk's call mix, BAS-P32):
-    60.7 ns per node, classical Stockfish 61.9, Rarog 69.8, Stockfish 19
-    76.6. Every column a donor leads is work moved into its make or out of
-    the timed column.
+- **The board is about a fifth of a node.** It was written again from nothing
+  in C.10.9 (`analysis/c108_new_board_2026-12-13.md`); B.7's board, which it
+  replaced, had been tuned as far as its layout went.
+  - **On one recorded search** it takes 80.4 ns a node, against 86.7 and 103.2
+    for Rarog's two boards, 96.8 for Manta's and 101.4 for the old one.
+  - **In the engine, at an identical tree,** it reads 7% to 12% more nodes a
+    second on every x86 tier and both compilers (the packet's §6).
+  - **Profile at `bench 13`:** generation about 6%, the exchange test 5.9%,
+    make and unmake 4.4%, everything else the board does about 2%.
+  - **The gain came from asking each question once a node,** not from faster
+    slider lookups: the check squares and the blockers are found once and
+    serve the search, the generator, make and the evaluation. Faster sliders
+    were tried again and lost.
   - **Counters:** the hardware-counter instrument failed its null twice
     (BAS-P28, BAS-P33). At three cycles identical builds read 0.5% apart,
     so cycles per node are no speed verdict. Pooled NPS decides.

@@ -1,265 +1,129 @@
 #include "attacks.h"
-#include <cstring>
+
 #include <cassert>
-#include <algorithm>
 #include <cstdint>
-#if !defined(USE_PEXT)
-#  include "magics.h"   // baked magic constants (non-PEXT tiers)
-#endif
-
-#if defined(USE_PEXT)
-#  include <immintrin.h>
-#endif
-
-Bitboard KnightAttacks[SQUARE_NB];
-Bitboard KingAttacks[SQUARE_NB];
-Bitboard PawnAttacks[NCOLORS][SQUARE_NB];
-
-// ---- Magic bitboard structures ---------------------------------------------
-struct MagicEntry {
-    Bitboard  mask;
-    uint64_t  magic;
-    int       shift;
-    Bitboard* attacks;
-};
-
-static MagicEntry RookMagics[SQUARE_NB];
-static MagicEntry BishopMagics[SQUARE_NB];
-
-// Flat attack tables (rook needs up to 4096 per square = 102400 total;
-// bishop needs up to 512 per square = 5248 total)
-static Bitboard RookTable[102400];
-static Bitboard BishopTable[5248];
+#include <cstdlib>
 
 #if !defined(USE_PEXT)
-// ---- splitmix64 PRNG -------------------------------------------------------
-static uint64_t sm64_state;
-static uint64_t sm64_next() {
-    uint64_t z = (sm64_state += 0x9e3779b97f4a7c15ULL);
+#  include "magics.h"
+#  include <algorithm>
+#  include <vector>
+#endif
+
+alignas(64) SliderSquare Sliders[SQUARE_NB];
+
+namespace {
+
+// One entry per subset of each square's mask.
+constexpr int BISHOP_ENTRIES = 5248;
+constexpr int ROOK_ENTRIES   = 102400;
+alignas(64) Bitboard BishopTable[BISHOP_ENTRIES];
+alignas(64) Bitboard RookTable[ROOK_ENTRIES];
+
+// The attacks from `s` along `steps`, each line up to and including its first
+// blocker.
+Bitboard walk(int s, const int (&steps)[4][2], Bitboard occ) {
+    Bitboard attacks = 0;
+    for (const auto& [dr, df] : steps)
+        for (int r = (s >> 3) + dr, f = (s & 7) + df; r >= 0 && r < 8 && f >= 0 && f < 8; r += dr, f += df) {
+            const Bitboard square = Bitboard(1) << (r * 8 + f);
+            attacks |= square;
+            if (occ & square)
+                break;
+        }
+    return attacks;
+}
+
+// The squares of the lines whose occupancy can shorten them: a line's last
+// square never does.
+Bitboard relevant_mask(int s, const int (&steps)[4][2]) {
+    Bitboard mask = 0;
+    for (const auto& [dr, df] : steps)
+        for (int r = (s >> 3) + dr, f = (s & 7) + df;
+             r + dr >= 0 && r + dr < 8 && f + df >= 0 && f + df < 8; r += dr, f += df)
+            mask |= Bitboard(1) << (r * 8 + f);
+    return mask;
+}
+
+// Calls fn for every subset of `mask`, the empty one first.
+template<class Fn>
+void for_each_subset(Bitboard mask, Fn&& fn) {
+    Bitboard occ = 0;
+    do {
+        fn(occ);
+        occ = (occ - mask) & mask;
+    } while (occ);
+}
+
+#if !defined(USE_PEXT)
+// Fills `table` through `magic`; false when two attack sets meet in one slot.
+bool fill_by_magic(int s, const int (&steps)[4][2], Bitboard mask, std::uint64_t magic, int shift,
+                   Bitboard* table) {
+    if (!magic)
+        return false;
+    std::fill(table, table + (std::size_t(1) << (64 - shift)), Bitboard(0));
+    bool ok = true;
+    for_each_subset(mask, [&](Bitboard occ) {
+        const Bitboard attacks = walk(s, steps, occ);
+        Bitboard& slot = table[(occ * magic) >> shift];
+        if (slot && slot != attacks)
+            ok = false;
+        slot = attacks;
+    });
+    return ok;
+}
+
+std::uint64_t next_random(std::uint64_t& state) {
+    std::uint64_t z = (state += 0x9e3779b97f4a7c15ULL);
     z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9ULL;
     z = (z ^ (z >> 27)) * 0x94d049bb133111ebULL;
     return z ^ (z >> 31);
 }
-static uint64_t sparse64() { return sm64_next() & sm64_next() & sm64_next(); }
 #endif
 
-// ---- Slow attack generators (for magic finding) ----------------------------
-static Bitboard rook_mask(Square sq) {
-    Bitboard mask = 0;
-    int r = rank_of(sq), f = file_of(sq);
-    for (int i = r+1; i <= 6; i++) mask |= 1ULL << (i*8+f);
-    for (int i = r-1; i >= 1; i--) mask |= 1ULL << (i*8+f);
-    for (int i = f+1; i <= 6; i++) mask |= 1ULL << (r*8+i);
-    for (int i = f-1; i >= 1; i--) mask |= 1ULL << (r*8+i);
-    return mask;
+// One line pair of one square; returns the slots it took.
+int init_line(SliderSquare::Line& line, int s, const int (&steps)[4][2], Bitboard* table,
+              [[maybe_unused]] std::uint64_t baked) {
+    const int bits = popcount(relevant_mask(s, steps));
+    line.mask  = relevant_mask(s, steps);
+    line.table = table;
+#if defined(USE_PEXT)
+    for_each_subset(line.mask, [&](Bitboard occ) { table[_pext_u64(occ, line.mask)] = walk(s, steps, occ); });
+#else
+    line.shift = 64 - bits;
+    line.magic = baked;
+    if (!fill_by_magic(s, steps, line.mask, baked, line.shift, table)) {
+        // A stale constant costs start-up time, never correctness.
+        ++g_baked_magic_fallbacks;
+        std::uint64_t state = 1234567890123ULL + std::uint64_t(s);
+        do
+            line.magic = next_random(state) & next_random(state) & next_random(state);
+        while (!fill_by_magic(s, steps, line.mask, line.magic, line.shift, table));
+    }
+#endif
+    return 1 << bits;
 }
 
-static Bitboard bishop_mask(Square sq) {
-    Bitboard mask = 0;
-    int r = rank_of(sq), f = file_of(sq);
-    for (int i=1; r+i<=6 && f+i<=6; i++) mask |= 1ULL << ((r+i)*8+(f+i));
-    for (int i=1; r+i<=6 && f-i>=1; i++) mask |= 1ULL << ((r+i)*8+(f-i));
-    for (int i=1; r-i>=1 && f+i<=6; i++) mask |= 1ULL << ((r-i)*8+(f+i));
-    for (int i=1; r-i>=1 && f-i>=1; i++) mask |= 1ULL << ((r-i)*8+(f-i));
-    return mask;
-}
-
-static Bitboard rook_attacks_slow(Square sq, Bitboard occ) {
-    Bitboard att = 0;
-    int r = rank_of(sq), f = file_of(sq);
-    for (int i=r+1; i<8; i++) { att |= 1ULL<<(i*8+f); if (occ>>( i*8+f)&1) break; }
-    for (int i=r-1; i>=0; i--){ att |= 1ULL<<(i*8+f); if (occ>>(i*8+f)&1) break; }
-    for (int i=f+1; i<8; i++) { att |= 1ULL<<(r*8+i); if (occ>>(r*8+i)&1) break; }
-    for (int i=f-1; i>=0; i--){ att |= 1ULL<<(r*8+i); if (occ>>(r*8+i)&1) break; }
-    return att;
-}
-
-static Bitboard bishop_attacks_slow(Square sq, Bitboard occ) {
-    Bitboard att = 0;
-    int r = rank_of(sq), f = file_of(sq);
-    for (int i=1; r+i<8&&f+i<8; i++) { att|=1ULL<<((r+i)*8+(f+i)); if(occ>>((r+i)*8+(f+i))&1) break; }
-    for (int i=1; r+i<8&&f-i>=0;i++) { att|=1ULL<<((r+i)*8+(f-i)); if(occ>>((r+i)*8+(f-i))&1) break; }
-    for (int i=1; r-i>=0&&f+i<8; i++) { att|=1ULL<<((r-i)*8+(f+i)); if(occ>>((r-i)*8+(f+i))&1) break; }
-    for (int i=1; r-i>=0&&f-i>=0;i++) { att|=1ULL<<((r-i)*8+(f-i)); if(occ>>((r-i)*8+(f-i))&1) break; }
-    return att;
-}
+} // namespace
 
 #if !defined(USE_PEXT)
-// ---- Magic finding ---------------------------------------------------------
-static bool try_magic(Bitboard mask, uint64_t magic, int shift, bool bishop, Square sq,
-                      Bitboard* table, int tableSize) {
-    std::fill(table, table + tableSize, Bitboard(0));
-    Bitboard occ = 0;
-    // Carry-Rippler enumeration of all subsets of mask
-    do {
-        int idx = (int)((occ * magic) >> shift);
-        Bitboard att = bishop ? bishop_attacks_slow(sq, occ) : rook_attacks_slow(sq, occ);
-        if (table[idx] == 0)
-            table[idx] = att;
-        else if (table[idx] != att)
-            return false; // destructive collision
-        occ = (occ - mask) & mask;
-    } while (occ);
-    return true;
-}
-
-// How many squares fell back to the live search because their baked
-// magic failed verification. MUST be 0 in a healthy build (asserted by the
-// baked_magics_cover_every_square test). A nonzero value means the baked
-// constants are stale — startup is slow again, but the fallback keeps play
-// correct.
 int g_baked_magic_fallbacks = 0;
-
-// Validate `magic` against the full occupancy enumeration and, on success,
-// commit it to `entry` + build the real attack table. Returns false on a
-// destructive collision (the magic does not work for this square).
-static bool commit_magic(Bitboard mask, uint64_t magic, int shift, bool bishop, Square sq,
-                         MagicEntry& entry, Bitboard* table, Bitboard* tmp, int tableSize) {
-    if (magic == 0 || !try_magic(mask, magic, shift, bishop, sq, tmp, tableSize))
-        return false;
-    entry.mask    = mask;
-    entry.shift   = shift;
-    entry.magic   = magic;
-    entry.attacks = table;
-    std::memcpy(table, tmp, sizeof(Bitboard) * (size_t)tableSize);
-    return true;
-}
-
-static void find_magic(Square sq, bool bishop, MagicEntry& entry, Bitboard* table) {
-    Bitboard mask = bishop ? bishop_mask(sq) : rook_mask(sq);
-    int n = popcount(mask);
-    int shift = 64 - n;
-    int tableSize = 1 << n;
-
-    Bitboard tmp[4096];
-
-    // Try the baked magic first (the deterministic search result). On
-    // success — always, in a healthy build — the ~1e8-attempt random search
-    // below is skipped entirely, which is the whole startup saving.
-    const uint64_t baked = bishop ? BAKED_BISHOP_MAGICS[sq] : BAKED_ROOK_MAGICS[sq];
-    if (commit_magic(mask, baked, shift, bishop, sq, entry, table, tmp, tableSize))
-        return;
-
-    // Fallback: a stale/invalid baked value drops to the original live search
-    // (correctness preserved; only this square's startup slows).
-    ++g_baked_magic_fallbacks;
-    for (int attempt = 0; attempt < 100000000; attempt++) {
-        uint64_t magic = sparse64();
-        if (popcount((mask * magic) & 0xFF00000000000000ULL) < 6)
-            continue;
-        if (commit_magic(mask, magic, shift, bishop, sq, entry, table, tmp, tableSize))
-            return;
-    }
-    assert(false && "Failed to find magic number");
-}
 #endif
 
-#if defined(USE_PEXT)
-static void init_pext_table(Square sq, bool bishop, MagicEntry& entry, Bitboard* table) {
-    Bitboard mask = bishop ? bishop_mask(sq) : rook_mask(sq);
-
-    entry.mask    = mask;
-    entry.magic   = 0;
-    entry.shift   = 0;
-    entry.attacks = table;
-
-    Bitboard occ = 0;
-    do {
-        size_t idx = static_cast<size_t>(_pext_u64(occ, mask));
-        table[idx] = bishop ? bishop_attacks_slow(sq, occ) : rook_attacks_slow(sq, occ);
-        occ = (occ - mask) & mask;
-    } while (occ);
-}
-#endif
-
-// ---- Public attack functions -----------------------------------------------
-Bitboard bishop_attacks(Square sq, Bitboard occ) {
-    const MagicEntry& e = BishopMagics[sq];
-#if defined(USE_PEXT)
-    return e.attacks[_pext_u64(occ, e.mask)];
-#else
-    return e.attacks[((occ & e.mask) * e.magic) >> e.shift];
-#endif
-}
-
-Bitboard rook_attacks(Square sq, Bitboard occ) {
-    const MagicEntry& e = RookMagics[sq];
-#if defined(USE_PEXT)
-    return e.attacks[_pext_u64(occ, e.mask)];
-#else
-    return e.attacks[((occ & e.mask) * e.magic) >> e.shift];
-#endif
-}
-
-// ---- init_attacks ----------------------------------------------------------
 void init_attacks() {
 #if !defined(USE_PEXT)
-    sm64_state = 1234567890123ULL;
-    g_baked_magic_fallbacks = 0;   // fresh count per (re)init
-#endif
-
-    // Knight attacks
-    for (int s = 0; s < 64; s++) {
-        int r = s >> 3, f = s & 7;
-        Bitboard att = 0;
-        const int dr[] = {-2,-2,-1,-1, 1, 1, 2, 2};
-        const int df[] = {-1, 1,-2, 2,-2, 2,-1, 1};
-        for (int i = 0; i < 8; i++) {
-            int nr = r + dr[i], nf = f + df[i];
-            if (nr >= 0 && nr < 8 && nf >= 0 && nf < 8)
-                att |= 1ULL << (nr * 8 + nf);
-        }
-        KnightAttacks[s] = att;
-    }
-
-    // King attacks
-    for (int s = 0; s < 64; s++) {
-        int r = s >> 3, f = s & 7;
-        Bitboard att = 0;
-        for (int dr = -1; dr <= 1; dr++)
-            for (int df = -1; df <= 1; df++) {
-                if (!dr && !df) continue;
-                int nr = r + dr, nf = f + df;
-                if (nr >= 0 && nr < 8 && nf >= 0 && nf < 8)
-                    att |= 1ULL << (nr * 8 + nf);
-            }
-        KingAttacks[s] = att;
-    }
-
-    // Pawn attacks
-    for (int s = 0; s < 64; s++) {
-        int r = s >> 3, f = s & 7;
-        PawnAttacks[WHITE][s] = 0;
-        PawnAttacks[BLACK][s] = 0;
-        if (r < 7) {
-            if (f > 0) PawnAttacks[WHITE][s] |= 1ULL << (s + 7);
-            if (f < 7) PawnAttacks[WHITE][s] |= 1ULL << (s + 9);
-        }
-        if (r > 0) {
-            if (f > 0) PawnAttacks[BLACK][s] |= 1ULL << (s - 9);
-            if (f < 7) PawnAttacks[BLACK][s] |= 1ULL << (s - 7);
-        }
-    }
-
-    // Bishop magic tables — compute offsets
-    int offset = 0;
-    for (int s = 0; s < 64; s++) {
-#if defined(USE_PEXT)
-        init_pext_table(Square(s), true, BishopMagics[s], BishopTable + offset);
+    g_baked_magic_fallbacks = 0;
+    const std::uint64_t* const bishop_magics = BAKED_BISHOP_MAGICS;
+    const std::uint64_t* const rook_magics   = BAKED_ROOK_MAGICS;
 #else
-        find_magic(Square(s), true, BishopMagics[s], BishopTable + offset);
+    constexpr std::uint64_t none[SQUARE_NB] = {};
+    const std::uint64_t* const bishop_magics = none;
+    const std::uint64_t* const rook_magics   = none;
 #endif
-        offset += 1 << popcount(bishop_mask(Square(s)));
+    int bishop = 0, rook = 0;
+    for (int s = 0; s < SQUARE_NB; ++s) {
+        bishop += init_line(Sliders[s].bishop, s, attack_tables::BISHOP_STEPS, BishopTable + bishop, bishop_magics[s]);
+        rook   += init_line(Sliders[s].rook, s, attack_tables::ROOK_STEPS, RookTable + rook, rook_magics[s]);
     }
-
-    // Rook magic tables
-    offset = 0;
-    for (int s = 0; s < 64; s++) {
-#if defined(USE_PEXT)
-        init_pext_table(Square(s), false, RookMagics[s], RookTable + offset);
-#else
-        find_magic(Square(s), false, RookMagics[s], RookTable + offset);
-#endif
-        offset += 1 << popcount(rook_mask(Square(s)));
-    }
+    assert(bishop == BISHOP_ENTRIES && rook == ROOK_ENTRIES);
 }

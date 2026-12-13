@@ -7,10 +7,10 @@
 
 namespace Zobrist {
 
-Key PieceKeys[NCOLORS][PIECE_TYPE_NB][SQUARE_NB];
+alignas(64) Key PieceKeys[PIECE_CODES][SQUARE_NB];
 Key SideKey;
 Key CastlingKeys[16];
-Key EpKeys[FILE_NB];
+Key EpKeys[SQUARE_NB + 1];
 Key  Cuckoo[CUCKOO_SIZE];
 Move CuckooMove[CUCKOO_SIZE];
 
@@ -42,16 +42,24 @@ void init() {
 
     for (int c = 0; c < NCOLORS; c++)
         for (int pt = 0; pt < PIECE_TYPE_NB; pt++)
-            for (int sq = 0; sq < SQUARE_NB; sq++)
-                PieceKeys[c][pt][sq] = sm64_next_z();
+            for (int sq = 0; sq < SQUARE_NB; sq++) {
+                // The draw for the empty type is made and dropped: it keeps
+                // every other key where it was.
+                const Key key = sm64_next_z();
+                PieceKeys[c * 8 + pt][sq] = pt == NO_PIECE_TYPE ? 0 : key;
+            }
 
     SideKey = sm64_next_z();
 
     for (int i = 0; i < 16; i++)
         CastlingKeys[i] = sm64_next_z();
 
-    for (int f = 0; f < FILE_NB; f++)
-        EpKeys[f] = sm64_next_z();
+    for (int f = 0; f < FILE_NB; f++) {
+        const Key key = sm64_next_z();
+        for (int r = 0; r < RANK_NB; r++)
+            EpKeys[r * 8 + f] = key;
+    }
+    EpKeys[SQ_NONE] = 0;
 
     for (int i = 0; i < CUCKOO_SIZE; i++) {
         Cuckoo[i] = 0;
@@ -65,7 +73,7 @@ void init() {
                     if (!reaches(pt, s1, s2))
                         continue;
                     Move move = make_move(Square(s1), Square(s2));
-                    Key key = PieceKeys[c][pt][s1] ^ PieceKeys[c][pt][s2] ^ SideKey;
+                    Key key = PieceKeys[c * 8 + pt][s1] ^ PieceKeys[c * 8 + pt][s2] ^ SideKey;
                     int i = cuckoo_h1(key);
                     while (true) {
                         std::swap(Cuckoo[i], key);

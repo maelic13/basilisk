@@ -152,9 +152,7 @@ static inline void set_negext(SearchStack* ss, int taken) {
 }
 
 [[maybe_unused]] static bool has_no_legal_move(const Board& board) {
-    MoveList legal;
-    board.gen_legal(legal);
-    return legal.empty();
+    return board.count_legal() == 0;
 }
 
 // Fail-soft throughout, in Stockfish's form: every return is the node's best
@@ -553,9 +551,7 @@ int Searcher::quiescence(int alpha, int beta, int ply, int qply, SearchStack* ss
     // so it takes no blend and may lie on either side of the window.
     if (nm == 0 && type_of(state_.board->captured_piece()) >= KNIGHT
         && !state_.board->has_non_pawn_material(state_.board->turn())) {
-        MoveList legal;
-        state_.board->gen_legal(legal);
-        if (legal.empty()) {
+        if (state_.board->count_legal() == 0) {
             DIAG_COUNT(++state_.diag.qs_stalemates);
             TRACE_DECISION(.event = TraceEvent::QsStalemate, .ply = ply, .depth = 0,
                            .move = MOVE_NONE, .alpha = alpha, .beta = beta,
@@ -1283,9 +1279,7 @@ int Searcher::negamax(int depth, int alpha, int beta, int ply,
         if (ss->tt_pv)
             r += kp.lmr_tt_pv;
 
-        bool is_cap   = captures_piece(*state_.board, m);
-        bool is_promo = (move_type(m) == PROMOTION);
-        [[maybe_unused]] const bool is_quiet = !is_cap && !is_promo;   // read by the trace
+        const bool capture_stage = is_capture_stage(*state_.board, m);
         bool gives_check_known = false;
         bool gives_check = false;
         auto move_gives_check = [&]() {
@@ -1297,7 +1291,7 @@ int Searcher::negamax(int depth, int alpha, int beta, int ply,
         };
 #if defined(BASILISK_TUNE) || defined(BASILISK_DIAGNOSTIC)
         int trace_history = VALUE_NONE;
-        if (state_.trace.enabled() && is_quiet) {
+        if (state_.trace.enabled() && !capture_stage) {
             const PieceType pt = type_of(state_.board->piece_on(from_sq(m)));
             trace_history = main_hist[from_sq(m)][to_sq(m)]
                           + cont_hist_score(ss, hist_piece(state_.board->turn(), pt), Square(to_sq(m)))
@@ -1340,7 +1334,7 @@ int Searcher::negamax(int depth, int alpha, int beta, int ply,
 
             int lmr_depth = depth - 1 - r / 1024;
 
-            if (is_cap || is_promo || move_gives_check()) {
+            if (capture_stage || move_gives_check()) {
                 const PieceType captured = move_type(m) == EN_PASSANT ? PAWN
                                          : type_of(state_.board->piece_on(to));
                 const int capt_hist = hist_.capture.entry[moved_hp][to][captured];
@@ -1373,11 +1367,9 @@ int Searcher::negamax(int depth, int alpha, int beta, int ply,
                 // than a depth-scaled margin. A side giving up its last piece
                 // may be playing for stalemate, so that is spared below 0.
                 const int margin = kp.capt_see_coeff * depth + capt_hist / kp.capt_see_hist_div;
-                const Bitboard pieces = state_.board->piece_bb(state_.board->turn(), KNIGHT)
-                                      | state_.board->piece_bb(state_.board->turn(), BISHOP)
-                                      | state_.board->piece_bb(state_.board->turn(), ROOK)
-                                      | state_.board->piece_bb(state_.board->turn(), QUEEN);
-                const bool last_piece = moved >= KNIGHT && moved <= QUEEN && popcount(pieces) == 1;
+                const Bitboard pieces = state_.board->occupancy_bb(state_.board->turn())
+                                      & ~state_.board->pieces(PAWN, KING);
+                const bool last_piece = moved >= KNIGHT && moved <= QUEEN && !more_than_one(pieces);
                 if ((alpha >= 0 || !last_piece) && !state_.board->see_ge(m, -margin)) {
                     DIAG_COUNT(++state_.diag.capture_see_pruned);
                     if (in_check) DIAG_COUNT(++state_.diag.in_check_capt_see);
@@ -1596,7 +1588,6 @@ int Searcher::negamax(int depth, int alpha, int beta, int ply,
         // history, a quiet's main and nearest continuation histories.
         const PieceType moved_pt = type_of(state_.board->piece_on(from_sq(m)));
         const Square move_to = Square(to_sq(m));
-        const bool capture_stage = is_cap || is_promo;
         int stat_score;
         if (capture_stage) {
             const PieceType captured = move_type(m) == EN_PASSANT ? PAWN
@@ -1874,7 +1865,7 @@ int Searcher::negamax(int depth, int alpha, int beta, int ply,
 
         // A move that did not raise alpha is remembered for the update.
         if (m != alpha_move && move_count <= SearchedMoves::CAPACITY)
-            (is_cap || is_promo ? captures_searched : quiets_searched).push(m);
+            (capture_stage ? captures_searched : quiets_searched).push(m);
 
         if (alpha >= beta) {
             ss->cutoff_cnt += (extension < 2) || is_pv;
