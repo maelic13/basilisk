@@ -4650,6 +4650,29 @@ has lost games in both engines (BAS-X02).
         and that `UCI_ShowWDL` shows the rates.
       - The constants are checked again at E.3, and refitted per network
         at F.6.
+      - **Return 1, 2026-12-13 (BAS-C16): the fitting data.** The tool is
+        built and tested. The fit on BAS-M36's games failed its registered
+        check: scores from −125 to −25 lose up to 0.077 more often than it
+        says. The form assumes an even match, the head lost that one by 15.6
+        Elo, and the miss follows the opponent's strength through zero. No
+        engine code is written.
+        - **A:** the same games, with the opponent's shift fitted and left
+          out of the engine.
+        - **B (recommended):** BAS-S70's games, both arms, the frozen head
+          against the same evaluation. It is even by construction, it is how
+          Stockfish fits its own, it fills all 62 material counts, and F.6
+          can repeat it for a network that has no even opponent. Its cost:
+          it describes a game against an equal that shares the head's
+          errors, so it under-states losses against other engines.
+        - The two are level on held-out games (log loss 0.5470 and 0.5489).
+          The choice moves what +1.00 stands for by about 12%.
+      - **Tools that read the printed score** (BAS-C14's reason against a
+        new scale). Four sort moves by fixed limits in internal units:
+        `replay_read.py` (300), `pgn_time_census.py` (300, 800, 1,500),
+        `won_battery.py` (1,500 and its band) and `scale_ratio.py`. The
+        commit that changes the output names the new unit in each, and D.1
+        reads them in it. `wdl_fit.py --printed-with` turns the games of a
+        rescaled engine back into internal units, for E.3 and F.6.
     - [ ] **C.10.3** `[R2]` Remote inventory and the ruling
       Added 2026-11-26 (maintainer): too much is pushed to the remote,
       some of it things that do not belong there at all, and it leaves
@@ -4850,7 +4873,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.10.1 | RESEARCH | I1 | Not started |
+| C.10.1 | RESEARCH | I1 | Returned 2026-12-13 (BAS-C16): the fitting data; recommended repair B, the maintainer's choice |
 | C.10.3 | RESEARCH | R2 | Not started |
 | C.10.4 | RESEARCH | M | Not started |
 | C.10.5 | RESEARCH | M | Not started |

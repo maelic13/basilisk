@@ -114,6 +114,7 @@ kept so the run can be reproduced from its ledger entry.
 | `diag/canary.py`, `diag/canary_v1.json` | Immutable classical-oracle WAC canaries, built and enforced | B.0 |
 | `diag/scale_ratio.py` | The evaluation scale ratios and the search-minus-static residual | B.0; BAS-C14 |
 | `diag/winrate_fit.py` | Stockfish's win-rate model fitted to Basilisk's own games | BAS-C14 |
+| `wdl_fit.py` | The same model behind the printed score: one engine's moves, a Newton fit for each material count, the calibration in bands of the printed score, intervals over opening pairs, and a check that the engine's source holds the constants | BAS-C16; PLAN C.10.1, E.3, F.6 |
 | `diag/source_census.py` | A mechanical census of the engine source for an architecture review | B.2.0 |
 | `diag/originality_scan.py` | Shared numeric runs, scaled tables and token runs between the engine's source and a donor's (ported from Rarog) | B.11.3; C.10, E.3, F.9 |
 | `diag/uci_probe.py` | Black-box UCI probes for protocol and clock defects | A.8 |
