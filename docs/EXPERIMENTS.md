@@ -811,6 +811,7 @@ not accept any new feature, vector or label policy by themselves.
 | [BAS-C13](experiments/BAS-C13.md) | Tablebase PV lines restored the Stockfish way (1.10.1). | Implemented 2026-09-27; bench unchanged at 14,978,465. |
 | [BAS-C14](experiments/BAS-C14.md) | Displayed-score normalisation (A.8.19). | NO_CHANGE by maintainer decision; WDL deferred |
 | [BAS-C15](experiments/BAS-C15.md) | Frozen before any game, the 1.10.2 ponder-on, Threads 4 smoke run against 1.10.1. | ACCEPTED on judgement at 121 games: 1.10.2 zero failures |
+| [BAS-C16](experiments/BAS-C16.md) | C.10.1: the printed score's scale and the win rates, fitted on the frozen head's games. | registered |
 
 ## 8. Cross-engine evidence imported from Rarog
 
