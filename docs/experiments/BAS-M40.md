@@ -47,3 +47,19 @@
 - (b) `4t`: **+200**, 80% band +155 to +245. No change since 1.11.0 touched
   the threads, and no 4T read exists since.
 - Both pass: 0.99. No fault by the candidate: 0.96.
+
+#### RESULT — appended 2026-12-13, after exposure
+
+**(a) `ltc`: +223.7 Elo, 95% interval [+200.3, +249.0]. It passes.**
+
+- Maintainer-run 2026-12-13, 13 minutes; `tools/results/c1012-ltc/`,
+  `games.pgn` SHA-256 `BF110D30…2618`, manifest
+  `colosseum_match_c1012-ltc_20261213_212919.manifest.txt`.
+- 400 games in 200 complete pairs: W/D/L 251 / 125 / 24, pentanomial
+  [0, 2, 29, 109, 60], +408.1 ± 34.0 nElo. The interval is recomputed from the
+  pentanomial and the PGN recount agrees.
+- No engine fault and no time loss on either side; every game ended normally.
+- 1.12.0 searched 2.25M nodes a second against 1.99M, 541,342 nodes a move
+  against 489,875; mean depth without mate scores 20.58 against 20.25.
+- **The standing endgame audit:** `flagged: none`. Of 400 games 167 reach
+  seven men; 1.12.0 discards 3 half points and 1.11.0 2, all in KRPP-KRP.
