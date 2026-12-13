@@ -63,3 +63,29 @@
   against 489,875; mean depth without mate scores 20.58 against 20.25.
 - **The standing endgame audit:** `flagged: none`. Of 400 games 167 reach
   seven men; 1.12.0 discards 3 half points and 1.11.0 2, all in KRPP-KRP.
+
+**(b) `4t`: +208.7 Elo, 95% interval [+184.9, +234.3]. It passes.**
+
+- Maintainer-run 2026-12-13, 19 minutes; `tools/results/c1012-4t/`,
+  `games.pgn` SHA-256 `8BC99EB1…13D0`, manifest
+  `colosseum_match_c1012-4t_20261213_214432.manifest.txt`. Placement was
+  explicit and sibling-free: twelve even logical CPUs, one a physical core.
+- 400 games in 200 complete pairs: W/D/L 243 / 129 / 28, pentanomial
+  [0, 2, 40, 99, 59], +363.0 ± 34.0 nElo. The interval is recomputed from the
+  pentanomial and the PGN recount agrees.
+- No engine fault and no time loss on either side; every game ended normally.
+- 1.12.0 searched 9.89M nodes a second against 8.79M, 693,604 nodes a move
+  against 634,347; mean depth without mate scores 18.48 against 18.02.
+- **The standing endgame audit:** `flagged: none`. Of 400 games 156 reach
+  seven men; 1.12.0 discards 3 half points and 1.11.0 4.
+
+**Disposition: `COMPLETE`.** Both checks pass. With BAS-S72 they are the whole
+of 1.12.0's licence.
+
+#### PREDICTION CALIBRATION
+
+- (a) +205 (band +165 to +245): held, 19 above the point.
+- (b) +200 (band +155 to +245): held, 9 above the point.
+- Both pass (0.99), no fault (0.96): held.
+- The three reads, +207, +224 and +209, agree inside their intervals: the gain
+  shows no dependence on the clock or on four threads.
