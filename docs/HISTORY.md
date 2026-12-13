@@ -43,6 +43,12 @@ applied only after the ablation patch that went with the 33. A record that
 names one of them is read at `0108b1b`, the last `master` commit that holds
 them all: `git show 0108b1b:<path>`.
 
+The board trace left the same day with C.10.10: the recorder
+(`src/board_trace.cpp`, `src/board_trace.h`, `src/board_trace_format.h`), its
+replay (`tests/board_replay.cpp`, `tests/board_replay_check.cmake`,
+`tools/diag/board_replay_run.py`) and the `BASILISK_BOARD_TRACE` option. They
+are read at `91ae659`.
+
 ## Preserved commits
 
 Commits kept only because no tracked recipe can replace them. None is

@@ -73,3 +73,34 @@
   BAS-P72 +7.16% under load.
 - Dry run accepted: runner pin, manifests, fingerprints and the resolved
   configuration.
+
+#### RESULT — appended 2026-12-13, after exposure
+
+- **The games** (agent-run 2026-12-13, one hour and one minute;
+  `tools/results/c10-sprt/`, `games.pgn` SHA-256 `870F6D03…E74F`): **H1
+  accepted** at game **6,064** (3,032 pairs), LLR +2.947 in [−2.944, +2.944].
+  First-crossing estimate **+11.9 ± 4.9 Elo**, +21.1 ± 8.7 nElo. W/D/L 1,697 /
+  2,877 / 1,490; pentanomial [41, 667, 1439, 814, 71]. No engine fault and no
+  time loss; the independent recount agrees. Thirty games finished after the
+  boundary are kept and not counted.
+- **In the games** the new board searched 2.16M nodes a second against 1.98M
+  (+9%), 150,393 nodes a move against 138,101, at 69.7 and 69.9 ms a move;
+  mean depth without mate scores 16.70 against 16.42.
+- **The standing endgame audit** (`tools/diag/endgame_game_audit.py
+  --candidate`, both Syzygy sets): `flagged: none`. Of 6,064 games 3,776 reach
+  seven men. The new board discarded 114 half points and the old one 127. One
+  game of the new one's ended drawn by repetition from a won position; the old
+  one had none. The new board is furthest behind in `KQP-KQ`, 4 half points
+  over 4 games, swap p = 0.062 and so unflagged; the evaluation is the same on
+  both sides.
+- **Disposition: `ACCEPTED`.** H1 with no hold: the board and its order stay,
+  `bench 13` 3,175,461 is the head's fingerprint, and C.10.8 to C.10.11 close.
+
+#### PREDICTION CALIBRATION
+
+- +9 Elo (band +2 to +16): held, 2.9 above the point. H1 inside the cap
+  (0.80): held.
+- The falsifier did not fire. The order's own effect stays unread: the sum is
+  a little under what the speed alone would give at 2 Elo for each 1%, so a
+  small cost is possible and a large one is not.
+- `CLOSED`.

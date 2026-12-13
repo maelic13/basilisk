@@ -112,7 +112,8 @@ stage.
 
 ### The frozen classical head (C.9, 2026-12-13)
 
-Phase C rebuilt the evaluation; `bench 13` **3,450,032**, not released yet:
+Phase C rebuilt the evaluation; `bench 13` 3,450,032 at the freeze and
+**3,175,461** since C.10.9's board, not released yet:
 - **3602.5** in the HCE frontier field, +199 since 1.11.0's head: second, 2.5
   below Stockfish 16 HCE (BAS-M37), and −15.6 ± 8.0 head to head (BAS-M36).
 - **3607.0** on the four targets' scale at 1T, +191 (BAS-M38).
@@ -4538,8 +4539,10 @@ has lost games in both engines (BAS-X02).
   BAS-M39, BAS-O27, BAS-O28, BAS-E73, BAS-P70):**
   - **The freeze.** `src/`'s evaluation and its constants stay as they are at
     `85b0aab`, `bench 13` **3,450,032**, until the NNUE stage. C.10.1 changes
-    what is printed, not a move. A wrong result or a legality defect still
-    reopens it; a strength idea goes to Phase H.
+    what is printed, not a move. C.10.9's board changes the order of the
+    moves and so the count, to 3,175,461, and not the evaluation. A wrong
+    result or a legality defect still reopens it; a strength idea goes to
+    Phase H.
   - **The aim's meter.**
     - Head to head the head is **−15.6 ± 8.0** against Stockfish 16 HCE
       (BAS-M36, from −12.9 ± 7.9 in BAS-M32). C.6's and C.8's self-play gains
@@ -4859,7 +4862,7 @@ has lost games in both engines (BAS-X02).
       - **Reviewed** by a fresh agent, which compared both boards itself on
         about 546,000 positions: accepted with fixes, all made (the packet's
         §7).
-    - [ ] **C.10.11** `[V]` The new board's speed and its gate
+    - [x] **C.10.11** `[V]` The new board's speed and its gate
       Pooled NPS against the present board decides, on the PGO build; the
       plain build, the four x86 tiers and GCC are read beside it. A board
       that does not win does not ship. The order change then plays its SPRT.
@@ -4867,7 +4870,9 @@ has lost games in both engines (BAS-X02).
         and +7.16% under match load (BAS-P72); on the trees the two engines
         search, +12.27% (BAS-P71). The tiers and GCC read +7% to +12% at one
         tree (the packet's §6).
-      - **The gate is BAS-S71.**
+      - **Closed 2026-12-13: H1** (BAS-S71). +11.9 ± 4.9 Elo at 6,064 games,
+        the estimate at the stop, and the endgame audit clean. The board and
+        its order stay; `bench 13` 3,175,461 is the head's.
     - [ ] **C.10.12** `[M]` The 1.12.0 cut
       It was C.10.5 until 2026-12-13 and C.10.2 until 2026-11-26.
       Licensed as B.11.4 is: an accepted SPRT over the 1.11.0 release at
@@ -4993,8 +4998,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.10.11 | GAME_GATE | V | The speed is read and accepted; BAS-S71 plays |
-| C.10.12 | RESEARCH | M | Not started; waits for the board |
+| C.10.12 | RESEARCH | M | Not started; the board is in |
 
 ## Phase D — Clock, threads, tablebases
 

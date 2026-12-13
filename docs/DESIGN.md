@@ -167,9 +167,10 @@ line names where it lives.
   must record the policy and never mix with natural-termination evidence.
 - Strength is measured at **3+0.03**, paired UHO openings, normalized Elo,
   **tablebases off** — the harness and the games are blind the same way.
-- **Bench signature** of the accepted head: `bench 13` = **3,450,032**
-  nodes (since C.8.6's joint search fit on the rebuilt evaluation,
-  `5d90d0b`, kept by BAS-S70; 3,781,256 after C.6's tuned structure
+- **Bench signature** of the accepted head: `bench 13` = **3,175,461**
+  nodes (since C.10.9's board and its move order, `07ac93c`, kept by
+  BAS-S71; 3,450,032 after C.8.6's joint search fit on the rebuilt
+  evaluation, `5d90d0b`, kept by BAS-S70; 3,781,256 after C.6's tuned structure
   constants, `bb522d9`, kept by BAS-E70; 3,525,148 after C.3.6's refit on
   corpus C, `1f07c8e`, kept by BAS-E66;
   3,880,333 after C.3.5's flip of `EVAL_REBUILD` to default `ON`,
