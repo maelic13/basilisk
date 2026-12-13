@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fit the win-rate model behind the printed score to Basilisk's own games.
 
-    python tools/wdl_fit.py GAMES.pgn [...] --engine NAME [--out FIT.json]
+    python tools/wdl_fit.py GAMES.pgn [...] --engine NAME [NAME] [--out FIT.json]
                             [--bootstrap N] [--check src/win_rate.cpp]
                             [--printed-with src/win_rate.cpp]
 
@@ -17,9 +17,12 @@ clamped to [17, 78] and divided by 58,
 with `a` and `b` cubics. The engine prints `100 v / a(m)`, so +100 is the
 score that wins half the games.
 
-Data: the moves of one engine in Colosseum PGNs. The move's comment `s=` is
-the score the engine printed for the position before it, from its own side,
-and the game's result is read from that side. Left out, and counted: mate
+Data: the moves of the named engines in Colosseum PGNs. The move's comment
+`s=` is the score the engine printed for the position before it, from its own
+side, and the game's result is read from that side. The model is symmetric, so
+the match must be even: a stronger or weaker opponent shifts the two
+thresholds apart. Name both sides of a match between two versions that share
+an evaluation, and their shifts cancel. Left out, and counted: mate
 scores, scores of KNOWN_WIN or more (a verdict, not an estimate), positions
 outside the material range, and games without a result.
 
@@ -94,14 +97,14 @@ def scaled(material) -> np.ndarray:
     return np.clip(np.asarray(material, dtype=float), MATERIAL_MIN, MATERIAL_MAX) / MATERIAL_ANCHOR
 
 
-def read_games(paths, engine: str, printed_with=None) -> Positions:
-    rows = Positions()
+def read_games(paths, engines, printed_with=None) -> Positions:
+    rows, seen = Positions(), set()
     pairs: dict[tuple, int] = {}
     for path in paths:
         with open(path, encoding="utf-8") as handle:
             while (game := chess.pgn.read_game(handle)) is not None:
                 sides = {colour for colour, name in ((chess.WHITE, "White"), (chess.BLACK, "Black"))
-                         if game.headers.get(name) == engine}
+                         if game.headers.get(name) in engines}
                 if not sides:
                     continue
                 white = {"1-0": 1, "0-1": -1, "1/2-1/2": 0}.get(game.headers.get("Result"))
@@ -112,14 +115,15 @@ def read_games(paths, engine: str, printed_with=None) -> Positions:
                        *sorted((game.headers.get("White", ""), game.headers.get("Black", ""))))
                 pair = pairs.setdefault(key, len(pairs))
                 rows.games += 1
+                seen |= {game.headers["White" if side else "Black"] for side in sides}
                 board = game.board()
                 for node in game.mainline():
                     if board.turn in sides:
                         add_move(rows, board, node.comment, white if board.turn else -white, pair,
                                  printed_with)
                     board.push(node.move)
-    if not rows.games:
-        raise Refused(f"no finished game of {engine!r}")
+    if missing := sorted(set(engines) - seen):
+        raise Refused(f"no finished game of {', '.join(missing)}")
     return rows
 
 
@@ -311,7 +315,7 @@ def run(args) -> tuple[dict, int]:
     counts = fit_counts(score, material, outcome, args.min_positions)
     constants = fit_cubics(counts)
     result = {
-        "engine": args.engine,
+        "engines": args.engine,
         "pgn": [{"path": str(p), "sha256": hashlib.sha256(p.read_bytes()).hexdigest()} for p in args.pgn],
         "printed_with": str(args.printed_with) if args.printed_with else None,
         "games": rows.games, "moves": rows.moves, "positions": len(score), "left_out": rows.left_out,
@@ -334,7 +338,7 @@ def run(args) -> tuple[dict, int]:
 
 
 def report(result: dict) -> None:
-    print(f"{result['games']} games, {result['moves']} moves of {result['engine']}: "
+    print(f"{result['games']} games, {result['moves']} moves of {' and '.join(result['engines'])}: "
           f"{result['positions']} positions fitted; left out " +
           ", ".join(f"{name} {n}" for name, n in result["left_out"].items()))
     counts = result["counts"]
@@ -370,7 +374,8 @@ def report(result: dict) -> None:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("pgn", nargs="+", type=Path)
-    parser.add_argument("--engine", required=True, help="the player name whose moves are fitted")
+    parser.add_argument("--engine", required=True, nargs="+", metavar="NAME",
+                        help="the players whose moves are fitted")
     parser.add_argument("--min-positions", type=int, default=1000, help="a material count's least (1000)")
     parser.add_argument("--bootstrap", type=int, default=0, metavar="N", help="draws for the intervals (0: none)")
     parser.add_argument("--printed-with", type=Path, metavar="SOURCE")

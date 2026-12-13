@@ -57,8 +57,8 @@ class Temp(unittest.TestCase):
 class Reader(Temp):
     START = chess.STARTING_FEN
 
-    def read(self, text, engine="us", **keywords):
-        return wf.read_games([self.write("g.pgn", text)], engine, **keywords)
+    def read(self, text, *engines, **keywords):
+        return wf.read_games([self.write("g.pgn", text)], engines or ("us",), **keywords)
 
     def test_each_side_reads_its_own_moves_and_the_result_from_its_side(self):
         text = (game("us", "them", "1-0", self.START, "1. e4 {s=30 d=9 t=1ms} e5 {s=-77 d=9 t=1ms} 2. Nf3 {s=41 d=9}")
@@ -73,6 +73,13 @@ class Reader(Temp):
         rows = self.read(game("us", "us", "1/2-1/2", self.START, "1. e4 {s=3 d=1} e5 {s=-3 d=1}"))
         self.assertEqual(rows.outcome, [0, 0])
         self.assertEqual(rows.score, [3, -3])
+
+    def test_two_named_engines_are_both_read_and_both_must_have_played(self):
+        text = game("us", "them", "1-0", self.START, "1. e4 {s=30 d=9} e5 {s=-77 d=9} 2. Nf3 {s=41 d=9}")
+        rows = self.read(text, "us", "them")
+        self.assertEqual((rows.score, rows.outcome, rows.games), ([30, -77, 41], [1, -1, 1], 1))
+        with self.assertRaisesRegex(wf.Refused, "other"):
+            self.read(text, "us", "other")
 
     def test_the_material_is_the_position_before_the_move(self):
         fen = "4k3/8/8/3r4/8/8/8/QQ1RK3 w - - 0 1"          # the capture leaves 23

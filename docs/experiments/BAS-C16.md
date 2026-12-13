@@ -116,3 +116,22 @@ known wins and 39,073 positions outside the material range.
   much of that the symmetric form can carry.
 - Disposition: RETURNED TO RESEARCH. No engine code is written; the tool and
   its tests stay.
+
+#### RESEARCH AMENDMENT 1 — 2026-12-13, before its fit is run by the tool
+
+The maintainer chose repair B the same day.
+
+- **Data:** BAS-S70's games, `tools/results/c86-sprt/games.pgn` (SHA-256
+  `97f76b55…`), both players read: `basilisk-c86-cand-pext-pgo`, the frozen
+  head's search and evaluation (`bench 13` 3,450,032), and
+  `basilisk-c86-base-pext-pgo`, the same evaluation with the search constants
+  before C.8.6's bake. `3+0.03`, 1T, Hash 64, no adjudication.
+- **Instrument:** `tools/wdl_fit.py --engine` with both names; everything else
+  as registered above.
+- **Rule:** unchanged. Every band between −200 and +200 with 2,000 positions
+  stays within 0.05 of its observed win and loss share, or the leaf returns
+  again. The diagnosis has already seen this fit (worst miss 0.036), so the
+  rule guards the tool's own run; it is no new evidence for B.
+- **Known limit, accepted with B:** the rates describe a game against an equal
+  that shares the head's errors. Against other engines losses run higher at
+  the same score.
