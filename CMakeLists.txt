@@ -287,10 +287,6 @@ target_link_libraries(board_performance_test PRIVATE basilisk_board)
 # (tools/diag/board_micro_run.py runs it).
 add_executable(board_micro_bench tests/board_micro.cpp)
 target_link_libraries(board_micro_bench PRIVATE basilisk_engine)
-# Replays a recorded search's board operations on one Board, the production
-# board, untraced (tools/diag/board_replay_run.py times it).
-add_executable(board_replay tests/board_replay.cpp)
-target_link_libraries(board_replay PRIVATE basilisk_board)
 
 # ---------------------------------------------------------------------------
 # Board correctness tests
@@ -762,7 +758,7 @@ endif()
 # every project-wide guarantee, so keep this list exhaustive.
 set(_ALL_TARGETS
     basilisk_board basilisk_engine basilisk_launcher basilisk_version
-    basilisk board_performance_test board_micro_bench board_replay
+    basilisk board_performance_test board_micro_bench
     test_board test_board_v2 test_move test_tt test_fatal_report test_eval test_search test_engine_ponder test_engine_threading test_allocation_guard test_uci_protocol test_cpu_features
     test_endgames test_tb_root_rank test_native_thread endgame_verdicts eval_hash test_same_colour_bishops test_wac test_invariants test_magics test_threats test_move_order
     test_history_core test_win_rate test_move_picker_core test_stack_unwind test_b3_proof test_b4_qsearch test_b5_root
