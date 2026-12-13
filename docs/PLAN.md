@@ -4590,9 +4590,12 @@ has lost games in both engines (BAS-X02).
   cut (C.10.3, C.10.4).
   **Noted 2026-12-13 (maintainer), not yet leaves; both come before C.10.5's
   cut:**
-  - **A transparent logo.** Rarog has one; how it was made is looked up there
-    first. The README's copy is 2.0 MiB shown 260 pixels wide, so a smaller
-    one can come with it.
+  - **A transparent logo: done 2026-12-13.** `logo/basilisk.png`, 1080 by
+    1080 and 344 KiB, is the main logo (maintainer) and the README shows it
+    at 256. It is `logo/basilisk_light.png` made as Rarog made its own: the
+    flat background cleared, the edge pixels given a partial alpha and the
+    mark's own colour, the mark centred on a transparent square. One file
+    reads on a light and a dark page. The eight older logos stay.
   - **A board speed-up** on what Manta's and Rarog's boards do. It comes
     before C.10.5's SPRT, which must play the faster binary, and it measures
     with the board trace C.10.3 keeps for it.
@@ -4941,7 +4944,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.10.5 | RESEARCH | M | Not started; the logo and the board speed-up noted under C.10 come first and have no leaves yet |
+| C.10.5 | RESEARCH | M | Not started; the board speed-up noted under C.10 comes first and has no leaf yet |
 
 ## Phase D — Clock, threads, tablebases
 
