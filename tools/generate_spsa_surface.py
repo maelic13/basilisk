@@ -2,7 +2,7 @@
 
 The C++ table owns option names, defaults, and bounds.  This generator derives
 the registered integer perturbation as max(2, round((max - min) / 16)) and
-writes both weather-factory JSON and Colosseum TOML, for the root table and,
+writes both the JSON surface and the Colosseum TOML, for the root table and,
 separately, for each cluster's coordinates.
 Generated files are checked into the tree so experiment registrations can name
 an exact surface; edit the X-macro and regenerate rather than editing them.

@@ -8,8 +8,8 @@ Ledger rows cite tool and fixture names, so these names do not change.
 
 ## Games and harness
 
-Colosseum CLI is the main path. fastchess and weather-factory stay installed
-and working as the backup, which PROCESS *Harness* says when to use.
+Colosseum CLI is the main path and the only tuner. fastchess stays installed
+and working as the backup for matches, which PROCESS *Harness* says when to use.
 
 ### Main path: Colosseum CLI
 
@@ -62,17 +62,14 @@ kept so the run can be reproduced from its ledger entry.
 | `run_b57_reads.ps1` | BAS-S58, 28 or 30 games on SMT siblings against 15 on 15 cores |
 | `run_c9_reads.py` | BAS-M36 to BAS-M39 and BAS-O27, C.9's six game reads of the frozen head |
 
-### Backup path: fastchess and weather-factory
+### Backup path: fastchess
 
 | Tool | Purpose | Used by |
 |---|---|---|
 | `sprt.ps1` | An SPRT between two Basilisk binaries on fastchess | PROCESS *Harness*, *Adjudication* |
 | `gauntlet.ps1` | Fixed-game matches against reference binaries on fastchess | PROCESS *Adjudication* |
-| `spsa.ps1` | A weather-factory SPSA tune, set up and run in one command | PROCESS *Harness* |
-| `weather-factory-overlay/` | Basilisk's copies of weather-factory's runner, SPSA core and state tools, copied over the clone and checked byte-identical | `spsa.ps1`, `setup_tools.ps1` |
-| `verify_spsa_schedule.py` | weather-factory's games-against-iterations schedule checked without playing | `spsa.ps1` |
-| `watch.ps1` | A console-noise filter for long fastchess and weather-factory runs | `sprt.ps1`, `spsa.ps1` |
-| `setup_tools.ps1` | Stage Colosseum CLI (from its pinned release, both digests checked), fastchess, the UHO book and weather-factory | a fresh checkout |
+| `watch.ps1` | A console-noise filter for long fastchess runs | by hand |
+| `setup_tools.ps1` | Stage Colosseum CLI (from its pinned release, both digests checked), fastchess and the UHO book | a fresh checkout |
 
 ## Builds, speed and profiles
 
@@ -119,7 +116,7 @@ kept so the run can be reproduced from its ledger entry.
 | `diag/uci_probe.py` | Black-box UCI probes for protocol and clock defects | A.8 |
 | `oracle/build_oracle.ps1`, `oracle/bridge-board-access.patch` | The classical-Stockfish search oracle rebuilt around a Basilisk revision's evaluation | BAS-O05, BAS-S18 |
 | `generate_spsa_surface.py` | The SPSA inputs generated from the search-parameter X-macro, and with `--rule7c` a run's tune file at its ceiling, the perturbation graded by room | BAS-S22; PLAN rule 7c |
-| `spsa_configs/` | The generated search surface: weather-factory configs and the Colosseum tune files | `spsa.ps1`, `spsa_colosseum.ps1`; `spsa_configs/README.md` |
+| `spsa_configs/` | The generated search surface: its JSON and the Colosseum tune files | `spsa_colosseum.ps1`; `spsa_configs/README.md` |
 
 ## Endgames
 

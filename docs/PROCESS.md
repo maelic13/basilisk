@@ -382,12 +382,12 @@ maintainer (the same command without it continues; with a `STOP` file it stops
 there with that checkpoint's centres). Its tune file is `tools/generate_spsa_surface.py --rule7c` for that
 ceiling.
 
-**fastchess and weather-factory stay installed, working and documented** as
-the backup path, for when Colosseum cannot run, until at least the classical
-release. Their
-entry points are `tools/sprt.ps1` and `tools/spsa.ps1`; their binaries, books,
-weather-factory overlay and setup path remain qualified rather than merely
-retained. Every common provenance, topology, idle-host and option guard has
+**fastchess stays installed, working and documented** as the backup path for
+SPRTs and matches, for when Colosseum cannot run. Its entry points are
+`tools/sprt.ps1` and `tools/gauntlet.ps1`; its binary, book and setup path
+remain qualified rather than merely retained. A tune has no backup: it waits
+for Colosseum. The weather-factory tuner, the old one, was retired on
+2026-12-13 (maintainer, C.10.4). Every common provenance, topology, idle-host and option guard has
 one implementation in `harness_common.ps1`, shared by both paths.
 
 Colosseum's results are not re-run on the backup path, a surprising one
@@ -939,5 +939,7 @@ python tools/spsa_read.py tools/results/<tune> --accept-faults "<reason>"
 
 # Tune binary for SPSA and categorical runs
 ./tools/build_test.ps1 -Suffix <s> -Flavor Tune
-./tools/spsa.ps1 -ConfigGroup search -EngineSuffix <s>
+./tools/spsa_colosseum.ps1 -Engine <engine.exe> -ExpectBench <bench> `
+  -Tune tools/spsa_configs/colosseum/<tune>.rule7c.tune.toml `
+  -Seed <seed> -Dir tools/results/<tune>
 ```

@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Stage Colosseum CLI, fastchess, the UHO book and weather-factory.
+    Stage Colosseum CLI, fastchess and the UHO book.
 
 .DESCRIPTION
     Makes the Basilisk tuning toolchain fully self-contained inside the repo.
@@ -10,14 +10,6 @@
     After this script:
       - tools/bin/colosseum-cli.exe     (exact pinned release and SHA-256)
       - tools/bin/fastchess.exe         (downloaded from GitHub)
-      - tools/weather-factory/          (cloned from GitHub, then patched:
-                                         the -use-affinity insert into
-                                         cutechess.py plus the tracked overlay
-                                         from tools/weather-factory-overlay/)
-      - matplotlib installed for Python
-
-    Re-run it after pulling: the clone is gitignored, so a repo update that
-    changes the overlay only reaches the tuner through this script.
 
     SPRT / SPSA / gauntlet default to the UHO opening book at
     tools\books\UHO_Lichess_4852_v1.epd (repo-local, gitignored like all books
@@ -28,9 +20,7 @@
     a diverse/representative book (e.g. beast_seed.epd), not a deliberately
     unbalanced one.
 
-    Then build a test binary and start SPSA (one command, sets up AND runs):
-      ./tools/build_test.ps1 -Suffix <s>
-      ./tools/spsa.ps1 -ConfigGroup <g> -EngineSuffix <s>
+    Then build a test binary: ./tools/build_test.ps1 -Suffix <s> -Flavor Release
 
 .PARAMETER FastchessTag
     GitHub release tag to download. Default "v1.8.0-alpha", a pinned
@@ -48,7 +38,6 @@ $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "..\harness_common.ps1")
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $binDir   = Join-Path $PSScriptRoot "bin"
-$wfDir    = Join-Path $PSScriptRoot "weather-factory"
 New-Item -ItemType Directory -Force -Path $binDir | Out-Null
 
 # ---- 1. Colosseum CLI, exact release pin -----------------------------------
@@ -177,83 +166,6 @@ if ($downloadFastchess) {
     Assert-AffinityFastchess -Path $fastchessExe | Out-Null
 }
 
-# ---- 4. weather-factory -----------------------------------------------------
-if (Test-Path (Join-Path $wfDir "main.py")) {
-    Write-Host "weather-factory already present at tools/weather-factory/ -- skipping clone."
-} else {
-    Write-Host "Cloning weather-factory -> tools/weather-factory/ ..."
-    git clone https://github.com/jnlt3/weather-factory $wfDir
-    if ($LASTEXITCODE -ne 0) { throw "git clone failed" }
-    Write-Host "  Done."
-}
-
-# ---- 2b. Local patches: affinity + no-adjudication default ------------------
-# Weather-factory's fastchess mini-matches run at clock TC and are subject to
-# the same scheduler placement lottery documented in sprt.ps1's header. The
-# clone is gitignored, so the patch is applied HERE to survive re-clones.
-$wfCute = Join-Path $wfDir "cutechess.py"
-if (Test-Path $wfCute) {
-    $c = Get-Content $wfCute -Raw
-    $allPhysicalCpus = (Get-HarnessPhysicalCpus).Cpu -join ','
-    # Repair the original 2026-07-21 patch, which inserted a Python `+`
-    # expression between implicitly concatenated f-strings and caused a
-    # SyntaxError at startup.
-    $c = $c -replace '(?m)^\s*\+ \("-use-affinity " if self\.use_fastchess else ""\).*\r?\n?', ''
-    # Rebuild V2 every time so a clone moved to different hardware cannot keep
-    # a stale machine-specific CPU list.
-    $c = $c -replace '(?m)^.*BASILISK_AFFINITY_PATCH_V2.*\r?\n?', ''
-
-    # Score-based draw/resign truncates precisely the endgame positions needed
-    # by evaluation and Texel work. Keep it behind explicit config opt-in.
-    $c = $c -replace '(?m)^\s*"-resign movecount=3 score=400 "\r?\n?', ''
-    $c = $c -replace '(?m)^\s*"-draw movenumber=40 movecount=8 score=10 "\r?\n?', ''
-    if ($c -notmatch 'BASILISK_NO_ADJUDICATION_DEFAULT_V1') {
-        $signatureAnchor = '        use_fastchess: bool = True'
-        $signaturePatch = $signatureAnchor + ",`n" + '        adjudicate: bool = False'
-        $fieldAnchor = '        self.use_fastchess = use_fastchess'
-        $fieldPatch = $fieldAnchor + "`n" + '        self.adjudicate = adjudicate'
-        $commandAnchor = '            "-recover "'
-        $commandPatch = ('            f"{''-resign movecount=3 score=400 -draw movenumber=40 movecount=8 score=10 '' if self.adjudicate else ''''}"  # BASILISK_NO_ADJUDICATION_DEFAULT_V1') + "`n" + $commandAnchor
-        foreach ($requiredAnchor in @($signatureAnchor, $fieldAnchor, $commandAnchor)) {
-            if (-not $c.Contains($requiredAnchor)) {
-                throw "weather-factory/cutechess.py no-adjudication patch anchor not found; upstream changed."
-            }
-        }
-        $c = $c.Replace($signatureAnchor, $signaturePatch)
-        $c = $c.Replace($fieldAnchor, $fieldPatch)
-        $c = $c.Replace($commandAnchor, $commandPatch)
-    }
-
-    $anchor = 'f"-concurrency {self.threads} "'
-    $patch  = $anchor + "`n" + ('            f"{''-use-affinity ' + $allPhysicalCpus + ' '' if self.use_fastchess else ''''}"  # BASILISK_AFFINITY_PATCH_V2')
-    if (-not $c.Contains($anchor)) {
-        throw "weather-factory/cutechess.py affinity patch anchor not found; upstream changed."
-    }
-    $c = $c.Replace($anchor, $patch)
-    Set-Content -Path $wfCute -Value $c -Encoding utf8
-
-    python -m py_compile $wfCute
-    if ($LASTEXITCODE -ne 0) {
-        throw "weather-factory affinity patch failed Python syntax validation: $wfCute"
-    }
-    Write-Host "  weather-factory affinity/no-adjudication patches and Python syntax verified."
-}
-
-# ---- 2c. Local overlay: SPSA schedule + runner (Phase 9.1) -------------------
-# spsa.py / main.py / write_spsa_json.py are replaced wholesale from
-# tools/weather-factory-overlay/ (too much changed for an anchored patch). This
-# carries the games-vs-iterations schedule repair, the fishtest end-state
-# parameterization and the multi-session hardening. spsa.ps1 refuses to set up
-# or launch if the clone's copies drift from the tracked originals.
-if (Test-Path (Join-Path $wfDir "main.py")) {
-    Install-WfOverlay -WeatherFactoryDir $wfDir
-}
-
-# ---- 5. Python dependency ---------------------------------------------------
-Write-Host "Installing matplotlib (weather-factory dependency)..."
-pip install matplotlib --quiet
-if ($LASTEXITCODE -ne 0) { Write-Warning "pip install matplotlib failed -- run manually if needed." }
-
 # ---- Done -------------------------------------------------------------------
 Write-Host ""
 Write-Host "============================================================"
@@ -264,6 +176,6 @@ Write-Host "    1. Build a test binary:"
 Write-Host "         ./tools/build_test.ps1 -Suffix <s>"
 Write-Host "    2. Run a guarded match through Colosseum:"
 Write-Host "         ./tools/colosseum.ps1 -Mode match -EngineA <a> -EngineB <b> -ExpectBench <a>,<b> -Dir <dir>"
-Write-Host "    3. Set up AND run SPSA (backup path):"
-Write-Host "         ./tools/spsa.ps1 -ConfigGroup <g> -EngineSuffix <s>"
+Write-Host "    3. Run an SPSA tune through Colosseum:"
+Write-Host "         ./tools/spsa_colosseum.ps1 (tools/spsa_configs/README.md)"
 Write-Host "============================================================"
