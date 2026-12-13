@@ -4588,7 +4588,18 @@ has lost games in both engines (BAS-X02).
   scale (C.10.1), so 1.12.0 is the first release whose +1.00 means an even
   chance. Since 2026-11-26 (maintainer) the remote is cleaned before the
   cut (C.10.3, C.10.4).
-    - [ ] **C.10.1** `[I1]` Reported score and WDL in Stockfish's form
+  **Noted 2026-12-13 (maintainer), not yet leaves; both come before C.10.5's
+  cut:**
+  - **A transparent logo: done 2026-12-13.** `logo/basilisk.png`, 1080 by
+    1080 and 344 KiB, is the main logo (maintainer) and the README shows it
+    at 256. It is `logo/basilisk_light.png` made as Rarog made its own: the
+    flat background cleared, the edge pixels given a partial alpha and the
+    mark's own colour, the mark centred on a transparent square. One file
+    reads on a light and a dark page. The eight older logos stay.
+  - **A board speed-up** on what Manta's and Rarog's boards do. It comes
+    before C.10.5's SPRT, which must play the faster binary, and it measures
+    with the board trace C.10.3 keeps for it.
+    - [x] **C.10.1** `[I1]` Reported score and WDL in Stockfish's form
       Added 2026-11-21 (maintainer; `analysis/rarog_import_2026-11-21.md`
       §2.1, after Rarog's D.7.12). Output only: no search or clock
       decision reads the printed score, and `bench 13` is unchanged. Its
@@ -4650,7 +4661,43 @@ has lost games in both engines (BAS-X02).
         and that `UCI_ShowWDL` shows the rates.
       - The constants are checked again at E.3, and refitted per network
         at F.6.
-    - [ ] **C.10.3** `[R2]` Remote inventory and the ruling
+      - **Return 1, 2026-12-13 (BAS-C16): the fitting data.** The tool is
+        built and tested. The fit on BAS-M36's games failed its registered
+        check: scores from −125 to −25 lose up to 0.077 more often than it
+        says. The form assumes an even match, the head lost that one by 15.6
+        Elo, and the miss follows the opponent's strength through zero. No
+        engine code is written.
+        - **A:** the same games, with the opponent's shift fitted and left
+          out of the engine.
+        - **B (recommended):** BAS-S70's games, both arms, the frozen head
+          against the same evaluation. It is even by construction, it is how
+          Stockfish fits its own, it fills all 62 material counts, and F.6
+          can repeat it for a network that has no even opponent. Its cost:
+          it describes a game against an equal that shares the head's
+          errors, so it under-states losses against other engines.
+        - The two are level on held-out games (log loss 0.5470 and 0.5489).
+          The choice moves what +1.00 stands for by about 12%.
+      - **Tools that read the printed score** (BAS-C14's reason against a
+        new scale). Four sort moves by fixed limits in internal units:
+        `replay_read.py` (300), `pgn_time_census.py` (300, 800, 1,500),
+        `won_battery.py` (1,500 and its band) and `scale_ratio.py`. The
+        commit that changes the output names the new unit in each, and D.1
+        reads them in it. `wdl_fit.py --printed-with` turns the games of a
+        rescaled engine back into internal units, for E.3 and F.6.
+      - **Closed 2026-12-13 (BAS-C16; the maintainer chose B).**
+        - The constants are BAS-S70's fit, both players, 528,565 positions:
+          +1.00 stands for 138 internal units at material 58, 227 at 17 and
+          below and 120 on the full board. The worst miss in a band is 0.037
+          against the rule's 0.05.
+        - The scale is `ScoreScale` (`src/win_rate.h`), used where the info
+          line is formatted and nowhere else. `bench 13` 3,450,032, CTest 60
+          of 60.
+        - The one line without rates is the depth-0 line of a root with no
+          legal move, which is Stockfish's form.
+        - **For E.3:** a check on new games compares two fits, so it needs an
+          even match, both players read, `--printed-with` and the intervals;
+          `--check` alone asks for equality.
+    - [x] **C.10.3** `[R2]` Remote inventory and the ruling
       Added 2026-11-26 (maintainer): too much is pushed to the remote,
       some of it things that do not belong there at all, and it leaves
       before the next release. The rule is the maintainer's of
@@ -4709,14 +4756,43 @@ has lost games in both engines (BAS-X02).
         move, and GitHub keeps the old commits under its pull-request
         refs, which a push cannot rewrite. The packet prices both and
         the maintainer rules: the tip only, or the history too.
-      - It reads `READY_FOR_IMPLEMENTATION` when the list is signed.
-        If the ruling includes the history, C.10.4's class is raised
-        here.
-    - [ ] **C.10.4** `[M]` The remote clean-up
-      Added 2026-11-26 (maintainer). C.10.3's signed list, and nothing
-      beside it.
-      - A file kept locally is verified against its manifest before it
-        is untracked.
+      - **The list, revised 2026-12-13 on the maintainer's answers**
+        (`analysis/c103_remote_inventory_2026-12-13.md`; the first list is
+        that file at `d77b3e1`). This leaf removed nothing.
+        - **Ruled (maintainer):** the history stays as it is. All logos stay.
+          What does not belong leaves, and the history and the tools stay
+          findable, so the archived roadmaps, the closed packets, the old
+          launchers and instruments and the finished SPSA inputs stay.
+        - **Signed (maintainer):** four classes, 33 files: the rejected relational
+          tables, the evaluation ablation, the Stockfish side of the
+          evaluation fixture, and the weather-factory tuner, which is
+          retired so that no second MIT notice is kept. The tree goes from
+          23.2 to 21.0 MiB.
+        - The board trace leaves later, when the board speed-up noted under
+          C.10 closes.
+        - Actions storage clears itself; C.10.4 only shortens the hand-over
+          files' life to 7 days. Release assets never expire.
+        - All of it touches code or tools, so C.10.4 is `[I1]` and no new
+          leaf is needed.
+      - **Closed 2026-12-13:** the list is signed and C.10.4 is
+        `READY_FOR_IMPLEMENTATION`.
+    - [x] **C.10.4** `[I1]` The remote clean-up
+      Added 2026-11-26 (maintainer); `[M]` until the list was signed.
+      C.10.3's signed list, and nothing beside it. The contract is
+      `analysis/c103_remote_inventory_2026-12-13.md` §2 (the classes), §6
+      (what changes with them) and §7 (the files).
+      - **Beside the 33 files:** `eval_reference.tsv` keeps the 6 columns
+        its tests read, the hand-over files of both workflows get
+        `retention-days: 7`, and the user folder named in
+        `tools/diag/canary_v1.json` is shortened. Release assets, the two
+        bundles' retention and the board trace are not touched.
+      - **The engine does not change:** `bench 13` holds, and a `nopgo`
+        release built before and after with one `BASILISK_DEV_ID` is
+        compared byte for byte. A difference is explained before the leaf
+        goes on.
+      - `tools/diag/test_node_split.py` fails today, because class A's
+        header was never listed in `node_split_rule.json`; it passes once
+        the header is gone.
       - The checks, the tests and CI are changed in the same commit as
         the removal they follow.
       - Done when a fresh clone builds, passes CTest and CI, and the
@@ -4725,6 +4801,26 @@ has lost games in both engines (BAS-X02).
         push, are the maintainer's commands: prepared, handed over one
         at a time and verified after.
       - C.10.5's scans then run on the lean tree.
+      - **Closed 2026-12-13.** The 33 files are gone and the tree holds
+        1,036 files and 21.0 MiB; HISTORY, *Files removed from the tree*, says
+        where they are read.
+        - **The engine is the same.** The `nopgo` build before and after
+          differs in its link timestamp and nothing else, as two builds of
+          one source do; `bench 13` is 3,450,032.
+        - Release, Tune, Diag and Texel trees build without a warning; CTest
+          and every tool test pass, `test_node_split.py` with them. A fresh
+          clone builds and passes CTest and the document checks. CI reads it
+          on the pull request.
+        - **The deficit oracle needs no evaluation patch.** Around `85b0aab`
+          the bridge patch alone gives C.9's node count, 936,183, which took
+          four patches before. A later deficit read builds it so and drops
+          `EvalAblationMask` from its launcher, since that oracle has no such
+          option.
+        - Two more oracle patches left the same day (maintainer):
+          `oracle-eval-transplant.patch` and `oracle-eval-rebuild.patch`
+          applied only after the ablation patch, and their reads are closed.
+          That makes 35 files, all read at `0108b1b`. The build script and
+          the two bridge patches stay for E.1's deficit meters.
     - [ ] **C.10.5** `[M]` The 1.12.0 cut
       It was C.10.2 until 2026-11-26.
       Licensed as B.11.4 is: an accepted SPRT over the 1.11.0 release at
@@ -4850,14 +4946,15 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.10.1 | RESEARCH | I1 | Not started |
-| C.10.3 | RESEARCH | R2 | Not started |
-| C.10.4 | RESEARCH | M | Not started |
-| C.10.5 | RESEARCH | M | Not started |
+| C.10.5 | RESEARCH | M | Not started; the board speed-up noted under C.10 comes first and has no leaf yet |
 
 ## Phase D — Clock, threads, tablebases
 
 - [ ] **D.1** `[R2]` Time management
+  From C.10.1 (2026-12-13): the engine prints the win-rate scale, so the
+  score limits of `replay_read.py`, `pgn_time_census.py` and `won_battery.py`
+  (300, 800, 1,500) no longer mean what they did in B.5 and B.16. Set them
+  anew before a read compares with those.
   From C.4.1 (2026-11-28; `analysis/c511_residual_2026-11-27.md` §11.4;
   BAS-M31), a candidate with its own read here: against Stockfish 16
   HCE at `3+0.03` the head spends 43% of its thinking time at phase

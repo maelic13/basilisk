@@ -27,5 +27,5 @@ python tools/generate_spsa_surface.py --rule7c <surface> --ceiling 6000 `
 
 The production shape is 15 slots × 30 games per iteration at `r_end` 0.00155,
 read at 2,000 iterations and every 1,000 after it by `tools/spsa_read.py`.
-Weather-factory remains the backup path through `tools/spsa.ps1 -ConfigGroup
-search`; it consumes the same generated JSON and uses the same 30-game shape.
+The generated JSON holds the same surface; the finished
+blocks' readings were taken against it.

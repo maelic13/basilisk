@@ -14,6 +14,12 @@ and next step).
 
 ## [Unreleased]
 
+### Added
+
+- `UCI_ShowWDL`, off by default, adds the chances of a win, a draw and a loss
+  to every `info` line, in thousandths. They describe a game against an
+  opponent of equal strength; a different opponent shifts them.
+
 ### Changed
 
 - A new evaluation. It is built in the form of classical Stockfish's, the
@@ -65,6 +71,13 @@ and next step).
   endgames it converts 439, 450 and 462 at the three search sizes, and
   discarded fewer half points in the gate games (98 against 109). The
   `bench` fingerprint is now **3,450,032**.
+- Scores now mean the same thing at every stage of a game: **+1.00 is an even
+  chance of winning**, as in Stockfish. Until now Basilisk printed its own
+  internal units, and the same number stood for a much smaller advantage in
+  an endgame than in the middlegame. Expect smaller numbers: an old +1.38
+  in the middlegame, or +2.26 in an endgame, now shows as +1.00. The scale
+  was fitted on 5,544 of Basilisk's own games. Mates and tablebase results
+  print as before, and the moves are unchanged.
 
 ---
 

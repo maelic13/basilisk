@@ -16,9 +16,6 @@
 #include "bench.h"
 #include "wac.h"
 #include "syzygy.h"
-#ifdef BASILISK_ABLATION
-#include "eval.h"
-#endif
 
 namespace {
 
@@ -84,6 +81,7 @@ SearchLimits Engine::build_limits() const {
     limits.syzygy_probe_depth = Syzygy::enabled() ? parameters_.syzygy_probe_depth : 0;
     limits.syzygy_probe_limit = Syzygy::enabled() ? parameters_.syzygy_probe_limit : 0;
     limits.syzygy_50_move_rule = parameters_.syzygy_50_move_rule;
+    limits.show_wdl  = parameters_.show_wdl;
     limits.tm_debug  = parameters_.tm_debug;
     limits.diag      = parameters_.diag;
 #if defined(BASILISK_TUNE) || defined(BASILISK_DIAGNOSTIC)
@@ -204,7 +202,8 @@ void Engine::publish_tablebase_pv(SearchResult& result, const Board& root_board,
         return;
 
     const int score = ext.ends_in_draw ? 0 : result.score;
-    write_output_line(format_info_line(result.depth, result.seldepth, 1, score, {}, result.nodes,
+    write_output_line(format_info_line(ScoreScale(root_board), limits.show_wdl,
+                                    result.depth, result.seldepth, 1, score, {}, result.nodes,
                                     static_cast<double>(result.elapsed_ms) / 1000.0,
                                     result.tbhits, tt_.hashfull(), ext.pv));
 
@@ -233,10 +232,6 @@ void Engine::wait_until_bestmove_allowed(const SearchLimits& limits,
 void Engine::start_search(uint64_t command_epoch,
                           std::chrono::steady_clock::time_point recv_time) {
     configure_syzygy();
-#ifdef BASILISK_ABLATION
-    // No search runs here, so no thread reads the mask while it changes.
-    set_eval_ablation_mask(uint32_t(parameters_.eval_ablation_mask));
-#endif
 
     SearchLimits limits = build_limits();
     limits.go_recv_time = recv_time;

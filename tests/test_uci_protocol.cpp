@@ -198,6 +198,7 @@ static void test_uci_output() {
     begin_section("uci protocol: uci command emits options and uciok");
     EXPECT(run.output.find("option name Threads") != std::string::npos);
     EXPECT(run.output.find("option name Ponder type check default false") != std::string::npos);
+    EXPECT(run.output.find("option name UCI_ShowWDL type check default false") != std::string::npos);
 #if defined(BASILISK_TUNE) || defined(BASILISK_DIAGNOSTIC)
     EXPECT(run.output.find("option name Diag type check default false") != std::string::npos);
     EXPECT(run.output.find("option name TM_Debug type check default false") != std::string::npos);
@@ -206,11 +207,6 @@ static void test_uci_output() {
     EXPECT(run.output.find("option name Diag") == std::string::npos);
     EXPECT(run.output.find("option name TM_Debug") == std::string::npos);
     EXPECT(run.output.find("option name DecisionTrace") == std::string::npos);
-#endif
-#ifdef BASILISK_ABLATION
-    EXPECT(run.output.find("option name EvalAblationMask type spin default 0 min 0 max 127") != std::string::npos);
-#else
-    EXPECT(run.output.find("option name EvalAblationMask") == std::string::npos);
 #endif
     // A Tune build exposes the kernel's search coordinates.
 #if defined(BASILISK_TUNE)
@@ -459,14 +455,6 @@ static void test_malformed_go() {
 
 static void test_unknown_setoption() {
     Parameters p;
-#ifdef BASILISK_ABLATION
-    p.set_option("name EvalAblationMask value 511");
-    begin_section("ablation mask clamps to its UCI range");
-    EXPECT_EQ(p.eval_ablation_mask, 127);
-    p.set_option("name EvalAblationMask value -1");
-    EXPECT_EQ(p.eval_ablation_mask, 0);
-    end_section();
-#endif
 
     const std::string a = capture([&] { p.set_option("name NoSuchOption value 5"); });
     begin_section("15.0.d: unknown setoption name is diagnosed");

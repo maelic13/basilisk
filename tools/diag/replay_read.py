@@ -22,6 +22,11 @@ row's, so one position stays in one band whichever arm is read.
 1x under 10% of searches and 3% of spend, otherwise 2x against 1x. `--split N`
 also reads the first N games against the rest (a prediction's falsifier asks it).
 
+The band limit of 300 is in the unit the engine printed. Basilisk's builds up to
+2026-12-13 printed internal units; later ones print the win-rate scale, where
++100 wins half the games (`src/win_rate.h`), and 300 there is a larger advantage:
+about 415 units at material 58. Never compare bands across the two.
+
 Exit status: 0, or 2 on bad input.
 
 Usage:

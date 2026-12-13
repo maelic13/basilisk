@@ -166,8 +166,10 @@ class WhiteConstant(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         import numpy as np
-        import relational as rel
         import surface
+        # The tuner's --dump-tail record (tools/texel/tuner.cpp).
+        tail_record = np.dtype([("line", "<i4"), ("played", "<i4"), ("exit", "<i4"), ("ph", "<i4"),
+                                ("first", "<f8", (2,)), ("second", "<f8", (2,)), ("served", "<f8")])
         cls.tmp = tempfile.TemporaryDirectory()
         cls.root = root = Path(cls.tmp.name)
         registry = surface.registry(Path(TUNER))
@@ -189,7 +191,7 @@ class WhiteConstant(unittest.TestCase):
             write_rows(probe, [(fen, "0.5") for fen in fens])
             assert tuner("--dump-tail", str(probe), str(tail)).returncode == 0
             assert tuner("--dump-coeffs", str(probe), str(coeffs)).returncode == 0
-            record = np.fromfile(tail, rel.TAIL)
+            record = np.fromfile(tail, tail_record)
             assert len(record) == len(fens)
             coeff = np.fromfile(coeffs, dtype="<f8").reshape(len(fens), -1)[:, slot]
             out = []

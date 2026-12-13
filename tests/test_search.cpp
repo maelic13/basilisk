@@ -714,9 +714,9 @@ static void test_pool_line_decision() {
     board.set_fen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
     const std::vector<Move> line = {make_move(E2, E4), make_move(E7, E5), make_move(E4, E5)};
     EXPECT_EQ(legal_line(board, line).size(), size_t(2));
-    const std::string text = format_info_line(9, 14, 1, 31, {}, 1000, 0.5, 0, 7,
+    const std::string text = format_info_line(ScoreScale(board), false, 9, 14, 1, 31, {}, 1000, 0.5, 0, 7,
                                               legal_line(board, line));
-    EXPECT_STR(text, "info depth 9 seldepth 14 multipv 1 score cp 31 nodes 1000 nps 2000 "
+    EXPECT_STR(text, "info depth 9 seldepth 14 multipv 1 score cp 26 nodes 1000 nps 2000 "
                      "hashfull 7 tbhits 0 time 500 pv e2e4 e7e5");
     end_section();
 }
@@ -724,16 +724,17 @@ static void test_pool_line_decision() {
 // Every info line has Stockfish's field order and one shape; a bound follows
 // the score; nps floors the elapsed time at 1 ms instead of falling back.
 static void test_info_line_conformance() {
+    const ScoreScale full(78);   // the starting material's, where 100 cp are 120 units
     begin_section("uci info: a bound follows the score");
-    const std::string lower = format_info_line(20, 31, 1, -45, "upperbound", 5, 4.0, 2, 900, {});
-    EXPECT_STR(lower, "info depth 20 seldepth 31 multipv 1 score cp -45 upperbound nodes 5 nps 1 "
+    const std::string lower = format_info_line(full, false, 20, 31, 1, -45, "upperbound", 5, 4.0, 2, 900, {});
+    EXPECT_STR(lower, "info depth 20 seldepth 31 multipv 1 score cp -38 upperbound nodes 5 nps 1 "
                       "hashfull 900 tbhits 2 time 4000");
-    const std::string mate = format_info_line(7, 9, 1, MATE_SCORE - 3, "lowerbound", 1, 1.0, 0, 0, {});
+    const std::string mate = format_info_line(full, false, 7, 9, 1, MATE_SCORE - 3, "lowerbound", 1, 1.0, 0, 0, {});
     EXPECT(mate.find(" score mate 2 lowerbound nodes ") != std::string::npos);
     end_section();
 
     begin_section("uci info: nps inside the first millisecond is not the node count");
-    const std::string fast = format_info_line(1, 1, 1, 20, {}, 49, 0.0, 0, 0, {});
+    const std::string fast = format_info_line(full, false, 1, 1, 1, 20, {}, 49, 0.0, 0, 0, {});
     EXPECT(fast.find(" nps 49000 ") != std::string::npos);
     EXPECT(fast.find(" time 0") != std::string::npos);
     end_section();
@@ -1107,6 +1108,7 @@ static void test_tablebase_pv_extension() {
 // The score bands: evaluations below the tablebase band, tablebase results a
 // distance from the root, displayed as cp 20000 less that distance.
 static void test_tablebase_band() {
+    const ScoreScale full(78);
     begin_section("tb band: tablebase results sit directly below mates");
     EXPECT_EQ(tablebaseValue, MATE_SCORE - MAX_PLY - 1);
     EXPECT(is_tablebase_decisive(tablebaseValue - 7) && is_decisive(tablebaseValue - 7));
@@ -1115,20 +1117,20 @@ static void test_tablebase_band() {
     end_section();
 
     begin_section("tb band: a tablebase result displays as cp 20000 less its distance");
-    EXPECT(format_info_line(5, 5, 1, tablebaseValue - 5, {}, 1, 1.0, 0, 0, {})
+    EXPECT(format_info_line(full, false, 5, 5, 1, tablebaseValue - 5, {}, 1, 1.0, 0, 0, {})
                .find(" score cp 19995 nodes ") != std::string::npos);
-    EXPECT(format_info_line(5, 5, 1, -(tablebaseValue - 2), {}, 1, 1.0, 0, 0, {})
+    EXPECT(format_info_line(full, false, 5, 5, 1, -(tablebaseValue - 2), {}, 1, 1.0, 0, 0, {})
                .find(" score cp -19998 nodes ") != std::string::npos);
     end_section();
 
     begin_section("tb band: an evaluation never prints inside the tablebase band");
-    auto printed = [](int score) {
-        return format_info_line(5, 5, 1, score, {}, 1, 1.0, 0, 0, {});
+    auto printed = [&](int score) {
+        return format_info_line(full, false, 5, 5, 1, score, {}, 1, 1.0, 0, 0, {});
     };
     EXPECT(printed(25000).find(" score cp 19871 nodes ") != std::string::npos);
     EXPECT(printed(-(tablebaseWinInMaxPly - 1)).find(" score cp -19871 nodes ") != std::string::npos);
-    EXPECT(printed(19871).find(" score cp 19871 nodes ") != std::string::npos);
-    EXPECT(printed(-500).find(" score cp -500 nodes ") != std::string::npos);
+    EXPECT(printed(19871).find(" score cp 16616 nodes ") != std::string::npos);
+    EXPECT(printed(-500).find(" score cp -418 nodes ") != std::string::npos);
     EXPECT(printed(MATE_SCORE - 3).find(" score mate 2 nodes ") != std::string::npos);
     end_section();
 

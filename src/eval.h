@@ -60,16 +60,13 @@ static constexpr int IMBALANCE_TABLE_BITS = 10;
 inline constexpr int EVAL_REBUILD_CONVERSION_S = 620;
 
 // The rebuilt evaluation's intermediates for one position, in the classical
-// form's units and White's view, as the reference producer prints them
-// (tests/fixtures/eval_reference.tsv): what the parity test compares. Pairs
-// are {middlegame, endgame}; families in the ablation mask's bit order; piece
-// types knights, bishops, rooks, queens.
+// form's units and White's view. Pairs are {middlegame, endgame}; families in
+// EvalFamily's order; piece types knights, bishops, rooks, queens.
 struct EvalRebuildRecord {
     int lazy = 0;
     int psq[2] = {}, imbalance[2] = {};
     int family[7][2] = {};
     int piece_type[4][2] = {};
-    int queenless[2] = {};   // the squares' correction without queens, where it is built
     int complexity[2] = {}, adjusted[2] = {};
     int ph = 0, strong = 0, general_sf = 64, sf = 64, v = 0;
     // What the endgame layer did (0 silent, 1 scaled, 2 overridden; sf is -1
@@ -153,8 +150,7 @@ public:
     int64_t eval_calls = 0;
     int64_t pawn_probes = 0, pawn_hits = 0;
     // Evaluations past the first lazy exit on a board without a queen, and
-    // the passers of both sides there: what the relational tables' cost
-    // hangs on, beside the pawn cache's misses.
+    // the passers of both sides there.
     int64_t queenless_evals = 0, passers_seen = 0;
     // Values the rebuilt evaluation clamped inside the known-win band.
     // Reset per `go` alongside the counters above.
@@ -317,30 +313,17 @@ extern EvalParams g_eval_params;
 
 void init_eval_tables(const EvalParams& p = g_eval_params);
 
-// The matched evaluation ablation (PROCESS, *Matched ablation*): bit i of the
-// mask removes family i wherever it enters the score, the lazy checkpoint
-// included. The oracle's patch numbers Stockfish's families the same way, so
-// one number ablates the same family in both evaluations. Material, the
-// tables, the imbalance, the bishop pair (Stockfish's is in its imbalance),
-// the tempo and the endgame knowledge are never masked.
-enum EvalAblationBit : int {
-    EVAL_ABLATE_SPACE    = 0,
-    EVAL_ABLATE_MOBILITY = 1,
-    EVAL_ABLATE_THREATS  = 2,
-    EVAL_ABLATE_KING     = 3,  // the danger index, shelter and storm
-    EVAL_ABLATE_PAWNS    = 4,  // pawn structure, passers excluded
-    EVAL_ABLATE_PASSERS  = 5,
-    EVAL_ABLATE_PIECES   = 6,  // the piece terms, bishop pair excluded
-    EVAL_ABLATION_BITS   = 7,
+// The families of the evaluation, in the order a record holds them.
+enum EvalFamily : int {
+    EVAL_FAMILY_SPACE    = 0,
+    EVAL_FAMILY_MOBILITY = 1,
+    EVAL_FAMILY_THREATS  = 2,
+    EVAL_FAMILY_KING     = 3,  // the danger index, shelter and storm
+    EVAL_FAMILY_PAWNS    = 4,  // pawn structure, passers excluded
+    EVAL_FAMILY_PASSERS  = 5,
+    EVAL_FAMILY_PIECES   = 6,  // the piece terms, bishop pair excluded
+    EVAL_FAMILY_NB       = 7,
 };
-
-#ifdef BASILISK_ABLATION
-// Only an ablation build can mask a family; elsewhere the mask is the constant
-// 0 and every test of it compiles away. Set it between searches, never during
-// one: a search reads it from every thread.
-void set_eval_ablation_mask(uint32_t mask);
-uint32_t eval_ablation_mask();
-#endif
 
 #ifdef BASILISK_TUNE
 // Load BASILISK_EVAL_FILE env-var path (if set) into g_eval_params and rebuild tables.

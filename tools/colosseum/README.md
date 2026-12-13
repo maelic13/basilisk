@@ -60,6 +60,5 @@ itself, arm B at its own thread count or clock:
 Start `tools/host_sampler.ps1 -OutDir tools/results/<leg>-sampler` beside a
 multi-thread leg and read it with `tools/diag/smp_read.py`.
 
-`tools/spsa_colosseum.ps1` runs the generated primary tune path and
-`tools/spsa.ps1` remains the weather-factory backup. `docs/PROCESS.md`'s *Harness*
+`tools/spsa_colosseum.ps1` runs the generated tunes. `docs/PROCESS.md`'s *Harness*
 section owns the operator procedure and cross-check triggers.

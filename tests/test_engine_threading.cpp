@@ -468,6 +468,40 @@ std::string bestmove_of(const std::string& text) {
     return move;
 }
 
+void test_show_wdl_reaches_every_line() {
+    // Two threads and two lines: the main thread's lines and the pool's.
+    const auto search = [](const std::vector<std::string>& options) {
+        EngineSession session;
+        for (const std::string& option : options)
+            session.set_option(option);
+        session.position("startpos moves e2e4 e7e5");
+        session.go("depth 8");
+        EXPECT(session.wait_for_bestmoves(1, 10000));
+        std::istringstream input(session.output());
+        std::vector<std::string> lines;
+        for (std::string line; std::getline(input, line);)
+            if (line.rfind("info depth ", 0) == 0)
+                lines.push_back(line);
+        return lines;
+    };
+    const auto with_field = [](const std::vector<std::string>& lines) {
+        return std::count_if(lines.begin(), lines.end(), [](const std::string& line) {
+            return line.find(" wdl ") != std::string::npos;
+        });
+    };
+    const std::string threads = "name Threads value 2", lines = "name MultiPV value 2";
+
+    begin_section("engine UCI_ShowWDL: off by default, on every line when set, off again");
+    const auto plain = search({threads, lines});
+    EXPECT(!plain.empty());
+    EXPECT_EQ(with_field(plain), 0);
+    const auto shown = search({threads, lines, "name UCI_ShowWDL value true"});
+    EXPECT(!shown.empty());
+    EXPECT_EQ(with_field(shown), static_cast<long long>(shown.size()));
+    EXPECT_EQ(with_field(search({"name UCI_ShowWDL value true", "name UCI_ShowWDL value false"})), 0);
+    end_section();
+}
+
 void test_multipv() {
     const std::string fen = "fen r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3";
 
@@ -872,6 +906,7 @@ int main() {
     test_threaded_last_line_names_bestmove();
     test_terminal_root_reports_once();
     test_multipv();
+    test_show_wdl_reaches_every_line();
 
     std::printf("\nRoot commands\n");
     test_go_perft_returns_nodes_without_bestmove();

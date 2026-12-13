@@ -293,7 +293,8 @@ SearchResult SearchThreadPool::search(Board board, const SearchLimits& limits, i
             merged.pv.push_back(merged.pondermove);
     }
     if (info_cb_ && needs_pool_line(merged, results[0])) {
-        info_cb_(format_info_line(merged.depth, merged.seldepth, 1, line_score, {}, merged.nodes,
+        info_cb_(format_info_line(ScoreScale(root_board), limits.show_wdl,
+                                  merged.depth, merged.seldepth, 1, line_score, {}, merged.nodes,
                                   static_cast<double>(elapsed_ms) / 1000.0, merged.tbhits,
                                   tt_.hashfull(), legal_line(root_board, merged.pv)));
     }

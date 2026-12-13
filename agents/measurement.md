@@ -17,9 +17,9 @@ experiment by `agents/research.md`, *Experiment design*, before it runs.
 
 - After PLAN A.3, Colosseum CLI is the main harness for gates, fixed matches,
   tunes, null pairs and gauntlets, driven by `tools/colosseum.ps1` from the
-  committed run files; fastchess and weather-factory (`tools/sprt.ps1`,
-  `tools/spsa.ps1`) stay installed and working as the backup path for when
-  Colosseum cannot run. Colosseum results are not cross-checked on it
+  committed run files; fastchess (`tools/sprt.ps1`) stays installed and
+  working as the backup path for matches when Colosseum cannot run. A tune has
+  no backup. Colosseum results are not cross-checked on it
   (PROCESS *Harness*). A registered experiment names its runner and never
   changes it mid-way.
 - Never measure strength or NPS on a `TEXEL` or diagnostic build. If a number

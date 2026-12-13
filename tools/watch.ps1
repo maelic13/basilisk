@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Console-noise filter for long fastchess / weather-factory (SPSA) runs.
+    Console-noise filter for long fastchess runs.
 
 .DESCRIPTION
     Pipe a noisy match stream through this to (a) TEE the full output to a log
@@ -13,12 +13,12 @@
     how the result / the parameters progressed.
 
     Keep-by-default is deliberate: anything not recognised as per-game noise is
-    shown, so SPSA parameter snapshots, weather-factory's 'Elo difference'
-    lines, and any error all reach the console.
+    shown, so parameter snapshots, 'Elo difference' lines and any error all
+    reach the console.
 
 .EXAMPLE
-    # SPSA — filter weather-factory's console, keep a full log:
-    python main.py 2>&1 | pwsh ../watch.ps1 -LogFile ..\results\spsa_see.log
+    # Filter a runner's console, keep a full log:
+    <runner> 2>&1 | pwsh tools/watch.ps1 -LogFile tools\results\<run>.log
 
 .PARAMETER LogFile
     Path for the full (unfiltered) log. Created if its directory is missing.
@@ -28,9 +28,7 @@
     Append to -LogFile instead of truncating it. Required for anything that can
     be RESUMED: an SPSA run's parameter trajectory is what the tail-mean bake
     reads, and truncating on resume silently deletes the earlier part of it
-    (Rarog lost 1,086 of 3,670 iterations exactly this way). spsa.ps1 always
-    passes this and rotates the old log into tuner\archive_* on a fresh setup.
-    Single-shot runs (SPRT) keep the default truncate.
+    (Rarog lost 1,086 of 3,670 iterations exactly this way). Single-shot runs (SPRT) keep the default truncate.
 #>
 param(
     [string]$LogFile = "",

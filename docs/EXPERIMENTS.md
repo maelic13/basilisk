@@ -809,8 +809,9 @@ not accept any new feature, vector or label policy by themselves.
 | [BAS-C11](experiments/BAS-C11.md) | Setup work charged to the clock (1.10.1). | Repaired 2026-09-27; bench unchanged at 14,978,465. |
 | [BAS-C12](experiments/BAS-C12.md) | Rejected `position` searched the previous board (1.10.1). | Policy flipped by maintainer decision 2026-09-27; bench unc… |
 | [BAS-C13](experiments/BAS-C13.md) | Tablebase PV lines restored the Stockfish way (1.10.1). | Implemented 2026-09-27; bench unchanged at 14,978,465. |
-| [BAS-C14](experiments/BAS-C14.md) | Displayed-score normalisation (A.8.19). | NO_CHANGE by maintainer decision; WDL deferred |
+| [BAS-C14](experiments/BAS-C14.md) | Displayed-score normalisation (A.8.19). | SUPERSEDED by BAS-C16; was NO_CHANGE by maintainer decision |
 | [BAS-C15](experiments/BAS-C15.md) | Frozen before any game, the 1.10.2 ponder-on, Threads 4 smoke run against 1.10.1. | ACCEPTED on judgement at 121 games: 1.10.2 zero failures |
+| [BAS-C16](experiments/BAS-C16.md) | C.10.1: the printed score's scale and the win rates, fitted on the frozen head's games. | ACCEPTED on BAS-S70's games; the first fit, on a match lost by 15.6 Elo, was refused |
 
 ## 8. Cross-engine evidence imported from Rarog
 

@@ -9,7 +9,6 @@
 // alone. Include it nowhere else.
 
 #include "eval_rb_common.h"
-#include "eval_rb_relational.h"
 
 namespace rb {
 
@@ -109,14 +108,6 @@ Score pawn_structure(const Board& b, PawnEntry& e) {
             score += Score{p.blocked_pawn_mg[r - RANK_5], p.blocked_pawn_eg[r - RANK_5]};
             RB_TR2(BlockedPawn, r - RANK_5, SG);
         }
-#ifdef BASILISK_EVAL_RELATIONAL
-        // `bb` holds the pawns still to come, so each pair of ours is read
-        // once. A pair with one of theirs is the whole board's: White's
-        // pass reads it for both sides.
-        score += own_pairs<Us>(s, bb);
-        if constexpr (Us == WHITE)
-            score += enemy_pairs(s, theirs);
-#endif
     }
     return score;
 }
@@ -126,7 +117,7 @@ Score pawn_structure(const Board& b, PawnEntry& e) {
 // build always recomputes, and counts nothing: it has no cache to size.
 inline PawnEntry& pawn_probe(const Board& b, PawnEntry (&table)[PAWN_TABLE_SIZE],
                              [[maybe_unused]] int64_t& probes, [[maybe_unused]] int64_t& hits) {
-    const Key key = b.pawn_key_value() ^ eval_ablation_key() ^ eval_tune_key() ^ 0x5D1C4F0A7E3B9286ULL;
+    const Key key = b.pawn_key_value() ^ eval_tune_key() ^ 0x5D1C4F0A7E3B9286ULL;
     PawnEntry& e = table[key & (PAWN_TABLE_SIZE - 1)];
     if constexpr (!TRACED) {
         DIAG_COUNT(++probes);

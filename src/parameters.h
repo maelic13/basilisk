@@ -36,14 +36,12 @@ public:
     int     syzygy_probe_depth;
     int     syzygy_probe_limit;
     bool    syzygy_50_move_rule;
+    bool    show_wdl;        // UCI_ShowWDL: win, draw and loss rates on every info line
     bool    tm_debug;        // hidden TM_Debug check: log per-move time accounting
     bool    diag;            // hidden Diag check: end-of-search diagnostic counters
 #if defined(BASILISK_TUNE) || defined(BASILISK_DIAGNOSTIC)
     bool    decision_trace;  // bounded plies 1-2 search-decision trace
     int     pricing_every;   // probe every N-th pruning decision (0 = off)
-#endif
-#ifdef BASILISK_ABLATION
-    int     eval_ablation_mask;  // matched evaluation-family removal mask, 0..127
 #endif
 
     bool new_game    = false;  // set by "ucinewgame", cleared after engine processes it

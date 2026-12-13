@@ -11,6 +11,11 @@ order, one position a game and stratum, judged by the mover's own reported score
      one, any material
   six  the packet's six won endings, in this file
 
+These limits are in the unit the PGN's engine printed, and were set on internal
+units. Basilisk's builds after 2026-12-13 print the win-rate scale, where +100 wins
+half the games (`src/win_rate.h`): on their games 1,500 asks for about 3,400 units
+at material 17 or less. Draw E and W from such games only with limits set anew.
+
 A fresh process a search, Threads 1, Hash 64, `TM_Debug` on, options by `--option`:
 the packet's conditions and the review's, so the clock read is of the search that
 plays. `Diag` stays off unless `--diag` asks for it, because it slows a search and

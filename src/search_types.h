@@ -8,6 +8,7 @@
 #include "move.h"
 #include "search_params.h"
 #include "syzygy.h"
+#include "win_rate.h"
 #include <chrono>
 #include <cstdint>
 #include <string>
@@ -114,6 +115,7 @@ struct SearchLimits {
     int syzygy_probe_depth = 0; // 0 = disabled
     int syzygy_probe_limit = 0;
     bool syzygy_50_move_rule = true;
+    bool show_wdl = false;      // every info line carries the win, draw and loss rates
     bool tm_debug = false;      // emit the per-move time-accounting info string
     bool diag = false;          // emit end-of-search diagnostic counters
 #if defined(BASILISK_TUNE) || defined(BASILISK_DIAGNOSTIC)
@@ -184,10 +186,13 @@ static_assert(tablebaseValue == MATE_SCORE - MAX_PLY - 1,
 }
 
 // One UCI `info` line in Stockfish's field order: depth seldepth multipv
-// score [bound] nodes nps hashfull tbhits time pv. `bound` is empty,
-// "lowerbound" or "upperbound". `pv` must already be legal from the root; the
-// caller owns any tablebase extension. `nps` floors the elapsed time at 1 ms.
-[[nodiscard]] std::string format_info_line(int depth, int seldepth, int multipv, int score,
+// score [bound] [wdl W D L] nodes nps hashfull tbhits time pv. `scale` is the
+// root position's: an evaluation prints on it, and `show_wdl` adds its rates.
+// `bound` is empty, "lowerbound" or "upperbound". `pv` must already be legal
+// from the root; the caller owns any tablebase extension. `nps` floors the
+// elapsed time at 1 ms.
+[[nodiscard]] std::string format_info_line(const ScoreScale& scale, bool show_wdl,
+                             int depth, int seldepth, int multipv, int score,
                              std::string_view bound, int64_t nodes, double elapsed,
                              int64_t tbhits, int hashfull, const std::vector<Move>& pv);
 

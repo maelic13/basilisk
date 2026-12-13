@@ -25,6 +25,10 @@ Static sources:
              centipawns through its WDL normalisation `100 * v / a(material)`,
              which this script inverts with the pinned `win_rate_params`.
 
+The residual reads Basilisk's printed search score as internal units, which holds
+for builds up to 2026-12-13. Later ones print the win-rate scale
+(`src/win_rate.h`): turn their scores back with its constants first.
+
 Every value is taken with its sign made side-to-move relative and only its
 magnitude enters a ratio. Positions in check are skipped (Stockfish refuses to
 evaluate them). Nothing here is Elo; the output is a units measurement.

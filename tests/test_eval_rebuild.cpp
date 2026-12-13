@@ -1,12 +1,11 @@
-// The evaluation's suite: parity with the
-// classical reference, integer for integer, on every row of
-// tests/fixtures/eval_reference.tsv that the reference's own specialised
-// evaluations did not answer, and colour symmetry on the same rows.
+// The evaluation's suite: colour symmetry of every recorded field, the endgame
+// layer's silence, the bounds, the caches and the lazy exits, on the rows of
+// tests/fixtures/eval_reference.tsv.
 //
-// The fixture is the reference producer's output (tools/diag/c32_reference.py),
-// one row per position: the FEN, its source, then the reference's
-// intermediates in its own units and White's view. A field joins COMPARED
-// once the part of the evaluation that computes it is built.
+// A row is a position, where it came from, and four facts of its material that
+// say whether an endgame rule may answer it: a specialised evaluation
+// (`specialised`), a registered scaling function (`registered`), the material
+// entry's factor (`entrysf`) and a scaling function that answered (`scalefn`).
 
 #include "attacks.h"
 #include "bench.h"
@@ -84,88 +83,58 @@ std::vector<Row> load_fixture() {
     return rows;
 }
 
-// Where a field is compared, among the rows no specialised evaluation of the
-// reference answered:
-//   EVERY  on all of them;
-//   WHOLE  where no scaling function is registered for the material: the
-//          reference's imbalance is 0 there (Amendment 3), so nothing read
-//          from its whole score (the imbalance itself, the lazy exit, the
-//          adjustment, the strong side, the factors, the values) is compared;
-//   STAGE1 where the reference passed its first lazy exit, STAGE2 its
-//          second: the families it computed. The record holds every family
-//          whichever exit the new arm takes.
-//   SILENT on layer-silent rows: WHOLE rows where the reference's material
-//          entry is normal and no scaling function answered, and Basilisk's
-//          endgame layer neither overrode nor scaled (§9). A row the mate
-//          drive fired on is compared too: its addition enters after the
-//          value before conversion (Amendment 4).
-enum Scope { EVERY, WHOLE, STAGE1, STAGE2, SILENT };
-
-// A compared field: its fixture column, where the record holds it, whether
-// it is a White-view score (negated in the colour mirror) or a colourless
-// quantity, and where it is compared.
+// A recorded field: its name, where the record holds it, and whether it is a
+// White-view score (negated in the colour mirror) or a colourless quantity.
 struct Field {
-    const char* column;
+    const char* name;
     std::function<int(const EvalRebuildRecord&)> get;
     bool white_view;
-    Scope scope;
 };
 
+// No rule of the fixture's material answers the row, and the endgame layer
+// neither overrode nor scaled it.
 bool layer_silent(const Row& row, const EvalRebuildRecord& rec) {
     return !row.value.at("specialised") && !row.value.at("registered") && row.value.at("entrysf") == 64
         && !row.value.at("scalefn") && rec.layer == 0;
 }
 
-bool in_scope(const Row& row, const EvalRebuildRecord& rec, Scope scope) {
-    if (row.value.at("specialised"))
-        return false;
-    switch (scope) {
-    case EVERY:  return true;
-    case WHOLE:  return !row.value.at("registered");
-    case STAGE1: return row.value.at("lazy") != 1;
-    case STAGE2: return row.value.at("lazy") == 0;
-    case SILENT: return layer_silent(row, rec);
-    }
-    return false;
-}
-
-const std::vector<Field>& compared() {
+const std::vector<Field>& recorded_fields() {
     static const std::vector<Field> fields = {
-        {"psq_mg",       [](const EvalRebuildRecord& r) { return r.psq[0]; }, true, EVERY},
-        {"psq_eg",       [](const EvalRebuildRecord& r) { return r.psq[1]; }, true, EVERY},
-        {"imbalance_mg", [](const EvalRebuildRecord& r) { return r.imbalance[0]; }, true, WHOLE},
-        {"imbalance_eg", [](const EvalRebuildRecord& r) { return r.imbalance[1]; }, true, WHOLE},
-        {"ph",           [](const EvalRebuildRecord& r) { return r.ph; }, false, EVERY},
-        {"pawns_mg",     [](const EvalRebuildRecord& r) { return r.family[EVAL_ABLATE_PAWNS][0]; }, true, EVERY},
-        {"pawns_eg",     [](const EvalRebuildRecord& r) { return r.family[EVAL_ABLATE_PAWNS][1]; }, true, EVERY},
-        {"knights_mg", [](const EvalRebuildRecord& r) { return r.piece_type[0][0]; }, true, STAGE1},
-        {"knights_eg", [](const EvalRebuildRecord& r) { return r.piece_type[0][1]; }, true, STAGE1},
-        {"bishops_mg", [](const EvalRebuildRecord& r) { return r.piece_type[1][0]; }, true, STAGE1},
-        {"bishops_eg", [](const EvalRebuildRecord& r) { return r.piece_type[1][1]; }, true, STAGE1},
-        {"rooks_mg", [](const EvalRebuildRecord& r) { return r.piece_type[2][0]; }, true, STAGE1},
-        {"rooks_eg", [](const EvalRebuildRecord& r) { return r.piece_type[2][1]; }, true, STAGE1},
-        {"queens_mg", [](const EvalRebuildRecord& r) { return r.piece_type[3][0]; }, true, STAGE1},
-        {"queens_eg", [](const EvalRebuildRecord& r) { return r.piece_type[3][1]; }, true, STAGE1},
-        {"pieces_mg", [](const EvalRebuildRecord& r) { return r.family[EVAL_ABLATE_PIECES][0]; }, true, STAGE1},
-        {"pieces_eg", [](const EvalRebuildRecord& r) { return r.family[EVAL_ABLATE_PIECES][1]; }, true, STAGE1},
-        {"mobility_mg", [](const EvalRebuildRecord& r) { return r.family[EVAL_ABLATE_MOBILITY][0]; }, true, STAGE1},
-        {"mobility_eg", [](const EvalRebuildRecord& r) { return r.family[EVAL_ABLATE_MOBILITY][1]; }, true, STAGE1},
-        {"king_mg", [](const EvalRebuildRecord& r) { return r.family[EVAL_ABLATE_KING][0]; }, true, STAGE1},
-        {"king_eg", [](const EvalRebuildRecord& r) { return r.family[EVAL_ABLATE_KING][1]; }, true, STAGE1},
-        {"passed_mg", [](const EvalRebuildRecord& r) { return r.family[EVAL_ABLATE_PASSERS][0]; }, true, STAGE1},
-        {"passed_eg", [](const EvalRebuildRecord& r) { return r.family[EVAL_ABLATE_PASSERS][1]; }, true, STAGE1},
-        {"threats_mg", [](const EvalRebuildRecord& r) { return r.family[EVAL_ABLATE_THREATS][0]; }, true, STAGE2},
-        {"threats_eg", [](const EvalRebuildRecord& r) { return r.family[EVAL_ABLATE_THREATS][1]; }, true, STAGE2},
-        {"space_mg", [](const EvalRebuildRecord& r) { return r.family[EVAL_ABLATE_SPACE][0]; }, true, STAGE2},
-        {"space_eg", [](const EvalRebuildRecord& r) { return r.family[EVAL_ABLATE_SPACE][1]; }, true, STAGE2},
-        {"lazy",          [](const EvalRebuildRecord& r) { return r.lazy; }, false, WHOLE},
-        {"complexity_mg", [](const EvalRebuildRecord& r) { return r.complexity[0]; }, true, WHOLE},
-        {"complexity_eg", [](const EvalRebuildRecord& r) { return r.complexity[1]; }, true, WHOLE},
-        {"adjusted_mg",   [](const EvalRebuildRecord& r) { return r.adjusted[0]; }, true, WHOLE},
-        {"adjusted_eg",   [](const EvalRebuildRecord& r) { return r.adjusted[1]; }, true, WHOLE},
-        {"generalsf",     [](const EvalRebuildRecord& r) { return r.general_sf; }, false, WHOLE},
-        {"sf",            [](const EvalRebuildRecord& r) { return r.sf; }, false, SILENT},
-        {"v",             [](const EvalRebuildRecord& r) { return r.v; }, true, SILENT},
+        {"psq_mg",       [](const EvalRebuildRecord& r) { return r.psq[0]; }, true},
+        {"psq_eg",       [](const EvalRebuildRecord& r) { return r.psq[1]; }, true},
+        {"imbalance_mg", [](const EvalRebuildRecord& r) { return r.imbalance[0]; }, true},
+        {"imbalance_eg", [](const EvalRebuildRecord& r) { return r.imbalance[1]; }, true},
+        {"ph",           [](const EvalRebuildRecord& r) { return r.ph; }, false},
+        {"pawns_mg",     [](const EvalRebuildRecord& r) { return r.family[EVAL_FAMILY_PAWNS][0]; }, true},
+        {"pawns_eg",     [](const EvalRebuildRecord& r) { return r.family[EVAL_FAMILY_PAWNS][1]; }, true},
+        {"knights_mg", [](const EvalRebuildRecord& r) { return r.piece_type[0][0]; }, true},
+        {"knights_eg", [](const EvalRebuildRecord& r) { return r.piece_type[0][1]; }, true},
+        {"bishops_mg", [](const EvalRebuildRecord& r) { return r.piece_type[1][0]; }, true},
+        {"bishops_eg", [](const EvalRebuildRecord& r) { return r.piece_type[1][1]; }, true},
+        {"rooks_mg", [](const EvalRebuildRecord& r) { return r.piece_type[2][0]; }, true},
+        {"rooks_eg", [](const EvalRebuildRecord& r) { return r.piece_type[2][1]; }, true},
+        {"queens_mg", [](const EvalRebuildRecord& r) { return r.piece_type[3][0]; }, true},
+        {"queens_eg", [](const EvalRebuildRecord& r) { return r.piece_type[3][1]; }, true},
+        {"pieces_mg", [](const EvalRebuildRecord& r) { return r.family[EVAL_FAMILY_PIECES][0]; }, true},
+        {"pieces_eg", [](const EvalRebuildRecord& r) { return r.family[EVAL_FAMILY_PIECES][1]; }, true},
+        {"mobility_mg", [](const EvalRebuildRecord& r) { return r.family[EVAL_FAMILY_MOBILITY][0]; }, true},
+        {"mobility_eg", [](const EvalRebuildRecord& r) { return r.family[EVAL_FAMILY_MOBILITY][1]; }, true},
+        {"king_mg", [](const EvalRebuildRecord& r) { return r.family[EVAL_FAMILY_KING][0]; }, true},
+        {"king_eg", [](const EvalRebuildRecord& r) { return r.family[EVAL_FAMILY_KING][1]; }, true},
+        {"passed_mg", [](const EvalRebuildRecord& r) { return r.family[EVAL_FAMILY_PASSERS][0]; }, true},
+        {"passed_eg", [](const EvalRebuildRecord& r) { return r.family[EVAL_FAMILY_PASSERS][1]; }, true},
+        {"threats_mg", [](const EvalRebuildRecord& r) { return r.family[EVAL_FAMILY_THREATS][0]; }, true},
+        {"threats_eg", [](const EvalRebuildRecord& r) { return r.family[EVAL_FAMILY_THREATS][1]; }, true},
+        {"space_mg", [](const EvalRebuildRecord& r) { return r.family[EVAL_FAMILY_SPACE][0]; }, true},
+        {"space_eg", [](const EvalRebuildRecord& r) { return r.family[EVAL_FAMILY_SPACE][1]; }, true},
+        {"lazy",          [](const EvalRebuildRecord& r) { return r.lazy; }, false},
+        {"complexity_mg", [](const EvalRebuildRecord& r) { return r.complexity[0]; }, true},
+        {"complexity_eg", [](const EvalRebuildRecord& r) { return r.complexity[1]; }, true},
+        {"adjusted_mg",   [](const EvalRebuildRecord& r) { return r.adjusted[0]; }, true},
+        {"adjusted_eg",   [](const EvalRebuildRecord& r) { return r.adjusted[1]; }, true},
+        {"generalsf",     [](const EvalRebuildRecord& r) { return r.general_sf; }, false},
+        {"sf",            [](const EvalRebuildRecord& r) { return r.sf; }, false},
+        {"v",             [](const EvalRebuildRecord& r) { return r.v; }, true},
     };
     return fields;
 }
@@ -174,31 +143,6 @@ Board board_of(const std::string& fen) {
     Board b;
     b.set_fen(fen);
     return b;
-}
-
-void test_parity(const std::vector<Row>& rows, Evaluator& ev) {
-    begin_section("parity with the reference, field by field");
-    std::vector<EvalRebuildRecord> records(rows.size());
-    for (size_t i = 0; i < rows.size(); i++)
-        ev.rebuild_record(board_of(rows[i].fen), records[i]);
-    int checked = 0;
-    for (const Field& f : compared()) {
-        int differ = 0;
-        for (size_t i = 0; i < rows.size(); i++) {
-            const Row& row = rows[i];
-            if (!in_scope(row, records[i], f.scope))
-                continue;
-            const int want = row.value.at(f.column), got = f.get(records[i]);
-            if (got != want && ++differ <= 3)
-                std::fprintf(stderr, "\n    %s: %d, reference %d: %s", f.column, got, want, row.fen.c_str());
-        }
-        if (differ)
-            std::fprintf(stderr, "\n    %s differs on %d rows\n", f.column, differ);
-        EXPECT_EQ(differ, 0);
-        checked++;
-    }
-    end_section();
-    std::printf("    %d fields on %zu rows\n", checked, rows.size());
 }
 
 void test_layer_silent(const std::vector<Row>& rows, Evaluator& ev) {
@@ -242,17 +186,17 @@ void test_layer_silent(const std::vector<Row>& rows, Evaluator& ev) {
 
 // Whether the mirror's field is the original's, negated for a White-view
 // score. Where the adjusted endgame half is 0 the strong side is Black for
-// both colours, as in the reference, so the factors may differ; they scale
+// both colours, so the factors may differ; they scale
 // nothing there, and the value is compared regardless.
 bool mirrors(const Field& f, const EvalRebuildRecord& a, const EvalRebuildRecord& m) {
-    const std::string column = f.column;
-    if (a.adjusted[1] == 0 && (column == "generalsf" || column == "sf"))
+    const std::string name = f.name;
+    if (a.adjusted[1] == 0 && (name == "generalsf" || name == "sf"))
         return true;
     return f.get(m) == (f.white_view ? -f.get(a) : f.get(a));
 }
 
 void test_colour_symmetry(const std::vector<Row>& rows, Evaluator& ev) {
-    begin_section("colour symmetry of every compared field and the value");
+    begin_section("colour symmetry of every recorded field and the value");
     int differ = 0;
     for (const Row& row : rows) {
         const std::string mirrored = mirror_fen(row.fen);
@@ -260,15 +204,14 @@ void test_colour_symmetry(const std::vector<Row>& rows, Evaluator& ev) {
         const int va = ev.rebuild_record(board_of(row.fen), a);
         const int vm = ev.rebuild_record(board_of(mirrored), m);
         bool same = va == vm && a.verdict == m.verdict;
-        for (const Field& f : compared())
+        for (const Field& f : recorded_fields())
             same &= mirrors(f, a, m);
-        same &= m.queenless[0] == -a.queenless[0] && m.queenless[1] == -a.queenless[1];
         if (!same && ++differ <= 3) {
             std::fprintf(stderr, "\n    asymmetric: %s (value %d, mirror %d; adjusted eg %d):",
                          row.fen.c_str(), va, vm, a.adjusted[1]);
-            for (const Field& f : compared())
+            for (const Field& f : recorded_fields())
                 if (!mirrors(f, a, m))
-                    std::fprintf(stderr, " %s", f.column);
+                    std::fprintf(stderr, " %s", f.name);
         }
     }
     EXPECT_EQ(differ, 0);
@@ -370,8 +313,8 @@ void test_clamp(Evaluator& ev) {
 }
 
 // ---- Carried from the accepted evaluation's suite -------------------------------
-// The caches' purity, the lazy exits' semantics and the matched ablation are
-// rules, not values: they hold on the rebuilt arm unchanged.
+// The caches' purity and the lazy exits' semantics are rules, not values: they
+// hold on the rebuilt arm unchanged.
 
 struct Squares {
     Piece p[SQUARE_NB]{};
@@ -544,8 +487,7 @@ int stage_of(const std::string& g) {
         "PstMgKing", "PstEgPawn", "PstEgKnight", "PstEgBishop", "PstEgRook", "PstEgQueen", "PstEgKing",
         "ImbOurs", "ImbTheirs", "DoubledMg", "DoubledEg", "IsolatedMg", "IsolatedEg", "BackwardMg",
         "BackwardEg", "WeakLeverMg", "WeakLeverEg", "WeakUnopposedMg", "WeakUnopposedEg",
-        "BlockedPawnMg", "BlockedPawnEg", "ConnectedMg", "ConnectedEg", "Tempo",
-        "PawnPairOwnMg", "PawnPairOwnEg", "PawnPairEnemyMg", "PawnPairEnemyEg"};
+        "BlockedPawnMg", "BlockedPawnEg", "ConnectedMg", "ConnectedEg", "Tempo"};
     static const char* const after_second[] = {
         "ThreatByMinorMg", "ThreatByMinorEg", "ThreatByRookMg", "ThreatByRookEg", "ThreatByKingMg",
         "ThreatByKingEg", "HangingMg", "HangingEg", "WeakQueenProtectionMg", "WeakQueenProtectionEg",
@@ -633,51 +575,6 @@ void test_lazy_exits(const std::vector<Row>& rows) {
     end_section();
 }
 
-#ifdef BASILISK_ABLATION
-// The matched evaluation ablation: every family's bit moves some score, and a
-// warm evaluator serves the stock score again at mask 0. The pawn cache holds
-// scores the mask shaped, so a key without the mask would serve a stale one.
-void test_eval_ablation_mask() {
-    static const char* const kFens[] = {
-        "r1bq1rk1/pp3ppp/2n1pn2/2bp4/2B5/2N1PN2/PP3PPP/R1BQ1RK1 w - - 0 9",
-        "6k1/5pp1/4p2p/1P6/5P2/4K1P1/7P/2r2R2 w - - 0 30",
-        "2kr3r/ppp2ppp/2n1bq2/3pp3/4P3/2PP1N2/PP1QBPPP/R4RK1 b - - 0 12",
-    };
-    constexpr int N = int(sizeof(kFens) / sizeof(kFens[0]));
-    auto warm = std::make_unique<Evaluator>();
-    int stock[N];
-    for (int i = 0; i < N; ++i)
-        stock[i] = warm->evaluate(board_of(kFens[i]));
-
-    begin_section("every family's bit moves a score");
-    for (int bit = 0; bit < EVAL_ABLATION_BITS; ++bit) {
-        set_eval_ablation_mask(1u << bit);
-        bool moved = false;
-        for (int i = 0; i < N; ++i)
-            moved = moved || warm->evaluate(board_of(kFens[i])) != stock[i];
-        if (!moved)
-            std::printf("    bit %d moved no score\n", bit);
-        EXPECT(moved);
-    }
-    end_section();
-
-    set_eval_ablation_mask(0);
-    begin_section("mask 0 serves the stock score, warm or fresh");
-    for (int i = 0; i < N; ++i) {
-        EXPECT_EQ(warm->evaluate(board_of(kFens[i])), stock[i]);
-        auto fresh = std::make_unique<Evaluator>();
-        EXPECT_EQ(fresh->evaluate(board_of(kFens[i])), stock[i]);
-    }
-    end_section();
-
-    begin_section("the mask keeps its seven family bits");
-    set_eval_ablation_mask(0xFFFFFFFFu);
-    EXPECT_EQ(eval_ablation_mask(), (1u << EVAL_ABLATION_BITS) - 1);
-    set_eval_ablation_mask(0);
-    EXPECT_EQ(eval_ablation_mask(), 0u);
-    end_section();
-}
-#endif
 
 } // namespace
 
@@ -760,274 +657,6 @@ void test_material_entry(const std::vector<Row>& rows, Evaluator& ev) {
                 checked, fens.size(), silent, one_queen, rooks, bishops);
 }
 
-#ifdef BASILISK_EVAL_RELATIONAL
-// ---- The relational tables --------------------------------------------------------
-// Their slots are all 0 until a fit, so every test below gives them values of
-// its own and puts the compiled ones back.
-std::vector<std::span<int>> relational_tables() {
-    std::vector<std::span<int>> out;
-#define X(name, member, len) out.push_back(eval_param_span(g_eval_params.member, (len)));
-    EVAL_RELATIONAL_LIST(X)
-#undef X
-    return out;
-}
-
-class RelationalValues {
-public:
-    explicit RelationalValues(Evaluator& ev) : ev_(ev), saved_(g_eval_params) {}
-    ~RelationalValues() {
-        g_eval_params = saved_;
-        apply();
-    }
-    RelationalValues(const RelationalValues&) = delete;
-    RelationalValues& operator=(const RelationalValues&) = delete;
-
-    template<typename Value>
-    void set(Value value) {
-        for (const std::span<int> table : relational_tables())
-            for (int& v : table)
-                v = value();
-        apply();
-    }
-    // Nonzero everywhere, so that no cell's error can hide.
-    void randomise(uint64_t seed, int reach = 90) {
-        std::mt19937_64 rng(seed);
-        set([&] {
-            const int v = 1 + int(rng() % uint64_t(reach));
-            return rng() & 1 ? v : -v;
-        });
-    }
-    void apply() {
-        init_eval_tables(g_eval_params);
-        ev_.clear_pawn_table();
-    }
-
-private:
-    Evaluator& ev_;
-    EvalParams saved_;
-};
-
-std::vector<EvalRebuildRecord> records_of(Evaluator& ev, const std::vector<Board>& boards, std::vector<int>& values) {
-    std::vector<EvalRebuildRecord> out(boards.size());
-    values.resize(boards.size());
-    for (size_t i = 0; i < boards.size(); i++)
-        values[i] = ev.rebuild_record(boards[i], out[i]);
-    return out;
-}
-
-// Positions counted by hand, as tools/texel/test_relational.py counts them:
-// every slot of a table is moved alone, and what the table's family reads is
-// the count of that cell. The cells' names are relational.py's.
-void test_relational_by_hand(Evaluator& ev) {
-    struct Counted { int cell, count; };
-    struct Case {
-        const char* fen;
-        std::vector<Counted> counts;
-    };
-    struct Table {
-        const char* name;
-        std::span<int> mg, eg;
-        std::function<const int*(const EvalRebuildRecord&)> read;
-        std::vector<Case> cases;
-    };
-    EvalParams& p = g_eval_params;
-    auto family = [](int bit) {
-        return [bit](const EvalRebuildRecord& r) { return r.family[bit]; };
-    };
-    const std::vector<Table> tables = {
-        {"own pawn pairs", p.pawn_pair_own_mg, p.pawn_pair_own_eg, family(EVAL_ABLATE_PAWNS),
-         {// a2 a4, a2 b3, a4 b3; g7 h7, which are a2 b2 mirrored from Black's side
-          {"4k3/6pp/8/8/P7/1P6/P7/4K3 w - - 0 1", {{1, 1}, {6, 1}, {37, 1}, {5, -1}}},
-          {"4k3/8/8/8/3PP3/8/8/4K3 w - - 0 1", {{284, 1}}},    // d4 e4
-          {"4k3/8/8/3P4/4P3/8/8/4K3 w - - 0 1", {{285, 1}}},   // d5 e4, the mirror of
-          {"4k3/8/8/4P3/3P4/8/8/4K3 w - - 0 1", {{285, 1}}}}}, // d4 e5
-        {"enemy pawn pairs", p.pawn_pair_enemy_mg, p.pawn_pair_enemy_eg, family(EVAL_ABLATE_PAWNS),
-         {// e5 against e6, d7 and g6, each read from Black's side
-          {"4k3/3p4/4p1p1/4P3/8/8/8/4K3 w - - 0 1", {{262, -1}, {258, -1}, {111, -1}}},
-          {"4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1", {}},           // its own mirrored swap
-          {"4k3/8/8/p7/1P6/8/8/4K3 w - - 0 1", {{36, -1}}}}},
-        {"a passer's blocker", p.passer_blocker_mg, p.passer_blocker_eg, family(EVAL_ABLATE_PASSERS),
-         {// d6 before a knight, g4 before the king, a3 behind its own rook
-          {"8/3n4/3P4/6k1/6P1/p7/r7/4K3 w - - 0 1", {{12, 1}, {4, 1}, {17, -1}}},
-          {"8/8/8/3P4/6k1/6P1/8/4K3 w - - 0 1", {}}}},
-        {"mobility without queens", p.mob_queenless_mg, p.mob_queenless_eg, family(EVAL_ABLATE_MOBILITY),
-         {// Nd4 sees 8, Ba1 3, Rh1 9; a queen on the board; a pinned knight, a rook's 10
-          {"4k3/8/8/8/3N4/8/8/B3K2R w K - 0 1", {{8, 1}, {12, 1}, {32, 1}}},
-          {"3qk3/8/8/8/3N4/8/8/B3K2R w K - 0 1", {}},
-          {"k3r3/8/8/8/4N3/8/8/4K3 w - - 0 1", {{0, 1}, {33, -1}}}}},
-        {"squares without queens", p.pst_queenless_mg, p.pst_queenless_eg,
-         [](const EvalRebuildRecord& r) { return r.queenless; },
-         {{"4k3/8/8/8/8/8/4P3/4K3 w - - 0 1", {{4, 1}}},       // e2; the kings cancel
-          {"3k4/8/8/8/8/8/4P3/4K3 w - - 0 1", {{4, 1}, {244, 1}, {243, -1}}},
-          {"3k4/8/8/8/8/8/4P3/4K2Q w - - 0 1", {}}}},
-    };
-
-    begin_section("relational tables: every cell of the hand-counted positions");
-    RelationalValues values(ev);
-    constexpr int STEP = 64;
-    int counted = 0, listed = 0;
-    for (const Table& t : tables)
-        for (const Case& c : t.cases) {
-            listed += int(c.counts.size());
-            const Board b = board_of(c.fen);
-            values.set([] { return 0; });
-            EvalRebuildRecord base;
-            ev.rebuild_record(b, base);
-            for (size_t cell = 0; cell < t.mg.size(); cell++) {
-                int want = 0;
-                for (const Counted& n : c.counts)
-                    if (n.cell == int(cell))
-                        want = n.count;
-                // The two halves apart: a value read into the wrong one shows.
-                t.mg[cell] = STEP;
-                t.eg[cell] = 2 * STEP;
-                values.apply();
-                EvalRebuildRecord moved;
-                ev.rebuild_record(b, moved);
-                t.mg[cell] = t.eg[cell] = 0;
-                const int mg = t.read(moved)[0] - t.read(base)[0], eg = t.read(moved)[1] - t.read(base)[1];
-                if (mg != want * STEP || eg != want * 2 * STEP)
-                    std::printf("\n    %s, cell %zu: %d and %d steps, by hand %d: %s", t.name, cell,
-                                mg / STEP, eg / (2 * STEP), want, c.fen);
-                EXPECT_EQ(mg, want * STEP);
-                EXPECT_EQ(eg, want * 2 * STEP);
-                counted += want != 0;
-            }
-        }
-    EXPECT_EQ(counted, listed);
-    EXPECT(listed > 20);
-    end_section();
-}
-
-void test_relational(const std::vector<Row>& rows, Evaluator& ev) {
-    std::printf("\nThe relational tables, with values of their own\n");
-    test_relational_by_hand(ev);
-
-    std::vector<Board> boards;
-    for (const Row& row : rows)
-        boards.push_back(board_of(row.fen));
-    RelationalValues values(ev);
-    std::vector<int> base_value, moved_value;
-    values.set([] { return 0; });
-    const std::vector<EvalRebuildRecord> base = records_of(ev, boards, base_value);
-    values.randomise(0x5EED);
-    const std::vector<EvalRebuildRecord> moved = records_of(ev, boards, moved_value);
-
-    test_colour_symmetry(rows, ev);
-    // The pawn entry holds the pairs: a hit must read what a recomputation does.
-    test_cache_purity();
-
-    begin_section("left-right mirror: the pawn pairs' sum stays");
-    int pairs_moved = 0;
-    for (const std::string& fen : purity_sample()) {
-        const Board b = board_of(fen);
-        const Squares here = squares_of(b);
-        Squares there{};
-        for (int sq = 0; sq < SQUARE_NB; ++sq)
-            there[sq ^ 7] = here[sq];
-        EvalRebuildRecord a, m;
-        ev.rebuild_record(b, a);
-        ev.rebuild_record(board_of(fen_of(there, b.turn())), m);
-        for (int h = 0; h < 2; h++)
-            EXPECT_EQ(a.family[EVAL_ABLATE_PAWNS][h], m.family[EVAL_ABLATE_PAWNS][h]);
-    }
-    for (size_t i = 0; i < boards.size(); i++)
-        pairs_moved += moved[i].family[EVAL_ABLATE_PAWNS][0] != base[i].family[EVAL_ABLATE_PAWNS][0];
-    EXPECT(pairs_moved * 2 > int(boards.size()));
-    end_section();
-
-    begin_section("king safety reads none of the tables");
-    int king_moved = 0, mobility_moved = 0;
-    for (size_t i = 0; i < boards.size(); i++) {
-        king_moved += std::memcmp(moved[i].family[EVAL_ABLATE_KING], base[i].family[EVAL_ABLATE_KING],
-                                  sizeof(base[i].family[0])) != 0;
-        mobility_moved += std::memcmp(moved[i].family[EVAL_ABLATE_MOBILITY], base[i].family[EVAL_ABLATE_MOBILITY],
-                                      sizeof(base[i].family[0])) != 0;
-    }
-    EXPECT_EQ(king_moved, 0);
-    EXPECT(mobility_moved > 500);
-    end_section();
-
-    // The exits, the traced record and the served value are three paths through
-    // one function; at values the tables do not ship with they must agree.
-    begin_section("the served value is the record's");
-    for (size_t i = 0; i < boards.size(); i++)
-        EXPECT_EQ(ev.evaluate_undamped(boards[i]), moved_value[i]);
-    end_section();
-
-    begin_section("an override or a draw verdict keeps its own value");
-    int overrides = 0, verdicts = 0;
-    for (size_t i = 0; i < boards.size(); i++) {
-        if (base[i].layer == 2 && moved[i].layer == 2) {
-            overrides++;
-            EXPECT_EQ(moved_value[i], base_value[i]);
-        }
-        if (base[i].verdict && moved[i].verdict) {
-            verdicts++;
-            EXPECT_EQ(moved_value[i], 0);
-        }
-    }
-    EXPECT(overrides > 100);
-    EXPECT(verdicts > 10);
-    end_section();
-    std::printf("    %d overrides, %d verdicts\n", overrides, verdicts);
-
-    begin_section("a queen's arrival turns the queenless tables off");
-    for (const std::string& fen : {std::string("8/P5k1/8/2n5/8/3NB3/8/4K3 w - - 0 1"),
-                                   mirror_fen("8/P5k1/8/2n5/8/3NB3/8/4K3 w - - 0 1")}) {
-        Board b = board_of(fen);
-        MoveList legal;
-        b.gen_legal(legal);
-        int promotions = 0;
-        // The correction alone: the record less the one with the tables at 0.
-        auto corrections = [&](const Board& at) {
-            EvalRebuildRecord on, off;
-            values.randomise(0x5EED);
-            ev.rebuild_record(at, on);
-            values.set([] { return 0; });
-            ev.rebuild_record(at, off);
-            const bool mobility = std::memcmp(on.family[EVAL_ABLATE_MOBILITY], off.family[EVAL_ABLATE_MOBILITY],
-                                              sizeof(on.family[0])) != 0;
-            const bool squares = on.queenless[0] || on.queenless[1];
-            return std::pair(mobility, squares);
-        };
-        EXPECT(corrections(b) == std::pair(true, true));
-        for (int i = 0; i < legal.size(); ++i) {
-            if (move_type(legal[i]) != PROMOTION)
-                continue;
-            promotions++;
-            Board after = b;
-            after.make_move(legal[i]);
-            const bool queen = after.piece_bb(WHITE, QUEEN) | after.piece_bb(BLACK, QUEEN);
-            EXPECT(corrections(after) == std::pair(!queen, !queen));
-        }
-        EXPECT_EQ(promotions, 4);
-    }
-    end_section();
-
-    // No slot of a table has a bound, so the static score's own is what keeps
-    // it out of the mate band. 1,000 units is past every fitted table value.
-    begin_section("every slot at 1,000 units: a static score stays under the mate band");
-    std::mt19937_64 signs(0x51617);
-    int clamped = 0;
-    for (int pass = 0; pass < 4; pass++) {
-        values.set([&] { return pass == 0 ? 1000 : pass == 1 ? -1000 : signs() & 1 ? 1000 : -1000; });
-        for (size_t i = 0; i < boards.size(); i++) {
-            EvalRebuildRecord rec;
-            const int v = ev.rebuild_record(boards[i], rec);
-            EXPECT(std::abs(v) < KBNK_STATIC_MATE_FLOOR);
-            if (rec.layer != 2)
-                EXPECT(std::abs(v) < KNOWN_WIN);
-            clamped += std::abs(v) == KNOWN_WIN - 1;
-        }
-    }
-    // The clamp is reached, or the bound was never tried.
-    EXPECT(clamped > 0);
-    end_section();
-    std::printf("    %d values at the clamp\n", clamped);
-}
-#endif
-
 int main(int argc, char** argv) {
     init_bitboards();
     init_attacks();
@@ -1049,13 +678,7 @@ int main(int argc, char** argv) {
             std::printf("%s\t%d\n", row.fen.c_str(), ev->evaluate_undamped(board_of(row.fen)));
         return 0;
     }
-    std::printf("\nThe reference fixture: %zu rows\n", rows.size());
-    // Donor-seed parity (35 fields against 9587eeeb in eval_reference.tsv) held at 7d68e25
-    // and is opt-in (--parity) once C.3.4 baked Basilisk's own k-phase weights.
-    if (argc > 1 && std::string(argv[1]) == "--parity") {
-        test_parity(rows, *ev);
-        return harness_summary();
-    }
+    std::printf("\nThe fixture: %zu rows\n", rows.size());
     test_layer_silent(rows, *ev);
     test_colour_symmetry(rows, *ev);
     test_verdict_is_zero(*ev);
@@ -1066,12 +689,6 @@ int main(int argc, char** argv) {
     test_kept_sums_rebake(*ev);
     test_material_entry(rows, *ev);
     test_lazy_exits(rows);
-#ifdef BASILISK_EVAL_RELATIONAL
-    test_relational(rows, *ev);
-#endif
-#ifdef BASILISK_ABLATION
-    test_eval_ablation_mask();
-#endif
 
     return harness_summary();
 }

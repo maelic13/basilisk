@@ -149,14 +149,12 @@ Parameters::Parameters() {
     syzygy_probe_depth = 1;
     syzygy_probe_limit = 7;
     syzygy_50_move_rule = true;
+    show_wdl          = false;
     tm_debug          = false;
     diag              = false;
 #if defined(BASILISK_TUNE) || defined(BASILISK_DIAGNOSTIC)
     decision_trace    = false;
     pricing_every     = 0;
-#endif
-#ifdef BASILISK_ABLATION
-    eval_ablation_mask = 0;
 #endif
 }
 
@@ -200,6 +198,7 @@ std::string Parameters::uci_options() {
            "option name Ponder type check default false\n"
            "option name Move Overhead type spin default 10 min 0 max 5000\n"
            "option name MultiPV type spin default 1 min 1 max 256\n"
+           "option name UCI_ShowWDL type check default false\n"
            "option name SyzygyPath type string default <empty>\n"
            "option name SyzygyProbeDepth type spin default 1 min 1 max 100\n"
            "option name Syzygy50MoveRule type check default true\n"
@@ -216,9 +215,6 @@ std::string Parameters::uci_options() {
         "option name DecisionTrace type check default false\n"
         // What pruning and reductions hide: probe every N-th decision.
         "option name Pricing type spin default 0 min 0 max 1000000\n";
-#endif
-#ifdef BASILISK_ABLATION
-    opts += "option name EvalAblationMask type spin default 0 min 0 max 127\n";
 #endif
 #ifdef BASILISK_TUNE
     // Generated from the SearchParams X-macro table — the advertised
@@ -408,6 +404,8 @@ void Parameters::set_option(const std::string& args) {
         large_pages = parse_bool_option(value);
     } else if (name_lower == "syzygy50moverule") {
         syzygy_50_move_rule = parse_bool_option(value);
+    } else if (name_lower == "uci_showwdl") {
+        show_wdl = parse_bool_option(value);
     } else if (name_lower == "diag") {
         // Diagnostic counters: advertised in TUNE builds, always
         // parseable. Enables the end-of-search `info string diag` dump and
@@ -450,10 +448,6 @@ void Parameters::set_option(const std::string& args) {
 #if defined(BASILISK_TUNE) || defined(BASILISK_DIAGNOSTIC)
     } else if (name_lower == "pricing") {
         pricing_every = std::clamp(parsed, 0, 1'000'000);
-#endif
-#ifdef BASILISK_ABLATION
-    } else if (name_lower == "evalablationmask") {
-        eval_ablation_mask = std::clamp(parsed, 0, 127);
 #endif
     }
 #ifdef BASILISK_TUNE

@@ -16,6 +16,9 @@ comment `s=` (the engine's score from the side to move, in internal units),
 the material before the move, and the game's result from that side. Decisive
 and known-win scores (|s| >= 10,000) are left out.
 
+Basilisk's builds after 2026-12-13 print that scale themselves, so this reads their
+games in the wrong unit: `tools/wdl_fit.py --printed-with` fits those.
+
 Fit: per material bucket, maximum likelihood for (a, b); then cubics in m
 fitted to the buckets, weighted by their positions (Stockfish's WDL_model
 does the same two stages).

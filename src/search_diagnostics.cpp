@@ -387,7 +387,7 @@ void print_search_diag(const DiagCounters& d, const Evaluator& evaluator,
             d.gives_check_calls, d.see_ge_calls);
         emit(buf);
         // The rebuilt evaluation's values clamped inside the known-win band,
-        // and what its relational tables' cost hangs on.
+        // its queenless evaluations and the passers they and the rest saw.
         buf = std::format("kv eval_clamps={} queenless_evals={} passers_seen={}",
             evaluator.rebuild_clamps, evaluator.queenless_evals, evaluator.passers_seen);
         emit(buf);

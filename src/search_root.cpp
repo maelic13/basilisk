@@ -171,27 +171,34 @@ SearchResult sanitize_search_result(const Board& root_board, SearchResult result
     return result;
 }
 
-std::string format_info_line(int depth, int seldepth, int multipv, int score,
+std::string format_info_line(const ScoreScale& scale, bool show_wdl,
+                             int depth, int seldepth, int multipv, int score,
                              std::string_view bound, int64_t nodes, double elapsed,
                              int64_t tbhits, int hashfull, const std::vector<Move>& pv) {
     const bool mate = std::abs(score) >= MATE_SCORE - MAX_PLY;
     const int mate_in = (MATE_SCORE - std::abs(score) + 1) / 2;
+    std::string wdl;
+    if (show_wdl) {
+        const WinDrawLoss rates = scale.rates(score);
+        wdl = std::format(" wdl {} {} {}", rates.win, rates.draw, rates.loss);
+    }
     // A tablebase result n plies of tablebase play away shows as cp 20000 - n.
-    // An evaluation prints below that band, so a cp value in it always means a
-    // tablebase result: won-ending evaluations reach far above it (the KBNK
-    // drive to 31,660, a mate the rule-50 clock may spoil to 31,742).
+    // An evaluation prints on the win-rate scale and below that band, so a cp
+    // value in it always means a tablebase result. The clamp is live: won
+    // endings evaluate to 31,742, and a full board's scale divides by little
+    // more than one.
     static constexpr int eval_display_max = tablebaseWinScore - MAX_PLY - 1;
     if (is_tablebase_decisive(score))
         score = (score > 0 ? 1 : -1) * (tablebaseWinScore - (tablebaseValue - std::abs(score)));
-    else if (!mate && std::abs(score) > eval_display_max)
-        score = (score > 0 ? 1 : -1) * eval_display_max;
+    else if (!mate)
+        score = std::clamp(scale.to_cp(score), -eval_display_max, eval_display_max);
     const int64_t nps = int64_t(double(nodes) / std::max(elapsed, 0.001));
     std::string line = std::format(
-        "info depth {} seldepth {} multipv {} score {} {}{}{} nodes {} nps {} hashfull {} "
+        "info depth {} seldepth {} multipv {} score {} {}{}{}{} nodes {} nps {} hashfull {} "
         "tbhits {} time {}",
         depth, seldepth, multipv, mate ? "mate" : "cp",
         mate ? (score > 0 ? mate_in : -mate_in) : score,
-        bound.empty() ? "" : " ", bound, nodes, nps, hashfull, tbhits,
+        bound.empty() ? "" : " ", bound, wdl, nodes, nps, hashfull, tbhits,
         int64_t(elapsed * 1000));
 
     if (!pv.empty()) {
