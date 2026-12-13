@@ -257,12 +257,14 @@ def symbol_region(symbol: str) -> str:
 # off the cache-line placement they had in the tier's own build (BAS-P20 read
 # that shift 0.58% slower). Compiler-generated stubs (destructor thunks,
 # terminate handlers) can escape the flag, so the rule is a share of each tier
-# plus every function of the hot path, by mangled name.
+# plus every function of the hot path, by mangled name. A function belongs here
+# only while both compilers keep it out of line.
 ALIGNMENT = 64
 ALIGNED_SHARE = 0.95
 HOT_FUNCTIONS = (
     "N8Searcher7negamax", "N8Searcher10quiescence", "N14CoreMovePicker4next",
-    "N5Board9make_move", "N5Board11unmake_move", "NK5Board8is_legal", "NK5Board6see_ge",
+    "N8Searcher7do_move", "NK5Board8is_legal", "NK5Board12see_exchange",
+    "NK5Board18gen_legal_captures",
     "N9Evaluator8evaluate",
 )
 # GCC on ELF moves a function's never-run blocks into a fragment of its own,

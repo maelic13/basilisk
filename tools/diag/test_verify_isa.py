@@ -126,7 +126,7 @@ class UniversalTests(unittest.TestCase):
         self.assertEqual(self.errors(universal_image(cold=("pext", "N8Searcher7negamax"))), [])
 
     def test_a_missing_hot_function_fails(self):
-        text = "\n".join(line for line in universal_image().splitlines() if "Board6see_ge" not in line or "avx2" not in line)
+        text = "\n".join(line for line in universal_image().splitlines() if "Board12see_exchange" not in line or "avx2" not in line)
         self.assertTrue(any("avx2: no function matching" in e for e in self.errors(text)))
 
     def test_fathom_in_a_tier_fails(self):
