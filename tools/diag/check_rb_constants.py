@@ -12,10 +12,8 @@ ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_INVENTORY = ROOT / "tools" / "diag" / "rb_structure_constants.tsv"
 SCHEMA = "# basilisk-rb-structure-constants-v1"
 HEADER = ("name", "category", "file", "anchor", "value", "description")
-# Not choices of the form: indices, aliases, and the relational tables' sizes,
-# which their definitions fix (static_assert in src/eval_rb_relational.h).
-INTERNAL_CONSTEXPR_ALLOWLIST = {"ALL_PIECES", "CONVERSION_S", "PAWN_SQUARES", "OWN_PAIR_CELLS", "ENEMY_PAIR_CELLS",
-                                "BLOCKED_BY_OURS"}
+# Not choices of the form: indices and aliases.
+INTERNAL_CONSTEXPR_ALLOWLIST = {"ALL_PIECES", "CONVERSION_S"}
 
 
 def load_inventory(path: Path) -> list[dict[str, str]]:

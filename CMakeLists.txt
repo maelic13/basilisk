@@ -132,11 +132,6 @@ function(_basilisk_dist_suffix out_var pgo)
         string(APPEND _suffix "-tune")
     elseif(DIAGNOSTIC)
         string(APPEND _suffix "-diag")
-    elseif(ABLATION)
-        string(APPEND _suffix "-ablate")
-    endif()
-    if(EVAL_RELATIONAL)
-        string(APPEND _suffix "-relational")
     endif()
     if(PROFILE_SYMBOLS)
         string(APPEND _suffix "-profile")
@@ -620,16 +615,11 @@ endif()
 # compared line for line with their reading at B.9.3; exit status 1 while
 # any site is over the line. A repair updates the golden file. The reading
 # is the rebuilt evaluation's (C.3.2): the same sites, moved by the sign of
-# its layer's score and by its rule at a score of 0. The relational tables
-# move the scores that choose the rook endings' rules, so their arm has its own.
-set(_verdicts_golden ${CMAKE_CURRENT_SOURCE_DIR}/tests/data/endgame_verdicts_golden_rebuild.txt)
-if(EVAL_RELATIONAL)
-    set(_verdicts_golden ${CMAKE_CURRENT_SOURCE_DIR}/tests/data/endgame_verdicts_golden_relational.txt)
-endif()
+# its layer's score and by its rule at a score of 0.
 add_test(NAME endgame_verdicts_fixtures
          COMMAND ${CMAKE_COMMAND} "-DEXE=$<TARGET_FILE:endgame_verdicts>"
                  "-DARGS=--tables;fixtures;--threads;1;--random;20000;--golden;KPvK;KQvK;KNNvK;KBNvK;KBvKB;KNvKN;KPPvK;KRvKR;KRvKB"
-                 "-DEXPECT_CODE=1" "-DGOLDEN=${_verdicts_golden}"
+                 "-DEXPECT_CODE=1" "-DGOLDEN=${CMAKE_CURRENT_SOURCE_DIR}/tests/data/endgame_verdicts_golden_rebuild.txt"
                  -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/output_check.cmake)
 set_tests_properties(endgame_verdicts_fixtures PROPERTIES TIMEOUT 600)
 add_test(NAME test_same_colour_bishops COMMAND test_same_colour_bishops)
@@ -694,21 +684,13 @@ if(NATIVE AND PORTABLE_BUILD)
 endif()
 option(TUNE "Expose search constants as UCI spin options for SPSA tuning (sets BASILISK_TUNE)" OFF)
 option(DIAGNOSTIC "Expose diagnostics without the tunable parameter surface (sets BASILISK_DIAGNOSTIC)" OFF)
-option(ABLATION "Expose the matched evaluation-ablation instrument (sets BASILISK_ABLATION)" OFF)
 # Cluster umbrellas (PROCESS, Cluster delivery shape): a Boolean option that
 # compiles one search cluster in. It defaults OFF until the cluster passes its
 # gate, then ON; OFF then reproduces the previous fingerprint and stays
 # compilable, unmaintained, until it is deleted. Clusters 2, 3 and 4 and the
 # coloured histories passed their gates, and their OFF arms are gone.
-# EVAL_RELATIONAL compiles in the evaluation's relational tables
-# (src/eval_rb_relational.h) and their slots (sets BASILISK_EVAL_RELATIONAL).
-# A final-PGO build of the arm also names it: BASILISK_PGO_ARM_OPTION and
-# BASILISK_PGO_ARM_STATE carry it to the child builds, and the pgo target
-# refuses a tree whose two settings disagree.
-option(EVAL_RELATIONAL "Evaluate the relational tables (sets BASILISK_EVAL_RELATIONAL)" OFF)
-if(EVAL_RELATIONAL)
-    add_compile_definitions(BASILISK_EVAL_RELATIONAL)
-endif()
+# A final-PGO build of an arm also names it: BASILISK_PGO_ARM_OPTION and
+# BASILISK_PGO_ARM_STATE carry it to the child builds.
 # LITERAL_SCREEN is B.6.7's screen of the kernel's literals: on a Tune build it
 # advertises each entry of src/kernel_literals.h as a UCI option (sets
 # BASILISK_LITERAL_SCREEN). Every other build reads them as compile-time constants.
@@ -837,13 +819,6 @@ if(DIAGNOSTIC)
     message(STATUS "DIAGNOSTIC build: diagnostic UCI options exposed (BASILISK_DIAGNOSTIC defined)")
 endif()
 
-if(ABLATION)
-    foreach(_tgt IN LISTS _ALL_TARGETS)
-        target_compile_definitions(${_tgt} PRIVATE BASILISK_ABLATION)
-    endforeach()
-    message(STATUS "ABLATION build: matched EvalAblationMask UCI option exposed (BASILISK_ABLATION defined)")
-endif()
-
 if(LITERAL_SCREEN)
     if(NOT TUNE)
         message(FATAL_ERROR "LITERAL_SCREEN needs TUNE: the literals are advertised beside the search options")
@@ -854,18 +829,8 @@ if(LITERAL_SCREEN)
     message(STATUS "LITERAL_SCREEN build: the kernel's literals are UCI options (BASILISK_LITERAL_SCREEN defined)")
 endif()
 
-if(TUNE)
-    if(DIAGNOSTIC)
-        message(FATAL_ERROR "TUNE, DIAGNOSTIC and ABLATION are distinct build flavors; select at most one")
-    endif()
-    if(ABLATION)
-        message(FATAL_ERROR "TUNE, DIAGNOSTIC and ABLATION are distinct build flavors; select at most one")
-    endif()
-endif()
-if(DIAGNOSTIC)
-    if(ABLATION)
-        message(FATAL_ERROR "TUNE, DIAGNOSTIC and ABLATION are distinct build flavors; select at most one")
-    endif()
+if(TUNE AND DIAGNOSTIC)
+    message(FATAL_ERROR "TUNE and DIAGNOSTIC are distinct build flavors; select at most one")
 endif()
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
@@ -1257,7 +1222,6 @@ add_custom_target(pgo
         -DPGO_COMPILER_ID=${CMAKE_CXX_COMPILER_ID}
         -DPGO_TUNE=${TUNE}
         -DPGO_DIAGNOSTIC=${DIAGNOSTIC}
-        -DPGO_ABLATION=${ABLATION}
         -DPGO_PROFILE_SYMBOLS=${PROFILE_SYMBOLS}
         -DPGO_FULL_LTO=${FULL_LTO}
         -DPGO_IR_PGO=${IR_PGO}
@@ -1266,7 +1230,6 @@ add_custom_target(pgo
         -DPGO_STATIC_RUNTIME=${STATIC_RUNTIME}
         -DPGO_ARM_OPTION=${BASILISK_PGO_ARM_OPTION}
         -DPGO_ARM_STATE=${BASILISK_PGO_ARM_STATE}
-        -DPGO_EVAL_RELATIONAL=${EVAL_RELATIONAL}
         -DPGO_EXECUTABLE_SUFFIX=${CMAKE_EXECUTABLE_SUFFIX}
         -DPGO_DIST_DIR=${_basilisk_pgo_dist_dir}
         -DPGO_DIST_HEADER=${_basilisk_version_header}
@@ -1369,7 +1332,7 @@ if(BASILISK_UNIVERSAL_TIER OR BASILISK_UNIVERSAL)
         message(FATAL_ERROR "The universal binary's builds need PORTABLE_BUILD=ON: "
                             "-march=native and a tier chosen at run time contradict each other")
     endif()
-    foreach(_flavor TUNE DIAGNOSTIC ABLATION TEXEL)
+    foreach(_flavor TUNE DIAGNOSTIC TEXEL)
         if(${_flavor})
             message(FATAL_ERROR "The universal binary is a Release build; "
                                 "the ${_flavor} flavor stays single-tier")

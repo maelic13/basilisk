@@ -50,16 +50,6 @@ int reconstruct(const EvalTrace& tr, const EvalParams& w) {
 // Call init_eval_tables(g_eval_params) again after changing these.
 EvalParams g_eval_params;
 
-#ifdef BASILISK_ABLATION
-uint32_t g_eval_ablation_mask = 0;
-
-void set_eval_ablation_mask(uint32_t mask) {
-    g_eval_ablation_mask = mask & ((1u << EVAL_ABLATION_BITS) - 1);
-}
-
-uint32_t eval_ablation_mask() { return g_eval_ablation_mask; }
-#endif
-
 // Lazy-eval margin (Step 3.11): if the cheap (material/PST/imbalance/pawns/minor)
 // tapered score exceeds this, the expensive positional block is skipped. Tuned
 // under a lazy-on-vs-off SPRT; conservative start.
@@ -85,9 +75,6 @@ void init_eval_tables(const EvalParams& p) {
                 -(p.mg_val[pt] + p.pst_mg[pt - 1][msq]), -(p.eg_val[pt] + p.pst_eg[pt - 1][msq])};
         }
     }
-#ifdef BASILISK_EVAL_RELATIONAL
-    rb::init_relational_tables(p);
-#endif
 }
 
 Evaluator::Evaluator() {

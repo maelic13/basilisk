@@ -132,7 +132,7 @@ knobs and 96 fixed. What is fixed, and why:
   reads one entry.
 * **Level anchors** (`level:<set>:<weight>`) hold a set's weighted sum at the
   seed, each slot giving its weight, where another free table carries the
-  level. Only `fit_relational.py`'s run manifest has them. The tuner projects
+  level. No tracked manifest has one. The tuner projects
   the gradient and the vector: its step is each slot's own, so the vector
   alone would come to rest away from the least loss.
 * **Dead slots:** pawns on ranks 1 and 8, relative ranks 0 and 7, piece

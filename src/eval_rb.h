@@ -165,17 +165,13 @@ int Evaluation<Rec, Exits>::value(bool& verdict) {
     // ---- Pawns -----------------------------------------------------------------
     PawnEntry& pe = pawn_probe(b, pawn_table_, counters_.pawn_probes, counters_.pawn_hits);
     const Score pawns{pe.score[WHITE][0] - pe.score[BLACK][0], pe.score[WHITE][1] - pe.score[BLACK][1]};
-    // The matched ablation (EvalAblationBit): a masked family is computed and
-    // recorded, and enters no sum, the lazy exits' included. Material, the
-    // tables, the imbalance, the tempo and the endgame layer are never masked.
-    if (!eval_ablated(EVAL_ABLATE_PAWNS))
-        score += pawns;
+    score += pawns;
 
     if constexpr (Rec) {
         record_pair(rec->psq, psq);
         rec->imbalance[0] = rec->imbalance[1] = imb;
         rec->ph = ph;
-        record_pair(rec->family[EVAL_ABLATE_PAWNS], pawns);
+        record_pair(rec->family[EVAL_FAMILY_PAWNS], pawns);
     }
 
     // ---- First lazy exit ---------------------------------------------------------
@@ -204,9 +200,6 @@ int Evaluation<Rec, Exits>::value(bool& verdict) {
         Maps m;
         m.blockers_for_king[WHITE] = slider_blockers(b, b.occupancy_bb(BLACK), b.king_square(WHITE));
         m.blockers_for_king[BLACK] = slider_blockers(b, b.occupancy_bb(WHITE), b.king_square(BLACK));
-#ifdef BASILISK_EVAL_RELATIONAL
-        m.queenless = !pieces(b, QUEEN);
-#endif
         DIAG_COUNT(counters_.queenless += !pieces(b, QUEEN));
         DIAG_COUNT(counters_.passers += popcount(pe.passed[WHITE] | pe.passed[BLACK]));
         init_maps<WHITE>(b, pe, m);
@@ -216,31 +209,21 @@ int Evaluation<Rec, Exits>::value(bool& verdict) {
         const Score rooks   = piece_terms<WHITE, ROOK  >(b, pe, m) - piece_terms<BLACK, ROOK  >(b, pe, m);
         const Score queens  = piece_terms<WHITE, QUEEN >(b, pe, m) - piece_terms<BLACK, QUEEN >(b, pe, m);
         const Score piece_sum = knights + bishops + rooks + queens;
-        Score mobility = m.mobility[WHITE] - m.mobility[BLACK];
-#ifdef BASILISK_EVAL_RELATIONAL
-        mobility += m.mobility_queenless[WHITE] - m.mobility_queenless[BLACK];
-        // Piece-square values, so like the tables never masked.
-        const Score squares = m.queenless ? queenless_squares(b) : Score{};
-        if (!lazy)
-            score += squares;
-#endif
+        const Score mobility = m.mobility[WHITE] - m.mobility[BLACK];
         if (!lazy) {
-            if (!eval_ablated(EVAL_ABLATE_PIECES))
-                score += piece_sum;
-            if (!eval_ablated(EVAL_ABLATE_MOBILITY))
-                score += mobility;
+            score += piece_sum;
+            score += mobility;
         }
 
         // ---- King safety ------------------------------------------------------
         const Score king = king_terms<WHITE>(b, pe, m) - king_terms<BLACK>(b, pe, m);
-        if (!lazy && !eval_ablated(EVAL_ABLATE_KING))
+        if (!lazy)
             score += king;
 
         // ---- Passed pawns, then the second lazy exit ---------------------------
         const Score passed = passer_terms<WHITE>(b, pe, m) - passer_terms<BLACK>(b, pe, m);
         if (!lazy) {
-            if (!eval_ablated(EVAL_ABLATE_PASSERS))
-                score += passed;
+            score += passed;
             if (Exits && lazy_skip(score, EVS(lazy_threshold_2), npm)) {
                 lazy = 2;
 #ifdef TEXEL_TRACE
@@ -254,29 +237,24 @@ int Evaluation<Rec, Exits>::value(bool& verdict) {
             const Score threats = threat_terms<WHITE>(b, m) - threat_terms<BLACK>(b, m);
             const Score space = space_terms<WHITE>(b, pe, m, npm) - space_terms<BLACK>(b, pe, m, npm);
             if (!lazy) {
-                if (!eval_ablated(EVAL_ABLATE_THREATS))
-                    score += threats;
-                if (!eval_ablated(EVAL_ABLATE_SPACE))
-                    score += space;
+                score += threats;
+                score += space;
             }
             if constexpr (Rec) {
-                record_pair(rec->family[EVAL_ABLATE_THREATS], threats);
-                record_pair(rec->family[EVAL_ABLATE_SPACE], space);
+                record_pair(rec->family[EVAL_FAMILY_THREATS], threats);
+                record_pair(rec->family[EVAL_FAMILY_SPACE], space);
             }
         }
 
         if constexpr (Rec) {
-#ifdef BASILISK_EVAL_RELATIONAL
-            record_pair(rec->queenless, squares);
-#endif
             record_pair(rec->piece_type[0], knights);
             record_pair(rec->piece_type[1], bishops);
             record_pair(rec->piece_type[2], rooks);
             record_pair(rec->piece_type[3], queens);
-            record_pair(rec->family[EVAL_ABLATE_PIECES], piece_sum);
-            record_pair(rec->family[EVAL_ABLATE_MOBILITY], mobility);
-            record_pair(rec->family[EVAL_ABLATE_KING], king);
-            record_pair(rec->family[EVAL_ABLATE_PASSERS], passed);
+            record_pair(rec->family[EVAL_FAMILY_PIECES], piece_sum);
+            record_pair(rec->family[EVAL_FAMILY_MOBILITY], mobility);
+            record_pair(rec->family[EVAL_FAMILY_KING], king);
+            record_pair(rec->family[EVAL_FAMILY_PASSERS], passed);
         }
     }
 
