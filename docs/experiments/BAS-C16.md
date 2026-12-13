@@ -114,8 +114,7 @@ known wins and 39,073 positions outside the material range.
 - Conditional lesson: "even" is a premise with a number. The registration
   used a match the head lost by 15.6 Elo as an even one without asking how
   much of that the symmetric form can carry.
-- Disposition: RETURNED TO RESEARCH. No engine code is written; the tool and
-  its tests stay.
+- Disposition of this fit: returned to research. No constant of it ships.
 
 #### RESEARCH AMENDMENT 1 — 2026-12-13, before its fit is run by the tool
 
@@ -135,3 +134,40 @@ The maintainer chose repair B the same day.
 - **Known limit, accepted with B:** the rates describe a game against an equal
   that shares the head's errors. Against other engines losses run higher at
   the same score.
+
+#### RESULT OF AMENDMENT 1 — 2026-12-13
+
+Run at `b3bd98a` (`tools/results/c101/fit-b.json`): 5,544 games, 714,497 moves
+of the two players, 528,565 positions fitted; left out 45,697 mates, 20,821
+known wins and 119,414 positions outside the material range. All 62 material
+counts are filled, the thinnest with 3,126.
+
+- `a`: −344.69988689, 977.21149533, −913.33160462, 418.89711849; `b`:
+  −23.55823663, 125.29100992, −133.34028715, 93.31633172, highest power first.
+
+  | Material | 17 | 30 | 45 | 58 | 70 | 78 |
+  |---|---:|---:|---:|---:|---:|---:|
+  | `a`, the units +1.00 stands for | 226.5 | 160.2 | 137.5 | 138.1 | 134.0 | 119.6 |
+  | 95% interval | 213.1–239.4 | 155.3–166.2 | 133.5–142.0 | 134.5–142.6 | 129.9–138.7 | 112.4–126.6 |
+  | `b` | 64.4 | 54.6 | 54.3 | 61.7 | 73.5 | 83.3 |
+
+- **The rule passes.** The worst miss in a band is 0.037, the loss share from
+  −100 to −75 (0.467 observed, 0.430 predicted). The band +100 to +125 wins
+  0.569 against 0.567.
+
+  | Printed score | Positions | Observed W / D / L | Predicted W / D / L |
+  |---|---:|---|---|
+  | −100 to −75 | 35,948 | 0.024 / 0.509 / 0.467 | 0.023 / 0.547 / 0.430 |
+  | −5 to +5 | 44,642 | 0.027 / 0.941 / 0.032 | 0.060 / 0.880 / 0.060 |
+  | +75 to +100 | 36,093 | 0.444 / 0.530 / 0.026 | 0.430 / 0.547 / 0.023 |
+  | +100 to +125 | 32,195 | 0.569 / 0.412 / 0.019 | 0.567 / 0.418 / 0.015 |
+  | +150 to +200 | 26,405 | 0.837 / 0.158 / 0.005 | 0.850 / 0.147 / 0.003 |
+
+- **Known limits, recorded and not repaired.** Next to zero 0.941 are drawn
+  against 0.880 predicted: the model has no term for a proven draw. At equal
+  size a minus score loses a little more often than a plus score wins.
+- **Output only:** `bench 13` 3,450,032, and `tests/test_win_rate.cpp` finds
+  nodes, score, move and every other field of every line equal with the rates
+  shown or not.
+- Disposition: ACCEPTED. The constants ship in `src/win_rate.cpp`;
+  `tools/wdl_fit.py --check` finds them equal to the fit.

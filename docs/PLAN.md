@@ -4588,7 +4588,7 @@ has lost games in both engines (BAS-X02).
   scale (C.10.1), so 1.12.0 is the first release whose +1.00 means an even
   chance. Since 2026-11-26 (maintainer) the remote is cleaned before the
   cut (C.10.3, C.10.4).
-    - [ ] **C.10.1** `[I1]` Reported score and WDL in Stockfish's form
+    - [x] **C.10.1** `[I1]` Reported score and WDL in Stockfish's form
       Added 2026-11-21 (maintainer; `analysis/rarog_import_2026-11-21.md`
       §2.1, after Rarog's D.7.12). Output only: no search or clock
       decision reads the printed score, and `bench 13` is unchanged. Its
@@ -4673,6 +4673,19 @@ has lost games in both engines (BAS-X02).
         commit that changes the output names the new unit in each, and D.1
         reads them in it. `wdl_fit.py --printed-with` turns the games of a
         rescaled engine back into internal units, for E.3 and F.6.
+      - **Closed 2026-12-13 (BAS-C16; the maintainer chose B).**
+        - The constants are BAS-S70's fit, both players, 528,565 positions:
+          +1.00 stands for 138 internal units at material 58, 227 at 17 and
+          below and 120 on the full board. The worst miss in a band is 0.037
+          against the rule's 0.05.
+        - The scale is `ScoreScale` (`src/win_rate.h`), used where the info
+          line is formatted and nowhere else. `bench 13` 3,450,032, CTest 60
+          of 60.
+        - The one line without rates is the depth-0 line of a root with no
+          legal move, which is Stockfish's form.
+        - **For E.3:** a check on new games compares two fits, so it needs an
+          even match, both players read, `--printed-with` and the intervals;
+          `--check` alone asks for equality.
     - [ ] **C.10.3** `[R2]` Remote inventory and the ruling
       Added 2026-11-26 (maintainer): too much is pushed to the remote,
       some of it things that do not belong there at all, and it leaves
@@ -4873,7 +4886,6 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.10.1 | RESEARCH | I1 | Returned 2026-12-13 (BAS-C16): the fitting data; recommended repair B, the maintainer's choice |
 | C.10.3 | RESEARCH | R2 | Not started |
 | C.10.4 | RESEARCH | M | Not started |
 | C.10.5 | RESEARCH | M | Not started |
@@ -4881,6 +4893,10 @@ leaf's tag. Later phases carry only a class until they open.
 ## Phase D — Clock, threads, tablebases
 
 - [ ] **D.1** `[R2]` Time management
+  From C.10.1 (2026-12-13): the engine prints the win-rate scale, so the
+  score limits of `replay_read.py`, `pgn_time_census.py` and `won_battery.py`
+  (300, 800, 1,500) no longer mean what they did in B.5 and B.16. Set them
+  anew before a read compares with those.
   From C.4.1 (2026-11-28; `analysis/c511_residual_2026-11-27.md` §11.4;
   BAS-M31), a candidate with its own read here: against Stockfish 16
   HCE at `3+0.03` the head spends 43% of its thinking time at phase

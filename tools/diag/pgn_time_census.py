@@ -13,6 +13,11 @@ From the PGN's own `s=` and `t=` comments; no engine runs. Per engine:
 An unfinished game counts as a game and decides nothing. A score that is not a
 number counts as unparsed and is in no band; the clock still falls by its time.
 
+The limits are in the unit each engine printed. Basilisk's builds up to 2026-12-13
+printed internal units; later ones print the win-rate scale, where +100 wins half
+the games (`src/win_rate.h`), and 300 there is a larger advantage: about 415 units
+at material 58. Never compare bands across the two.
+
 Usage:
   python tools/diag/pgn_time_census.py games.pgn [--out census.json]
 """

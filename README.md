@@ -90,10 +90,16 @@ Cutechess, ChessBase/Fritz, Banksia and others.
 | `Ponder` | `false` | Think while the opponent moves. Enabled by the GUI. |
 | `Move Overhead` | `10` | Milliseconds reserved for GUI and network delay. Raise it if you lose on time. |
 | `MultiPV` | `1` | Number of best lines shown per depth, best first, for analysis. `bestmove` is always the first line. |
+| `UCI_ShowWDL` | `false` | Adds the chances of a win, a draw and a loss to every `info` line as `wdl W D L`, in thousandths. Many GUIs can show them. |
 | `SyzygyPath` | empty | Folders holding Syzygy tablebases. Empty disables probing. |
 | `SyzygyProbeDepth` | `1` | Minimum depth at which tablebases are probed. |
 | `SyzygyProbeLimit` | `7` | Largest tablebase to probe. `0` disables probing. |
 | `Syzygy50MoveRule` | `true` | Whether tablebase results respect the fifty-move rule. |
+
+A score of `cp 100` (+1.00 in most GUIs) means an even chance of winning the
+game, at any stage of it. The scale was fitted on fast games between two
+nearly equal versions of Basilisk, so it describes a game against an opponent
+of equal strength. The search does not use it.
 
 `SyzygyPath` accepts several folders separated by `;` on Windows or `:`
 elsewhere. With tablebases enabled, Basilisk ranks the root moves from the
@@ -298,8 +304,9 @@ it come from other people's published work:
   formula and constants are Stockfish's, as are a few small tables in the
   search's histories. Several endgame scaling rules follow classical
   Stockfish's, as does the technique for mating a lone king with a queen or
-  a rook, with its tables. A few small utility routines stay close to
-  Stockfish's code. Classical Stockfish (`9587eeeb`) is the form of
+  a rook, with its tables. The scale of printed scores is Stockfish's
+  win-rate model, with constants fitted on Basilisk's own games. A few small
+  utility routines stay close to Stockfish's code. Classical Stockfish (`9587eeeb`) is the form of
   Basilisk's classical evaluation, with its parameter values refitted on
   Basilisk's own games (`src/eval_rb_params.h`); the remaining fixed
   structure constants copied from that form are tracked in

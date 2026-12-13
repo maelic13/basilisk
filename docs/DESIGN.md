@@ -81,6 +81,16 @@ line names where it lives.
 - TT scores are **ply-adjusted on both store and probe** (`src/tt.h`). A raw
   stored mate score is meaningless without its ply.
 
+### Printed scores
+- **Internal units never reach a GUI, and printed ones never reach the
+  search.** An evaluation prints as `100 v / a(m)` at the root's material
+  (`ScoreScale`, `src/win_rate.h`), so +100 wins half the games against an
+  equal. Mates print as moves and tablebase results as `cp 20000` less the
+  distance; an evaluation is clamped below that band.
+- The constants belong to one evaluation: a change that moves its scale
+  refits them (`tools/wdl_fit.py`). A tool that reads a printed score names
+  its unit.
+
 ### Endgame scaling
 - `SCALE_NORMAL = 64`, `SCALE_DRAW = 0`, `SCALE_MAX = 128` (amplifies),
   `SCALE_FLOOR = 24` (`src/eval.cpp`).
