@@ -276,7 +276,8 @@ void Searcher::send_info(int depth, int multipv, int score, const std::vector<Mo
     }
 
     if (shared_.info) {
-        shared_.info(format_info_line(depth, state_.sel_depth, multipv, score, {}, total_nodes, elapsed,
+        shared_.info(format_info_line(ScoreScale(*state_.board), config_.limits.show_wdl,
+                                  depth, state_.sel_depth, multipv, score, {}, total_nodes, elapsed,
                                   current_tbhits(), shared_.tt.hashfull(), pv_moves));
         if (multipv == 1 && !pv_moves.empty())
             state_.last_line_move = pv_moves.front();
@@ -567,7 +568,8 @@ SearchResult Searcher::search(Board board, SearchConfig config, const PoolResour
             line = legal_line(*state_.board, line);
             const int tb_display = line.empty() ? VALUE_NONE : root_tablebase_display(line.front());
             const bool tb_root = tb_display != VALUE_NONE;
-            shared_.info(format_info_line(depth, state_.sel_depth, 1,
+            shared_.info(format_info_line(ScoreScale(*state_.board), limits.show_wdl,
+                                      depth, state_.sel_depth, 1,
                                       tb_root ? tb_display : bound_score,
                                       tb_root ? "" : (lower ? "lowerbound" : "upperbound"),
                                       current_nodes(), elapsed_seconds(), current_tbhits(),

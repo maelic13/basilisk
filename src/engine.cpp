@@ -84,6 +84,7 @@ SearchLimits Engine::build_limits() const {
     limits.syzygy_probe_depth = Syzygy::enabled() ? parameters_.syzygy_probe_depth : 0;
     limits.syzygy_probe_limit = Syzygy::enabled() ? parameters_.syzygy_probe_limit : 0;
     limits.syzygy_50_move_rule = parameters_.syzygy_50_move_rule;
+    limits.show_wdl  = parameters_.show_wdl;
     limits.tm_debug  = parameters_.tm_debug;
     limits.diag      = parameters_.diag;
 #if defined(BASILISK_TUNE) || defined(BASILISK_DIAGNOSTIC)
@@ -204,7 +205,8 @@ void Engine::publish_tablebase_pv(SearchResult& result, const Board& root_board,
         return;
 
     const int score = ext.ends_in_draw ? 0 : result.score;
-    write_output_line(format_info_line(result.depth, result.seldepth, 1, score, {}, result.nodes,
+    write_output_line(format_info_line(ScoreScale(root_board), limits.show_wdl,
+                                    result.depth, result.seldepth, 1, score, {}, result.nodes,
                                     static_cast<double>(result.elapsed_ms) / 1000.0,
                                     result.tbhits, tt_.hashfull(), ext.pv));
 

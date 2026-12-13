@@ -36,6 +36,7 @@ public:
     int     syzygy_probe_depth;
     int     syzygy_probe_limit;
     bool    syzygy_50_move_rule;
+    bool    show_wdl;        // UCI_ShowWDL: win, draw and loss rates on every info line
     bool    tm_debug;        // hidden TM_Debug check: log per-move time accounting
     bool    diag;            // hidden Diag check: end-of-search diagnostic counters
 #if defined(BASILISK_TUNE) || defined(BASILISK_DIAGNOSTIC)

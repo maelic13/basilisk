@@ -198,6 +198,7 @@ static void test_uci_output() {
     begin_section("uci protocol: uci command emits options and uciok");
     EXPECT(run.output.find("option name Threads") != std::string::npos);
     EXPECT(run.output.find("option name Ponder type check default false") != std::string::npos);
+    EXPECT(run.output.find("option name UCI_ShowWDL type check default false") != std::string::npos);
 #if defined(BASILISK_TUNE) || defined(BASILISK_DIAGNOSTIC)
     EXPECT(run.output.find("option name Diag type check default false") != std::string::npos);
     EXPECT(run.output.find("option name TM_Debug type check default false") != std::string::npos);

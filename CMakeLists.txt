@@ -235,6 +235,7 @@ set(BASILISK_ENGINE_SOURCES
     src/search_thread_pool.cpp
     src/search_worker.cpp
     src/search_root.cpp
+    src/win_rate.cpp
     src/search_diagnostics.cpp
     src/search_pricing.cpp
     src/syzygy.cpp
@@ -377,6 +378,8 @@ target_link_libraries(test_threats PRIVATE basilisk_board)
 # The selectivity core's tables and picker.
 add_executable(test_history_core tests/test_history_core.cpp)
 target_link_libraries(test_history_core PRIVATE basilisk_engine)
+add_executable(test_win_rate tests/test_win_rate.cpp)
+target_link_libraries(test_win_rate PRIVATE basilisk_engine)
 add_executable(test_move_picker_core tests/test_move_picker_core.cpp)
 target_link_libraries(test_move_picker_core PRIVATE basilisk_engine)
 add_executable(test_stack_unwind tests/test_stack_unwind.cpp
@@ -511,6 +514,7 @@ add_test(NAME test_wac          COMMAND test_wac)
 add_test(NAME test_invariants   COMMAND test_invariants)
 add_test(NAME test_threats      COMMAND test_threats)
 add_test(NAME test_history_core     COMMAND test_history_core)
+add_test(NAME test_win_rate         COMMAND test_win_rate)
 add_test(NAME test_move_picker_core COMMAND test_move_picker_core)
 add_test(NAME test_stack_unwind     COMMAND test_stack_unwind)
 add_test(NAME test_b3_proof         COMMAND test_b3_proof)
@@ -801,7 +805,7 @@ set(_ALL_TARGETS
     basilisk board_performance_test board_micro_bench board_replay
     test_board test_board_v2 test_move test_tt test_fatal_report test_eval test_search test_engine_ponder test_engine_threading test_allocation_guard test_uci_protocol test_cpu_features
     test_endgames test_tb_root_rank test_native_thread endgame_verdicts eval_hash test_same_colour_bishops test_wac test_invariants test_magics test_threats
-    test_history_core test_move_picker_core test_stack_unwind test_b3_proof test_b4_qsearch test_b5_root
+    test_history_core test_win_rate test_move_picker_core test_stack_unwind test_b3_proof test_b4_qsearch test_b5_root
     basilisk_engine_child_log test_search_path test_kernel_pins
 )
 if(SANITIZE_THREAD)
