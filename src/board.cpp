@@ -290,7 +290,7 @@ std::expected<void, std::string> Board::try_set_fen(const std::string& fen, bool
             continue;
         put(p, Square(s));
         key ^= Zobrist::PieceKeys[p][s];
-        reinterpret_cast<KeyQuad&>(st.derived) ^= derived_part(p, Zobrist::PieceKeys[p][s]);
+        toggle_derived(reinterpret_cast<KeyQuad&>(st.derived), p, Zobrist::PieceKeys[p][s]);
     }
     stm_          = std::uint8_t(us);
     *key_         = key ^ Zobrist::CastlingKeys[castling];
@@ -370,8 +370,9 @@ void Board::restore_position(const PositionSnapshot& s) noexcept {
     key_  = keys_.get();
     *st_  = s.state;
     *key_ = s.key;
-    // No position before this one is on the stacks for the repetition tests.
+    // Neither a move nor a position before this one is known here.
     st_->since_null = 0;
+    st_->captured   = NO_PIECE;
     // A snapshot may outlive a rebake of the tables.
     rebuild_psq();
     reset_diag_counters();
@@ -410,7 +411,7 @@ void Board::make_special(Move m) noexcept {
     const auto fold = [&](Piece p, Square s, int sign) {
         const Key k = Zobrist::PieceKeys[p][s];
         key ^= k;
-        derived ^= derived_part(p, k);
+        toggle_derived(derived, p, k);
         psq.mg += sign * PIECE_SQUARE[p][s].mg;
         psq.eg += sign * PIECE_SQUARE[p][s].eg;
     };
@@ -649,6 +650,7 @@ bool Board::ep_capture_legal_from(Square from, Square ep, Color capturer) const 
     const Bitboard attackers = (rook_attacks(k, occ) & pieces(ROOK, QUEEN))
                              | (bishop_attacks(k, occ) & pieces(BISHOP, QUEEN))
                              | (KnightAttacks[k] & by_type_[KNIGHT])
+                             | (KingAttacks[k] & by_type_[KING])
                              | (PawnAttacks[capturer][k] & by_type_[PAWN] & ~pushed);
     return !(attackers & by_color_[pusher]);
 }

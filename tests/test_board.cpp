@@ -132,6 +132,13 @@ static void test_position_snapshot() {
     // The clock came along but not the positions behind it: the repetition
     // tests stop at the root.
     EXPECT(!restored.is_repetition(0) && !restored.upcoming_repetition(0) && !restored.is_draw());
+
+    // Nor did the move that led there: a restored position is a fresh root.
+    original.make_move(::make_move(D5, E4));
+    original.make_move(::make_move(C3, E4));
+    EXPECT(original.captured_piece() == B_QUEEN);
+    restored.restore_position(original.snapshot_position());
+    EXPECT(restored.captured_piece() == NO_PIECE);
 }
 
 static Key recompute_minor_key(const Board& b) {
@@ -274,6 +281,13 @@ static void test_fen_validation() {
     EXPECT(b.try_set_fen(fen).has_value());
     EXPECT_STR(b.get_fen(),
         "r1bqkb1r/pppn1ppp/3p1n2/4p1B1/3PP3/2N5/PPP2PPP/R2QKBNR w KQkq - 0 0");
+    end_section();
+
+    begin_section("en passant dropped beside the enemy king");
+    // No capture is legal while the kings touch, a position only an
+    // unvalidated FEN can give.
+    EXPECT(b.try_set_fen("8/8/8/3pP3/8/8/4k3/4K3 w - d6 0 1").has_value());
+    EXPECT_EQ(b.ep_square(), SQ_NONE);
     end_section();
 
     begin_section("castling rights sanitized for missing rooks");

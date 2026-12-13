@@ -246,7 +246,7 @@ Move* Board::generate_both(Move* out) const noexcept {
     const Square   k      = king_square(Us);
     const Bitboard pinned = blockers(Us) & by_color_[Us];
     const Bitboard theirs = by_color_[~Us], empty = ~all_pieces();
-    struct { Square from; Bitboard quiets; } held[16];
+    struct { Square from; Bitboard quiets; } held[16];   // set_fen takes at most 15 men beside a king
     int n = 0;
 
     out = generate_pawns<Us, true, false, false, false>(out, pinned, 0);

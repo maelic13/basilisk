@@ -126,7 +126,8 @@ public:
     // The squares from which a piece of this type of the side to move gives
     // direct check; none for the king.
     [[nodiscard]] Bitboard check_squares(PieceType pt) const noexcept { return check_squares()[pt]; }
-    // The same for every type, by type.
+    // The same for every type, by type, PAWN to KING; the other slots hold
+    // something else.
     [[nodiscard]] const Bitboard* check_squares() const noexcept {
         if (!(st_->known & CHECKS_KNOWN)) [[unlikely]]
             find_check_squares();
@@ -235,8 +236,10 @@ private:
             }
         return t;
     }();
-    [[nodiscard]] static KeyQuad derived_part(int piece, Key k) noexcept {
-        return KeyQuad{k, k, k, k} & reinterpret_cast<const KeyQuad&>(KEY_MASKS.row[piece]);
+    // By reference: without AVX a vector this wide has no stable way of being
+    // passed or returned, and GCC refuses it.
+    static void toggle_derived(KeyQuad& keys, int piece, Key k) noexcept {
+        keys ^= KeyQuad{k, k, k, k} & reinterpret_cast<const KeyQuad&>(KEY_MASKS.row[piece]);
     }
 
     static constexpr auto RIGHTS_KEPT = [] {
@@ -380,8 +383,10 @@ inline void Board::make_move(Move m, OnKey&& on_key) noexcept {
     const bool discovers = blockers(Color(them)) & from_bb;
 
     key_[1] = key;
-    reinterpret_cast<KeyQuad&>(child.derived) = reinterpret_cast<const KeyQuad&>(st.derived)
-                                              ^ derived_part(piece, moved) ^ derived_part(captured, taken);
+    KeyQuad derived = reinterpret_cast<const KeyQuad&>(st.derived);
+    toggle_derived(derived, piece, moved);
+    toggle_derived(derived, captured, taken);
+    reinterpret_cast<KeyQuad&>(child.derived) = derived;
     child.psq.mg = st.psq.mg + PIECE_SQUARE[piece][to].mg - PIECE_SQUARE[piece][from].mg - PIECE_SQUARE[captured][to].mg;
     child.psq.eg = st.psq.eg + PIECE_SQUARE[piece][to].eg - PIECE_SQUARE[piece][from].eg - PIECE_SQUARE[captured][to].eg;
     const bool pawn = type_of(Piece(piece)) == PAWN;

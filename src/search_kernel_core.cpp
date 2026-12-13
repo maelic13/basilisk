@@ -1279,9 +1279,7 @@ int Searcher::negamax(int depth, int alpha, int beta, int ply,
         if (ss->tt_pv)
             r += kp.lmr_tt_pv;
 
-        bool is_cap   = captures_piece(*state_.board, m);
-        bool is_promo = (move_type(m) == PROMOTION);
-        [[maybe_unused]] const bool is_quiet = !is_cap && !is_promo;   // read by the trace
+        const bool capture_stage = is_capture_stage(*state_.board, m);
         bool gives_check_known = false;
         bool gives_check = false;
         auto move_gives_check = [&]() {
@@ -1293,7 +1291,7 @@ int Searcher::negamax(int depth, int alpha, int beta, int ply,
         };
 #if defined(BASILISK_TUNE) || defined(BASILISK_DIAGNOSTIC)
         int trace_history = VALUE_NONE;
-        if (state_.trace.enabled() && is_quiet) {
+        if (state_.trace.enabled() && !capture_stage) {
             const PieceType pt = type_of(state_.board->piece_on(from_sq(m)));
             trace_history = main_hist[from_sq(m)][to_sq(m)]
                           + cont_hist_score(ss, hist_piece(state_.board->turn(), pt), Square(to_sq(m)))
@@ -1336,7 +1334,7 @@ int Searcher::negamax(int depth, int alpha, int beta, int ply,
 
             int lmr_depth = depth - 1 - r / 1024;
 
-            if (is_cap || is_promo || move_gives_check()) {
+            if (capture_stage || move_gives_check()) {
                 const PieceType captured = move_type(m) == EN_PASSANT ? PAWN
                                          : type_of(state_.board->piece_on(to));
                 const int capt_hist = hist_.capture.entry[moved_hp][to][captured];
@@ -1590,7 +1588,6 @@ int Searcher::negamax(int depth, int alpha, int beta, int ply,
         // history, a quiet's main and nearest continuation histories.
         const PieceType moved_pt = type_of(state_.board->piece_on(from_sq(m)));
         const Square move_to = Square(to_sq(m));
-        const bool capture_stage = is_cap || is_promo;
         int stat_score;
         if (capture_stage) {
             const PieceType captured = move_type(m) == EN_PASSANT ? PAWN
@@ -1868,7 +1865,7 @@ int Searcher::negamax(int depth, int alpha, int beta, int ply,
 
         // A move that did not raise alpha is remembered for the update.
         if (m != alpha_move && move_count <= SearchedMoves::CAPACITY)
-            (is_cap || is_promo ? captures_searched : quiets_searched).push(m);
+            (capture_stage ? captures_searched : quiets_searched).push(m);
 
         if (alpha >= beta) {
             ss->cutoff_cnt += (extension < 2) || is_pv;
