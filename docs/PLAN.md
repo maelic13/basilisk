@@ -4588,17 +4588,16 @@ has lost games in both engines (BAS-X02).
   scale (C.10.1), so 1.12.0 is the first release whose +1.00 means an even
   chance. Since 2026-11-26 (maintainer) the remote is cleaned before the
   cut (C.10.3, C.10.4).
-  **Noted 2026-12-13 (maintainer), not yet leaves; both come before C.10.5's
-  cut:**
+  **Added 2026-12-13 (maintainer), both before the cut:**
   - **A transparent logo: done 2026-12-13.** `logo/basilisk.png`, 1080 by
     1080 and 344 KiB, is the main logo (maintainer) and the README shows it
     at 256. It is `logo/basilisk_light.png` made as Rarog made its own: the
     flat background cleared, the edge pixels given a partial alpha and the
     mark's own colour, the mark centred on a transparent square. One file
     reads on a light and a dark page. The eight older logos stay.
-  - **A board speed-up** on what Manta's and Rarog's boards do. It comes
-    before C.10.5's SPRT, which must play the faster binary, and it measures
-    with the board trace C.10.3 keeps for it.
+  - **A new board, written from scratch** (C.10.8 to C.10.11), on what Manta's
+    and Rarog's boards do. It comes before the cut's SPRT, which must play the
+    faster binary, and it measures with the board trace C.10.3 keeps for it.
     - [x] **C.10.1** `[I1]` Reported score and WDL in Stockfish's form
       Added 2026-11-21 (maintainer; `analysis/rarog_import_2026-11-21.md`
       §2.1, after Rarog's D.7.12). Output only: no search or clock
@@ -4821,8 +4820,31 @@ has lost games in both engines (BAS-X02).
           applied only after the ablation patch, and their reads are closed.
           That makes 35 files, all read at `0108b1b`. The build script and
           the two bridge patches stay for E.1's deficit meters.
-    - [ ] **C.10.5** `[M]` The 1.12.0 cut
-      It was C.10.2 until 2026-11-26.
+    - [ ] **C.10.8** `[R2]` The board beside Manta's and Rarog's
+      Added 2026-12-13 (maintainer). Time Basilisk's board against Manta's
+      and Rarog's (`search-rebuild`, the kept `board-performance`, and
+      `board-v2-engine`) on contract v3 and on the real-search replay, and
+      say for each operation where it is behind and what the faster source
+      does. The maintainer asked for this reading of both live repositories;
+      every finding cites the commit it read. The packet ends in the new
+      board's design.
+    - [ ] **C.10.9** `[I2]` The new board, from scratch
+      Nothing of the present board binds it: no layout, interface or data
+      structure. It generates moves in Stockfish's order (maintainer), so
+      `bench` moves and the change owes a game gate. It is built beside the
+      present board, which stays until the new one wins, and is proved
+      against the oracles of `tests/` and the present board on its own.
+    - [ ] **C.10.10** `[I2]` The new board in the engine
+      Search, picker, evaluation and tools read it in the form that suits
+      it. With both boards' lists put in one order the two engines search
+      the same tree, which separates the board's correctness from the new
+      order's effect.
+    - [ ] **C.10.11** `[V]` The new board's speed and its gate
+      Pooled NPS against the present board decides, on the PGO build; the
+      plain build, the four x86 tiers and GCC are read beside it. A board
+      that does not win does not ship. The order change then plays its SPRT.
+    - [ ] **C.10.12** `[M]` The 1.12.0 cut
+      It was C.10.5 until 2026-12-13 and C.10.2 until 2026-11-26.
       Licensed as B.11.4 is: an accepted SPRT over the 1.11.0 release at
       `3+0.03` 1T, `10+0.1` and 4T direction checks whose 95% intervals
       exclude a loss, the 4T check sibling-free. Cut through A.8.6's
@@ -4946,7 +4968,11 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.10.5 | RESEARCH | M | Not started; the board speed-up noted under C.10 comes first and has no leaf yet |
+| C.10.8 | RESEARCH | R2 | Started 2026-12-13 on the maintainer's word; the host is idle for it |
+| C.10.9 | RESEARCH | I2 | Waits for C.10.8's design |
+| C.10.10 | RESEARCH | I2 | Waits for C.10.9 |
+| C.10.11 | RESEARCH | V | Waits for C.10.10 |
+| C.10.12 | RESEARCH | M | Not started; waits for the board |
 
 ## Phase D — Clock, threads, tablebases
 
