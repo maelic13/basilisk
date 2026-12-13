@@ -4588,6 +4588,14 @@ has lost games in both engines (BAS-X02).
   scale (C.10.1), so 1.12.0 is the first release whose +1.00 means an even
   chance. Since 2026-11-26 (maintainer) the remote is cleaned before the
   cut (C.10.3, C.10.4).
+  **Noted 2026-12-13 (maintainer), not yet leaves; both come before C.10.5's
+  cut:**
+  - **A transparent logo.** Rarog has one; how it was made is looked up there
+    first. The README's copy is 2.0 MiB shown 260 pixels wide, so a smaller
+    one can come with it.
+  - **A board speed-up** on what Manta's and Rarog's boards do. It comes
+    before C.10.5's SPRT, which must play the faster binary, and it measures
+    with the board trace C.10.3 keeps for it.
     - [x] **C.10.1** `[I1]` Reported score and WDL in Stockfish's form
       Added 2026-11-21 (maintainer; `analysis/rarog_import_2026-11-21.md`
       §2.1, after Rarog's D.7.12). Output only: no search or clock
@@ -4745,18 +4753,24 @@ has lost games in both engines (BAS-X02).
         move, and GitHub keeps the old commits under its pull-request
         refs, which a push cannot rewrite. The packet prices both and
         the maintainer rules: the tip only, or the history too.
-      - **The list is ready to sign, 2026-12-13**
-        (`analysis/c103_remote_inventory_2026-12-13.md`). Nothing is
-        removed yet.
-        - Recommended: nine classes leave the tip, 247 files, which takes
-          the tree from 23.2 to about 10 MiB; the history stays. A removed
-          file is read at its last commit on `master`.
-        - The price of a rewrite, measured: a clone falls from 17.4 to 7.3
-          MiB. It breaks 37 citations and not 762, since the others
-          resolve under pull-request refs or the archive tags, but it
-          moves all 29 release tags.
-        - Classes 5 to 9 touch code, so a new `[I1]` leaf, C.10.7, would
-          take them before C.10.5. It is added when the list is signed.
+      - **The list, revised 2026-12-13 on the maintainer's answers**
+        (`analysis/c103_remote_inventory_2026-12-13.md`; the first list is
+        that file at `d77b3e1`). Nothing is removed yet.
+        - **Ruled (maintainer):** the history stays as it is. All logos stay.
+          What does not belong leaves, and the history and the tools stay
+          findable, so the archived roadmaps, the closed packets, the old
+          launchers and instruments and the finished SPSA inputs stay.
+        - **To sign:** four classes, 33 files: the rejected relational
+          tables, the evaluation ablation, the Stockfish side of the
+          evaluation fixture, and the weather-factory tuner, which is
+          retired so that no second MIT notice is kept. The tree goes from
+          23.2 to 21.0 MiB.
+        - The board trace leaves later, when the board speed-up noted under
+          C.10 closes.
+        - Actions storage clears itself; C.10.4 only shortens the hand-over
+          files' life to 7 days. Release assets never expire.
+        - All of it touches code or tools, so C.10.4 becomes `[I1]` when the
+          list is signed, and no new leaf is needed.
       - It reads `READY_FOR_IMPLEMENTATION` when the list is signed.
         If the ruling includes the history, C.10.4's class is raised
         here.
@@ -4898,7 +4912,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.10.3 | RESEARCH | R2 | List ready 2026-12-13; waits for the maintainer's signature, class by class |
+| C.10.3 | RESEARCH | R2 | List revised 2026-12-13 on the maintainer's answers; waits for the signature on its four classes |
 | C.10.4 | RESEARCH | M | Not started |
 | C.10.5 | RESEARCH | M | Not started |
 
