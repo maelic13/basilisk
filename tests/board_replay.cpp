@@ -86,6 +86,14 @@ struct Mismatch {
     const char* what = "";
 };
 
+// The trace's board put every promotion in the capture stage; this one leaves
+// the underpromotions of a push to the quiet stage.
+int quiet_promotions(const Board& b) {
+    MoveList quiets;
+    b.gen_legal_quiets(quiets);
+    return int(std::count_if(quiets.begin(), quiets.end(), [](Move m) { return move_type(m) == PROMOTION; }));
+}
+
 // Replays recs[0..n) and returns the checksum. `en[op]` says whether a query
 // op runs (root, make, unmake and null moves always do). VERIFY stops at the
 // first mismatch and fills `mm`, and counts records by op in `by_op`.
@@ -156,20 +164,20 @@ uint64_t run(const Rec* recs, size_t n, const std::vector<Fen>& fens, Board& b, 
             cs = mix(cs, b.position_key());
             keep(b);
             break;
-#define GEN_CASE(OP, CALL) \
+#define GEN_CASE(OP, CALL, MOVED) \
         case OP: \
             if (!en[OP]) break; \
             ml.reset(); \
             b.CALL(ml); \
             keep(ml); \
             if constexpr (M == VERIFY) { \
-                if (ml.size() != r.arg) BAD(#OP " move count", r.arg, ml.size()); \
+                if (ml.size() + (MOVED) != r.arg) BAD(#OP " move count", r.arg, ml.size() + (MOVED)); \
             } \
             cs = mix(cs, uint64_t(ml.size())); \
             break;
-        GEN_CASE(GEN_LEGAL, gen_legal)
-        GEN_CASE(GEN_CAPS, gen_legal_captures)
-        GEN_CASE(GEN_QUIETS, gen_legal_quiets)
+        GEN_CASE(GEN_LEGAL, gen_legal, 0)
+        GEN_CASE(GEN_CAPS, gen_legal_captures, quiet_promotions(b))
+        GEN_CASE(GEN_QUIETS, gen_legal_quiets, -quiet_promotions(b))
 #define BOOL_CASE(OP, EXPR) \
         case OP: { \
             if (!en[OP]) break; \
@@ -190,7 +198,7 @@ uint64_t run(const Rec* recs, size_t n, const std::vector<Fen>& fens, Board& b, 
         BOOL_CASE(HAS_NPM, b.has_non_pawn_material(Color(r.aux >> 7)))
         case CHECK_SQUARES: {
             if (!en[CHECK_SQUARES]) break;
-            const Bitboard bb = b.check_squares(PieceType(r.aux & 7), Color(r.aux >> 7));
+            const Bitboard bb = b.check_squares(PieceType(r.aux & 7));
             keep(bb);
             const int32_t fold = int32_t(uint32_t(bb) ^ uint32_t(bb >> 32));
             if constexpr (M == VERIFY) {

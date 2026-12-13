@@ -15,7 +15,7 @@
 ///     collision's realistic move): it accepts exactly those legal here;
 /// and at every interior node the other stage sets deliver exactly what their
 /// rule names:
-///   - quiescence: the captures and every promotion, each once in its pick
+///   - quiescence: the captures and queen promotions, each once in its pick
 ///     order; the quiet moves that give check, by playing them; in check, the
 ///     evasion picker cut after its first move keeps that move and the
 ///     evasions of the capture stage;
@@ -143,9 +143,9 @@ uint64_t mix(Key key) { return (key * 0x9E3779B97F4A7C15ULL) >> 32; }
 
 // The rules the quiescence and ProbCut sets are held to, stated here from the
 // move's fields rather than read from the engine.
-bool takes_or_promotes(const Board& b, Move m) {
+bool takes_or_queens(const Board& b, Move m) {
     return b.piece_on(to_sq(m)) != NO_PIECE || move_type(m) == EN_PASSANT
-        || move_type(m) == PROMOTION;
+        || (move_type(m) == PROMOTION && promo_type(m) == QUEEN);
 }
 
 bool probcut_rule(const Board& b, Move m) {
@@ -172,7 +172,7 @@ void check_quiescence(Walk& w, Board& b, const Sorted& legal, Move tt, int ply) 
         }
         Sorted want;
         for (int i = 0; i < legal.count; ++i)
-            if (legal.moves[i] == first || takes_or_promotes(b, legal.moves[i]))
+            if (legal.moves[i] == first || takes_or_queens(b, legal.moves[i]))
                 want.moves[want.count++] = legal.moves[i];
         if (!same_set(got, want))
             fail(w, b, "quiescence's evasion cut delivered another set", first);
@@ -180,8 +180,8 @@ void check_quiescence(Walk& w, Board& b, const Sorted& legal, Move tt, int ply) 
         return;
     }
 
-    // The captures and every promotion, in the capture stage's order with the
-    // table move first, each once.
+    // The captures and the queen promotions, in the capture stage's order with
+    // the table move first, each once.
     MoveList captures;
     b.gen_legal_captures(captures);
     int n = 0;
@@ -192,10 +192,10 @@ void check_quiescence(Walk& w, Board& b, const Sorted& legal, Move tt, int ply) 
         got.moves[got.count++] = pick_next(w.scratch, i, n);
     Sorted want;
     for (int i = 0; i < legal.count; ++i)
-        if (takes_or_promotes(b, legal.moves[i]))
+        if (takes_or_queens(b, legal.moves[i]))
             want.moves[want.count++] = legal.moves[i];
     if (!same_set(got, want))
-        fail(w, b, "quiescence's captures are not the captures and promotions");
+        fail(w, b, "quiescence's captures are not the captures and queen promotions");
     w.qs_captures += uint64_t(got.count);
 }
 

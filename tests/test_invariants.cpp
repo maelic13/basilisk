@@ -90,7 +90,7 @@ static bool boards_bit_equal(const Board& a, const Board& b) {
 // that assert_ok's recompute-and-compare of the kept sums tests something.
 static void seed_piece_square_table() {
     std::mt19937_64 rng(0x5153'0001ULL);
-    for (int p = 0; p < PIECE_NB; ++p)
+    for (int p = W_PAWN; p < PIECE_NB; ++p)
         for (int sq = 0; sq < SQUARE_NB; ++sq)
             PIECE_SQUARE[p][sq] = {int(rng() % 2001) - 1000, int(rng() % 2001) - 1000};
     ++g_eval_tables_generation;

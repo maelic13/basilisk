@@ -118,7 +118,7 @@ template<Color C> inline Bitboard shift_down(Bitboard b) {
 inline Square frontmost(Color c, Bitboard b) { return Square(c == WHITE ? msb(b) : lsb(b)); }
 
 inline Bitboard pieces(const Board& b, PieceType pt) {
-    return b.piece_bb(WHITE, pt) | b.piece_bb(BLACK, pt);
+    return b.pieces(pt);
 }
 inline int count(const Board& b, Color c, PieceType pt) { return popcount(b.piece_bb(c, pt)); }
 

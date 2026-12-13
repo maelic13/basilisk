@@ -198,8 +198,8 @@ int Evaluation<Rec, Exits>::value(bool& verdict) {
     if (Full || !lazy) {
         // ---- Pieces and mobility: the attack maps ----------------------------
         Maps m;
-        m.blockers_for_king[WHITE] = slider_blockers(b, b.occupancy_bb(BLACK), b.king_square(WHITE));
-        m.blockers_for_king[BLACK] = slider_blockers(b, b.occupancy_bb(WHITE), b.king_square(BLACK));
+        m.blockers_for_king[WHITE] = b.blockers(WHITE);
+        m.blockers_for_king[BLACK] = b.blockers(BLACK);
         DIAG_COUNT(counters_.queenless += !pieces(b, QUEEN));
         DIAG_COUNT(counters_.passers += popcount(pe.passed[WHITE] | pe.passed[BLACK]));
         init_maps<WHITE>(b, pe, m);

@@ -166,6 +166,8 @@ target_compile_options(fathom PRIVATE -w)
 # Core board library — shared by the engine, tests, and benchmarks
 set(BOARD_SOURCES
     src/board.cpp
+    src/movegen.cpp
+    src/see.cpp
     src/bitboard.cpp
     src/move.cpp
     src/attacks.cpp
@@ -182,28 +184,9 @@ if(LARGE_PAGES)
 else()
     set(_basilisk_large_pages_default 0)
 endif()
-# The search-replay trace (src/board_trace.cpp): a measurement build that
-# records every board operation the search makes, in order and with its
-# result, to the file BASILISK_BOARD_TRACE_FILE names; tests/board_replay.cpp
-# replays it. Configure a tree of its own with it ON, never a release: OFF
-# leaves no code behind. board_replay always times the untraced board, so a
-# trace tree builds that board a second time for it.
-option(BASILISK_BOARD_TRACE "Record the search's board operations (a measurement build)" OFF)
-set(_board_replay_board basilisk_board)
-if(BASILISK_BOARD_TRACE)
-    add_library(basilisk_board_untraced STATIC ${BOARD_SOURCES})
-    target_include_directories(basilisk_board_untraced PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-    target_compile_definitions(basilisk_board_untraced PRIVATE
-        BASILISK_LARGE_PAGES_DEFAULT=${_basilisk_large_pages_default})
-    set(_board_replay_board basilisk_board_untraced)
-    list(APPEND BOARD_SOURCES src/board_trace.cpp)
-endif()
 add_library(basilisk_board STATIC ${BOARD_SOURCES})
 target_compile_definitions(basilisk_board PRIVATE
     BASILISK_LARGE_PAGES_DEFAULT=${_basilisk_large_pages_default})
-if(BASILISK_BOARD_TRACE)
-    target_compile_definitions(basilisk_board PUBLIC BASILISK_BOARD_TRACE)
-endif()
 target_include_directories(basilisk_board PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
@@ -307,7 +290,7 @@ target_link_libraries(board_micro_bench PRIVATE basilisk_engine)
 # Replays a recorded search's board operations on one Board, the production
 # board, untraced (tools/diag/board_replay_run.py times it).
 add_executable(board_replay tests/board_replay.cpp)
-target_link_libraries(board_replay PRIVATE ${_board_replay_board})
+target_link_libraries(board_replay PRIVATE basilisk_board)
 
 # ---------------------------------------------------------------------------
 # Board correctness tests
@@ -367,6 +350,8 @@ add_executable(test_invariants tests/test_invariants.cpp)
 target_link_libraries(test_invariants PRIVATE basilisk_board)
 
 # The per-node threat producer against a brute-force attacker set
+add_executable(test_move_order tests/test_move_order.cpp)
+target_link_libraries(test_move_order PRIVATE basilisk_board)
 add_executable(test_threats tests/test_threats.cpp)
 target_link_libraries(test_threats PRIVATE basilisk_board)
 
@@ -508,6 +493,7 @@ add_test(NAME test_board_v2     COMMAND test_board_v2 ${CMAKE_SOURCE_DIR}/tests/
 add_test(NAME test_wac          COMMAND test_wac)
 add_test(NAME test_invariants   COMMAND test_invariants)
 add_test(NAME test_threats      COMMAND test_threats)
+add_test(NAME test_move_order   COMMAND test_move_order)
 add_test(NAME test_history_core     COMMAND test_history_core)
 add_test(NAME test_win_rate         COMMAND test_win_rate)
 add_test(NAME test_move_picker_core COMMAND test_move_picker_core)
@@ -520,14 +506,6 @@ add_test(NAME test_search_path      COMMAND test_search_path)
 # search's path finds the board's perft.
 add_test(NAME board_micro_preflight COMMAND board_micro_bench
          ${CMAKE_SOURCE_DIR}/tests/data/board_micro_positions.fen --preflight-only)
-# A trace tree records one search and replays it: every recorded result is
-# reproduced, and a planted wrong answer of each kind is caught.
-if(BASILISK_BOARD_TRACE)
-    add_test(NAME board_replay_verify
-             COMMAND ${CMAKE_COMMAND} "-DENGINE=$<TARGET_FILE:basilisk>"
-                     "-DREPLAY=$<TARGET_FILE:board_replay>" "-DWORK=${CMAKE_CURRENT_BINARY_DIR}"
-                     -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/board_replay_check.cmake)
-endif()
 add_test(NAME test_kernel_pins      COMMAND test_kernel_pins)
 add_test(NAME test_cpu_features COMMAND test_cpu_features)
 add_test(NAME test_move         COMMAND test_move)
@@ -786,7 +764,7 @@ set(_ALL_TARGETS
     basilisk_board basilisk_engine basilisk_launcher basilisk_version
     basilisk board_performance_test board_micro_bench board_replay
     test_board test_board_v2 test_move test_tt test_fatal_report test_eval test_search test_engine_ponder test_engine_threading test_allocation_guard test_uci_protocol test_cpu_features
-    test_endgames test_tb_root_rank test_native_thread endgame_verdicts eval_hash test_same_colour_bishops test_wac test_invariants test_magics test_threats
+    test_endgames test_tb_root_rank test_native_thread endgame_verdicts eval_hash test_same_colour_bishops test_wac test_invariants test_magics test_threats test_move_order
     test_history_core test_win_rate test_move_picker_core test_stack_unwind test_b3_proof test_b4_qsearch test_b5_root
     basilisk_engine_child_log test_search_path test_kernel_pins
 )
@@ -795,9 +773,6 @@ if(SANITIZE_THREAD)
 endif()
 if(TUNE)
     list(APPEND _ALL_TARGETS test_eval_tune)
-endif()
-if(BASILISK_BOARD_TRACE)
-    list(APPEND _ALL_TARGETS basilisk_board_untraced)
 endif()
 
 # Fathom is part of the shipped executable and must obey its ISA contract, but

@@ -1373,11 +1373,9 @@ int Searcher::negamax(int depth, int alpha, int beta, int ply,
                 // than a depth-scaled margin. A side giving up its last piece
                 // may be playing for stalemate, so that is spared below 0.
                 const int margin = kp.capt_see_coeff * depth + capt_hist / kp.capt_see_hist_div;
-                const Bitboard pieces = state_.board->piece_bb(state_.board->turn(), KNIGHT)
-                                      | state_.board->piece_bb(state_.board->turn(), BISHOP)
-                                      | state_.board->piece_bb(state_.board->turn(), ROOK)
-                                      | state_.board->piece_bb(state_.board->turn(), QUEEN);
-                const bool last_piece = moved >= KNIGHT && moved <= QUEEN && popcount(pieces) == 1;
+                const Bitboard pieces = state_.board->occupancy_bb(state_.board->turn())
+                                      & ~state_.board->pieces(PAWN, KING);
+                const bool last_piece = moved >= KNIGHT && moved <= QUEEN && !more_than_one(pieces);
                 if ((alpha >= 0 || !last_piece) && !state_.board->see_ge(m, -margin)) {
                     DIAG_COUNT(++state_.diag.capture_see_pruned);
                     if (in_check) DIAG_COUNT(++state_.diag.in_check_capt_see);

@@ -103,7 +103,7 @@ static bool boards_equal(const Board& a, const Board& b) {
         && a.rule50_count()  == b.rule50_count()
         && a.plies_since_null() == b.plies_since_null()
         && a.fullmove() == b.fullmove()
-        && a.root_ply()             == b.root_ply()
+        && a.history_size()         == b.history_size()
         && a.position_key()            == b.position_key()
         && a.pawn_key_value()        == b.pawn_key_value()
         && a.minor_key_value()       == b.minor_key_value()
@@ -113,23 +113,6 @@ static bool boards_equal(const Board& a, const Board& b) {
         && a.king_square(BLACK)  == b.king_square(BLACK);
 }
 
-static void test_position_snapshot() {
-    Board original;
-    EXPECT(original.try_set_fen(
-        "r3k2r/ppp2ppp/2n1bn2/3qp3/3P4/2N1BN2/PPP1QPPP/R3K2R b KQkq - 37 19").has_value());
-    const auto snapshot = original.snapshot_position();
-
-    Board restored;
-    restored.make_move(::make_move(G1, F3));
-    EXPECT(!restored.history_empty());
-    restored.restore_position(snapshot);
-
-    EXPECT(restored.history_empty());
-    EXPECT(restored.assert_ok());
-    EXPECT(boards_equal(restored, original));
-    EXPECT_STR(restored.get_fen(), original.get_fen());
-}
-
 static Key recompute_minor_key(const Board& b) {
     Key key = 0;
     for (Color c : {WHITE, BLACK}) {
@@ -137,7 +120,7 @@ static Key recompute_minor_key(const Board& b) {
             Bitboard bb = b.piece_bb(c, pt);
             while (bb) {
                 Square sq = Square(pop_lsb(bb));
-                key ^= Zobrist::PieceKeys[c][pt][sq];
+                key ^= Zobrist::piece_key(c, pt, sq);
             }
         }
     }
@@ -150,7 +133,7 @@ static Key recompute_nonpawn_key(const Board& b, Color c) {
         Bitboard bb = b.piece_bb(c, pt);
         while (bb) {
             Square sq = Square(pop_lsb(bb));
-            key ^= Zobrist::PieceKeys[c][pt][sq];
+            key ^= Zobrist::piece_key(c, pt, sq);
         }
     }
     return key;
@@ -387,15 +370,16 @@ static void test_quiet_generation() {
         int expected_quiets = 0;
         for (Move m : legal) {
             bool is_cap = (b.piece_on(to_sq(m)) != NO_PIECE) || (move_type(m) == EN_PASSANT);
-            bool is_promo = move_type(m) == PROMOTION;
-            if (!is_cap && !is_promo) expected_quiets++;
+            // A push's underpromotions are quiets.
+            bool is_queening = move_type(m) == PROMOTION && promo_type(m) == QUEEN;
+            if (!is_cap && !is_queening) expected_quiets++;
         }
 
         EXPECT_EQ(quiets.size(), expected_quiets);
         for (Move m : quiets) {
             bool is_cap = (b.piece_on(to_sq(m)) != NO_PIECE) || (move_type(m) == EN_PASSANT);
-            bool is_promo = move_type(m) == PROMOTION;
-            EXPECT(!is_cap && !is_promo);
+            bool is_queening = move_type(m) == PROMOTION && promo_type(m) == QUEEN;
+            EXPECT(!is_cap && !is_queening);
         }
         end_section();
     }
@@ -774,7 +758,7 @@ static void test_en_passant() {
         saw_ep = saw_ep || move == ep;
     EXPECT(saw_ep);
     b.make_move(ep);
-    EXPECT(!b.is_square_attacked(b.king_square(BLACK), WHITE));
+    EXPECT(!b.is_attacked_by(b.king_square(BLACK), b.all_pieces(), WHITE));
     end_section();
 }
 
@@ -1128,26 +1112,24 @@ static void test_legal_ep_hashing() {
 // ---------------------------------------------------------------------------
 
 static void test_history_growth_and_exact_unwind() {
-    // The fixed 2048-entry array + release clamp is gone: pushing past the
-    // reserve must GROW the history, and — the part the old clamp could never
-    // deliver — every ply must unwind exactly. Under the clamp, unmake of the
-    // clamped ply restored wrong state by design ("bounded damage"); now there
-    // is nothing to damage.
+    // A line longer than the stacks' first allocation grows them, more than
+    // once here, and every ply still unwinds exactly.
     Board b;
     b.set_fen("4k3/8/8/8/8/8/4P3/4K3 w - - 0 1");
     const Key start_hash = b.position_key();
 
-    begin_section("history grows past the reserve and unwinds exactly");
-    const int plies = static_cast<int>(Board::HISTORY_RESERVE) + 200;
+    begin_section("history grows past its first allocation and unwinds exactly");
+    const int plies = 8 * static_cast<int>(b.history_capacity());
     for (int i = 0; i < plies; i++)
         b.make_null_move();
     EXPECT(b.history_size() == static_cast<size_t>(plies));
     for (int i = 0; i < plies; i++)
         b.unmake_null_move();
-    EXPECT(b.history_empty());
+    EXPECT(b.history_size() == 0);
     EXPECT(b.position_key() == start_hash);
+    EXPECT(b.assert_ok());
     b.set_fen("4k3/8/8/8/8/8/4P3/4K3 w - - 0 1");  // clean reset
-    EXPECT(b.history_empty());
+    EXPECT(b.history_size() == 0);
     end_section();
 }
 
@@ -1476,10 +1458,10 @@ static void check_quiet_see(Board& b, QuietSeeTally& tally) {
     }
 }
 
-// The corpus's divergences by geometry (seed 0x5EE0F1E7, 400 walks, 10,872
-// quiets, 15 divergences). Captures diverge in the same geometries.
+// The corpus's divergences by geometry (seed 0x5EE0F1E7, 400 walks, 10,768
+// quiets, 9 divergences). Captures diverge in the same geometries.
 static constexpr int PINNED_PROMOTION_RECAPTURES = 0;
-static constexpr int PINNED_DISCOVERED_CHECKS = 8;
+static constexpr int PINNED_DISCOVERED_CHECKS = 2;
 static constexpr int PINNED_LEGALITY_FILTERED = 7;
 
 static void test_see_quiet_moves() {
@@ -1530,6 +1512,9 @@ static void test_see_quiet_moves() {
                 b.gen_legal(legal);
                 if (legal.empty())
                     break;
+                // Sorted, so that the corpus does not move with the
+                // generator's order.
+                std::sort(legal.begin(), legal.end());
                 b.make_move(legal[static_cast<int>(rng() % static_cast<uint64_t>(legal.size()))]);
             }
             check_quiet_see(b, tally);
@@ -1575,7 +1560,6 @@ int main() {
     test_fen_roundtrip();
 
     std::printf("\nPosition snapshot\n");
-    test_position_snapshot();
 
     std::printf("\nFEN validation\n");
     test_fen_validation();

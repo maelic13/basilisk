@@ -3,7 +3,7 @@
 // The selectivity core's staged move picker:
 //
 //   1. the TT move, when it is a legal move of the side to move;
-//   2. good captures: the capture stage (captures and every promotion) scored
+//   2. good captures: the capture stage (captures and queen promotions) scored
 //      by capture history plus seven times the captured value, best first,
 //      each delivered if its SEE clears -score/18 and set aside otherwise;
 //   3. good quiets: quiets scored from the histories, checks and threats,
@@ -36,10 +36,11 @@ inline constexpr int HIST_PIECE_VALUE[PIECE_TYPE_NB] = {0, 208, 781, 825, 1276, 
 // its destination is the king's square, which is empty.
 //
 // A move of the capture stage: it takes a piece (en passant included) or
-// promotes. The picker, quiescence and the move loop count it a capture.
+// promotes to a queen. The picker, quiescence and the move loop count it a
+// capture.
 inline bool is_capture_stage(const Board& board, Move m) {
     return board.piece_on(to_sq(m)) != NO_PIECE || move_type(m) == EN_PASSANT
-        || move_type(m) == PROMOTION;
+        || (move_type(m) == PROMOTION && promo_type(m) == QUEEN);
 }
 
 // A move that takes a piece, en passant included; a promotion that takes
@@ -90,15 +91,10 @@ public:
 private:
     enum class Stage { TT, CaptureInit, GoodCapture, QuietInit, GoodQuiet, BadCapture, BadQuiet, Done };
 
-    // Copies `list` into the buffer from `at`, leaving out the excluded move
-    // and a TT move already delivered; returns the new end.
-    int  fill(const MoveList& list, int at);
-    void score_captures(int begin, int end);
-    void score_quiets(int begin, int end);
+    int  score_captures(const MoveList& list, int at);
+    int  score_quiets(const MoveList& list, int at, const Threats& threats);
     int  root_ordering(Move m) const;
-    // The squares from which a piece of this type gives check (none for the
-    // king), computed once per type per node.
-    Bitboard checks_for(PieceType pt);
+    void add_root_ordering(int begin, int end);
 
     const Board& board_;
     const CoreHistoryTables& history_;
@@ -114,8 +110,6 @@ private:
     Stage stage_ = Stage::TT;
     bool tt_delivered_ = false;
     bool skip_quiets_ = false;
-    Bitboard check_squares_[PIECE_TYPE_NB] = {};
-    bool check_squares_ready_[PIECE_TYPE_NB] = {};
     int cur_ = 0;
     int end_bad_captures_ = 0;
     int end_captures_ = 0;

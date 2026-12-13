@@ -36,7 +36,7 @@ static const char* const SEED_FENS[] = {
 
 static bool capture_stage(const Board& b, Move m) {
     return b.piece_on(to_sq(m)) != NO_PIECE || move_type(m) == EN_PASSANT
-        || move_type(m) == PROMOTION;
+        || (move_type(m) == PROMOTION && promo_type(m) == QUEEN);
 }
 
 static void randomise(CoreHistoryTables& h, std::mt19937_64& rng) {

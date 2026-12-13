@@ -195,7 +195,6 @@ State capture(const Board& b) {
     s.rule50 = b.rule50_count();
     s.from_null = b.plies_since_null();
     s.fullmove = b.fullmove();
-    s.ply = b.root_ply();
     s.turn = b.turn();
     s.history = b.history_size();
     return s;
@@ -353,8 +352,8 @@ bool root_matches(Board& b, const OracleRow& r, bool report) {
     return ok;
 }
 
-// The staged generators partition the legal moves: captures plus every
-// promotion (the tactical set) and the rest.
+// The staged generators partition the legal moves: captures plus queen
+// promotions (the tactical set) and the rest.
 bool staged_partition_holds(const Board& b) {
     MoveList legal, tactical, quiet;
     b.gen_legal(legal);
@@ -362,7 +361,7 @@ bool staged_partition_holds(const Board& b) {
     b.gen_legal_quiets(quiet);
     std::vector<std::string> want_tactical, want_quiet;
     for (Move m : legal) {
-        const bool tact = is_capture(b, m) || move_type(m) == PROMOTION;
+        const bool tact = is_capture(b, m) || (move_type(m) == PROMOTION && promo_type(m) == QUEEN);
         (tact ? want_tactical : want_quiet).push_back(move_to_uci(m));
     }
     const std::string n = b.get_fen();
@@ -526,10 +525,10 @@ void test_zobrist_rank() {
     for (int c = 0; c < NCOLORS; ++c)
         for (int pt = PAWN; pt <= KING; ++pt)
             for (int sq = 0; sq < SQUARE_NB; ++sq)
-                keys.push_back(Zobrist::PieceKeys[c][pt][sq]);
+                keys.push_back(Zobrist::piece_key(Color(c), PieceType(pt), sq));
     keys.push_back(Zobrist::SideKey);
     for (Key k : Zobrist::CastlingKeys) keys.push_back(k);
-    for (Key k : Zobrist::EpKeys) keys.push_back(k);
+    for (int f = 0; f < FILE_NB; ++f) keys.push_back(Zobrist::EpKeys[f]);
 
     begin_section("Zobrist keys span all 64 bits over GF(2)");
     EXPECT_EQ(gf2_rank(keys), 64);
@@ -639,10 +638,11 @@ void test_clock_outside_identity() {
 }
 
 void test_history_capacity() {
-    // A game longer than the reserve: four knight moves repeated.
+    // A game longer than a fresh board's room: four knight moves repeated.
     Board game;
+    const size_t first_room = game.history_capacity();
     const char* cycle[] = {"g1f3", "g8f6", "f3g1", "f6g8"};
-    const int plies = int(Board::HISTORY_RESERVE) + 400;
+    const int plies = 2448;
     for (int i = 0; i < plies; ++i) {
         MoveList ml;
         game.gen_legal(ml);
@@ -651,6 +651,7 @@ void test_history_capacity() {
     }
 
     begin_section("game history of any length is kept");
+    EXPECT(first_room < size_t(plies));
     EXPECT_EQ(game.history_size(), size_t(plies));
     EXPECT(game.assert_ok());
     end_section();
@@ -659,13 +660,11 @@ void test_history_capacity() {
     // search line, so no node grows it.
     begin_section("copies reserve a search line past the game history");
     const Board copy = game;
-    EXPECT(copy.history_capacity() >= copy.history_size() + Board::SEARCH_HISTORY_HEADROOM);
+    EXPECT(copy.history_capacity() >= copy.history_size() + Board::SEARCH_HEADROOM);
     Board assigned;
     assigned = game;
-    EXPECT(assigned.history_capacity() >= assigned.history_size() + Board::SEARCH_HISTORY_HEADROOM);
-    Board fresh;
-    EXPECT(fresh.history_capacity() >= Board::HISTORY_RESERVE);
-    EXPECT(Board::SEARCH_HISTORY_HEADROOM >= size_t(MAX_PLY));
+    EXPECT(assigned.history_capacity() >= assigned.history_size() + Board::SEARCH_HEADROOM);
+    EXPECT(Board::SEARCH_HEADROOM >= size_t(MAX_PLY));
     end_section();
 
     begin_section("a full search line on a copy does not reallocate");

@@ -18,7 +18,6 @@
 #include <unordered_map>
 #include <vector>
 #endif
-#include "board_trace.h"
 
 // The evaluator is this one translation unit; its families live in the
 // headers below, which nothing else includes. The order of the sum and
@@ -104,9 +103,6 @@ bool Evaluator::draw_verdict(const Board& b) {
 // adds nothing to the endgame census or the lazy audit; eval_calls counts it,
 // since it pays for an evaluation.
 int Evaluator::evaluate_full(const Board& b, bool& verdict, [[maybe_unused]] bool query) {
-#ifdef BASILISK_BOARD_TRACE
-    board_trace::EvalScope trace_eval_scope;
-#endif
     DIAG_COUNT(++eval_calls);
 #ifdef BASILISK_TUNE
     if (diag_endgames && !query)

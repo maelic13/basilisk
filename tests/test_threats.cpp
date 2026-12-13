@@ -1,7 +1,6 @@
 /// The threat producer against a brute-force attacker set: on random-walk
 /// positions, every square's attackers of each class are found one square at
-/// a time with Board::attackers_to and Board::is_square_attacked, and the
-/// producer must agree bit for bit for both sides.
+/// a time with Board::attackers_to, and the producer must agree bit for bit for both sides.
 
 #include "attacks.h"
 #include "bitboard.h"
@@ -31,11 +30,11 @@ static Threats brute_force(const Board& b, Color us) {
     const Bitboard rooks = b.piece_bb(them, ROOK);
     Threats t;
     for (int s = 0; s < SQUARE_NB; ++s) {
-        const Bitboard att = b.attackers_to(Square(s), occ, them);
+        const Bitboard att = b.attackers_to(Square(s), occ) & b.occupancy_bb(them);
         if (att & pawns)  t.by_pawn  |= sq_bb(s);
         if (att & minors) t.by_minor |= sq_bb(s);
         if (att & rooks)  t.by_rook  |= sq_bb(s);
-        if (b.is_square_attacked(Square(s), them)) t.all |= sq_bb(s);
+        if (att) t.all |= sq_bb(s);
     }
     t.by_minor |= t.by_pawn;
     t.by_rook  |= t.by_minor;

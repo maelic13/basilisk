@@ -158,9 +158,9 @@ void test_capture_predicates() {
                 const bool target = b.piece_on(to_sq(m)) != NO_PIECE;
                 const MoveType mt = move_type(m);
                 // Each predicate states its own meaning, and they differ
-                // exactly on a promotion that takes nothing.
+                // exactly on a queen promotion that takes nothing.
                 bool ok = takes == (target || mt == EN_PASSANT)
-                       && stage == (takes || mt == PROMOTION);
+                       && stage == (takes || (mt == PROMOTION && promo_type(m) == QUEEN));
                 if (mt == CASTLING) {
                     ++castles;
                     ok = ok && !stage && !takes;
@@ -169,7 +169,7 @@ void test_capture_predicates() {
                     ok = ok && stage && takes;
                 } else if (mt == PROMOTION) {
                     ++(target ? capture_promotions : quiet_promotions);
-                    ok = ok && stage && takes == target;
+                    ok = ok && takes == target && stage == (target || promo_type(m) == QUEEN);
                 } else {
                     ++(target ? captures : quiets);
                     ok = ok && stage == target && takes == target;
@@ -195,35 +195,38 @@ void test_capture_predicates() {
     end_section();
 }
 
-// ---- The child's key before the make ----------------------------------------
+// ---- The child's key, as the make reports it ------------------------------------
 
-// Every legal move of `b`, made: the predicted key is the made key outside
-// the four kinds predicted_child_key names, and only those kinds may miss.
-void check_predicted_keys(Board& b, uint64_t& moves, uint64_t& missed, uint64_t& wrong,
-                          uint64_t (&missed_by_kind)[4]) {
+// Every legal move of `b`, made: the last key reported is the made key, and
+// only a double push that sets an en-passant square reports an earlier one.
+void check_reported_keys(Board& b, uint64_t& moves, uint64_t& corrected, uint64_t& wrong) {
     MoveList legal;
     b.gen_legal(legal);
     for (Move m : legal) {
-        const Key predicted = predicted_child_key(b, m);
-        const bool may_miss = predicted_key_may_miss(b, m);
-        b.make_move(m);
-        const bool exact = b.position_key() == predicted;
-        b.unmake_move(m);
-        ++moves;
-        if (!exact) {
-            ++missed;
-            ++missed_by_kind[move_type(m) == NORMAL ? 3 : int(move_type(m)) - 1];
+        Key reported[4] = {};
+        int calls = 0;
+        b.make_move(m, [&](Key key) { if (calls < 4) reported[calls] = key; ++calls; });
+        const bool ep = b.ep_square() != SQ_NONE;
+        const bool ok = calls == (ep ? 2 : 1) && reported[calls - 1] == b.position_key()
+                     && (!ep || reported[0] == (b.position_key() ^ Zobrist::EpKeys[b.ep_square()]));
+        if (b.is_in_check()) {
+            b.unmake_move(m);
+        } else {
+            const Key after_null = b.key_after_null();
+            b.make_null_move();
+            wrong += b.position_key() != after_null;
+            b.unmake_null_move();
+            b.unmake_move(m);
         }
-        wrong += !exact && !may_miss;
-        // Outside the four kinds a miss is the error the test exists for;
-        // a castling or an en passant capture always misses.
-        wrong += (move_type(m) == CASTLING || move_type(m) == EN_PASSANT) && exact;
+        ++moves;
+        corrected += ep;
+        wrong += !ok;
     }
 }
 
-void test_predicted_key() {
-    begin_section("A move's child key before the make: exact outside four kinds");
-    uint64_t moves = 0, missed = 0, wrong = 0, missed_by_kind[4] = {};
+void test_reported_key() {
+    begin_section("the make reports the child's key, and again after an en-passant square");
+    uint64_t moves = 0, corrected = 0, wrong = 0;
     int positions = 0;
     std::ifstream cohort(BASILISK_TEST_GAME_COHORT);
     EXPECT(bool(cohort));
@@ -234,10 +237,9 @@ void test_predicted_key() {
             continue;
         Board b;
         b.set_fen(board + " " + side + " " + castling + " " + ep + " 0 1");
-        check_predicted_keys(b, moves, missed, wrong, missed_by_kind);
+        check_reported_keys(b, moves, corrected, wrong);
         ++positions;
     }
-    const uint64_t cohort_moves = moves, cohort_missed = missed;
     // Random walks from positions rich in the four kinds.
     const char* const seeds[] = {
         "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
@@ -251,7 +253,7 @@ void test_predicted_key() {
         Board b;
         b.set_fen(seeds[size_t(walk) % std::size(seeds)]);
         for (int p = int(rng() % 24); p >= 0; --p) {
-            check_predicted_keys(b, moves, missed, wrong, missed_by_kind);
+            check_reported_keys(b, moves, corrected, wrong);
             MoveList legal;
             b.gen_legal(legal);
             if (legal.empty())
@@ -259,18 +261,11 @@ void test_predicted_key() {
             b.make_move(legal[int(rng() % uint64_t(legal.size()))]);
         }
     }
-    std::printf("%d cohort positions, %llu moves, %llu missed; with the walks %llu moves, missed: "
-                "%llu promotions, %llu en passant, %llu castles, %llu double pushes ",
-                positions, static_cast<unsigned long long>(cohort_moves),
-                static_cast<unsigned long long>(cohort_missed), static_cast<unsigned long long>(moves),
-                static_cast<unsigned long long>(missed_by_kind[0]),
-                static_cast<unsigned long long>(missed_by_kind[1]),
-                static_cast<unsigned long long>(missed_by_kind[2]),
-                static_cast<unsigned long long>(missed_by_kind[3]));
+    std::printf("%d cohort positions and the walks: %llu moves, %llu set an en-passant square ", positions,
+                static_cast<unsigned long long>(moves), static_cast<unsigned long long>(corrected));
     EXPECT_EQ(positions, 1000);
     EXPECT_EQ(wrong, uint64_t(0));
-    for (uint64_t kind : missed_by_kind)
-        EXPECT(kind > 0);
+    EXPECT(corrected > 0);
     end_section();
 }
 
@@ -322,7 +317,7 @@ int main() {
     std::printf("Kernel pins\n");
     std::printf("===========\n");
     test_capture_predicates();
-    test_predicted_key();
+    test_reported_key();
     test_iir_condition();
     test_rule50_cutoff_guard();
     test_child_types();
