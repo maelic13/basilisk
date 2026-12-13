@@ -33,3 +33,22 @@
   board is read again before any game.
 - Decides: a board that does not read faster here does not ship (PLAN
   C.10.11). ACCEPT sends it to BAS-S71.
+
+#### RESULT — append after exposure
+
+- The arms: `c10-old` at `91ae659`, `c10-new` at `c6f12b3`, Clang 23.1.7.
+- Read 2026-12-13 on an idle host (`tools/results/c10-nps/`): two cycles, host
+  load 0.3% and 0.8%, none disturbed, every reading at its arm's fingerprint.
+- The old board **2.505M** (builds 2.501M to 2.509M); the new one **2.812M**
+  (2.799M to 2.823M). **+12.27%** [+11.68%, +12.86%], ACCEPT.
+- Disposition: ACCEPT; the board goes to BAS-S71. About +9% of it is the
+  board, as the identical tree reads (the packet's §6). The rest is the tree:
+  `bench` searches another one in the new order, and its nodes are cheaper on
+  average.
+
+#### PREDICTION CALIBRATION
+
+- +9% (band +6.5% to +11%): missed, 1.3 above the band. The prediction was the
+  identical tree's, and left out that the trees differ, which the registration
+  itself says.
+- `CLOSED`.
