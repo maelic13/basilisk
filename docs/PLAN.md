@@ -4597,7 +4597,7 @@ has lost games in both engines (BAS-X02).
     reads on a light and a dark page. The eight older logos stay.
   - **A new board, written from scratch** (C.10.8 to C.10.11), on what Manta's
     and Rarog's boards do. It comes before the cut's SPRT, which must play the
-    faster binary, and it measures with the board trace C.10.3 keeps for it.
+    faster binary.
     - [x] **C.10.1** `[I1]` Reported score and WDL in Stockfish's form
       Added 2026-11-21 (maintainer; `analysis/rarog_import_2026-11-21.md`
       §2.1, after Rarog's D.7.12). Output only: no search or clock
@@ -4768,7 +4768,7 @@ has lost games in both engines (BAS-X02).
           retired so that no second MIT notice is kept. The tree goes from
           23.2 to 21.0 MiB.
         - The board trace leaves later, when the board speed-up noted under
-          C.10 closes.
+          C.10 closes. It left with C.10.10.
         - Actions storage clears itself; C.10.4 only shortens the hand-over
           files' life to 7 days. Release assets never expire.
         - All of it touches code or tools, so C.10.4 is `[I1]` and no new
@@ -4820,7 +4820,7 @@ has lost games in both engines (BAS-X02).
           applied only after the ablation patch, and their reads are closed.
           That makes 35 files, all read at `0108b1b`. The build script and
           the two bridge patches stay for E.1's deficit meters.
-    - [ ] **C.10.8** `[R2]` The board beside Manta's and Rarog's
+    - [x] **C.10.8** `[R2]` The board beside Manta's and Rarog's
       Added 2026-12-13 (maintainer). Time Basilisk's board against Manta's
       and Rarog's (`search-rebuild`, the kept `board-performance`, and
       `board-v2-engine`) on contract v3 and on the real-search replay, and
@@ -4828,21 +4828,44 @@ has lost games in both engines (BAS-X02).
       does. The maintainer asked for this reading of both live repositories;
       every finding cites the commit it read. The packet ends in the new
       board's design.
-    - [ ] **C.10.9** `[I2]` The new board, from scratch
+      - **Closed 2026-12-13:** `analysis/c108_new_board_2026-12-13.md`. On one
+        recorded search the old board took 101.4 ns a node, Manta's 96.8, and
+        Rarog's 103.2 and 86.7. It was furthest behind on the check test.
+        `search-rebuild` does generate in Stockfish's order.
+    - [x] **C.10.9** `[I2]` The new board, from scratch
       Nothing of the present board binds it: no layout, interface or data
       structure. It generates moves in Stockfish's order (maintainer), so
-      `bench` moves and the change owes a game gate. It is built beside the
-      present board, which stays until the new one wins, and is proved
-      against the oracles of `tests/` and the present board on its own.
-    - [ ] **C.10.10** `[I2]` The new board in the engine
+      `bench` moves and the change owes a game gate. The present board stays
+      on `master` until the new one wins, and the new one is proved against
+      the oracles of `tests/` and the present board on its own.
+      - **Closed 2026-12-13.** 80.4 ns a node on the same search, the fastest
+        of the five in every class. Every answer the old board gave in
+        `bench 13` (37,895,116) is the same, and the order is Stockfish's on
+        2,400 positions against its own lists.
+    - [x] **C.10.10** `[I2]` The new board in the engine
       Search, picker, evaluation and tools read it in the form that suits
       it. With both boards' lists put in one order the two engines search
       the same tree, which separates the board's correctness from the new
       order's effect.
+      - **Closed 2026-12-13.** With sorted lists the trees are equal at depths
+        8, 11 and 13. At that tree the engine reads 7% to 12% more nodes a
+        second on the four x86 tiers, plain and PGO, and with GCC. `bench 13`
+        goes from 3,450,032 to 3,175,461 with the order.
+      - The oracle's bridge reads the new board
+        (`tools/oracle/bridge-board-access.patch`): no mismatch on 472,619
+        positions, and its bench is C.9's 936,183 still, so the evaluation did
+        not move.
+      - C.10.3's board trace left with this leaf.
+      - **Reviewed** by a fresh agent, which compared both boards itself on
+        about 546,000 positions: accepted with fixes, all made (the packet's
+        §7).
     - [ ] **C.10.11** `[V]` The new board's speed and its gate
       Pooled NPS against the present board decides, on the PGO build; the
       plain build, the four x86 tiers and GCC are read beside it. A board
       that does not win does not ship. The order change then plays its SPRT.
+      - **Registered 2026-12-13:** BAS-P71 (pooled `bench`), BAS-P72 (under
+        load) and BAS-S71 (the gate). The tiers and GCC were read at an
+        identical tree (the packet's §6).
     - [ ] **C.10.12** `[M]` The 1.12.0 cut
       It was C.10.5 until 2026-12-13 and C.10.2 until 2026-11-26.
       Licensed as B.11.4 is: an accepted SPRT over the 1.11.0 release at
@@ -4968,10 +4991,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.10.8 | RESEARCH | R2 | Started 2026-12-13 on the maintainer's word; the host is idle for it |
-| C.10.9 | RESEARCH | I2 | Waits for C.10.8's design |
-| C.10.10 | RESEARCH | I2 | Waits for C.10.9 |
-| C.10.11 | RESEARCH | V | Waits for C.10.10 |
+| C.10.11 | GAME_GATE | V | BAS-P71 and BAS-P72, then BAS-S71 |
 | C.10.12 | RESEARCH | M | Not started; waits for the board |
 
 ## Phase D — Clock, threads, tablebases

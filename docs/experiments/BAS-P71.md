@@ -8,9 +8,10 @@
 - Arms (`tools/nps_pool.ps1`, four final-PGO PEXT builds of one clean revision
   each, one Clang for both):
   - `c10-old`: `91ae659`, the old board, `bench 13` 3,450,032;
-  - `c10-new`: the new board, `bench 13` 3,940,255, at the revision its
+  - `c10-new`: the new board, `bench 13` 3,175,461, at the revision its
     independent review leaves; the hash goes into the record below before the
-    read.
+    read. Registered at 3,940,255; amended the same day, before any build or
+    read of the new arm, when the review's fix moved the tree.
 - Research question: does the new board's speed arrive in the engine's nodes a
   second?
 - The trees differ, because the new board lists moves in Stockfish's order

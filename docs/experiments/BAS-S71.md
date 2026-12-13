@@ -7,7 +7,8 @@
   2026-12-13 ("PC is idle, you are allowed long commands and can measure what
   you need").
 - Base: `91ae659`, the old board, `bench 13` 3,450,032. Candidate: BAS-P71's
-  new arm, `bench 13` 3,940,255. Of each pool's four builds the one nearest
+  new arm, `bench 13` 3,175,461 (3,940,255 until the review's fix, before any
+  game). Of each pool's four builds the one nearest
   the pool's mean in BAS-P71 plays, so neither side brings a lucky build. Both
   are pinned by SHA-256 in the pre-game record.
 - Research question: does the engine play stronger with the new board, whose
@@ -15,7 +16,9 @@
 - **Two things change at once, and the games read their sum.** The speed is
   read on its own by BAS-P71 and BAS-P72. The order has no read of its own:
   it decides only between moves the search scores alike, and the search's
-  constants were fitted on the old one (BAS-S69).
+  constants were fitted on the old one (BAS-S69). With the order comes
+  Stockfish's split of the stages: a push that promotes to a rook, bishop or
+  knight is now a quiet move to the whole search.
 - Competing hypotheses: the new order costs what the speed wins, the fit
   having absorbed the old one; or the speed under load is smaller than
   BAS-P72 reads.
@@ -45,7 +48,7 @@
 
 #### Registered rule
 
-- **H1 with no hold:** the board and its order stay, `bench 13` 3,940,255 is
+- **H1 with no hold:** the board and its order stay, `bench 13` 3,175,461 is
   the head's fingerprint, and C.10.8 to C.10.11 close.
 - **H0, or the cap without H1:** the branch is not merged. The order goes back
   to research and is read apart from the speed.
