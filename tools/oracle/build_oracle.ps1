@@ -60,14 +60,13 @@ try {
     Invoke-Checked 'checkout of src/' { git -C $work checkout $srcCommit -- src }
     Invoke-Checked 'bridge patch' { git -C $work apply --ignore-whitespace $patch }
     Invoke-Checked 'src/ identity check' { git -C $work diff --quiet $srcCommit -- src }
-    # Instrument patches: the local oracle-hybrid-ablate.patch adds the search
-    # AblationMask (B.0), and tools/oracle/oracle-eval-ablate.patch the
-    # evaluation-family EvalAblationMask (C.2.9), and
-    # tools/oracle/oracle-eval-transplant.patch, given after it, the
-    # transplant and matched-cost options (C.3.1); oracle-eval-reference.patch
-    # the reference record (C.3.2), and oracle-eval-rebuild.patch compiles
-    # Basilisk's evaluator as its rebuilt arm (EVAL_REBUILD). They never touch src/, so
-    # the identity check binds again after each one.
+    # Instrument patches. The same-search deficit at a current revision needs
+    # none of them: the bridge patch alone builds its oracle. The local
+    # oracle-hybrid-ablate.patch adds the search's AblationMask.
+    # oracle-eval-transplant.patch and oracle-eval-rebuild.patch belong to older
+    # revisions and apply after oracle-eval-ablate.patch, which HISTORY says how
+    # to read. They never touch src/, so the identity check binds again after
+    # each one.
     $extraPatchRecords = @()
     foreach ($extra in $ExtraPatch) {
         $extraPath = (Resolve-Path -LiteralPath $extra).Path
