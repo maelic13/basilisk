@@ -1078,17 +1078,17 @@ endif()
 # an error, so a build whose kernel silently went untrained fails to build:
 # every PGO build, the ordinary one and the gcc-pgo job as well as a universal
 # tier (it was the universal tier only until B.9.5).
-# Clang: only the five files bench never runs (move formatting, Syzygy probing,
+# Clang: only the six files bench never runs (move formatting, Syzygy probing,
 # the search diagnostics, the WAC suite, the physical-memory query behind the
-# Hash limit) are expected to have no data. GCC
-# writes a profile for every instrumented file the training run links, run or
-# not, so a missing one means the profile is not this build's.
+# Hash limit, the printed score's scale: bench prints no info line) are expected
+# to have no data. GCC writes a profile for every instrumented file the training
+# run links, run or not, so a missing one means the profile is not this build's.
 if(_basilisk_pgo STREQUAL "USE" AND CMAKE_CXX_COMPILER_ID MATCHES "Clang")
     foreach(_tgt IN LISTS _ALL_TARGETS)
         target_compile_options(${_tgt} PRIVATE $<$<CONFIG:Release>:-Wprofile-instr-unprofiled>)
     endforeach()
     set_source_files_properties(src/move.cpp src/syzygy.cpp src/search_diagnostics.cpp src/wac.cpp
-        src/physical_memory.cpp
+        src/physical_memory.cpp src/win_rate.cpp
         PROPERTIES COMPILE_OPTIONS "-Wno-profile-instr-unprofiled")
 elseif(_basilisk_pgo STREQUAL "USE" AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     foreach(_tgt IN LISTS _ALL_TARGETS)
