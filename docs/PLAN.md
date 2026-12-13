@@ -4893,6 +4893,12 @@ has lost games in both engines (BAS-X02).
       - **Both direction checks pass 2026-12-13** (BAS-M40), 400 games each:
         `10+0.1` +223.7 Elo [+200.3, +249.0], 4T +208.7 [+184.9, +234.3]; no
         fault, the audits clean. **The release is licensed.**
+      - **The release commit is `ef511cd`, qualified here 2026-12-13:**
+        `release_check.py check v1.12.0` passes. The universal binary built
+        with Clang 23.1.7 and with GCC 16.2.0 passes `verify_isa.py` and
+        benches 3,175,461 on all four x86 tiers. Release CTest 61 of 61.
+        Linux, macOS, ARM64 and the tier selection under SDE are the PR's
+        runs.
     - [x] **C.10.6** `[V]` The clock under `movestogo`: time-loss read (ANY TIME)
       Added 2026-11-30 (maintainer; `analysis/rarog_import_2026-11-30.md`
       §3.6, §3.7 and §5 B, after Rarog's D.20 and D.22). Out of turn: it
@@ -5011,7 +5017,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.10.12 | LOCAL_QUALIFIED | M | Licensed (BAS-S72, BAS-M40); the release commit and its PR, then the maintainer's tag |
+| C.10.12 | LOCAL_QUALIFIED | M | Licensed (BAS-S72, BAS-M40), release commit qualified on Windows; its PR, then the maintainer's tag |
 
 ## Phase D — Clock, threads, tablebases
 
