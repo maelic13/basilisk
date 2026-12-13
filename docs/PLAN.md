@@ -4773,7 +4773,7 @@ has lost games in both engines (BAS-X02).
           leaf is needed.
       - **Closed 2026-12-13:** the list is signed and C.10.4 is
         `READY_FOR_IMPLEMENTATION`.
-    - [ ] **C.10.4** `[I1]` The remote clean-up
+    - [x] **C.10.4** `[I1]` The remote clean-up
       Added 2026-11-26 (maintainer); `[M]` until the list was signed.
       C.10.3's signed list, and nothing beside it. The contract is
       `analysis/c103_remote_inventory_2026-12-13.md` §2 (the classes), §6
@@ -4798,6 +4798,24 @@ has lost games in both engines (BAS-X02).
         push, are the maintainer's commands: prepared, handed over one
         at a time and verified after.
       - C.10.5's scans then run on the lean tree.
+      - **Closed 2026-12-13.** The 33 files are gone and the tree holds
+        1,036 files and 21.0 MiB; HISTORY, *Files removed from the tree*, says
+        where they are read.
+        - **The engine is the same.** The `nopgo` build before and after
+          differs in its link timestamp and nothing else, as two builds of
+          one source do; `bench 13` is 3,450,032.
+        - Release, Tune, Diag and Texel trees build without a warning; CTest
+          and every tool test pass, `test_node_split.py` with them. A fresh
+          clone builds and passes CTest and the document checks. CI reads it
+          on the pull request.
+        - **The deficit oracle needs no evaluation patch.** Around `85b0aab`
+          the bridge patch alone gives C.9's node count, 936,183, which took
+          four patches before. A later deficit read builds it so and drops
+          `EvalAblationMask` from its launcher, since that oracle has no such
+          option.
+        - Two oracle patches stay for older revisions and no longer apply
+          alone: `oracle-eval-transplant.patch` and
+          `oracle-eval-rebuild.patch` follow the ablation patch at `0108b1b`.
     - [ ] **C.10.5** `[M]` The 1.12.0 cut
       It was C.10.2 until 2026-11-26.
       Licensed as B.11.4 is: an accepted SPRT over the 1.11.0 release at
@@ -4923,8 +4941,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.10.4 | READY_FOR_IMPLEMENTATION | I1 | C.10.3's list, signed 2026-12-13: four classes, 33 files |
-| C.10.5 | RESEARCH | M | Not started |
+| C.10.5 | RESEARCH | M | Not started; the logo and the board speed-up noted under C.10 come first and have no leaves yet |
 
 ## Phase D — Clock, threads, tablebases
 

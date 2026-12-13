@@ -31,6 +31,15 @@ Retired identifiers stay valid in `EXPERIMENTS.md`,
 Where a retired open leaf continues in the current roadmap, the *Number map*
 below says where.
 
+## Files removed from the tree
+
+On 2026-12-13 C.10.4 removed 33 files: the rejected relational tables, the
+evaluation-family ablation, the Stockfish side of the evaluation fixture and
+the weather-factory tuner
+(`analysis/c103_remote_inventory_2026-12-13.md` §7 lists them). A record that
+names one of them is read at `0108b1b`, the last `master` commit that holds
+them all: `git show 0108b1b:<path>`.
+
 ## Preserved commits
 
 Commits kept only because no tracked recipe can replace them. None is

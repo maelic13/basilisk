@@ -184,3 +184,18 @@ and the parity half of `tests/test_eval_rebuild.cpp`.
 `tools/diag/board_replay_run.py`
 
 and every `BASILISK_BOARD_TRACE` site.
+
+## 8. What C.10.4 found
+
+- **The rebuild patch was not free-standing.** §4 keeps every oracle patch but
+  two, and `oracle-eval-rebuild.patch` and `oracle-eval-transplant.patch`
+  apply only after the ablation patch that leaves. Nothing is lost: the source
+  no longer reads the flag the rebuild patch sets, and the oracle built from the bridge
+  patch alone around `85b0aab` gives the same 936,183 nodes as C.9's build with
+  four patches.
+- **The trimmed fixture is 878 KiB**, not the 801 of §2.
+- **`watch.ps1` had one reader, `spsa.ps1`**, though the tool README also
+  named `sprt.ps1`. It is not on the signed list and stays, as a filter run by
+  hand.
+- **The family numbers stay** in the evaluation's record as `EvalFamily`, the
+  ablation bits' old values: the symmetry test reads the record by family.

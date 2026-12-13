@@ -36,7 +36,7 @@ not measured rankings.
 
 <!-- BEGIN GENERATED FROM docs/PLAN.md by `python tools/diag/check_roadmap.py --write-guide`; edit PLAN, not this block -->
 
-**Next step:** **C.10.4** `[I1]` The remote clean-up — Claude Sonnet
+**Next step:** **C.10.5** `[M]` The 1.12.0 cut — Claude Sonnet
 
 ### Phase A — Reset: documents, harness, instruments, baselines (EXTENDED)
 
@@ -131,7 +131,7 @@ the six-stage gating shape), are in
 - [ ] **C.10** Interim release after the evaluation programme
     - [x] **C.10.1** `[I1]` Reported score and WDL in Stockfish's form
     - [x] **C.10.3** `[R2]` Remote inventory and the ruling
-    - [ ] **C.10.4** `[I1]` The remote clean-up
+    - [x] **C.10.4** `[I1]` The remote clean-up
     - [ ] **C.10.5** `[M]` The 1.12.0 cut
     - [x] **C.10.6** `[V]` The clock under `movestogo`: time-loss read (ANY TIME)
     - [x] **C.10.7** `[I1]` The even share under `movestogo` (ANY TIME)

@@ -387,8 +387,9 @@ SPRTs and matches, for when Colosseum cannot run. Its entry points are
 `tools/sprt.ps1` and `tools/gauntlet.ps1`; its binary, book and setup path
 remain qualified rather than merely retained. A tune has no backup: it waits
 for Colosseum. The weather-factory tuner, the old one, was retired on
-2026-12-13 (maintainer, C.10.4). Every common provenance, topology, idle-host and option guard has
-one implementation in `harness_common.ps1`, shared by both paths.
+2026-12-13 (maintainer, C.10.4). Every common provenance, topology, idle-host
+and option guard has one implementation in `harness_common.ps1`, shared by
+both paths.
 
 Colosseum's results are not re-run on the backup path, a surprising one
 included (maintainer decision 2026-10-14). Colosseum is qualified here and in
@@ -665,9 +666,11 @@ away in a shipped build.
 Basilisk's search mask, the old Ablate flavour, was removed when the search
 froze at B.11.1's close (2026-11-18); the oracle keeps its mask. A new
 search decomposition rebuilds Basilisk's side from `4d2742f`
-(`analysis/b82_switch_inventory_2026-11-14.md` §7.5). Since C.2.9 the Ablate
-flavour carries the evaluation-family mask, `EvalAblationMask`, and the oracle
-takes it through `tools/oracle/oracle-eval-ablate.patch`.
+(`analysis/b82_switch_inventory_2026-11-14.md` §7.5). The evaluation-family
+mask, `EvalAblationMask`, left on 2026-12-13, when the evaluation was frozen
+(C.10.4). A new evaluation decomposition rebuilds both sides from `0108b1b`:
+the `ABLATION` option, `ablation_liveness.py` and
+`tools/oracle/oracle-eval-ablate.patch`.
 
 1. The harness refuses an option an engine does not expose. A run that sets a
    missing option plays the whole match at the default and measures nothing.
