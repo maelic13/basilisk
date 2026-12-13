@@ -4694,7 +4694,7 @@ has lost games in both engines (BAS-X02).
         - **For E.3:** a check on new games compares two fits, so it needs an
           even match, both players read, `--printed-with` and the intervals;
           `--check` alone asks for equality.
-    - [ ] **C.10.3** `[R2]` Remote inventory and the ruling
+    - [x] **C.10.3** `[R2]` Remote inventory and the ruling
       Added 2026-11-26 (maintainer): too much is pushed to the remote,
       some of it things that do not belong there at all, and it leaves
       before the next release. The rule is the maintainer's of
@@ -4755,12 +4755,12 @@ has lost games in both engines (BAS-X02).
         the maintainer rules: the tip only, or the history too.
       - **The list, revised 2026-12-13 on the maintainer's answers**
         (`analysis/c103_remote_inventory_2026-12-13.md`; the first list is
-        that file at `d77b3e1`). Nothing is removed yet.
+        that file at `d77b3e1`). This leaf removed nothing.
         - **Ruled (maintainer):** the history stays as it is. All logos stay.
           What does not belong leaves, and the history and the tools stay
           findable, so the archived roadmaps, the closed packets, the old
           launchers and instruments and the finished SPSA inputs stay.
-        - **To sign:** four classes, 33 files: the rejected relational
+        - **Signed (maintainer):** four classes, 33 files: the rejected relational
           tables, the evaluation ablation, the Stockfish side of the
           evaluation fixture, and the weather-factory tuner, which is
           retired so that no second MIT notice is kept. The tree goes from
@@ -4769,16 +4769,27 @@ has lost games in both engines (BAS-X02).
           C.10 closes.
         - Actions storage clears itself; C.10.4 only shortens the hand-over
           files' life to 7 days. Release assets never expire.
-        - All of it touches code or tools, so C.10.4 becomes `[I1]` when the
-          list is signed, and no new leaf is needed.
-      - It reads `READY_FOR_IMPLEMENTATION` when the list is signed.
-        If the ruling includes the history, C.10.4's class is raised
-        here.
-    - [ ] **C.10.4** `[M]` The remote clean-up
-      Added 2026-11-26 (maintainer). C.10.3's signed list, and nothing
-      beside it.
-      - A file kept locally is verified against its manifest before it
-        is untracked.
+        - All of it touches code or tools, so C.10.4 is `[I1]` and no new
+          leaf is needed.
+      - **Closed 2026-12-13:** the list is signed and C.10.4 is
+        `READY_FOR_IMPLEMENTATION`.
+    - [ ] **C.10.4** `[I1]` The remote clean-up
+      Added 2026-11-26 (maintainer); `[M]` until the list was signed.
+      C.10.3's signed list, and nothing beside it. The contract is
+      `analysis/c103_remote_inventory_2026-12-13.md` §2 (the classes), §6
+      (what changes with them) and §7 (the files).
+      - **Beside the 33 files:** `eval_reference.tsv` keeps the 6 columns
+        its tests read, the hand-over files of both workflows get
+        `retention-days: 7`, and the user folder named in
+        `tools/diag/canary_v1.json` is shortened. Release assets, the two
+        bundles' retention and the board trace are not touched.
+      - **The engine does not change:** `bench 13` holds, and a `nopgo`
+        release built before and after with one `BASILISK_DEV_ID` is
+        compared byte for byte. A difference is explained before the leaf
+        goes on.
+      - `tools/diag/test_node_split.py` fails today, because class A's
+        header was never listed in `node_split_rule.json`; it passes once
+        the header is gone.
       - The checks, the tests and CI are changed in the same commit as
         the removal they follow.
       - Done when a fresh clone builds, passes CTest and CI, and the
@@ -4912,8 +4923,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.10.3 | RESEARCH | R2 | List revised 2026-12-13 on the maintainer's answers; waits for the signature on its four classes |
-| C.10.4 | RESEARCH | M | Not started |
+| C.10.4 | READY_FOR_IMPLEMENTATION | I1 | C.10.3's list, signed 2026-12-13: four classes, 33 files |
 | C.10.5 | RESEARCH | M | Not started |
 
 ## Phase D — Clock, threads, tablebases

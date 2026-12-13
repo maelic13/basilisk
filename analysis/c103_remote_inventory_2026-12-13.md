@@ -1,9 +1,9 @@
 # C.10.3 — what the remote holds, and what leaves it
 
-- State / class: `RESEARCH`, `[R2]`; the revised list waits for the
-  maintainer's signature.
-- Owner / date: agent (Opus), 2026-12-13, at `3f8eaae`. Nothing is removed.
-- Decision needed: §2. The history (§5) is ruled.
+- State / class: `CLOSED`, `[R2]`. **The maintainer signed the revised list,
+  classes A to D, on 2026-12-13**; C.10.4 carries it out.
+- Owner / date: agent (Opus), 2026-12-13, at `3f8eaae`. This leaf removed nothing.
+- Decided: §2 as listed, §3 retired, §5 the tip only.
 - Instruments, untracked: `tools/results/c103/` (`refs.py`, `edges.py`,
   `going.py`, `price.py`, `clone.py`).
 - **Revised 2026-12-13 on the maintainer's answers.** The first list, nine
@@ -22,7 +22,7 @@ project and no longer needed**. Age, size or a closed leaf is no reason.
 The main argument against it: the list is now small, and the tree stays about
 as large as it was. Of the 21.0 MiB, the logos are 7.8.
 
-## 2. The list to sign
+## 2. The signed list
 
 | | Class | Files | KiB | What reads it today | Why it goes |
 |---|---|---:|---:|---|---|
@@ -53,14 +53,13 @@ commits.
   notice. The two files carry the copyright line alone, and the repository is
   public. Ignoring it is not recommended. Editing the copies further does not
   make them ours either; only a rewrite from scratch would.
-- **Recommended: retire it.** No registered tune in the ledger names it, and
+- **Retired (maintainer, 2026-12-13).** No registered tune in the ledger names it, and
   since BAS-S22 the tunes run on Colosseum. A rewrite would be work for a path
   nobody uses. PROCESS keeps the backup until at least the classical release,
   and this is that release. fastchess stays the backup for SPRTs and matches.
 - **The price:** if Colosseum could not run, a tune would wait, or the files
   would be taken back from the commit before the removal.
-- **The other choice:** keep it and add the 20-line notice once. It needs no
-  upkeep.
+- **The choice not taken:** keep it and add the 20-line notice once.
 
 ## 4. What stays, and the housekeeping
 
