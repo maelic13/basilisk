@@ -113,7 +113,9 @@ stage.
 ### The frozen classical head (C.9, 2026-12-13)
 
 Phase C rebuilt the evaluation; `bench 13` 3,450,032 at the freeze and
-**3,175,461** since C.10.9's board, not released yet:
+**3,175,461** since C.10.9's board, released as **1.12.0**:
+- **+207.0 ± 20.7** Elo over 1.11.0 at `3+0.03` 1T (BAS-S72), +223.7 at
+  `10+0.1` and +208.7 at 4T (BAS-M40).
 - **3602.5** in the HCE frontier field, +199 since 1.11.0's head: second, 2.5
   below Stockfish 16 HCE (BAS-M37), and −15.6 ± 8.0 head to head (BAS-M36).
 - **3607.0** on the four targets' scale at 1T, +191 (BAS-M38).
