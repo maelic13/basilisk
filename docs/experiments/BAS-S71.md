@@ -1,0 +1,55 @@
+# BAS-S71
+
+**BAS-S71 — C.10.11's gate: the new board and Stockfish's move order against the old board, SPRT `[0,3]`, release against release**
+
+- Date / owner / category: registered 2026-12-13, before any game; search
+  order and performance, Elo layer. Agent-run on the maintainer's word of
+  2026-12-13 ("PC is idle, you are allowed long commands and can measure what
+  you need").
+- Base: `91ae659`, the old board, `bench 13` 3,450,032. Candidate: BAS-P71's
+  new arm, `bench 13` 3,940,255. Of each pool's four builds the one nearest
+  the pool's mean in BAS-P71 plays, so neither side brings a lucky build. Both
+  are pinned by SHA-256 in the pre-game record.
+- Research question: does the engine play stronger with the new board, whose
+  lists come in another order, than with the old one?
+- **Two things change at once, and the games read their sum.** The speed is
+  read on its own by BAS-P71 and BAS-P72. The order has no read of its own:
+  it decides only between moves the search scores alike, and the search's
+  constants were fitted on the old one (BAS-S69).
+- Competing hypotheses: the new order costs what the speed wins, the fit
+  having absorbed the old one; or the speed under load is smaller than
+  BAS-P72 reads.
+
+#### CONDITIONS
+
+- SPRT `[0,3]` nElo (`tools/colosseum/sprt-default.toml`, α = β = 0.05), cap
+  12,070 pairs: BAS-S70's, sized by the same drift model. It accepts a true +5
+  Elo nine times in ten and a true zero once in two hundred; a null runs to
+  the cap, about four hours.
+- `3+0.03`, margin 20 ms, 1 thread, Hash 64, `UHO_Lichess_4852_v1.epd` in
+  random paired order, no adjudication, tablebases off, seed `710011`,
+  concurrency 15 with automatic placement, run directory
+  `tools/results/c10-sprt`. Idle host.
+- The standing endgame audit (PLAN §2) reads both arms' games before the
+  verdict is recorded.
+- Nothing changes after a game is seen.
+
+#### PRE-REGISTERED PREDICTION — frozen 2026-12-13, before any game
+
+- **+9 Elo**, 80% band +2 to +16. Basis: PROCESS's 2 Elo for each 1% of nodes
+  a second at about +7% under load would give +14; the order is taken to cost
+  a few, its sign unknown.
+- H1 inside the cap 0.80, the cap unresolved 0.15, H0 0.05.
+- Falsifier: an estimate under +4 Elo with BAS-P72 at +5% or more says the
+  order costs strength.
+
+#### Registered rule
+
+- **H1 with no hold:** the board and its order stay, `bench 13` 3,940,255 is
+  the head's fingerprint, and C.10.8 to C.10.11 close.
+- **H0, or the cap without H1:** the branch is not merged. The order goes back
+  to research and is read apart from the speed.
+- A crash, an illegal move, a time loss on an idle host or a flagged endgame
+  family goes to research before the verdict is recorded.
+- One run, never extended or scored again. The estimate at a stop is a
+  first-crossing estimate, not the effect size.

@@ -154,3 +154,10 @@ dd396e8	external	Rarog: RAR-R40's read (branch d22), cited by BAS-X42
 886bae0	external	Rarog: the dev build that played RAR-R40's field beside Basilisk, cited by BAS-X42
 7b46079	external	Rarog development snapshot for the cross-engine review
 e564c17	external	Manta development snapshot for the cross-engine review
+9cfa4dc	external	Manta: the live head whose board C.10.8 read and timed, on the maintainer's word
+1c44965	external	Manta: the commit that rebuilt its board, read for C.10.8
+9e357fd	external	Rarog: the search-rebuild head whose board C.10.8 read and timed, on the maintainer's word
+702e57d	external	Rarog: the board-v2-engine head whose board C.10.8 read and timed, on the maintainer's word
+477afce	external	Rarog: the commit that began its second board, read for C.10.8
+a70e0b5	external	Rarog: the second board's return to the order its search was fitted on, read for C.10.8
+feb944e2	external	Stockfish: the commit whose move order C.10.9 follows

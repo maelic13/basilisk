@@ -648,6 +648,7 @@ bench 967,078 as the unpatched oracle) and the official Stockfish 19
 - [BAS-S68](experiments/BAS-S68.md) — C.8.3's count and C.8.4's gate: a refutation stage ahead of quiet generation against the head, release against release, SPRT `[0,3]` — COMPLETE 2026-12-08, NO_CHANGE: the shadow count reads 10.0 ns a node (2.65%) for two killers and a countermove, under its line of 11.4; no build and no game
 - [BAS-S69](experiments/BAS-S69.md) — C.8.5 and C.8.6: the joint search tune on the new evaluation, 177 coordinates, its reads and its run — STOP_QUIET at 4,000 iterations (120,000 games, 0 faults; window 0–2,000 LIVE +2.6 SD, 2,000–4,000 quiet +0.3 SD; internal gain +23.4 Elo, null SD 9.3); baked (`bench 13` 3,450,032) — CLOSED 2026-12-10: accepted by BAS-S70
 - [BAS-S70](experiments/BAS-S70.md) — C.8.6's gate: the C.8.6 joint search bake against the head before it, SPRT `[0,3]`, release against release — CLOSED 2026-12-10: H1 at 5,510 games, first-crossing +13.1 ± 5.2 Elo (+23.1 ± 9.2 nElo), standing endgame audit clean (98 vs. 109 half points); bake accepted (`bench 13` 3,450,032)
+- [BAS-S71](experiments/BAS-S71.md) — C.10.11's gate: the new board and Stockfish's move order against the old board, SPRT `[0,3]`, release against release — REGISTERED 2026-12-13
 
 | ID | Title | Disposition |
 |---|---|---|
@@ -791,6 +792,8 @@ not accept any new feature, vector or label policy by themselves.
 | [BAS-P68](experiments/BAS-P68.md) | C.4.4: the speed pass's gate against the head it started from, SPRT `[0,3]`. | H1 at 4,894 pairs, +6.9 ± 3.5 Elo; the pass delivered |
 | [BAS-P69](experiments/BAS-P69.md) | C.4.5: the node beside Stockfish 16's, split by one attribution rule. | CLOSED: H2 stands, the search side holds 80% of the gap outside the evaluation; the tree's shape nil, mechanisms 19.9 ns, the remainder 68.0 ns; the stop rule does not fire |
 | [BAS-P70](experiments/BAS-P70.md) | C.9: pooled-PGO NPS, the frozen head against 1.11.0. | COMPLETE: −1.09% [−1.44, −0.74] (2.507M against 2.535M) |
+| [BAS-P71](experiments/BAS-P71.md) | C.10.11: the new board in the engine, pooled-PGO NPS against the old one. | REGISTERED 2026-12-13 |
+| [BAS-P72](experiments/BAS-P72.md) | C.10.11: the new board under load on the game cohort. | REGISTERED 2026-12-13 |
 
 ## 7. Correctness and protocol lessons
 
