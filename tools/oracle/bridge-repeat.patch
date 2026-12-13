@@ -1,5 +1,5 @@
 diff --git a/hybrid/basilisk_bridge.cpp b/hybrid/basilisk_bridge.cpp
-index 32e6e51..052e7c4 100644
+index 3148e4e..a04924b 100644
 --- a/hybrid/basilisk_bridge.cpp
 +++ b/hybrid/basilisk_bridge.cpp
 @@ -11,6 +11,7 @@
@@ -10,7 +10,7 @@ index 32e6e51..052e7c4 100644
  #include <mutex>
  
  #include "attacks.h"
-@@ -87,6 +88,17 @@ bool initialize(std::string& error) {
+@@ -82,6 +83,17 @@ bool initialize(std::string& error) {
      return ok;
  }
  
@@ -28,9 +28,9 @@ index 32e6e51..052e7c4 100644
  std::int32_t evaluate(const std::uint64_t* pieces,
                        std::uint8_t stm,
                        std::uint8_t castling,
-@@ -113,6 +125,11 @@ std::int32_t evaluate(const std::uint64_t* pieces,
-     auto& b_board_sq  = b.*get(BoardSq{});
-     auto& b_king_sq   = b.*get(KingSq{});
+@@ -110,6 +122,11 @@ std::int32_t evaluate(const std::uint64_t* pieces,
+     auto& king_sq  = b.*get(KingSq{});
+     auto& st       = *(b.*get(St{}));
  
 +    // Bridge-price instrument (B.11.1, after Rarog's RAR-O08): the board is
 +    // built bridge_repeat() times per call, so a fixed-depth bench at repeat 1
@@ -38,12 +38,12 @@ index 32e6e51..052e7c4 100644
 +    // body is left unindented to keep this patch small.
 +    for (int rep = bridge_repeat(); rep > 0; --rep) {
      for (int sq = 0; sq < SQUARE_NB; ++sq)
-         b_board_sq[sq] = NO_PIECE;
- 
-@@ -153,6 +170,9 @@ std::int32_t evaluate(const std::uint64_t* pieces,
-     b.*get(SideToMove{}) = static_cast<Color>(stm);
-     b.*get(Castling{})   = static_cast<int>(castling);
-     b.*get(Rule50{})     = static_cast<int>(rule50);
+         mailbox[sq] = NO_PIECE;
+     for (int pt = 0; pt <= KING; ++pt)
+@@ -155,6 +172,9 @@ std::int32_t evaluate(const std::uint64_t* pieces,
+     // The board keeps its table sums; the fields above were written behind
+     // its back, so the sums are built here, as set_fen builds them.
+     b.rebuild_psq();
 +    // Keeps the optimiser from merging the repeated, identical builds.
 +    asm volatile("" ::: "memory");
 +    }

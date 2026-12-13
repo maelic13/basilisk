@@ -9,8 +9,10 @@
 
       1. a detached worktree at `oracle/hybrid`;
       2. src/ replaced, byte for byte, by -BasiliskRevision's src/;
-      3. bridge-board-access.patch applied (Basilisk 1.10 made Board's state
-         private; the bridge reaches the same fields without editing src/);
+      3. bridge-board-access.patch applied (Board's state is private; the
+         bridge reaches the same fields without editing src/). The patch
+         fits the board of C.10.9: for a revision before it, run this
+         script and the patch as they stand at 91ae659;
       4. hybrid/build.ps1, then the conformance test, which must report zero
          mismatches between the bridge and a board parsed by try_set_fen();
       5. the oracle's own bench as its node fingerprint.
@@ -82,7 +84,8 @@ try {
     try {
         Invoke-Checked 'conformance build' {
             clang++ -std=c++23 -O2 -DNDEBUG -DUSE_PEXT -DUSE_POPCNT -mbmi2 -mpopcnt -Isrc -Ihybrid `
-                hybrid/conformance_test.cpp hybrid/basilisk_bridge.cpp src/board.cpp src/bitboard.cpp `
+                hybrid/conformance_test.cpp hybrid/basilisk_bridge.cpp src/board.cpp `
+                src/movegen.cpp src/see.cpp src/bitboard.cpp `
                 src/move.cpp src/attacks.cpp src/zobrist.cpp src/eval.cpp -o $conformanceExe
         }
     } finally { Pop-Location }
