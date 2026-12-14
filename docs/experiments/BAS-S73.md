@@ -24,11 +24,14 @@
 
 - Fixed match, 2,000 games (1,000 paired openings), `3+0.03`, margin 20 ms, 1T,
   Hash 64, `UHO_Lichess_4852_v1.epd`, no adjudication, tablebases off, seed
-  `40101`, 14 concurrent games, run directory `tools/results/d1-form`. Idle
+  `40101`, 15 concurrent games (the wrapper's placement), run directory `tools/results/d1-form`. Idle
   host. `TmOptMult` is 100: the replay put the level there (packet §12), so the
   contract's second run at another level is not owed.
 - About 25 minutes. The interval will be about ±10 Elo.
 - Launcher: `python tools/run_d1_form.py`.
+- A four-game smoke at seed 999 (`tools/results/d1-form-smoke`) ended without a
+  fault. It is no part of the run, and it corrected the concurrency and the
+  arms' names here.
 - Nothing changes after a game is seen.
 
 #### PRE-REGISTERED PREDICTION — frozen 2026-12-14, before any game
@@ -48,7 +51,9 @@ Exposure: packet §11's, and since then the replay of 60 games under both forms.
 - Otherwise it goes on to the fail-high pair and the fit (packet §10).
 - A crash, an illegal move, or a time loss by arm A on an idle host: no read
   until it is explained.
-- Beside it, deciding nothing: `clock_census.py read`, with
-  `--second-form clock-second`, and `pgn_time_census.py`.
+- Beside it, deciding nothing: `clock_census.py read` with
+  `--second-form "(A)"` and `pgn_time_census.py`, both with the printed scores
+  turned back by `--win-rate`. The PGN names the arms by the binary and
+  `(A)` or `(B)`.
 
 #### RESULT — append after exposure

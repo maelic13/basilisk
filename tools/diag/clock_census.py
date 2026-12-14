@@ -168,6 +168,8 @@ def read(handle, wanted: str, scales: dict[str, WinRateScale], overhead: float =
             board.push(node.move)
     if not cells:
         raise ValueError(f"no timed move of an engine named {wanted!r}")
+    if second and not any(second in name for name in cells):
+        raise ValueError(f"no engine named {second!r} for the second form: {', '.join(sorted(cells))}")
     return {"schema": "basilisk-clock-census-v1", "games": games, "overhead_ms": overhead,
             "engines": {name: {f"{kind}: {label}": cell.row() for (kind, label), cell in rows.items()}
                         for name, rows in sorted(cells.items())},

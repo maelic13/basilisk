@@ -64,6 +64,8 @@ class SecondForm(unittest.TestCase):
         report = clock_census.read(io.StringIO(game(moves)), "basilisk", {}, second="basilisk-a")
         self.assertAlmostEqual(report["engines"]["basilisk-a"]["all: all"]["mean_ratio"],
                                (1500 / optima[0] + 100 / optima[1]) / 2)
+        with self.assertRaisesRegex(ValueError, "second form"):
+            clock_census.read(io.StringIO(game(moves)), "basilisk", {}, second="absent")
         first = read(game(moves))["engines"]["basilisk-a"]["all: all"]["mean_ratio"]
         self.assertNotAlmostEqual(first, report["engines"]["basilisk-a"]["all: all"]["mean_ratio"], 2)
 
