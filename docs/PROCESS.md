@@ -253,7 +253,8 @@ Donors (maintainer decision 2026-09-28; PLAN rule 1 points here):
 - **Modern Stockfish**, pinned by B.0 (2026-10-06) at the `sf_19` release tag
   `edb0d9db` (2026-09-05), for search, TT, histories, move ordering, time
   management, threads and the later NNUE runtime. A later revision enters
-  only through a new dated pin recorded in the search programme packet.
+  only through a new dated pin recorded in the search programme packet. The
+  clock has one: master at `84eda064` (2026-12-13; maintainer 2026-12-14).
 - **Classical Stockfish** for the evaluation: `9587eeeb`'s classical
   evaluation is the reference of the whole rebuild (maintainer decision
   2026-11-25, PLAN C.3) and the deficit oracle (`oracle/hybrid`).

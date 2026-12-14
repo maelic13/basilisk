@@ -871,6 +871,10 @@ P1–P6, the −40 stop, BAS-S17 and BAS-S18's reading rules, and PLAN rule 6.
 - BAS-D02's "reductions are far too conservative" is withdrawn by §2.6.
 - The Stockfish pin is the `sf_19` tag `edb0d9db`; PLAN's `0a215d6c` default
   is superseded (PROCESS updated).
+- **A second pin, 2026-12-14** (maintainer): the clock's donor is Stockfish's
+  master at `84eda064` (2026-12-13), for `src/timeman.cpp` and the stop in
+  `src/search.cpp` only. The rest of the search stays at `sf_19`
+  (`analysis/d1_clock_research_2026-12-14.md`).
 - Nothing here is Elo.
 
 ## 15. Artifacts (`tools/results/b0-20261006/`, ignored storage)

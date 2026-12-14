@@ -59,4 +59,12 @@ clock band, and E is the sum of the three bands when it is positive.
   built and compared as registered without it.
 - It is a pointer. Games accept the clock, not this read.
 
-#### RESULT — append after exposure
+#### DISPOSITION
+
+WITHDRAWN unrun, 2026-12-14 (maintainer). The read was to choose which of two
+clocks is built first, `sf_19`'s or one with Stockfish 16's budget. The
+maintainer chose one, the clock of Stockfish's master, so it has nothing left
+to decide. Only the dry run above was played through; no cell was read and no
+prediction is scored. The launcher is removed from the tree; the instrument,
+`tools/diag/loss_by_cell.py`, stays. Retry: a clock that loses its gate, where
+the place of the loss would choose the repair.

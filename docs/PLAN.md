@@ -644,27 +644,31 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| D.1 | RESEARCH | R2 | Audited, census read (BAS-M41); BAS-M42's run and the choice of arms are the maintainer's (`analysis/d1_clock_research_2026-12-14.md`) |
+| D.1 | READY_FOR_IMPLEMENTATION | R2 | Stockfish master's clock whole, at `84eda064`; contract in `analysis/d1_clock_research_2026-12-14.md` §8 to §11 |
 | D.2 | RESEARCH | R2 | Not started |
 | D.3 | RESEARCH | R2 | Not started |
 
 ## Phase D — Clock, threads, tablebases
 
 - [ ] **D.1** `[R2]` Time management
-  Research open since 2026-12-14
-  (`analysis/d1_clock_research_2026-12-14.md`: the audit, piece by piece).
+  Contract written 2026-12-14 (`analysis/d1_clock_research_2026-12-14.md`:
+  the audit, then §8 to §11 for the implementation, its checks and games).
+  - **The direction** (maintainer, 2026-12-14): one candidate, the clock of
+    Stockfish's master at `84eda064`, whole, under Basilisk's guards.
+    Stockfish 16's budget is not a source.
+  - **Open before the fit:** Colosseum's `spsa` plays an engine against
+    itself only, and the tune below is asked for against an external engine
+    (packet §10). Nothing before the fit depends on it.
   - **Score limits settled.** 1.12.0 prints the win-rate scale. The readers
     turn it back to internal units by the position's material
     (`tools/diag/score_unit.py`), so 300, 800 and 1,500 mean what they did
     in B.5 and B.16. `won_battery.py` draws only from its registered PGN,
     which is in internal units.
-  - **The donors disagree at `3+0.03`.** At the head's own clocks `sf_19`'s
-    base optimum is 0.76 of Basilisk's early and 0.30 late, `sf_16`'s about
-    1.2 throughout. The packet proposes an arm for each budget.
   - **The census is read** (BAS-M41): 27.8% of the time past the optimum,
     1.8% of moves at three times it, and 0.71 of the base clock spent in
     twenty moves against Stockfish 16's 0.81.
-  - **The loss read is prepared** (BAS-M42): `python tools/run_d1_loss.py`.
+  - **The loss read is withdrawn** unrun (BAS-M42, maintainer 2026-12-14): it
+    was to order two candidates, and there is one.
   From C.4.1 (2026-11-28; `analysis/c511_residual_2026-11-27.md` §11.4;
   BAS-M31), a candidate with its own read here: against Stockfish 16
   HCE at `3+0.03` the head spends 43% of its thinking time at phase
@@ -753,7 +757,8 @@ leaf's tag. Later phases carry only a class until they open.
   `analysis/triumviratus_review_2026-11-03.md`; IDs are its items):
   - Instruments, built in B.16 and read here first: the loss analysis by
     cell (B.16.3, TT-1; `tools/diag/loss_by_cell.py`, BAS-M14's method)
-    says which clock situations lose games. It is run here, first, on the
+    says which clock situations lose games. Withdrawn unrun, 2026-12-14
+    (BAS-M42). It was to be run here, first, on the
     clock- and node-annotated games of C.9's pool gauntlet, the play of
     this leaf's entry head against stronger engines (nothing after the
     freeze changes a move or the speed);
@@ -825,8 +830,8 @@ leaf's tag. Later phases carry only a class until they open.
   - **The pieces a partial port misses** are the ones Rarog's hybrid
     lacked: Stockfish's per-control scale, its cut when behind on the
     clock, and `increaseDepth`. The audit ticks them beside the factors.
-    The cut is not in `sf_19`, the pinned donor: Stockfish added it later
-    (packet §1).
+    The cut is not in `sf_19`: Stockfish added it later, and it is in
+    `84eda064`, this leaf's donor (packet §1).
   - **A zero-game census before the arms:** the share of time spent past
     the optimum and the share of moves at three times the optimum or more,
     on the entry head's games. Rarog's hybrid read 30% and 6.1%, past D.1's
