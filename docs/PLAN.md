@@ -644,17 +644,27 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| D.1 | RESEARCH | R2 | Next: opens Phase D |
+| D.1 | RESEARCH | R2 | Audited, census read (BAS-M41); BAS-M42's run and the choice of arms are the maintainer's (`analysis/d1_clock_research_2026-12-14.md`) |
 | D.2 | RESEARCH | R2 | Not started |
 | D.3 | RESEARCH | R2 | Not started |
 
 ## Phase D — Clock, threads, tablebases
 
 - [ ] **D.1** `[R2]` Time management
-  From C.10.1 (2026-12-13): the engine prints the win-rate scale, so the
-  score limits of `replay_read.py`, `pgn_time_census.py` and `won_battery.py`
-  (300, 800, 1,500) no longer mean what they did in B.5 and B.16. Set them
-  anew before a read compares with those.
+  Research open since 2026-12-14
+  (`analysis/d1_clock_research_2026-12-14.md`: the audit, piece by piece).
+  - **Score limits settled.** 1.12.0 prints the win-rate scale. The readers
+    turn it back to internal units by the position's material
+    (`tools/diag/score_unit.py`), so 300, 800 and 1,500 mean what they did
+    in B.5 and B.16. `won_battery.py` draws only from its registered PGN,
+    which is in internal units.
+  - **The donors disagree at `3+0.03`.** At the head's own clocks `sf_19`'s
+    base optimum is 0.76 of Basilisk's early and 0.30 late, `sf_16`'s about
+    1.2 throughout. The packet proposes an arm for each budget.
+  - **The census is read** (BAS-M41): 27.8% of the time past the optimum,
+    1.8% of moves at three times it, and 0.71 of the base clock spent in
+    twenty moves against Stockfish 16's 0.81.
+  - **The loss read is prepared** (BAS-M42): `python tools/run_d1_loss.py`.
   From C.4.1 (2026-11-28; `analysis/c511_residual_2026-11-27.md` §11.4;
   BAS-M31), a candidate with its own read here: against Stockfish 16
   HCE at `3+0.03` the head spends 43% of its thinking time at phase
@@ -814,8 +824,9 @@ leaf's tag. Later phases carry only a class until they open.
     moves against 0.75) cost far more than a null horizon read suggested.
   - **The pieces a partial port misses** are the ones Rarog's hybrid
     lacked: Stockfish's per-control scale, its cut when behind on the
-    clock, and `increaseDepth`. The audit above ticks them beside the
-    factors.
+    clock, and `increaseDepth`. The audit ticks them beside the factors.
+    The cut is not in `sf_19`, the pinned donor: Stockfish added it later
+    (packet §1).
   - **A zero-game census before the arms:** the share of time spent past
     the optimum and the share of moves at three times the optimum or more,
     on the entry head's games. Rarog's hybrid read 30% and 6.1%, past D.1's

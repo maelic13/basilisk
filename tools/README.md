@@ -61,6 +61,7 @@ kept so the run can be reproduced from its ledger entry.
 | `run_a16_nps_read.ps1` | BAS-P25, the zero-weight evaluation terms no longer computed |
 | `run_a17_nps_reads.ps1` | BAS-P26, compressed PEXT tables and code generation |
 | `run_b57_reads.ps1` | BAS-S58, 28 or 30 games on SMT siblings against 15 on 15 cores |
+| `run_d1_loss.py` | BAS-M42, D.1's loss read by clock on the frozen head's games |
 | `run_c9_reads.py` | BAS-M36 to BAS-M39 and BAS-O27, C.9's six game reads of the frozen head |
 
 ### Backup path: fastchess
@@ -101,6 +102,7 @@ kept so the run can be reproduced from its ledger entry.
 | Tool | Purpose | Used by |
 |---|---|---|
 | `diag/pgn_cohort.py`, `diag/game_cohort_v1.epd` | A deterministic EPD cohort from a PGN, one position a game; the timed-game cohort of BAS-S64's games | B.8.5's profile and loaded reads |
+| `diag/clock_census.py` | A PGN's moves against Basilisk's own time budget, computed again from the clock: time past the optimum, moves at three times it, the base clock spent by move number; `check` proves the budget against an engine | BAS-M41; D.1 |
 | `diag/score_unit.py` | Scores printed by 1.12.0 and later turned back to internal units by the position's material, so the readers' limits of 300, 800 and 1,500 mean the same in old and new games | `pgn_time_census.py`, `replay_read.py`; D.1 |
 | `diag/hot_path_calls.py` | Allocator, copy and lock calls the binary can reach from the per-node search, each with its call path and inline chain; known guarded paths named with their reasons | PLAN *Standing contracts* |
 | `diag/run_suite.py`, `diag/suite_v1.epd`, `diag/suite_v2.epd` | The fixed differential suite, run at a fixed depth with per-position counters | PROCESS *Fixed-budget search probes* |
