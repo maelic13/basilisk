@@ -18,6 +18,7 @@
 // The lines are grouped into tables by owner:
 //
 //   BASILISK_ROOT_PARAMS            the driver's: aspiration and time management;
+//   BASILISK_CLOCK_PARAMS           the driver's second form of the clock;
 //   BASILISK_CORE_KERNEL_PARAMS     the node kernel's;
 //   BASILISK_B3_PARAMS, _B4_PARAMS, _B5_PARAMS  Clusters 2, 3 and 4's.
 //
@@ -53,6 +54,21 @@
     X(tm_effort_hi_mult,     TmEffortHiMult,        80,   50,   100)     \
     X(tm_effort_lo_mult,     TmEffortLoMult,       120,  100,   200)     \
     X(tm_instability,        TmInstability,         35,    0,   100)
+
+// The second form of the clock (src/root_clock.h). tm_form: 0 the clock the
+// lines above describe, 1 Stockfish's, which reads tm_opt_mult, tm_max_mult and
+// the lines here. The two falling weights (the last move's average, the score
+// four iterations ago) are Stockfish's over 0.45, the ratio of the two engines'
+// win-rate scales; tm_changes is hundredths a best-move change, tm_behind the
+// percent of the clocks' relative difference cut when behind, tm_deepen the
+// percent of the move's time past which the next iteration is not deepened.
+#define BASILISK_CLOCK_PARAMS(X, S)                                      \
+    S(tm_form,               TmForm,                 0,    0,     1)     \
+    X(tm_fall_average,       TmFallAverage,        511,  100,  1500)     \
+    X(tm_fall_score,         TmFallScore,          244,   50,   800)     \
+    X(tm_changes,            TmChanges,            223,   50,   500)     \
+    X(tm_behind,             TmBehind,              90,    0,   150)     \
+    X(tm_deepen,             TmDeepen,              50,   20,   100)
 
 // ---- The node kernel (Cluster 1, the selectivity core) ----------------------
 //
@@ -344,6 +360,7 @@ struct SearchParams {
 #endif
     BASILISK_KERNEL_PARAMS(BASILISK_KERNEL_PARAM_FIELD)
     BASILISK_ROOT_PARAMS(BASILISK_SEARCH_PARAM_FIELD)
+    BASILISK_CLOCK_PARAMS(BASILISK_SEARCH_PARAM_FIELD, BASILISK_SEARCH_PARAM_FIELD)
     BASILISK_KERNEL_SWITCHES(BASILISK_SEARCH_PARAM_FIELD)
     BASILISK_B3_PARAMS(BASILISK_KERNEL_PARAM_FIELD, BASILISK_KERNEL_PARAM_FIELD,
                        BASILISK_KERNEL_PARAM_FIELD)

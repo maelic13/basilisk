@@ -41,6 +41,7 @@ Searcher::Searcher(TranspositionTable& tt,
 
 void Searcher::clear() {
     kernel_new_game();
+    clock_memory_ = root_clock::Memory{};
 }
 
 // ---- Time management -------------------------------------------------------
@@ -80,7 +81,7 @@ void Searcher::compute_time_limit(const SearchLimits& limits, bool ponder, Color
     const double mtg = explicit_mtg ? std::min(limits.movestogo, 50) : 50.0;
 
     // SF: timeLeft = max(1, time + inc*(mtg-1) - overhead*(2+mtg))
-    const double time_left = std::max(1.0,
+    double time_left = std::max(1.0,
         time + inc * (mtg - 1.0) - overhead * (2.0 + mtg));
 
     const double ply = static_cast<double>(std::max(0, game_ply));
@@ -90,6 +91,13 @@ void Searcher::compute_time_limit(const SearchLimits& limits, bool ponder, Color
         // Explicit movestogo branch (SF timeman.cpp)
         opt_scale = std::min((0.88 + ply / 116.4) / mtg, 0.88 * time / time_left);
         max_scale = 1.3 + 0.11 * mtg;
+    } else if (limits.params.tm_form == 1) {
+        const double other = std::max(0, (side == WHITE) ? limits.btime : limits.wtime);
+        const root_clock::Scales scales = root_clock::sudden_death(
+            time, other, inc, overhead, std::max(0, game_ply), limits.params.tm_behind, clock_memory_);
+        time_left = scales.left;
+        opt_scale = scales.optimum;
+        max_scale = scales.maximum;
     } else {
         // Sudden death / increment branch (SF timeman.cpp)
         const double log_t     = std::log10(std::max(time_left / 1000.0, 1e-9));
@@ -105,6 +113,10 @@ void Searcher::compute_time_limit(const SearchLimits& limits, bool ponder, Color
     double maximum_ms = std::max(
         std::min(0.8097 * time - overhead, max_scale * optimum_ms),
         optimum_ms);
+
+    // Thinking on the opponent's time pays part of each move.
+    if (limits.params.tm_form == 1 && !explicit_mtg && limits.ponder_option)
+        optimum_ms *= 1.25;
 
     // Overall budget multipliers, tunable; the defaults are a no-op.
     optimum_ms *= limits.params.tm_opt_mult / 100.0;
@@ -129,6 +141,13 @@ void Searcher::compute_time_limit(const SearchLimits& limits, bool ponder, Color
 
     state_.soft_limit = optimum_ms / 1000.0;
     state_.hard_limit = maximum_ms / 1000.0;
+}
+
+double Searcher::move_time() const {
+    double total = state_.soft_limit * state_.clock_factor;
+    if (state_.one_legal_move)
+        total = std::min(total, root_clock::kOneMoveMs / 1000.0);
+    return std::min(total, state_.hard_limit);
 }
 
 double Searcher::elapsed_seconds() const {
@@ -214,7 +233,8 @@ bool Searcher::check_stop() {
         // The budget is the root's, as at the search's start: the board here
         // is whichever node saw the flag, deeper by a varying number of plies.
         compute_time_limit(config_.limits, false, state_.root_side, state_.root_game_ply);
-        if (state_.soft_limit > 0.0 && elapsed_seconds() >= state_.soft_limit) {
+        const double ponder_limit = config_.limits.params.tm_form == 1 ? move_time() : state_.soft_limit;
+        if (state_.soft_limit > 0.0 && elapsed_seconds() >= ponder_limit) {
             state_.stopped = true;
             return true;
         }
@@ -465,6 +485,25 @@ SearchResult Searcher::search(Board board, SearchConfig config, const PoolResour
     int  best_stability = 0;   // how many consecutive depths best move hasn't changed
     double best_move_changes = 0.0;  // decaying count of root best-move flips
 
+    // TmForm 1. Only the main thread owns a clock, and a ponder search keeps the
+    // factors up to date for the ponderhit that gives it one.
+    const bool donor_clock = limits.params.tm_form == 1 && config_.thread_id == 0
+                          && !limits.infinite && limits.movetime <= 0
+                          && (limits.clock || limits.wtime > 0 || limits.btime > 0
+                              || limits.winc > 0 || limits.binc > 0);
+    const int first_score = clock_memory_.last_score == kRootScoreNone ? 0 : clock_memory_.last_score;
+    int    recent_scores[4] = {first_score, first_score, first_score, first_score};
+    Move   first_move      = MOVE_NONE;
+    int    last_change     = 0;     // the iteration at which the first move last changed
+    double root_changes    = 0.0;   // decaying count of root moves that raised alpha late
+    double settled         = 1.0;
+    bool   deepen          = true;  // the next iteration goes a ply deeper
+    int    held            = 0;     // iterations that did not
+    bool   stop_after_iteration = false;
+    int    answer_score    = kRootScoreNone;
+    int    answer_average  = kRootScoreNone;
+    state_.clock_factor    = 1.0;
+
     int max_depth = limits.infinite ? MAX_SEARCH_DEPTH
                   : std::min(limits.depth, MAX_SEARCH_DEPTH);
 
@@ -474,6 +513,7 @@ SearchResult Searcher::search(Board board, SearchConfig config, const PoolResour
     {
         MoveList root_legal;
         board.gen_legal(root_legal);
+        state_.one_legal_move = root_legal.size() == 1;
         if (root_legal.size() == 0) {
             const bool mated = board.is_in_check();
             result.score = mated ? -MATE_SCORE : 0;
@@ -527,10 +567,9 @@ SearchResult Searcher::search(Board board, SearchConfig config, const PoolResour
 
     // One root search, with the longest timed for TM_Debug. A stopped search
     // counts: it is the think the stop's test did not reach.
-    auto search_window = [&](int window_depth, int window_alpha, int window_beta, int searched_depth = 0) {
+    auto search_window = [&](int window_depth, int window_alpha, int window_beta, int searched_depth) {
         const double began = limits.tm_debug ? elapsed_seconds() : 0.0;
-        const int window_score = root_search(window_depth, window_alpha, window_beta,
-                                             searched_depth > 0 ? searched_depth : window_depth);
+        const int window_score = root_search(window_depth, window_alpha, window_beta, searched_depth);
         if (limits.tm_debug && elapsed_seconds() - began > state_.longest_window) {
             state_.longest_window = elapsed_seconds() - began;
             state_.longest_window_start = began;
@@ -547,7 +586,13 @@ SearchResult Searcher::search(Board board, SearchConfig config, const PoolResour
         state_.root_depth_nodes = 0;
         state_.root_best_nodes = 0;
         state_.root_best_effort = 0;
+        state_.root_best_changes = 0;
         root_record_begin_iteration();
+        // Past the share of the move's time where a deeper iteration could finish,
+        // the same depth again costs little and can still change the move.
+        if (!deepen)
+            ++held;
+        const int searched_depth = root_clock::held_depth(depth, held);
         int score;
         [[maybe_unused]] bool windowed = false;
 
@@ -610,7 +655,7 @@ SearchResult Searcher::search(Board board, SearchConfig config, const PoolResour
                 if (line_one)
                     DIAG_COUNT(diag_root_tt(last_window, result.bestmove));
                 [[maybe_unused]] const int64_t window_nodes = state_.nodes;
-                line_score = search_window(depth, window.alpha, window.beta, depth);
+                line_score = search_window(depth, window.alpha, window.beta, searched_depth);
                 if (state_.stopped) break;
                 DIAG_COUNT(state_.diag.asp_nodes_windowed += state_.nodes - window_nodes);
                 DIAG_COUNT(state_.diag.asp_nodes_failed
@@ -644,9 +689,9 @@ SearchResult Searcher::search(Board board, SearchConfig config, const PoolResour
         };
 
         if (limits.root_alpha != limits.root_beta) {
-            score = search_window(depth, limits.root_alpha, limits.root_beta);
+            score = search_window(depth, limits.root_alpha, limits.root_beta, searched_depth);
         } else if (depth <= KLIT(asp_min_depth) || std::abs(prev_score) >= MATE_SCORE - MAX_PLY) {
-            score = search_window(depth, -INF_SCORE, INF_SCORE);
+            score = search_window(depth, -INF_SCORE, INF_SCORE, searched_depth);
         } else if (!state_.root_moves.empty()) {
             windowed = true;
             score = search_line_window();
@@ -665,7 +710,7 @@ SearchResult Searcher::search(Board board, SearchConfig config, const PoolResour
                 // against a floor of 130 and raised re-searches 1305 -> 1450,
                 // because a root failing high is often a tactical shot that a
                 // shallower search misses (BAS-D17).
-                score = search_window(depth, asp_a, asp_b);
+                score = search_window(depth, asp_a, asp_b, searched_depth);
                 if (state_.stopped) break;
                 DIAG_COUNT(state_.diag.asp_nodes_windowed += state_.nodes - window_nodes);
                 DIAG_COUNT(state_.diag.asp_nodes_failed
@@ -703,7 +748,7 @@ SearchResult Searcher::search(Board board, SearchConfig config, const PoolResour
                     asp_a = -INF_SCORE;
                     asp_b =  INF_SCORE;
                     [[maybe_unused]] const int64_t giveup_nodes = state_.nodes;
-                    score = search_window(depth, asp_a, asp_b);
+                    score = search_window(depth, asp_a, asp_b, searched_depth);
                     DIAG_COUNT(state_.diag.asp_nodes_giveup += state_.nodes - giveup_nodes);
                     break;
                 }
@@ -716,6 +761,7 @@ SearchResult Searcher::search(Board board, SearchConfig config, const PoolResour
         // one.
         if (state_.stopped) break;
         state_.first_iteration_done = true;
+        const int64_t line_one_nodes = state_.nodes;
 
         if (state_.root_depth_nodes > 0)
             state_.root_best_effort = static_cast<int>(
@@ -824,7 +870,7 @@ SearchResult Searcher::search(Board board, SearchConfig config, const PoolResour
             const bool was_mate = line.previous_score != kRootScoreNone
                                && std::abs(line.previous_score) >= MATE_SCORE - MAX_PLY;
             if (depth <= KLIT(asp_min_depth) || was_mate)
-                search_window(depth, -INF_SCORE, INF_SCORE);
+                search_window(depth, -INF_SCORE, INF_SCORE, searched_depth);
             else
                 search_line_window();
             if (state_.stopped || state_.pv_len[0] == 0)
@@ -878,13 +924,55 @@ SearchResult Searcher::search(Board board, SearchConfig config, const PoolResour
 
         ++state_.root_iterations;
 
+        // The answer as this iteration left it: what TmForm 1 judges now and
+        // remembers for the next move.
+        const bool recorded = !state_.root_moves.empty() && state_.root_moves.front().score != kRootScoreNone;
+        const int  root_score   = recorded ? state_.root_moves.front().score : score;
+        const int  root_average = recorded ? state_.root_moves.front().average : score;
+        if (donor_clock) {
+            const SearchParams& tp = limits.params;
+            if (depth == start_depth || result.bestmove != first_move) {
+                first_move  = result.bestmove;
+                last_change = depth;
+            }
+            int& four_back = recent_scores[(state_.root_iterations - 1) % 4];
+            settled      = root_clock::settled(depth - last_change);
+            root_changes = root_changes / 2.0 + state_.root_best_changes;
+            const double falling     = root_clock::falling(root_score, clock_memory_.last_average, four_back,
+                                                           tp.tm_fall_average, tp.tm_fall_score);
+            const double reduction   = root_clock::reduction(clock_memory_.last_reduction, settled);
+            const double instability = root_clock::instability(root_changes, tp.tm_changes);
+            const double effort      = root_clock::effort(recorded ? state_.root_moves.front().effort : 0,
+                                                          line_one_nodes);
+            four_back            = root_score;
+            state_.clock_factor  = falling * reduction * instability * effort;
+            const bool   timed   = state_.soft_limit > 0.0 && !state_.pondering;
+            const double total   = move_time();
+            if (limits.tm_debug && shared_.info) {
+                char line[256];
+                std::snprintf(line, sizeof(line),
+                              "info string tm iter depth=%d searched=%d score=%d average=%d elapsed_ms=%.1f falling=%.3f"
+                              " reduction=%.3f instability=%.3f effort=%.3f total_ms=%.1f",
+                              depth, searched_depth, root_score, root_average, elapsed * 1000.0, falling, reduction, instability,
+                              effort, timed ? total * 1000.0 : 0.0);
+                shared_.info(line);
+            }
+            if (timed && (elapsed >= total || root_clock::mate_decided(root_score)))
+                stop_after_iteration = true;
+            deepen = !timed || elapsed <= total * (tp.tm_deepen / 100.0);
+        }
+        answer_score   = root_score;
+        answer_average = root_average;
+        if (stop_after_iteration)
+            break;
+
         // Adaptive soft time limit:
         // The more stable the best move, the less time we need to confirm it.
         // stability=0 → 100% of soft, stability=6+ → ~64% of soft
         // A significant score drop signals instability — extend time budget.
         // Only the main thread owns a clock. Helpers run until `shared_.stop`,
         // which the pool sets when main returns.
-        if (state_.soft_limit > 0.0 && !state_.pondering && config_.thread_id == 0) {
+        if (state_.soft_limit > 0.0 && !state_.pondering && config_.thread_id == 0 && !donor_clock) {
             const SearchParams& tp = config_.limits.params;
             double stability_scale = 1.0 - (tp.tm_stability / 1000.0) * std::min(best_stability, 6);
             // Score-based time extension: if score dropped enough, take more time
@@ -914,6 +1002,13 @@ SearchResult Searcher::search(Board board, SearchConfig config, const PoolResour
         }
         if (score >= MATE_SCORE - 1)
             break;
+    }
+
+    if (answer_score != kRootScoreNone) {
+        clock_memory_.last_score   = answer_score;
+        clock_memory_.last_average = answer_average;
+        if (donor_clock)
+            clock_memory_.last_reduction = settled;
     }
 
     result = sanitize_search_result(board, result);

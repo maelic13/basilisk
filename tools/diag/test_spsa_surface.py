@@ -125,6 +125,14 @@ class SurfaceTests(unittest.TestCase):
                       surface.parse_parameters(text, b3=True), surface.parse_parameters(text, b4=True)):
             self.assertFalse({item[0] for item in other} & set(generated))
 
+    def test_the_second_clock_stays_off_every_surface(self):
+        text = surface.HEADER.read_text(encoding="utf-8")
+        lines = [surface.LINE_RE.match(line) for line in surface.split_tables(text)[surface.CLOCK_TABLE]]
+        clock = {m.group(2) for m in lines if m}
+        self.assertEqual(clock, {"TmForm", "TmFallAverage", "TmFallScore", "TmChanges", "TmBehind", "TmDeepen"})
+        for arm in ({}, {"core": True}, {"b3": True}, {"b4": True}, {"b5": True}):
+            self.assertFalse({item[0] for item in surface.parse_parameters(text, **arm)} & clock)
+
     def test_b3_sweep_notes_are_checked_against_the_table(self):
         text = (
             "#define BASILISK_B3_PARAMS(X, F, S) \\\n"

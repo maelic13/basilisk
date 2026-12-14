@@ -29,6 +29,7 @@
 
 #include "board.h"
 #include "eval.h"
+#include "root_clock.h"
 #include "search_diagnostics.h"
 #include "search_pricing.h"
 #include "search_root.h"
@@ -148,6 +149,12 @@ struct SearchState {
     int64_t root_depth_nodes = 0;
     int64_t root_best_nodes = 0;
     int     root_best_effort = 0;
+    // Later root moves that raised alpha in line 1's searches this iteration.
+    int     root_best_changes = 0;
+    // TmForm 1: the product of the last completed iteration's factors, which a
+    // ponderhit applies to the budget it sets, and the one-legal-move cap.
+    double  clock_factor = 1.0;
+    bool    one_legal_move = false;
     // The longest root search of this `go` and when it began, in seconds, read
     // while TM_Debug is on: a stop tests the clock only as a window returns.
     double  longest_window = 0.0;
@@ -207,6 +214,9 @@ private:
 
     Evaluator evaluator_;
 
+    // What TmForm 1 remembers between the moves of a game.
+    root_clock::Memory clock_memory_;
+
     // ---- The driver's view of the kernel ---------------------------------
     // Searches the root at `depth` inside [alpha, beta] and returns its score;
     // the line, selective depth and root effort land in state_.
@@ -231,6 +241,8 @@ private:
     void flush_shared_nodes();
     bool   check_stop();
     double elapsed_seconds() const;
+    // TmForm 1's time for this move after the last completed iteration [s].
+    double move_time() const;
     void   compute_time_limit(const SearchLimits& limits, bool ponder, Color side, int game_ply);
     void   send_info(int depth, int multipv, int score, const std::vector<Move>& line,
                      int64_t nodes, double elapsed);
