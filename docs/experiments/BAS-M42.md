@@ -28,8 +28,10 @@
 
 #### PRE-REGISTERED PREDICTION — frozen 2026-12-14
 
-Exposure before freezing: BAS-M41; the dry run's two games a source at 20,000
-nodes, judged with no table read.
+Exposure before freezing: BAS-M41. The predictions below were committed in
+`b3748fa`; the complete dry run came after them and changed none. It judged two
+games a source at 20,000 nodes, and its re-search summary was seen: three
+errors, one mended at 4 times the nodes and three at 16. No cell was read.
 
 - `frontier`: the head's mean counted loss a move is above Stockfish 16's
   (0.75).
