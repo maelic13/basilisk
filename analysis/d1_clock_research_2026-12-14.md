@@ -1,7 +1,9 @@
 # D.1: the clock, audited and specified (2026-12-14)
 
-State: READY_FOR_IMPLEMENTATION. §1 to §5 are the audit and the zero-game
-reads, §6 the direction, §7 to §11 the contract.
+State: LOCAL_QUALIFIED; the first games are registered (BAS-S73). §1 to §5 are
+the audit and the zero-game reads, §6 the direction, §7 to §11 the contract as
+it was handed over, and §12 the implementation record with amendment 1, which
+changes the fail-high stop.
 
 Sources: `Searcher::compute_time_limit`, the fail-high stop and the soft stop
 in `src/search_worker.cpp`; Stockfish's master at `84eda064` (2026-12-13;
@@ -276,3 +278,75 @@ whole clock over a hybrid). No form-1 search has run.
 - Most likely failure: the factors were fitted to a steadier evaluation, and
   Basilisk's noisier score keeps *falling* off its floor, so the time goes to
   noise.
+
+## 12. Implementation record (2026-12-14)
+
+**What exists.** `src/root_clock.h` holds the formulas; the budget, the factors
+and the stop are in `src/search_worker.cpp`, the count of root changes in
+`root_record_searched`. `TmForm` and the five new parameters are in their own
+table, `BASILISK_CLOCK_PARAMS`, which no existing tuning surface reads. The
+default is the head's clock. Commits `bd96b1c`, `c47bcbe`, `16bcef3`.
+
+**Checks.**
+- `bench 13` is 3,175,461 on the release build and on the Tune build at both
+  forms.
+- `clock_census.py check`: 540 of 540 budgets of form 1 agree (two moves of one
+  game at each point, level and unequal clocks, down to 5 ms), and 144 of 144
+  of form 0.
+- CTest passes on release (62) and Tune (65). `test_root_clock`, `test_search`,
+  `test_engine_ponder` and `test_engine_threading` pass under the address and
+  undefined-behaviour sanitizers.
+- **Negative checks:** 19 one-line faults in a copy, each caught by
+  `test_root_clock`. One survived first, a score judged against the last
+  iteration instead of the fourth before it; the test that now catches it
+  proves that its position can tell the two apart.
+
+**The replay, done another way.** §9 asked for 400 pairs of positions. The
+existing `replay_games.py` replays whole games at their own clocks, so the
+memory between moves and the table fill as in play, and it was used instead: 60
+games of BAS-M36, 4,090 searches a run, read by `clock_replay.py`. The runs
+shared the host with each other and, at the one look taken, a Windows task on
+one core. No other job slowed them: every run of form 0
+searched at the same speed, in blocks of ten games within 3.3% of the first.
+
+Time spent over the head's, on the same moves at the same clocks:
+
+| Own moves | Form 0 again | Form 1 before the amendment | Form 1 | Form 1, `TmOptMult` 120 |
+|---|---:|---:|---:|---:|
+| 1–20 | 1.005 | 0.864 | **1.021** [0.972, 1.070] | 1.120 [1.069, 1.171] |
+| 21–40 | 0.992 | 0.801 | 0.910 | 1.036 |
+| 41–60 | 1.009 | 0.446 | 0.487 | 0.548 |
+| 61 and later | 0.986 | 0.368 | 0.359 | 0.419 |
+| all | 1.000 | 0.736 | 0.846 | 0.944 |
+
+The intervals are 95%, resampled by game. After the amendment the score factor
+ends at its floor on 71% of searches and at its ceiling on 18%. The ceiling is
+common where the head is losing (51% of those searches, before the amendment)
+and present where the score is even (12%).
+
+### Amendment 1: the fail-high stop and the time granted
+
+- **The premise that failed.** §4 kept the fail-high stop as a guard, at twice
+  the optimum, as if it were the same rule under both forms. The head rarely
+  grants a move more than twice its optimum. Form 1 does on 25% of the head's
+  moves 1–20, and there the stop fell inside the time just granted: it fired on
+  25.2% of those searches against the head's 5.3%, and in 82% of them before
+  that time was used.
+- **The rule now.** Under form 1 the stop waits for the later of twice the
+  optimum and the time the last completed iteration granted
+  (`root_clock::fail_high_limit`). Form 0 is unchanged. It fires on 8.8% of the
+  same searches.
+- **Why not the donor's none.** §4's reason stands: the re-search here is at
+  full depth, and the donor's pair is §10's second read.
+- Decided on the replay alone, before any game.
+
+### What the replay decides
+
+- **L is 100.** The amended form spends the head's time over moves 1–20 as it
+  stands, so §10's step 1 is one run, at `TmOptMult` 100.
+- **§11's first prediction misses** for the form that plays: 1.021, not below
+  the head, and L is not above 110. It held before the amendment (0.864, L near
+  120). The other predictions stand as frozen, with this replay now seen.
+- The large cut after move 40 is the donor's reserve (§1). The replay holds the
+  head's low clocks, so it overstates the cut: in its own games form 1 would
+  arrive there with more time.

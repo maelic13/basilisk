@@ -644,7 +644,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| D.1 | READY_FOR_IMPLEMENTATION | R2 | Stockfish master's clock whole, at `84eda064`; contract in `analysis/d1_clock_research_2026-12-14.md` §8 to §11 |
+| D.1 | LOCAL_QUALIFIED | R2 | Stockfish master's clock whole, behind `TmForm`, default off (`analysis/d1_clock_research_2026-12-14.md` §12); BAS-S73's 2,000 games are the maintainer's to run |
 | D.2 | RESEARCH | R2 | Not started |
 | D.3 | RESEARCH | R2 | Not started |
 
@@ -656,6 +656,13 @@ leaf's tag. Later phases carry only a class until they open.
   - **The direction** (maintainer, 2026-12-14): one candidate, the clock of
     Stockfish's master at `84eda064`, whole, under Basilisk's guards.
     Stockfish 16's budget is not a source.
+  - **Built 2026-12-14** behind `TmForm`, off by default; `bench 13` is the
+    same at both forms. A replay of 60 stored games set its level at the
+    donor's own and changed the fail-high stop under it (packet §12,
+    amendment 1).
+  - **Next:** BAS-S73, the unfitted form against the head's clock, 2,000
+    games: `python tools/run_d1_form.py`. Then the donor's fail-high pair,
+    the fit and the gate (packet §10). The wall-clock re-read is still owed.
   - **Open before the fit:** Colosseum's `spsa` plays an engine against
     itself only, and the tune below is asked for against an external engine
     (packet §10). Nothing before the fit depends on it.

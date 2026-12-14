@@ -62,6 +62,7 @@ kept so the run can be reproduced from its ledger entry.
 | `run_a17_nps_reads.ps1` | BAS-P26, compressed PEXT tables and code generation |
 | `run_b57_reads.ps1` | BAS-S58, 28 or 30 games on SMT siblings against 15 on 15 cores |
 | `run_c9_reads.py` | BAS-M36 to BAS-M39 and BAS-O27, C.9's six game reads of the frozen head |
+| `run_d1_form.py` | BAS-S73, D.1's second clock against the head's, one Tune build on both sides |
 
 ### Backup path: fastchess
 
