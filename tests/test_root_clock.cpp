@@ -172,6 +172,12 @@ static void test_factors() {
     EXPECT_EQ(root_clock::held_depth(1, 9), 1);
     end_section();
 
+    begin_section("fail high: not inside the time granted");
+    EXPECT(near(root_clock::fail_high_limit(0.1, 0.05, 200), 0.2));
+    EXPECT(near(root_clock::fail_high_limit(0.1, 0.35, 200), 0.35));
+    EXPECT(near(root_clock::fail_high_limit(0.1, 0.0, 100), 0.1));
+    end_section();
+
     begin_section("mates too short to change");
     EXPECT(root_clock::mate_decided(MATE_SCORE - 1) && root_clock::mate_decided(MATE_SCORE - 3));
     EXPECT(!root_clock::mate_decided(MATE_SCORE - 5));
@@ -370,7 +376,7 @@ static void test_ponderhit_keeps_the_factors() {
     begin_section("ponderhit: the move's time, not the optimum, decides");
     // The optimum is about 430 ms and the hit comes at 600. A first move's
     // factors are high, so the search has time left unless the bare optimum
-    // is what ends it. A fail high may end it at twice the optimum.
+    // is what ends it.
     Player player;
     SearchLimits limits = clock_limits(30000, 30000, 0, MAX_SEARCH_DEPTH);
     limits.ponder = true;
@@ -384,7 +390,7 @@ static void test_ponderhit_keeps_the_factors() {
     const double total = run.soft * last.falling * last.reduction * last.instability * last.effort;
     EXPECT(run.soft > 300 && run.soft < 600);
     EXPECT(static_cast<double>(run.result.elapsed_ms) + 2.0
-           >= std::min({total, 2.0 * run.soft, static_cast<double>(run.hard)}));
+           >= std::min(total, static_cast<double>(run.hard)));
     end_section();
 }
 

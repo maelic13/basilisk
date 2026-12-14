@@ -628,8 +628,8 @@ SearchResult Searcher::search(Board board, SearchConfig config, const PoolResour
             if (state_.soft_limit > 0.0 && !state_.pondering && config_.thread_id == 0
                 && state_.pv_len[0] > 0 && state_.pv_table[0][0] == result.bestmove
                 && limits.params.b5_fail_high_stop > 0
-                && elapsed_seconds() >= state_.soft_limit
-                                        * (limits.params.b5_fail_high_stop / 100.0)) {
+                && elapsed_seconds() >= root_clock::fail_high_limit(
+                       state_.soft_limit, donor_clock ? move_time() : 0.0, limits.params.b5_fail_high_stop)) {
                 DIAG_COUNT(++state_.diag.fhstop_fired);
                 state_.stopped = true;
                 return true;

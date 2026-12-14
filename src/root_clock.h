@@ -96,6 +96,14 @@ struct Scales {
     return std::clamp(0.969 + (0.714 - 0.969) * (share - 0.758) / (1.0451 - 0.758), 0.693, 0.838);
 }
 
+// When a fail high on the chosen move may end the search: past `percent` of the
+// optimum, and not before the time the last iteration granted is used. That time
+// is often more than twice the optimum, and a stop inside it would take back
+// what the factors had just given.
+[[nodiscard]] inline double fail_high_limit(double optimum, double granted, int percent) {
+    return std::max(optimum * (percent / 100.0), granted);
+}
+
 // A root with one legal move needs no search, only a score to show.
 inline constexpr double kOneMoveMs = 500.0;
 
