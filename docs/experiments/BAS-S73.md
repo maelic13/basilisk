@@ -57,3 +57,37 @@ Exposure: packet §11's, and since then the replay of 60 games under both forms.
   `(A)` or `(B)`.
 
 #### RESULT — append after exposure
+
+2026-12-14, maintainer-run, 13:45 to 14:05 (1,183 s, 6,084 games an hour), idle
+host at the start (0.4%), `tools/results/d1-form`, `games.pgn` `DFC80052…`:
+2,000 games, no fault, no time loss; the PGN recount agrees.
+
+- **+5.7 Elo [−2.9, +14.4]** for the second clock (nElo +10.1 ± 15.2): 549 wins,
+  935 draws, 516 losses, pentanomial [13, 247, 453, 268, 19].
+- **By the rule: cleared.** It is not −10 or less, so the form stays. This is no
+  acceptance: the interval holds 0.
+
+The census, scores in internal units:
+
+| | Second clock | The head's |
+|---|---:|---:|
+| ms a move | 65.5 | 70.0 |
+| Nodes a move | 125,340 | 138,169 |
+| Base clock spent after 20 and 40 moves | 0.694; 1.174 | 0.709; 1.235 |
+| Moves made under 0.5 s of clock | 34,793 (27%) | 50,246 (39%) |
+| Moves that took half the clock or more | 0 | 1,037 |
+| Decided at 300, not won | 40 of 589 | 33 of 549 |
+
+- **It is not a gain from spending more.** The second clock used 6% less time a
+  move. The competing explanation above is out for this run.
+- **The long thinks are gone:** no move took half of the clock, where the head's
+  clock has 1,037, most of them in lost positions.
+- It spends most where it is losing: 61% of that time is past the optimum,
+  against 33%.
+
+#### PREDICTION CALIBRATION — preserve the original prediction above
+
+- Above 0, +8 [−10, +24]: **hit**, +5.7.
+- More clock left at the 40th move: **hit**, 1.174 of the base spent against
+  1.235.
+- No time loss and no fault: **hit**.
