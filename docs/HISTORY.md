@@ -727,6 +727,35 @@ included.
   how an older reference resolves. The plan's protection against Rarog's
   deletion, the reason for the copy on 2026-09-28, is now the three bundles
   in ignored storage.
+- **2026-12-14 — PLAN Phase C CLOSED: the evaluation programme and 1.12.0.**
+  The evaluation was refitted, rebuilt whole in classical Stockfish's form,
+  refitted on its own games, made faster, tuned in games and frozen (C.9);
+  the search was fitted again on it, the printed score put on a fitted
+  scale, the remote cleaned and the board rewritten. The seven accepted gates
+  sum to +221.6 Elo, estimates at their stops, against +207.0 measured over
+  1.11.0 (BAS-S72); E.1 owns the attribution. Stockfish 16 HCE, the target
+  before NNUE, led by 193 at the phase's start and by 15.6 at the freeze
+  (BAS-M18, BAS-M36). PLAN keeps the phase's summary; the steps' text is in
+  `docs/archive/PLAN-closed-2026-12-14.md`. `bench 13` was 4,777,412 for
+  1.11.0, then 4,392,040 after the top-tier repair `cd4e453`, 3,359,329 at
+  C.2.8's refit (`cbc3676`), 3,880,333 at C.3.5's rebuild (`e60aa45`),
+  3,525,148 at C.3.6's refit (`1f07c8e`), 3,781,256 at C.6's constants
+  (`bb522d9`), 3,450,032 at C.8.6's search fit (`5d90d0b`) and 3,175,461
+  since C.10.9's board (`07ac93c`).
+
+## Release record — 1.12.0
+
+| Item | Value |
+|---|---|
+| Version | **1.12.0** (2026-12-14) |
+| Scope | PLAN Phase C: the evaluation rebuilt in classical Stockfish's form and fitted on Basilisk's own games (C.2, C.3), the speed pass (C.4), the structure constants (C.6) and the search constants (C.8) tuned in games, the printed score on a fitted scale with `UCI_ShowWDL` (C.10.1), and the board rewritten (C.10.8 to C.10.11) |
+| Bench-13 fingerprint | **3,175,461** (1.11.0: 4,777,412) |
+| Strength | BAS-S72, SPRT `[0,3]` over 1.11.0 at `3+0.03` 1T: H1 at 674 games, +207.0 ± 20.7. BAS-M40's direction checks, 400 games each: `10+0.1` +223.7 [+200.3, +249.0]; 4T sibling-free +208.7 [+184.9, +234.3]. Before the new board, the frozen head rated 3602.5 in the HCE frontier field, second, 2.5 below Stockfish 16 HCE (BAS-M37), and 3607.0 on the four targets' scale at 1T (BAS-M38) |
+| Qualification | PR #46's CI and its release candidate run, on the tree that was tagged; the universal binary with Clang and GCC on the four x86 tiers and release CTest 61 of 61 on the 5950X at `ef511cd`; the originality and licence scan (`analysis/c1012_originality_2026-12-13.md`); then the tag run's rebuild (run 49226277299, every job green) |
+
+The release revision is the `Release 1.12.0` commit on `master`
+(`ea1d58e`, squashed from PR #46), tagged **`v1.12.0`**. Its assets are
+five archives and `SHA256SUMS`, as 1.11.0's.
 
 ## Release record — 1.11.0
 
