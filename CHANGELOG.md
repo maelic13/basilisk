@@ -14,81 +14,93 @@ and next step).
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-14
+
+The evaluation's release. Basilisk now judges positions with a new evaluation,
+built in the form of classical Stockfish's and fitted on Basilisk's own games,
+and its board has been rewritten from scratch. Against 1.11.0 it measured
+**+207 ± 21 Elo** at `3+0.03` (674 games, a sequential test stopped when it was
+sure), **+224 ± 24** at the longer `10+0.1`, and **+209 ± 25** on four threads
+(400 games each). In those games it also searched 10% to 13% more positions per
+second. The `bench` fingerprint is now **3,175,461**.
+
+### Highlights
+
+- **A new evaluation**, the source of most of the gain. It follows the last
+  hand-written evaluation Stockfish had before its neural network, with weights
+  fitted on Basilisk's own games.
+- **A new board**, which searches about 9% more positions per second.
+- **The search tuned again** to suit the new evaluation.
+- **Scores that mean the same thing all game long.** +1.00 is now an even
+  chance of winning, as in Stockfish. Expect smaller numbers than before.
+- **Win, draw and loss chances** in the output, with the new `UCI_ShowWDL`
+  option.
+
 ### Added
 
-- `UCI_ShowWDL`, off by default, adds the chances of a win, a draw and a loss
-  to every `info` line, in thousandths. They describe a game against an
+- **`UCI_ShowWDL`**, off by default, adds the chances of a win, a draw and a
+  loss to every `info` line, in thousandths. They describe a game against an
   opponent of equal strength; a different opponent shifts them.
 
 ### Changed
 
-- A new evaluation. It is built in the form of classical Stockfish's, the
-  last hand-written evaluation before its neural network, and every one of
-  its weights was fitted on positions from Basilisk's own games. Against
-  the evaluation it replaces it measured **+85.3 Elo** at `3+0.03` (1,034
-  games, a sequential test stopped when it was sure) and **+95.1 Elo** at
-  `10+0.1` (1,000 games); that one, a refit of the old evaluation earlier
-  in this cycle, had itself measured +85.2 ± 14.9 Elo over the evaluation
-  before it. Stockfish 16 with its classical evaluation now leads Basilisk
-  by **39.8 Elo** head to head at `3+0.03`, down from 120.0 (3,000 games
-  each). The new evaluation searches about 4% fewer positions per second,
-  which the results above already include. A few won endgames, two
-  knights against a pawn and some with bishops and pawns, are converted
-  slightly less often; later endgame work addresses them.
-- The evaluation's weights were fitted a second time, on positions from
-  games the new evaluation played against itself. Against the first fit
-  this measured **+14.3 Elo** at `3+0.03` (5,162 games, a sequential test
-  stopped when it was sure, so the figure is the estimate at the stop
-  rather than a precise size). On a fixed set of 480 won endgames it
-  converts as many as before or more (443, 448 and 457 at three search
-  sizes, against 441, 448 and 457).
-- Mating a lone king with a queen or a rook now follows a fixed technique:
+- **A new evaluation.** It is built in the form of classical Stockfish's. Its
+  weights started from Stockfish's and were fitted on positions from
+  Basilisk's own games; the piece-square tables derived from PeSTO's are gone.
+  It came in four steps, each measured at `3+0.03` against the one before:
+  - the old evaluation fitted again on a new set of games, **+85 ± 15 Elo**
+    (1,110 games);
+  - the new form in its place, **+85 ± 14 Elo** (1,034 games), and
+    **+95 ± 13 Elo** at `10+0.1` (1,000 games);
+  - a second fit, on games the new evaluation played against itself,
+    **+14 ± 6 Elo** (5,162 games);
+  - fifty-three numbers that positions cannot fit, tuned by playing games
+    instead, **+5 ± 3 Elo** (16,324 games). They say, for example, how an
+    attack on the king is counted, where the middlegame ends and how far
+    drawish endings are scaled down.
+
+  All but the `10+0.1` figure are estimates from sequential tests, taken where
+  the test stopped, so they are not precise sizes and do not simply add up.
+  Stockfish 16 with its classical evaluation led 1.11.0 by 193 Elo. It led
+  this evaluation, with the retuned search and before the new board, by
+  **16 ± 8 Elo** at `3+0.03` (3,000 games).
+- **A new board.** The part of the engine that knows where the pieces stand
+  and which moves are legal was written again from scratch. It searches about
+  **9% more positions per second** on one thread, and about 7% more on the
+  oldest processors it supports. It also goes through a position's moves in
+  the order Stockfish does, which decides between moves that look equally
+  good, so Basilisk will not always play the move it played before. Together
+  they measured **+12 ± 5 Elo** at `3+0.03` (6,064 games, a sequential test
+  stopped when it was sure).
+- **The search tuned again.** The constants of its pruning, reductions,
+  extensions and histories were fitted together on the new evaluation over
+  120,000 games: **+13 ± 5 Elo** at `3+0.03` (5,510 games, a sequential test
+  stopped when it was sure).
+- **A faster evaluation.** It repeats less work at each position, so Basilisk
+  searches about 3.7% more positions per second and plays the same moves:
+  **+7 ± 4 Elo** at `3+0.03` (9,788 games, a sequential test stopped when it
+  was sure).
+- **Scores on one scale.** +1.00 is an even chance of winning at every stage of
+  a game. Until now Basilisk printed its own internal units, and the same
+  number stood for a much smaller advantage in an endgame than in the
+  middlegame. An old +1.38 in the middlegame, or +2.26 in an endgame, now shows
+  as +1.00. The scale was fitted on 5,544 of Basilisk's own games. Mates and
+  tablebase results print as before, and the moves are unchanged.
+- **Mating a lone king** with a queen or a rook now follows a fixed technique:
   drive the defending king to the edge and bring the attacking king closer.
   Before, the score in these endings came from the general evaluation, so
   retuning that evaluation could leave an easy rook mate unfinished.
-- The evaluation does less repeated work at each position, so Basilisk
-  searches about 3.7% more positions per second; its moves are unchanged.
-  Against the version before this change it measured **+6.9 Elo** at
-  `3+0.03` (9,788 games, a sequential test stopped when it was sure).
-  Stockfish 16 with its classical evaluation now leads Basilisk by
-  **12.9 Elo** at `3+0.03` and **18.9 Elo** at `10+0.1` (3,000 games
-  each).
-- Fifty-three numbers in the evaluation that cannot be fitted on
-  positions were tuned by playing games instead: how an attack on the
-  king is counted, where the middlegame ends and the endgame begins, how
-  far drawish endings are scaled down, and when the evaluation may stop
-  early. Against the version before this change it measured **+4.9 Elo**
-  at `3+0.03` (16,324 games, a sequential test stopped when it was sure,
-  so the figure is the estimate at the stop rather than a precise size).
-  On a fixed set of 480 won endgames it converts 440, 456 and 459 at
-  three search sizes, against 443, 448 and 457.
-- The search's pruning, reduction, extension and history constants were
-  refitted together on the new evaluation over 120,000 games. Against the
-  version before this change it measured **+13.1 ± 5.2 Elo** at `3+0.03`
-  (5,510 games, a sequential test stopped when it was sure, so the figure
-  is the estimate at the stop rather than a precise size), while searching
-  8.8% fewer nodes on the standard depth-13 benchmark. On the 480 won
-  endgames it converts 439, 450 and 462 at the three search sizes, and
-  discarded fewer half points in the gate games (98 against 109).
-- Scores now mean the same thing at every stage of a game: **+1.00 is an even
-  chance of winning**, as in Stockfish. Until now Basilisk printed its own
-  internal units, and the same number stood for a much smaller advantage in
-  an endgame than in the middlegame. Expect smaller numbers: an old +1.38
-  in the middlegame, or +2.26 in an endgame, now shows as +1.00. The scale
-  was fitted on 5,544 of Basilisk's own games. Mates and tablebase results
-  print as before, and the moves are unchanged.
-- The board, the part of the engine that knows where the pieces stand and
-  which moves are legal, was written again from scratch. Basilisk searches
-  about **9% more positions per second** on one thread, and about 7% more on
-  the oldest processors it supports. It also goes through a position's moves
-  in the order Stockfish does, which decides between moves that look equally
-  good, so it will not always play the move it played before. Against the
-  version before this change it measured **+11.9 ± 4.9 Elo** at `3+0.03`
-  (6,064 games, a sequential test stopped when it was sure, so the figure is
-  the estimate at the stop rather than a precise size). The `bench`
-  fingerprint is now **3,175,461**.
 
----
+### Known limitations
+
+- **A few won endings take longer to find.** Some rare ones, such as two
+  knights against a pawn, were won slightly less often after the evaluation
+  was rebuilt. Over a fixed set of 480 won endings it wins 439, 450 and 462 at
+  three search sizes, close to the 441, 448 and 457 of its first version.
+- **As in 1.11.0:** the first search after loading tablebases can be slow on a
+  slow disk; with several threads the engine answers only once every thread has
+  stopped; and the evaluation misjudges some rare endings, which a short search
+  or tablebases correct.
 
 ## [1.11.0] - 2026-11-18
 

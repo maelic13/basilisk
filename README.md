@@ -185,7 +185,7 @@ cmake --build --preset release --target nopgo
 
 Every build is copied to `build/dist`, named
 `basilisk-<version>-<system>-<processor>[-<build>][-<kind>]`. The version is
-the one the engine reports: `1.11.0` for a release, `dev-<date>-<commit>` for
+the one the engine reports: `1.12.0` for a release, `dev-<date>-<commit>` for
 anything else. An Intel/AMD build names the build it holds (`base`,
 `sse41-popcnt`, `avx2`, `pext`, or `native`); the universal binary, which holds
 them all, and ARM, which has one, name none. A profile-guided release build
@@ -197,7 +197,7 @@ names no kind; anything else says what it is. For example, on a Ryzen 9 5950X:
 | `release`, `--target nopgo` | `basilisk-dev-20261029-3260134a-windows-x64-pext-nopgo.exe` |
 | `universal` | `basilisk-dev-20261029-3260134a-windows-x64.exe` |
 | `debug` | `basilisk-dev-20261029-3260134a-windows-x64-pext-debug.exe` |
-| The 1.11.0 download | `basilisk-1.11.0-windows-x64.exe` |
+| The 1.12.0 download | `basilisk-1.12.0-windows-x64.exe` |
 
 Each build's own folder, `build/<preset>`, holds its binary as `basilisk`, and
 the tests.
@@ -242,7 +242,7 @@ that runs the fastest one the processor supports.
 | `pext` | Intel Haswell (2013) and newer, AMD Zen 3 (2020) and newer | Fastest |
 | `avx2` | AMD Zen 1 and Zen 2, and other AVX2 processors | About 3% slower |
 | `sse41-popcnt` | Intel Nehalem to Ivy Bridge (2008–2012), AMD Bulldozer to Steamroller | About 3% slower |
-| `base` | Any other 64-bit Intel or AMD processor | About 8% slower |
+| `base` | Any other 64-bit Intel or AMD processor | About 10% slower |
 
 The first line Basilisk prints names the build it chose. To run one build on
 purpose, for testing, set the environment variable `BASILISK_ISA` to `base`,
@@ -298,7 +298,8 @@ it come from other people's published work:
 
 - **Stockfish** (GPL-3, the Stockfish developers). Basilisk's search is a
   reimplementation of Stockfish's design: its search, transposition table,
-  histories, move ordering and time management follow Stockfish 19. Many
+  histories, move ordering and time management follow Stockfish 19, and the
+  move generator lists moves in Stockfish's order. Many
   search constants started from Stockfish's values; most have since been
   refitted for Basilisk, and some are still Stockfish's. The time manager's
   formula and constants are Stockfish's, as are a few small tables in the
@@ -306,12 +307,14 @@ it come from other people's published work:
   Stockfish's, as does the technique for mating a lone king with a queen or
   a rook, with its tables. The scale of printed scores is Stockfish's
   win-rate model, with constants fitted on Basilisk's own games. A few small
-  utility routines stay close to Stockfish's code. Classical Stockfish (`9587eeeb`) is the form of
-  Basilisk's classical evaluation, with its parameter values refitted on
-  Basilisk's own games (`src/eval_rb_params.h`); the remaining fixed
-  structure constants copied from that form are tracked in
+  utility routines stay close to Stockfish's code. The evaluation is built in
+  the form of classical Stockfish's (`9587eeeb`). Its weights started from
+  Stockfish's and were refitted on Basilisk's own games
+  (`src/eval_rb_params.h`), which left a few of them unchanged. The fixed
+  numbers of that form, such as the piece values that count material, were
+  partly retuned in games, and the rest are Stockfish's;
   [tools/diag/rb_structure_constants.tsv](tools/diag/rb_structure_constants.tsv)
-  until C.7 replaces them.
+  lists them all.
 - **PeSTO** (Ronald Friederich, published on the Chess Programming Wiki under
   CC BY-SA 3.0). Releases up to 1.11.0 used piece-square tables derived
   from PeSTO's; later versions no longer do.

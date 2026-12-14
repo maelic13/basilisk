@@ -113,7 +113,9 @@ stage.
 ### The frozen classical head (C.9, 2026-12-13)
 
 Phase C rebuilt the evaluation; `bench 13` 3,450,032 at the freeze and
-**3,175,461** since C.10.9's board, not released yet:
+**3,175,461** since C.10.9's board, released as **1.12.0**:
+- **+207.0 ± 20.7** Elo over 1.11.0 at `3+0.03` 1T (BAS-S72), +223.7 at
+  `10+0.1` and +208.7 at 4T (BAS-M40).
 - **3602.5** in the HCE frontier field, +199 since 1.11.0's head: second, 2.5
   below Stockfish 16 HCE (BAS-M37), and −15.6 ± 8.0 head to head (BAS-M36).
 - **3607.0** on the four targets' scale at 1T, +191 (BAS-M38).
@@ -4880,6 +4882,23 @@ has lost games in both engines (BAS-X02).
       exclude a loss, the 4T check sibling-free. Cut through A.8.6's
       tag-driven flow, after B.11.3's scans are repeated on the candidate
       (PLAN §5).
+      - **Scans repeated 2026-12-13**
+        (`analysis/c1012_originality_2026-12-13.md`): nothing needs more than
+        naming, and README's acknowledgements are brought up to date.
+      - **Registered 2026-12-13, maintainer-run:** the SPRT as BAS-S72, the
+        two direction checks as BAS-M40, by `tools/run_c1012_gates.py`.
+      - **The SPRT is accepted 2026-12-13** (BAS-S72): H1 at 674 games,
+        +207.0 ± 20.7 Elo, the estimate at the stop; no fault, and the
+        endgame audit clean.
+      - **Both direction checks pass 2026-12-13** (BAS-M40), 400 games each:
+        `10+0.1` +223.7 Elo [+200.3, +249.0], 4T +208.7 [+184.9, +234.3]; no
+        fault, the audits clean. **The release is licensed.**
+      - **The release commit is `ef511cd`, qualified here 2026-12-13:**
+        `release_check.py check v1.12.0` passes. The universal binary built
+        with Clang 23.1.7 and with GCC 16.2.0 passes `verify_isa.py` and
+        benches 3,175,461 on all four x86 tiers. Release CTest 61 of 61.
+        Linux, macOS, ARM64 and the tier selection under SDE are the PR's
+        runs.
     - [x] **C.10.6** `[V]` The clock under `movestogo`: time-loss read (ANY TIME)
       Added 2026-11-30 (maintainer; `analysis/rarog_import_2026-11-30.md`
       §3.6, §3.7 and §5 B, after Rarog's D.20 and D.22). Out of turn: it
@@ -4998,7 +5017,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| C.10.12 | RESEARCH | M | Not started; the board is in |
+| C.10.12 | LOCAL_QUALIFIED | M | Licensed (BAS-S72, BAS-M40), release commit qualified on Windows; its PR, then the maintainer's tag |
 
 ## Phase D — Clock, threads, tablebases
 
