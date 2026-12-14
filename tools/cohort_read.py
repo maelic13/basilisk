@@ -11,14 +11,22 @@ so both see the same caches, memory traffic and clock in the same seconds.
     python tools/cohort_read.py report tools/results/<dir> [--json out.json]
     python tools/cohort_read.py fingerprint <engine.exe> [--jobs 8]
 
+Workloads (`--cohort`): `game`, the default, is this repository's own 1,000
+positions; `shared` is the 200 positions Rarog and Manta time themselves on,
+with their limit of 186,000 nodes and the FEN's own move counters; the session
+below stays this reader's. The shared file is another project's, so it is a
+local copy checked against docs/reference/shared-cohort.local-sha256. A read
+on it has had no null of its own yet, so it takes only `null` and `report`
+contrasts. Different engines are compared on it by `run_c45_node.py rates`.
+
 Method (B.8.8's packet, section 4.1):
   - Fourteen engines at once by default, each pinned to its own physical core
     (one logical CPU of it), seven from each of the two arms. The first two
     physical cores stay free for this harness, which pins itself there. The
     arms take alternate cores and swap them every cycle.
   - Each engine is a fresh process: `ucinewgame` once, then the first 200
-    cohort positions, `go nodes 150000` each, Hash 64, no `ucinewgame` between
-    positions (a game clears its table once). An engine that finishes its 200
+    cohort positions, `go nodes 150000` each (the workload's limit), Hash 64,
+    no `ucinewgame` between positions (a game clears its table once). An engine that finishes its 200
     goes on searching later cohort positions, not counted, until every engine
     of the cycle has finished, so no counted search runs on a lighter host.
   - A reading is one engine's nodes over its summed search time, read as the
@@ -79,6 +87,7 @@ import subprocess
 import sys
 import threading
 import time
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -88,6 +97,9 @@ import nps_read  # noqa: E402  - the estimate and the step-2 rule
 SCHEMA = "basilisk-cohort-read-v1"
 REPO = Path(__file__).resolve().parent.parent
 COHORT = REPO / "tools" / "diag" / "game_cohort_v1.epd"
+SHARED = REPO / "tools" / "results" / "reference" / "shared-cohort" / "nps_positions_v1.jsonl"
+SHARED_PINS = REPO / "docs" / "reference" / "shared-cohort.local-sha256"
+SHARED_NODES = 186_000       # the set's own limit, as its manifest records it
 CYCLES = 6
 POSITIONS = 200
 NODES = 150_000
@@ -110,7 +122,8 @@ FINGERPRINT_HASH = 16
 FINGERPRINT_NODES = 24_421_195
 FINGERPRINT_DIGEST = "8bc7f3c8d1dde0d2"
 MODES = ("gain", "no-regression", "null", "guard", "report")
-BUSY_NAMES = ("basilisk", "rarog", "stockfish", "fastchess", "colosseum-cli", "cutechess",
+UNADMITTED_MODES = ("null", "report")  # before a workload has passed its own null
+BUSY_NAMES = ("basilisk", "rarog", "manta", "stockfish", "fastchess", "colosseum-cli", "cutechess",
               "clang", "cmake", "ninja")
 WINDOWS = sys.platform == "win32"
 
@@ -284,6 +297,38 @@ def cohort(path: Path) -> list[str]:
     return fens
 
 
+@dataclass(frozen=True)
+class Workload:
+    """The positions of a read, the node limit they are searched to, and
+    whether a read on them may decide (its own null has passed)."""
+
+    path: Path
+    fens: list[str]
+    nodes: int
+    admitted: bool
+    fingerprint: tuple[int, str] | None
+
+
+def shared_fens(path: Path, pins: Path) -> list[str]:
+    """The set Rarog and Manta share, exactly as they send it."""
+    if not path.is_file():
+        raise SystemExit(f"{path} is missing: docs/reference/README.md says how to restore the local copy")
+    expected = {name: digest for digest, name in
+                (line.split() for line in pins.read_text(encoding="utf-8").splitlines() if line.strip())}
+    if sha256(path) != expected[path.name].upper():
+        raise SystemExit(f"PROVENANCE MISMATCH - {path} does not hash to its pin in {pins.name}")
+    return [json.loads(line)["fen"] for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def workload(spec: str) -> Workload:
+    """`game`, `shared`, or the path of an EPD file."""
+    if spec == "shared":
+        return Workload(SHARED, shared_fens(SHARED, SHARED_PINS), SHARED_NODES, False, None)
+    path = COHORT if spec == "game" else Path(spec)
+    recorded = (FINGERPRINT_NODES, FINGERPRINT_DIGEST) if path.resolve() == COHORT else None
+    return Workload(path, cohort(path), NODES, True, recorded)
+
+
 class Engine:
     """One UCI engine process on one logical CPU."""
 
@@ -395,6 +440,14 @@ def parse_contrast(spec: str, arms: list[str]) -> dict:
     return {"name": name, "base": parts[0], "cand": parts[1], "mode": mode}
 
 
+def check_admitted(chosen: Workload, contrasts: list[dict]) -> None:
+    """A form of the read decides only after its own null (PROCESS *NPS*)."""
+    deciding = [c["name"] for c in contrasts if c["mode"] not in UNADMITTED_MODES]
+    if deciding and not chosen.admitted:
+        raise SystemExit(f"{chosen.path.name} has passed no null, so contrast {', '.join(deciding)} "
+                         f"may only be one of {UNADMITTED_MODES}")
+
+
 def wait_quiet(own: set[int], seconds: int, minutes: int, log) -> None:
     deadline = time.monotonic() + 60 * minutes
     quiet_since = None
@@ -498,6 +551,8 @@ def command_run(args: argparse.Namespace) -> int:
     contrasts = [parse_contrast(c, names) for c in args.contrast]
     if not contrasts:
         raise SystemExit("a read needs one or more --contrast")
+    chosen = workload(args.cohort)
+    check_admitted(chosen, contrasts)
     cores = physical_cpus()
     if args.engines == 1:
         cpus = [cores[-1]]
@@ -509,12 +564,13 @@ def command_run(args: argparse.Namespace) -> int:
             raise SystemExit(f"{args.engines} engines and {FREE_CORES} free cores need more than {len(cores)} cores")
         cpus = cores[FREE_CORES:FREE_CORES + args.engines]
         harness = list(range(0, cores[FREE_CORES]))
-    fens = cohort(Path(args.cohort))
+    fens = chosen.fens
     config = {
         "schema": SCHEMA, "label": args.label, "engines": args.engines, "cycles": CYCLES,
-        "positions": args.positions, "nodes": args.nodes, "hash_mb": args.hash, "depth_cap": args.depth_cap,
-        "cohort": str(Path(args.cohort).resolve().relative_to(REPO)).replace("\\", "/"),
-        "cohort_sha256": sha256(Path(args.cohort)), "cpus": cpus, "harness_cpus": harness,
+        "positions": min(args.positions, len(fens)), "nodes": args.nodes or chosen.nodes,
+        "hash_mb": args.hash, "depth_cap": args.depth_cap,
+        "cohort": str(chosen.path.resolve().relative_to(REPO)).replace("\\", "/"),
+        "cohort_sha256": sha256(chosen.path), "cpus": cpus, "harness_cpus": harness,
         "busy_ceiling_percent": BUSY_CEILING, "foreign_cpus": FOREIGN_CPUS,
         "arms": arms, "contrasts": contrasts, "created_utc": utc(),
         "repo_revision": subprocess.run(["git", "-C", str(REPO), "rev-parse", "HEAD"], capture_output=True,
@@ -742,7 +798,8 @@ def fingerprint_shard(exe: Path, fens: list[tuple[int, str]], depth: int, hash_m
 
 def command_fingerprint(args: argparse.Namespace) -> int:
     exe = Path(args.engine).resolve()
-    fens = cohort(Path(args.cohort))
+    chosen = workload(args.cohort)
+    fens = chosen.fens
     out: dict[int, tuple[int, str]] = {}
     shards = [[(i, f) for i, f in enumerate(fens) if i % args.jobs == k] for k in range(args.jobs)]
     start = time.monotonic()
@@ -764,10 +821,14 @@ def command_fingerprint(args: argparse.Namespace) -> int:
     text = digest.hexdigest()[:16]
     print(f"positions {len(fens)} depth {args.depth} hash {args.hash} nodes {total} digest {text} "
           f"seconds {time.monotonic() - start:.1f} engine {exe.name}")
-    if args.no_expect:
+    expected = chosen.fingerprint or (None, None)
+    nodes_wanted = args.expect_nodes if args.expect_nodes is not None else expected[0]
+    digest_wanted = args.expect_digest or expected[1]
+    if args.no_expect or (nodes_wanted is None and digest_wanted is None):
+        print("printed only: no pair to check against")
         return 0
-    if total != args.expect_nodes or text != args.expect_digest:
-        print(f"FINGERPRINT MISMATCH - expected {args.expect_nodes} {args.expect_digest}", file=sys.stderr)
+    if (nodes_wanted is not None and total != nodes_wanted) or (digest_wanted and text != digest_wanted):
+        print(f"FINGERPRINT MISMATCH - expected {nodes_wanted} {digest_wanted}", file=sys.stderr)
         return 1
     print("fingerprint OK")
     return 0
@@ -783,10 +844,10 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--label", default="")
     run.add_argument("--engines", type=int, default=ENGINES)
     run.add_argument("--positions", type=int, default=POSITIONS)
-    run.add_argument("--nodes", type=int, default=NODES)
+    run.add_argument("--nodes", type=int, help="the node limit; default, the workload's own")
     run.add_argument("--hash", type=int, default=HASH_MB)
     run.add_argument("--depth-cap", type=int, default=100, help="the engine's maximum search depth")
-    run.add_argument("--cohort", default=str(COHORT))
+    run.add_argument("--cohort", default="game", help="game, shared, or an EPD file")
     report = sub.add_parser("report", help="decide an archived read again")
     report.add_argument("directory")
     report.add_argument("--json")
@@ -795,9 +856,9 @@ def main(argv: list[str] | None = None) -> int:
     fp.add_argument("--jobs", type=int, default=8)
     fp.add_argument("--depth", type=int, default=FINGERPRINT_DEPTH)
     fp.add_argument("--hash", type=int, default=FINGERPRINT_HASH)
-    fp.add_argument("--cohort", default=str(COHORT))
-    fp.add_argument("--expect-nodes", type=int, default=FINGERPRINT_NODES)
-    fp.add_argument("--expect-digest", default=FINGERPRINT_DIGEST)
+    fp.add_argument("--cohort", default="game", help="game, shared, or an EPD file")
+    fp.add_argument("--expect-nodes", type=int, help="default, the workload's recorded pair")
+    fp.add_argument("--expect-digest")
     fp.add_argument("--no-expect", action="store_true")
     args = parser.parse_args(argv)
     return {"run": command_run, "report": command_report, "fingerprint": command_fingerprint}[args.command](args)

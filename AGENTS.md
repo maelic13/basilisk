@@ -135,9 +135,10 @@ name says.**
 - Orient once per session: these rules, the modules whose triggers are true,
   GUIDE's *Now* table and next step, and in PLAN the selected leaf's entry
   with the lead text of its parent step and its phase -- never the whole
-  phase, and §2 only for a rule cited by number. Follow up with
-  targeted searches and bounded excerpts; re-read only changed regions or to
-  answer a concrete question.
+  phase, and §2 only for a rule cited by number.
+  `python tools/diag/plan_leaf.py [step]` prints those PLAN parts. Follow up
+  with targeted searches and bounded excerpts; re-read only changed regions
+  or to answer a concrete question.
 - Batch independent reads and checks; send verbose output to logs and return
   exit status plus a short result. Back off unchanged polls: waiting on the
   CPU is not reasoning.

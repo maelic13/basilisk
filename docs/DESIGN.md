@@ -41,8 +41,8 @@ gate, not a failure to deliver. See `agents/research.md`, "Refutation and refusa
 
 - **Hand-crafted.** Frozen at the 1.10.1 evaluation through the search
   programme (Phase B, closed with 1.11.0), unfrozen for structural work and
-  refits in the evaluation programme (Phase C), and frozen again at C.9. NNUE is
-  Phase F and does not license HCE shortcuts now.
+  refits in the evaluation programme (Phase C, closed with 1.12.0), and frozen
+  again at C.9. NNUE is Phase F and does not license HCE shortcuts now.
 - **Game-result labels only.** No engine-evaluation labels in any corpus.
 - **Categorical knowledge earns its place by measurement, not by taxonomy.**
   A family term is justified by a measured local defect plus occurrence, not by
@@ -168,15 +168,8 @@ line names where it lives.
 - Strength is measured at **3+0.03**, paired UHO openings, normalized Elo,
   **tablebases off** — the harness and the games are blind the same way.
 - **Bench signature** of the accepted head: `bench 13` = **3,175,461**
-  nodes (since C.10.9's board and its move order, `07ac93c`, kept by
-  BAS-S71; 3,450,032 after C.8.6's joint search fit on the rebuilt
-  evaluation, `5d90d0b`, kept by BAS-S70; 3,781,256 after C.6's tuned structure
-  constants, `bb522d9`, kept by BAS-E70; 3,525,148 after C.3.6's refit on
-  corpus C, `1f07c8e`, kept by BAS-E66;
-  3,880,333 after C.3.5's flip of `EVAL_REBUILD` to default `ON`,
-  `e60aa45`; 3,359,329 after C.2.8's whole-surface refit, `cbc3676`; 4,392,040 after
-  the top-tier repair `cd4e453`, and 4,777,412 from B.9.5's gate to then).
-  HISTORY's Phase B record lists every earlier count.
+  nodes (since C.10.9's board and its move order, kept by BAS-S71).
+  HISTORY's Phase B and Phase C records list every earlier count.
   GUIDE's *Now* table declares it; `check_roadmap.py` holds this
   line to it. Exact bench identity is a provenance fingerprint, **not** proof
   of behavioural identity: evaluation activation, terminal logic and time
