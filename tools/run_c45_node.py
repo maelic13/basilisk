@@ -19,12 +19,17 @@ counts      One engine over the game cohort on the session's command stream;
             Deterministic, so it needs no idle host.
 rates       Seconds from `go` to `bestmove` of every arm on the same stream,
             one engine at a time on the last physical core, the arms' order
-            rotating by cycle. Needs an idle host.
+            rotating by cycle. Needs an idle host. With `--cohort shared` it
+            compares Basilisk, Rarog and Manta on the 200 positions all three
+            time themselves on, at that set's own node limit; each position
+            keeps its depth, last reported nodes and best move. Arms of one
+            family must search one tree unless `--own-trees` says they are
+            different versions.
 
 The command stream is the profile's (tools/profile.ps1 -SearchOnly): the
 family's options once, then for every cohort position `ucinewgame`,
-`isready`, `position fen`, `go nodes 150000`. A table cleared before every
-position is the cohort profiles' own protocol (B.8.8); the clear itself is
+`isready`, `position fen`, `go nodes` to the workload's limit. A table cleared
+before every position is the cohort profiles' own protocol (B.8.8); the clear itself is
 outside the timed and sampled span.
 """
 
@@ -53,11 +58,12 @@ import cohort_read  # noqa: E402
 PATCH = REPO / "tools" / "results" / "foreign-patches" / "c45" / "sf16-counters.patch"
 PATCH_PIN = "c45/sf16-counters.patch"
 SF16_CLASSICAL_BENCH = 3_684_832
-NODES = 150_000
 # One search thread and a 64 MiB table in both families, as the games run them.
 OPTIONS = {
     "basilisk": [("Hash", "64")],
     "sf16": [("Use NNUE", "false"), ("Hash", "64")],
+    "rarog": [("Threads", "1"), ("Hash", "64")],
+    "manta": [("Threads", "1"), ("Hash", "64")],
 }
 SCHEMA_COUNTS = "basilisk-c45-counts-v1"
 SCHEMA_RATES = "basilisk-c45-rates-v1"
@@ -185,7 +191,7 @@ def run_stream(exe: pathlib.Path, family: str, cpu: int, fens: list[str], nodes:
             engine.send(f"setoption name {name} value {value}")
         engine.send("isready")
         engine.read_until("readyok")
-        seconds, identity, reported = [], hashlib.sha256(), 0
+        seconds, searches, identity, reported = [], [], hashlib.sha256(), 0
         for fen in fens:
             engine.send("ucinewgame")
             engine.send("isready")
@@ -195,6 +201,7 @@ def run_stream(exe: pathlib.Path, family: str, cpu: int, fens: list[str], nodes:
             best = lines[-1].split()[1]
             identity.update(f"{info['depth']} {info['nodes']} {best}\n".encode())
             reported += info["nodes"]
+            searches.append([info["depth"], info["nodes"], best])
             seconds.append(elapsed)
         engine.send("quit")
         tail = engine.process.stdout.read()
@@ -204,7 +211,8 @@ def run_stream(exe: pathlib.Path, family: str, cpu: int, fens: list[str], nodes:
         raise
     if code != 0:
         raise Refused(f"{exe.name} exited {code}.")
-    return {"seconds": seconds, "tree": identity.hexdigest()[:16], "reported_nodes": reported, "tail": tail}
+    return {"seconds": seconds, "searches": searches, "tree": identity.hexdigest()[:16],
+            "reported_nodes": reported, "tail": tail}
 
 
 def measuring_cpu() -> int:
@@ -212,8 +220,9 @@ def measuring_cpu() -> int:
 
 
 def command_counts(args: argparse.Namespace) -> int:
-    fens = cohort_read.cohort(args.cohort)[: args.positions or None]
-    run = run_stream(args.engine, args.family, measuring_cpu(), fens, args.nodes)
+    chosen = cohort_read.workload(args.cohort)
+    fens, nodes = chosen.fens[: args.positions or None], args.nodes or chosen.nodes
+    run = run_stream(args.engine, args.family, measuring_cpu(), fens, nodes)
     counters = {}
     for line in run["tail"].splitlines():
         words = line.split()
@@ -226,8 +235,8 @@ def command_counts(args: argparse.Namespace) -> int:
     if counters["MADE"] < run["reported_nodes"]:
         raise Refused(f"MADE {counters['MADE']} is below the reported {run['reported_nodes']} nodes.")
     record = {"schema": SCHEMA_COUNTS, "family": args.family, "exe": str(args.engine),
-              "sha256": cohort_read.sha256(args.engine), "cohort": args.cohort.name, "positions": len(fens),
-              "nodes_limit": args.nodes, "options": OPTIONS[args.family], "tree": run["tree"],
+              "sha256": cohort_read.sha256(args.engine), "cohort": chosen.path.name, "positions": len(fens),
+              "nodes_limit": nodes, "options": OPTIONS[args.family], "tree": run["tree"],
               "reported_nodes": run["reported_nodes"], "counters": counters, "created_utc": cohort_read.utc()}
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
@@ -248,14 +257,16 @@ def parse_arm(text: str) -> dict:
 
 
 def command_rates(args: argparse.Namespace) -> int:
-    fens = cohort_read.cohort(args.cohort)[: args.positions or None]
+    chosen = cohort_read.workload(args.cohort)
+    fens, nodes = chosen.fens[: args.positions or None], args.nodes or chosen.nodes
     cpu = measuring_cpu()
     args.out.mkdir(parents=True, exist_ok=True)
     log = args.out / "runs.jsonl"
     if log.exists():
         raise Refused(f"{log} exists; a read is never appended to.")
     arms = [{**arm, "sha256": cohort_read.sha256(arm["exe"])} for arm in args.arm]
-    header = {"schema": SCHEMA_RATES, "cohort": args.cohort.name, "positions": len(fens), "nodes_limit": args.nodes,
+    header = {"schema": SCHEMA_RATES, "cohort": chosen.path.name, "cohort_sha256": cohort_read.sha256(chosen.path),
+              "positions": len(fens), "nodes_limit": nodes, "own_trees": args.own_trees,
               "cpu": cpu, "cycles": args.cycles, "created_utc": cohort_read.utc(),
               "arms": [{"name": a["name"], "exe": str(a["exe"]), "family": a["family"], "sha256": a["sha256"],
                         "options": OPTIONS[a["family"]]} for a in arms]}
@@ -270,20 +281,26 @@ def command_rates(args: argparse.Namespace) -> int:
                 if (foreign or busy > args.busy_ceiling) and not args.allow_busy:
                     raise Refused(f"the host is not idle before cycle {cycle + 1} {arm['name']}: "
                                   f"{busy:.1f}% busy, processes {foreign or 'none'}.")
-                run = run_stream(arm["exe"], arm["family"], cpu, fens, args.nodes)
+                run = run_stream(arm["exe"], arm["family"], cpu, fens, nodes)
                 # Arms of one family search one tree; a different one is a
                 # different engine, and its rate would be applied to the wrong shares.
-                expected = trees.setdefault(arm["family"], run["tree"])
+                # Versions compared with each other each keep to their own.
+                owner = arm["name"] if args.own_trees else arm["family"]
+                expected = trees.setdefault(owner, run["tree"])
                 if run["tree"] != expected:
-                    raise Refused(f"{arm['name']} searched tree {run['tree']}, not its family's {expected}.")
+                    raise Refused(f"{arm['name']} searched tree {run['tree']}, not {owner}'s {expected}.")
                 total = sum(run["seconds"])
                 record = {"cycle": cycle + 1, "arm": arm["name"], "family": arm["family"], "tree": run["tree"],
                           "reported_nodes": run["reported_nodes"], "search_seconds": round(total, 6),
                           "host_busy_before": round(busy, 2), "foreign_before": foreign,
-                          "position_ms": [round(1000 * s, 3) for s in run["seconds"]]}
+                          "position_ms": [round(1000 * s, 3) for s in run["seconds"]],
+                          "searches": run["searches"]}
                 handle.write(json.dumps(record) + "\n")
                 handle.flush()
-                print(f"cycle {cycle + 1} {arm['name']:<12} {total:8.3f} s  tree {run['tree']}", flush=True)
+                print(f"cycle {cycle + 1} {arm['name']:<12} {total:8.3f} s  tree {run['tree']}  "
+                      f"{1e9 * total / (nodes * len(fens)):.1f} ns a node of the limit, "
+                      f"mean depth {statistics.fmean(s[0] for s in run['searches']):.2f}, last lines report "
+                      f"{100.0 * run['reported_nodes'] / (nodes * len(fens)):.1f}% of it", flush=True)
     return 0
 
 
@@ -315,9 +332,9 @@ def main(argv: list[str] | None = None) -> int:
     build.set_defaults(run=command_build)
     for name, run in (("counts", command_counts), ("rates", command_rates)):
         sub = commands.add_parser(name)
-        sub.add_argument("--cohort", type=pathlib.Path, default=cohort_read.COHORT)
+        sub.add_argument("--cohort", default="game", help="game, shared, or an EPD file")
         sub.add_argument("--positions", type=int, default=0, help="the first N positions only (a smoke run)")
-        sub.add_argument("--nodes", type=int, default=NODES)
+        sub.add_argument("--nodes", type=int, help="the node limit; default, the workload's own")
         sub.add_argument("--out", required=True, type=pathlib.Path)
         sub.set_defaults(run=run)
     counts = commands.choices["counts"]
@@ -326,6 +343,8 @@ def main(argv: list[str] | None = None) -> int:
     rates = commands.choices["rates"]
     rates.add_argument("--arm", action="append", required=True, type=parse_arm, metavar="NAME=PATH:FAMILY")
     rates.add_argument("--cycles", type=int, default=3)
+    rates.add_argument("--own-trees", action="store_true",
+                       help="arms of one family are different versions, each held to its own tree")
     rates.add_argument("--busy-ceiling", type=float, default=cohort_read.BUSY_CEILING)
     rates.add_argument("--allow-busy", action="store_true", help="a smoke run on a loaded host; never a read")
     args = parser.parse_args(argv)

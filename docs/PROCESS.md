@@ -573,6 +573,13 @@ so a registered `[0,3]` gate passes `-Elo1 3`**. `-Mode simplify` is `[-5,0]`.
       item's cost.
     Each form of the cohort read decides only after its own null
     (BAS-P37 admitted the loaded form).
+  - **Other engines on one workload.** `tools/run_c45_node.py rates
+    --cohort shared` times Basilisk, Rarog and Manta on the 200 positions
+    the other two time themselves on, at that set's 186,000 nodes. It
+    reports and decides nothing: nodes are not the same work in two
+    engines. `--own-trees` admits two versions of one engine. A
+    `cohort_read.py` read on the set takes only `null` and `report`
+    contrasts until it has passed its own null.
 - **Profiling:** `tools/profile.ps1` samples a `build_test.ps1 -Flavor
   Profile` engine, which is Release plus line tables with inline records
   and byte-identical code. It needs no administrator rights.
