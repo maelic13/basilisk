@@ -630,11 +630,13 @@ followed, each an SPRT's estimate at its stop:
 
 ### Active workflow register
 
-Before resuming roadmap work, read the
-[cross-engine review](../analysis/cross_engine_review_2026-12-10.md).
-Bring the maintainer a short list of relevant suggestions and the
-cheapest checks for each. Agree which, if any, to schedule before
-starting work from the review.
+The [cross-engine review](../analysis/cross_engine_review_2026-12-10.md)
+was read with the maintainer on 2026-12-14. Adopted, as tooling before
+D.1: the 200-position set Rarog and Manta share as a second speed
+workload, and a reader of one leaf of this file. Not scheduled: a second
+king-shelter cache slot. Nothing to schedule: the shared check
+information came with C.10.9's board, and shared correction tables are
+D.2's.
 
 One row per open leaf of the current phase. The checker requires every open
 leaf of the current phase to have a row, and each row's class to match the
