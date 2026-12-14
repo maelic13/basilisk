@@ -22,10 +22,10 @@ row's, so one position stays in one band whichever arm is read.
 1x under 10% of searches and 3% of spend, otherwise 2x against 1x. `--split N`
 also reads the first N games against the rest (a prediction's falsifier asks it).
 
-The band limit of 300 is in the unit the engine printed. Basilisk's builds up to
-2026-12-13 printed internal units; later ones print the win-rate scale, where
-+100 wins half the games (`src/win_rate.h`), and 300 there is a larger advantage:
-about 415 units at material 58. Never compare bands across the two.
+The band limit of 300 is in internal units, which Basilisk's builds up to
+2026-12-13 printed. Later builds print the win-rate scale (`src/win_rate.h`):
+name each column such a build searched with `--win-rate`, and its scores are
+turned back by the row's material first, so the bands compare with B.5's.
 
 Exit status: 0, or 2 on bad input.
 
@@ -43,6 +43,7 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from score_unit import SOURCE, WinRateScale
 from won_battery import AT_MAX_SHARE, OVER_SHARE, hole_class
 
 BANDS = ("won", "even", "lost", "unscored")
@@ -144,6 +145,18 @@ def load_rows(path: pathlib.Path) -> list[dict]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
+def to_internal(rows: list[dict], scale: WinRateScale) -> list[dict]:
+    """The rows with their evaluations turned back from the win-rate scale."""
+    out = []
+    for row in rows:
+        if row["score"] is not None and row["score"].startswith("cp "):
+            if "material" not in row:
+                raise ValueError("these rows carry no material: they are older than the win-rate scale")
+            row = {**row, "score": f"cp {scale.internal(int(row['score'][3:]), row['material'])}"}
+        out.append(row)
+    return out
+
+
 def percent(value: float | None) -> str:
     return "-" if value is None else f"{100 * value:.2f}%"
 
@@ -188,6 +201,10 @@ def main() -> int:
     parser.add_argument("--column", action="append", required=True, metavar="NAME=ROWS", help="a column and its replay's rows")
     parser.add_argument("--removed-against", action="append", default=[], metavar="NAME=FREE", help="a column and its stop-removed column")
     parser.add_argument("--rule", help="the column the stop packet's rule reads")
+    parser.add_argument("--win-rate", action="append", default=[], metavar="NAME",
+                        help="a column searched by a build that prints the win-rate scale (1.12.0 on)")
+    parser.add_argument("--win-rate-source", type=pathlib.Path, default=SOURCE,
+                        help="the src/win_rate.cpp those builds were made from")
     parser.add_argument("--split", type=int, help="also read the first N games against the rest")
     parser.add_argument("--out", type=pathlib.Path)
     args = parser.parse_args()
@@ -203,12 +220,14 @@ def main() -> int:
             print(f"no rows at {path}", file=sys.stderr)
             return 2
         columns[name] = load_rows(pathlib.Path(path))
-    unknown = [name for pair in references for name in pair if name not in columns]
+    unknown = [name for pair in (*references, args.win_rate) for name in pair if name not in columns]
     if unknown or (args.rule and args.rule not in dict(references)):
         print(f"no such column, or no removed read for the rule: {unknown or args.rule}", file=sys.stderr)
         return 2
     try:
-        report: dict = {"columns": read_all(columns, references)}
+        for name in args.win_rate:
+            columns[name] = to_internal(columns[name], WinRateScale(args.win_rate_source))
+        report: dict = {"win_rate_columns": args.win_rate, "columns": read_all(columns, references)}
         if args.split:
             parts = {name: split_games(rows, args.split) for name, rows in columns.items()}
             report["split"] = {"first_games": args.split,

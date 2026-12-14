@@ -41,6 +41,8 @@ except ImportError:  # pragma: no cover
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from won_battery import completed_iterations, root_changes
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+from wdl_fit import material_count
 
 CONTROL =re.compile(r"white (\d+)ms\+(\d+)ms; black (\d+)ms\+(\d+)ms")
 COMMENT_TIME = re.compile(r"\bt=(\d+)ms")
@@ -83,6 +85,7 @@ def rebuild_clocks(game: chess.pgn.Game) -> list[dict]:
         spent = int(match.group(1))
         side = board.turn
         rows.append({"side": side, "moves": list(moves), "san": board.san(node.move), "spent": spent,
+                     "material": material_count(board),
                      "wtime": clock[chess.WHITE], "btime": clock[chess.BLACK],
                      "winc": inc[chess.WHITE], "binc": inc[chess.BLACK]})
         clock[side] = clock[side] - spent + inc[side]
@@ -204,7 +207,7 @@ def replay(args: argparse.Namespace) -> int:
                 searched = search_row(engine, root_fen, row)
                 is_white = row["side"] == chess.WHITE
                 sink.write(json.dumps({
-                    "game": round_no, "ply": len(row["moves"]), "san": row["san"],
+                    "game": round_no, "ply": len(row["moves"]), "san": row["san"], "material": row["material"],
                     "clock": row["wtime"] if is_white else row["btime"],
                     "increment": row["winc"] if is_white else row["binc"],
                     "game_spent": row["spent"], **searched}) + "\n")
