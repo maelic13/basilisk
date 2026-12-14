@@ -102,6 +102,7 @@ kept so the run can be reproduced from its ledger entry.
 |---|---|---|
 | `diag/pgn_cohort.py`, `diag/game_cohort_v1.epd` | A deterministic EPD cohort from a PGN, one position a game; the timed-game cohort of BAS-S64's games | B.8.5's profile and loaded reads |
 | `diag/clock_census.py` | A PGN's moves against Basilisk's own time budget, computed again from the clock: time past the optimum, moves at three times it, the base clock spent by move number; `check` proves the budget against an engine | BAS-M41; D.1 |
+| `diag/clock_replay.py` | What two clocks spend on the same games' moves, from `replay_games.py` rows: by own move number and clock left, with the second clock's factors | PLAN D.1 |
 | `diag/score_unit.py` | Scores printed by 1.12.0 and later turned back to internal units by the position's material, so the readers' limits of 300, 800 and 1,500 mean the same in old and new games | `pgn_time_census.py`, `replay_read.py`; D.1 |
 | `diag/hot_path_calls.py` | Allocator, copy and lock calls the binary can reach from the per-node search, each with its call path and inline chain; known guarded paths named with their reasons | PLAN *Standing contracts* |
 | `diag/run_suite.py`, `diag/suite_v1.epd`, `diag/suite_v2.epd` | The fixed differential suite, run at a fixed depth with per-position counters | PROCESS *Fixed-budget search probes* |

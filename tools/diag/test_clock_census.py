@@ -12,7 +12,7 @@ import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import clock_census  # noqa: E402
-from clock_census import budget  # noqa: E402
+from clock_census import budget, budget_second  # noqa: E402
 
 HEADER = ('[White "basilisk-a"]\n[Black "other"]\n[Result "*"]\n'
           '[TimeControl "white 3000ms+30ms; black 3000ms+30ms"]\n{extra}\n')
@@ -38,6 +38,34 @@ class Budget(unittest.TestCase):
                 optimum, maximum = budget(time, 30, ply)
                 self.assertLessEqual(optimum, maximum)
                 self.assertLessEqual(maximum, max(time - 20, 1))
+
+
+class SecondForm(unittest.TestCase):
+    def test_hand_values(self):
+        optimum, maximum, scale = budget_second(3000, 3000, 30, 40)
+        self.assertAlmostEqual(optimum, 91.8839, 3)
+        self.assertAlmostEqual(maximum, 631.5179, 3)
+        self.assertAlmostEqual(scale, 0.762707, 5)
+        # Behind two to one the optimum loses 30%; ahead it gains nothing.
+        self.assertAlmostEqual(budget_second(1500, 3000, 30, 40)[0] / budget_second(1500, 1500, 30, 40)[0], 0.700067, 5)
+        self.assertEqual(budget_second(1500, 700, 30, 40), budget_second(1500, 1500, 30, 40))
+
+    def test_the_scale_of_the_first_clock_is_kept(self):
+        _, _, scale = budget_second(3000, 3000, 30, 0)
+        self.assertAlmostEqual(budget_second(1500, 1500, 30, 40, scale)[0], 55.8885, 3)
+        self.assertAlmostEqual(budget_second(1500, 1500, 30, 40)[0], 50.9151, 3)
+        self.assertIsNone(budget_second(5, 5, 0, 10)[2])
+
+    def test_read_follows_the_game_for_the_named_engine(self):
+        # White is behind from its second move: 3000 - 1500 + 30 against 3000 - 5 + 30.
+        moves = "1. d4 {s=0 d=9 t=1500ms} d5 {s=0 d=9 t=5ms} 2. c4 {s=0 d=9 t=100ms}"
+        _, _, scale = budget_second(3000, 3000, 30, 0)
+        optima = [budget_second(3000, 3000, 30, 0)[0], budget_second(1530, 3025, 30, 2, scale)[0]]
+        report = clock_census.read(io.StringIO(game(moves)), "basilisk", {}, second="basilisk-a")
+        self.assertAlmostEqual(report["engines"]["basilisk-a"]["all: all"]["mean_ratio"],
+                               (1500 / optima[0] + 100 / optima[1]) / 2)
+        first = read(game(moves))["engines"]["basilisk-a"]["all: all"]["mean_ratio"]
+        self.assertNotAlmostEqual(first, report["engines"]["basilisk-a"]["all: all"]["mean_ratio"], 2)
 
 
 class Census(unittest.TestCase):
