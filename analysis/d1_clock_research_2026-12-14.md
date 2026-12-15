@@ -1,9 +1,11 @@
 # D.1: the clock, audited and specified (2026-12-14)
 
-State: LOCAL_QUALIFIED; the first games are registered (BAS-S73). §1 to §5 are
-the audit and the zero-game reads, §6 the direction, §7 to §11 the contract as
-it was handed over, and §12 the implementation record with amendment 1, which
-changes the fail-high stop.
+State: READY_FOR_IMPLEMENTATION for the fit's preparation (§13.4 to §13.7);
+the unfitted form is cleared (BAS-S73). §1 to §5 are the audit and the
+zero-game reads, §6 the direction, §7 to §11 the contract as it was handed
+over, §12 the implementation record with amendment 1, which changes the
+fail-high stop, and §13 amendment 2, how the constants are fitted and
+accepted.
 
 Sources: `Searcher::compute_time_limit`, the fail-high stop and the soft stop
 in `src/search_worker.cpp`; Stockfish's master at `84eda064` (2026-12-13;
@@ -350,3 +352,498 @@ and present where the score is even (12%).
 - The large cut after move 40 is the donor's reserve (§1). The replay holds the
   head's low clocks, so it overstates the cut: in its own games form 1 would
   arrive there with more time.
+
+## 13. Amendment 2: how the clock's constants become Basilisk's (2026-12-15)
+
+Research, zero games. It replaces §10's steps 2 to 5 and §9's parameter table.
+§8's semantics stand except where §13.4 opens a literal. Rarog was read live at
+`ea65970`, at the maintainer's request (RAR-R15, RAR-R35 and RAR-R34's index
+line only).
+
+**In one paragraph.** What is fitted is the second clock (`TmForm` 1). Two of
+its factors are first re-seeded from recordings of the donor and of Basilisk,
+each playing itself, so that each factor sits where it sits for the donor.
+Then one tune in self-play at `3+0.03` over ten constants, the overall level
+among them. The fitted clock is accepted when it is not worse than the head's
+clock, and the head's clock, with `TmForm`, is then deleted.
+
+### 13.1 Decisions (maintainer, 2026-12-15)
+
+1. **The plan above is approved.** A fit is owed: the values that ship are to
+   be Basilisk's (2026-11-25), so PROCESS's SPSA item 1, which cancels a tune
+   whose plausible gain lies inside its gate's dead zone, is overridden for
+   this tune. Its purpose is ownership and the level; it is judged by harm,
+   not by gain, and PROCESS item 6's match of theta against the seeds is not
+   played (§13.8).
+2. **BAS-R02's retry condition is overridden.** It read nine constants of the
+   head's clock "in that root model" and waits for the confidence inputs after
+   NNUE. The second clock is another root model with other constants, and the
+   head's clock is not fitted again.
+3. **The tune is in self-play,** not against an external engine as PLAN D.1 and
+   TT-3 ask. Colosseum's `spsa` plays an engine against itself; against an
+   external engine each arm's score is a separate match, so the same precision
+   takes at least four times the games, more where self-play magnifies the
+   difference. Stockfish 16 HCE checks the result afterwards (§13.9).
+4. **The gate asks "not worse":** SPRT `[−10, 0]` nElo, cap 6,000 pairs
+   (§13.9). The head's clock is deleted after the fit whatever the size of the
+   gain, so `[0,3]` would decide nothing that is acted on.
+5. **The donor's fail-high pair is not built here.** It goes to H.3 with its
+   retry trigger (§13.10). Basilisk's stop and full-depth re-search stay.
+6. **Constants held off the surface stay the donor's for now** (§13.5), named
+   and disclosed, to be dealt with later or kept as Stockfish's inspiration.
+7. **The tune waits for the next colosseum-cli,** whose `spsa` mode is to be
+   faster. Everything in §13.4 to §13.7 is prepared before it. The tune's
+   shape, its tune file and every launcher are §13.11's, written after the
+   new runner is adopted, so nothing is prepared for the old one.
+
+### 13.2 What the stored data shows
+
+Exploratory: no prediction was frozen before these reads. Scripts and outputs
+are in the ignored `tools/results/d1-fit/` (`factors.py` 06329c68…,
+`factors.txt` 8f0757a8…, `pgn_drops.py` 9e50c8b1…, `drops_d1form.txt`
+d9b17bae…, `drops_frontier.txt` 1d364d6e…, `gates.py` 8d27e3c5…, `gates.txt`
+d768658f…), run with `.venv/Scripts/python.exe` from the repository root.
+
+**Which factor acts.** The last iteration of each of the 4,090 searches of
+`tools/results/d1-replay/amended-100.jsonl` (6f354a53…). The share is a
+factor's covariance with the logarithm of the product, over that product's
+variance.
+
+| Factor | Share | Mean | p10 | Median | p90 | At a limit |
+|---|---:|---:|---:|---:|---:|---|
+| falling | 30.2% | 0.826 | 0.576 | 0.576 | 1.728 | floor 71.4%, ceiling 17.6%, between 11.0% |
+| reduction | 30.1% | 1.171 | 0.774 | 0.984 | 1.847 | both ends reached (0.595, 2.097) |
+| instability | 38.1% | 1.496 | 1.077 | 1.077 | 2.519 | at its base 51.5%; largest 13.5 |
+| effort | 1.7% | 0.820 | 0.770 | 0.838 | 0.838 | at 0.838 63.5%; never under 0.754 |
+
+- The product: mean 1.365, median 0.725, p10 0.400, p90 2.872.
+- Completed depth, mate scores apart: median 15, p10 12, p90 24.
+- **Where the time goes.** The 22.4% of searches with instability above 1.5
+  take 47.6% of the time. The 17.6% at falling's ceiling take 27.2%. Falling
+  is independent of the other three (correlations 0.04 to 0.05); reduction and
+  instability move together (0.59).
+- **Effort's lower limit cannot be reached.** The factor meets 0.693 at a share
+  of 1.069 of the nodes. It moves between 0.754 and 0.838, on 36.5% of
+  searches.
+- **The maximum binds on 3.6% of searches** (4.8% in own moves 1–20). A search
+  ends a median of 1.29 times past its grant in own moves 1–40 (p90 2.5): the
+  iteration that starts before the grant runs through it.
+- **Instability counts real changes.** Its correlation with the root's
+  best-move changes between completed iterations is 0.58, and with the
+  re-searches an iteration 0.14. Where the best move never changed (48% of
+  searches) the factor's mean is 1.11. The donor's unit carries over.
+- **The fail-high re-search is 30.6% of all nodes,** and the stop fired on 6.1%
+  of searches (8.8% in own moves 1–20).
+
+**Falling against the score's own movement.** The drop of a search's final
+score from the previous own move's, internal units, in positions scored inside
+±300:
+
+| Games | Side | Median size | Under 6.1 | 6.1 to 21.4 | 21.4 and more |
+|---|---|---:|---:|---:|---:|
+| BAS-S73, 2,000 | second clock | 12 | 68.8% | 17.0% | 14.2% |
+| BAS-S73, 2,000 | the head's clock | 14 | 65.4% | 17.6% | 17.0% |
+| BAS-M36, 3,000 | the head | 13 | 67.6% | 15.4% | 16.9% |
+| BAS-M36, 3,000 | Stockfish 16 HCE, printed, against 4.1 and 14.5 | 4 | 78.5% | 13.6% | 8.0% |
+
+- 6.1 and 21.4 are the drops at which falling leaves its floor and meets its
+  ceiling when both of its differences are equal; 4.1 and 14.5 are the same
+  for the donor in its printed unit.
+- **Drops and rises are equally common** in those positions (quartiles −13 and
+  +10 for the second clock). Most of what the factor reacts to there is the
+  score's noise.
+- The moves at 21.4 and more take 26.4% of the second clock's time in those
+  positions.
+- In the replay the factor follows this drop: at its floor on 94% to 99% of
+  searches under 6, at its ceiling on 56% from 21 to 60 and on 97% from 60.
+- **The hypothesis, not established:** falling is mis-scaled to Basilisk's
+  score noise by about two. Basilisk's score moves 2.3 times as far between
+  moves as Stockfish 16's in printed pawns (9 against 4), and it is past the
+  top threshold twice as often. Stockfish 16 HCE is not the donor, and its
+  printed scale is not a fitted one, so §13.6 reads the donor itself.
+  Basilisk's own earlier value points the same way: the head's clock begins to
+  lengthen at a drop of 30.
+- **Alternatives read.**
+  - *Real trends.* In lost positions the drop's median is +32 to +42 and the
+    factor is at its ceiling on 50% of searches. That is a trend, and it is
+    not a fault: those searches are 10% of the time, and time saved in a lost
+    game cannot be spent in another. BAS-S73's side at −300 saved 6.0% of such
+    games under the second clock and 6.8% under the head's.
+  - *The donor's factor is as much a switch on its own scores.* Open until
+    §13.6. Rarog's Stockfish-shaped clock sat at its floor on 66.9% of
+    iterations (RAR-R15).
+
+### 13.3 The methods compared
+
+| Method | What it optimises | Cost | What misleads it | How it shows |
+|---|---|---|---|---|
+| SPSA in self-play | Elo against itself, each constant a match inside the tune | one night; the tooling exists | the level, if self-play rewards spending; a constant worth under about 2.5 Elo across its perturbation is not seen | §13.9's external run and census |
+| Conversion from recordings (§13.6) | nothing: it puts a factor at the donor's operating point on Basilisk's own distributions | one tool, about 15 minutes | the donor's point is not Basilisk's optimum | the tune's gradient on the re-seeded constants points back |
+| An offline model of when more search changes the move, with constants chosen for a fixed total time | agreement with a longer search of the same engine | a recorder, a judge search and an optimiser; under an hour of host | flips between equal moves; time is not exchangeable between a game's phases; the judge is the engine itself | only by games, which cannot resolve what it would find |
+| Targeted matches | Elo on one constant | 60,000 games a constant for the tune's precision | nothing new | – |
+| A response-surface or Bayesian search | Elo on two or three constants | the same games, new tooling and a dependency | its surface model at this noise | – |
+| SPSA against an external engine | Elo against that engine | at least four times the games; no runner | – | – |
+
+- **Chosen: the conversion, then one tune.** The conversion is PLAN rule 2
+  applied to the right quantity. A weight on a score *difference* converts by
+  the ratio of the two engines' score movement, not of their win-rate scales.
+  A tune moves a constant about a step a night, and the suspected error is
+  about three steps, so the seed matters more than the tune.
+- **A tune reads every coordinate at once.** Its error on one coordinate over
+  2,000 iterations is 0.86 Elo at 8 coordinates and 0.92 at 170 (BAS-S69's
+  read of seven tunes). So the surface is bounded by redundancy and by what
+  acts, not by a count.
+- **The offline model is not built now.** Its link to Elo cannot be checked at
+  a cost below the tune's own. It is the first candidate if the tune reads
+  quiet and the fit after NNUE wants a cheaper route (§13.12).
+- **Priors.** BAS-R02 (nine constants, +0.88 ± 4.03); RAR-R35 (19, quiet at
+  423 iterations, −2.3 and +3.6 at two controls); RAR-R15 (13, two movers, the
+  scale up 17%, and the whole clock that later replaced it spent more early
+  and read +30.0); BAS-S61 and BAS-S69 for what a search tune can pay.
+
+### 13.4 The four literals opened
+
+Four lines join `BASILISK_CLOCK_PARAMS` as `X` lines, and two ranges widen.
+Nothing else in `src/root_clock.h` changes.
+
+| Parameter | Seed | Range | Unit | Replaces |
+|---|---:|---|---|---|
+| `TmFallBase` (`tm_fall_base`) | 1148 | −4000 to 5000 | hundredths of a percent | the literal 11.48 |
+| `TmFallMost` (`tm_fall_most`) | 1728 | 1000 to 3000 | thousandths | `kMost`, 1.728 |
+| `TmSettleFrom` (`tm_settle_from`) | 496 | 0 to 800 | hundredths of an iteration | the literal 4.96 |
+| `TmSettleTo` (`tm_settle_to`) | 1879 | 900 to 2900 | hundredths of an iteration | the literal 18.79 |
+| `TmFallAverage` | 511 | **0** to 1500 | as it is | – |
+| `TmFallScore` | 244 | **0** to 800 | as it is | – |
+
+- *falling* = clamp((`TmFallBase`/100 + drop) / 100, 0.576,
+  `TmFallMost`/1000), drop as in §8. With `last_average` unset the factor is
+  `TmFallMost`/1000. The floor stays the literal 0.576.
+- *settled*: with `from` = `TmSettleFrom`/100 and `to` = `TmSettleTo`/100,
+  `r` = clamp(0.639 + (1.712 − 0.639) × (iterations − `from`) /
+  (`to` − `from`), 0.629, 1.544). The two heights and the two limits stay
+  literals. The ranges keep `to` at least one iteration above `from`.
+- **At the seeds every value is the one computed today,** to the last bit:
+  each quotient is the double its literal names.
+- The two weights' ranges reach 0 so that a re-seeded weight has room; a
+  weight of 0 switches its difference off.
+
+**Tests,** in `tests/test_root_clock.cpp`, each with its negative check:
+- at the seeds, `falling`, `settled` and `reduction` return exactly the values
+  the present tests hold, over the present grid;
+- `TmFallBase`: hand-computed values at −2000, 0 and 3000 for one drop inside
+  the band, and the drop at which the factor leaves its floor at each;
+- `TmFallMost`: the ceiling, and the value with `last_average` unset, at 1000
+  and 2500;
+- `TmSettleFrom` and `TmSettleTo`: `r` is 0.639 at `from`, 1.544 from
+  `from` + 0.8434 × (`to` − `from`) on, and a hand-computed value between, at
+  two pairs of settings;
+- a Tune build advertises the four options with these ranges and clamps a
+  value outside them;
+- `bench 13` is 3,175,461 on the release build and on the Tune build at both
+  forms; `clock_census.py check` still agrees on 540 of 540 and 144 of 144.
+- **Negative checks:** one deliberate fault for each new parameter, in a copy,
+  each caught by a test: the base read in tenths, the ceiling not used for a
+  game's first search, `from` and `to` exchanged, a weight's lower clamp left
+  at its old value.
+
+### 13.5 The surface, and what stays out
+
+Ten coordinates. Seeds are today's until §13.6 and §13.7 move them; the step
+is the generator's, a sixteenth of the range.
+
+| Coordinate | Seed | Range | Why it is in |
+|---|---:|---|---|
+| `TmOptMult` | 100 | 50–200 | the level: one coordinate for everything below that only scales |
+| `TmFallAverage` | 511 | 0–1500 | the gain on the drop from the last move's average |
+| `TmFallScore` | 244 | 0–800 | the gain on the drop within the search |
+| `TmFallBase` | 1148 | −4000–5000 | where the factor leaves its floor |
+| `TmFallMost` | 1728 | 1000–3000 | how much a falling score can buy |
+| `TmSettleFrom` | 496 | 0–800 | where a settled move starts to save |
+| `TmSettleTo` | 1879 | 900–2900 | how fast it saves |
+| `TmChanges` | 223 | 50–500 | the largest single director of time (§13.2) |
+| `TmBehind` | 90 | 0–150 | acts whenever the clocks differ |
+| `TmDeepen` | 50 | 20–100 | sets how far the last iteration overruns |
+
+**Held, and still the donor's values** (decision 6):
+- *The same thing as the level:* falling's floor 0.576, instability's base
+  1.077, reduction's 1.468 and 2.284, and the first `last_reduction`, 0.85.
+  With several of these on a surface the level's gradient is shared among
+  them and none can be read.
+- *Redundant with a coordinate while a limit does not bind:* settled's
+  heights 0.639 and 1.712 (with `TmSettleTo`, the slope) and its limits 0.629
+  and 1.544.
+- *Too little effect to read:* effort's five constants (1.7% of the variance,
+  a tenth of range); `TmMaxMult` (the maximum binds on 3.6%).
+- *Not identifiable at one control:* the budget's formula and the control
+  scale (§8). They set the level by clock and by ply. The head's clock has
+  shipped the formula's constants since before this leaf, disclosed.
+- *Structure, not magnitude:* the halving of the count of changes, the four
+  iterations, the three plies in four of `held_depth`, the 500 ms of one legal
+  move, the mate stop.
+- *A guard with its own fit:* `B5FailHighStop` 200 (BAS-S55).
+
+### 13.6 Step 1: the conversion from recordings
+
+**The tool,** `tools/diag/clock_signals.py`, with `test_clock_signals.py`.
+
+`record --engine <exe> --base-ms <n> --inc-ms <n> --games <n> --workers <n>
+--out <rows.jsonl> [--option Name=Value ...]`:
+- Game *i* starts from line *i* of `tools/books/UHO_Lichess_4852_v1.epd`. The
+  engine plays itself: one process a side, `Threads` 1, `Hash` 64,
+  `ucinewgame` first, then for each move `position fen <opening> moves ...`
+  and `go wtime <w> btime <b> winc <inc> binc <inc>`.
+- The tool keeps the clocks. A move is charged the wall time from `go` sent to
+  `bestmove` read, then gains the increment. A game ends by the rules
+  (`is_game_over(claim_draw=True)`), at 300 plies, or on a clock below zero,
+  which is written as a time loss and ends the read of that game.
+- One row a search: game, ply, own move number, material
+  (`wdl_fit.material_count`), both clocks before the move, the wall time, and
+  every completed iteration as depth, the engine's own time, the printed
+  score and the line's first move. A completed iteration is
+  `won_battery.completed_iterations`'s.
+- It needs no option an engine might lack, so the donor's release binary is
+  read like Basilisk's.
+
+`read <donor.jsonl> <own.jsonl> --donor-source <path>`:
+- A score becomes internal units as printed × a(material) / 100, with each
+  engine's own a: Basilisk's by `score_unit.WinRateScale`, the donor's from
+  the polynomial in its own source file, read at run time and never copied
+  into this repository. Check: the donor's printed 100 at material 58 is the
+  sum of its four coefficients, to rounding.
+- **Falling.** Population: searches with a previous own search in the game,
+  at least five completed iterations, a final score that is no mate and is
+  inside ±200 printed, and a previous final score that is no mate. `d1` is
+  the previous own search's final score less this one's; `d2` is the score
+  four completed iterations before the last, less the last. The previous
+  final score stands in for the previous average, for both engines alike.
+  - The donor: `U` = 2.30 × `d1` + 1.10 × `d2`. `q_lo` is the share with `U`
+    under 46.12 and `q_hi` the share at 161.32 or more.
+  - Basilisk: `U` = 5.11 × `d1` + 2.44 × `d2`, with its own two shares at the
+    same lines.
+  - **Rule F.** If Basilisk's top share is within 0.75 to 1.33 times the
+    donor's and the two under-onset shares are within 5 points, the seeds
+    stay. Otherwise, with `t_lo` and `t_hi` the quantiles of Basilisk's `U`
+    at `q_lo` and at 1 − `q_hi`: `c` = 115.2 / (`t_hi` − `t_lo`), `b` = 57.6 −
+    `c` × `t_lo`, and the seeds are `TmFallAverage` round(511 × `c`),
+    `TmFallScore` round(244 × `c`), `TmFallBase` round(100 × `b`).
+  - **Stops, back to research:** `c` outside 0.3 to 1.5, `b` outside −25 to
+    30, either population under 2,000 searches, or Basilisk's state by `U`
+    (floor, between, ceiling) agreeing with the factor its own `tm iter` line
+    printed on under 90% of the population. The last is the check that the
+    stand-in for the average is good enough.
+- **Settled.** Population: searches with at least five completed iterations
+  and a final score that is no mate. `k` is the last completed depth less the
+  depth at which the line's first move last changed, the first iteration
+  counting as a change. `rho` is Basilisk's mean `k` over the donor's.
+  - **Rule S.** `rho` within 0.9 to 1.1: the seeds stay. Otherwise
+    `TmSettleFrom` round(496 × `rho`) and `TmSettleTo` round(1879 × `rho`).
+  - **Stop:** `rho` outside 0.6 to 1.2.
+- Reported, deciding nothing: each engine's median depth; the count of
+  best-move changes between completed iterations, halved each iteration, as a
+  stand-in for the instability count the donor does not print; `c` with its
+  95% interval resampled by game.
+- `TmChanges`, `TmBehind` and `TmDeepen` have no conversion: nothing the
+  donor prints measures them. They start at the donor's values.
+
+**The runs,** on an idle host, with the maintainer's leave (about 15 minutes):
+
+| Run | Engine | Control | Games | Use |
+|---|---|---|---:|---|
+| donor | `D:\chess\engines\stockfish\stockfish-19-windows-x86-64-universal.exe` | `10+0.1` | 120 | the rules |
+| own | BAS-S73's binary (017D811C…), `TmForm=1`, seeds | `3+0.03` | 300 | the rules |
+| donor, short | the same | `3+0.03` | 60 | reported |
+| own, long | the same | `10+0.1` | 60 | reported |
+
+- Stockfish 19's clock is the donor's in every constant read here (the note
+  under *Sources*); the cut when behind is not in it and is not read.
+- **Assumption, from memory and not re-read:** the donor's constants were
+  tuned at `10+0.1` and longer. The two reported runs show how far the
+  shares move with the control; if either rule's verdict changes between the
+  donor's two runs, that is reported before the seeds are used.
+
+**Tests of the tool,** each with its negative check: a synthetic engine script
+whose scores and first moves are known gives the known `d1`, `d2` and `k`; an
+iteration that is a bound is not counted; two synthetic populations whose `U`
+differ by a known factor return that `c`; equal populations keep the seeds; a
+population under 2,000 stops.
+
+### 13.7 Steps 2 and 3: the level again, and what acts
+
+Both replay BAS-M36's 60 games with `replay_games.py` (the first 20 for
+step 3), read by `clock_replay.py`, on the Tune build of §13.4, on an idle
+host, every run of a batch at the same time.
+
+**Step 2, the level.** Owed only if step 1 moved a seed. A reference run at
+the cleared vector (today's seeds, `TmOptMult` 100) and runs at the new seeds
+with `TmOptMult` 100, 115 and 130. `L` is the value at which the time spent
+over the reference's on own moves 1–20 is 1.00, interpolated and rounded to
+5. It keeps the spending BAS-S73 cleared. `L` outside 80 to 150 stops for
+research. `L` is the tune's seed for `TmOptMult`.
+
+**Step 3, what acts.** It stands in for PLAN rule 8's curvature sweep, which
+`bench 13` and WAC at fixed nodes cannot make: no clock constant moves either.
+- Two runs at the final seeds, and for each coordinate one run at its seed
+  less two steps and one at its seed plus two.
+- A coordinate **acts** if at either end the time spent over the first seed
+  run's, on all moves, has a 95% interval (resampled by game) clear of 1, or
+  the mean completed depth differs by more than its interval. One that does
+  not act at either end leaves the surface at its seed, and is named.
+- **Negative checks:** `TmOptMult` 50 must read under 0.75; the second seed
+  run must not act against the first. If it does, the host was not idle and
+  the batch is run again.
+- **What it shows:** that a coordinate is wired, how much time it moves and
+  in which direction. **What it cannot show:** whether moving that time gains
+  anything, or any curvature in Elo. No coordinate is dropped for being
+  monotone, since every one of them is monotone in time.
+
+### 13.8 The tune
+
+Fixed now, whatever the runner:
+- Self-play at `3+0.03`, 1T, Hash 64, paired UHO, no adjudication,
+  tablebases off, on a clean final-PGO Tune build of §13.4's head, `TmForm`
+  1 on both sides, every other option at its default.
+- **Why `3+0.03`.** It is the rated control and every gate's. At `10+0.1`
+  60,000 games take about 45 hours on this host (1,330 games an hour, RAR-R35).
+  §13.9 reads the result at `10+0.1`.
+- **The level is on the surface.** Leaving it out removes the coordinate most
+  likely to carry a gain: the second clock has spent 0.69 of its base after
+  twenty moves, against 0.74 to 0.81 for the engines of BAS-M41, and it beat
+  the head's clock while spending 6% less. That self-play rewards the
+  spender is Triumviratus's statement, not a measurement here; §13.9
+  measures it.
+- **Budget:** one night, about 60,000 games at today's pace. More needs the
+  maintainer's word.
+- **Theta** is the centres at the registered stop, whole, never chosen among
+  checkpoints, and never extended.
+- **Before the bake,** the fitted-constant analysis: every coordinate that
+  moved a full step, ended within a perturbation of a bound, or moved back
+  toward the donor's seed from §13.6's, with what it says about the code.
+- No match of theta against the seeds. 2,000 games resolve ±8.6 Elo against
+  an expected +2, and the tune's own read of its gain is as sharp as a
+  3,000-game match at this surface size (`analysis/b56_spsa_method_2026-11-12.md`
+  §5).
+
+### 13.9 Acceptance, frozen
+
+All on the tune's binary, one build on both sides: arm A `TmForm=1` with
+theta, arm B the defaults. `3+0.03`, 1T, Hash 64, paired UHO, no
+adjudication, unless said. Each is registered in the ledger with its hashes
+before its first game.
+
+1. **The gate.** SPRT `[−10, 0]` nElo, α = β = 0.05, cap 6,000 pairs.
+   - H1, or the cap: the second clock with theta is adopted.
+   - H0: theta is rejected. §13.7's seeds, without the tune, get this same
+     gate once. H0 again: the leaf returns to research and the head's clock
+     stays.
+   - Simulated on BAS-S73's pair distribution (`gates.txt`), true Elo against
+     the share adopted and the mean length:
+
+     | True Elo | −9 | −6 | −3 | 0 | +3 | +6 |
+     |---|---:|---:|---:|---:|---:|---:|
+     | Adopted | 0.5% | 10% | 64% | 96% | 99.7% | 100% |
+     | Mean hours | 0.5 | 0.9 | 1.3 | 1.0 | 0.6 | 0.4 |
+
+   - It shows no harm of about 6 Elo or more. It does not show a gain, and
+     its estimate at a stop is a first-crossing estimate.
+   - For comparison, `[0,3]` with a 10,000-pair cap runs its whole 3.3 hours
+     at a true 0 and accepts a true +3 on 24% of runs.
+2. **Against Stockfish 16 HCE:** arm A and arm B, 3,000 games each. Adoption
+   is held, for research, only if A's Elo less B's has its 95% interval
+   wholly below 0 (about −10). Read beside it: `clock_census.py` on both, for
+   the time a move and the base spent after 20 and 40 moves.
+3. **At `10+0.1`:** A against B, 2,000 games. Held only if the interval lies
+   wholly below 0.
+4. **Safety,** §10's: 400 games at `3+0.03` 4T and 400 at `40/10` 1T, no time
+   loss by arm A on an idle host.
+5. A crash, an illegal move or a time loss by arm A on an idle host stops any
+   of these until it is explained.
+6. **Level, or worse.** Level with the head's clock is an adoption: the
+   reasons are the form's (no move at half the clock where the head has
+   1,037, 27% of moves under half a second against 39%, the reserve below a
+   second) and the values being Basilisk's. Worse is step 1's H0.
+
+**Then the bake and the removal,** as two engine commits.
+- *The bake:* the ten defaults become theta and `TmForm` defaults to 1.
+  `bench 13` stays 3,175,461; `clock_census.py check` agrees with theta set;
+  CTest passes.
+- *The removal:* `TmForm`; the branch of `compute_time_limit` for a sudden
+  death clock under form 0; the stop after each iteration under form 0 with
+  its locals; `TmStability`, `TmScoreDropThr`, `TmScoreDropDiv`, `TmEffortHi`,
+  `TmEffortLo`, `TmEffortHiMult`, `TmEffortLoMult` and `TmInstability` (the
+  maintainer's list, checked: nothing else reads them but the two counters
+  below). Kept: the guards, the cyclic budget, `TmOptMult`, `TmMaxMult`,
+  the fail-high stop.
+  - **The counters `root_effort_hi` and `root_effort_lo` read `TmEffortHi`
+    and `TmEffortLo`.** Their names and units are a contract
+    (`src/search_diagnostics.h`), so they stay, with 80 and 25 as named
+    literals.
+  - Tests bind the one clock: every form-0 branch of a test goes.
+    `clock_census.py` keeps the head's budget for reading stored games, and
+    loses its form-0 `check`.
+  - The generated surfaces are regenerated (`search.tune.toml`,
+    `config_search.json`; `test_spsa_surface.py` names `TmInstability` as the
+    last line).
+  - Checks: `bench 13` 3,175,461; `check` 540 of 540; a replay of five games
+    before and after gives the same optimum and maximum on every row; a Tune
+    build no longer advertises `TmForm` or the eight; CTest on release, Tune
+    and the sanitizer builds.
+  - `CHANGELOG.md` gains its entry with the gate's result.
+
+### 13.10 The donor's fail-high pair
+
+Not built (decision 5). Against it: WAC 137 to 119 (BAS-D17), and −10.9 ±
+9.4 for the shallower re-search (BAS-S53), whose interval excludes 0. Its
+recorded retry, `increaseDepth`, is now met, and the saving it offers is
+large in nodes (30.6% are in that re-search). BAS-S53 met the same saving
+and lost. The chance that 2,000 games clear §10's rule is under 5%. It is
+H.3's, read after the network changes the root's behaviour, or sooner if a
+gate's census shows the fail-high stop ending more than 15% of searches.
+
+### 13.11 Owed after the new colosseum-cli is adopted
+
+A numbered amendment here, before any game: the tune's shape (iterations,
+games an iteration, perturbation, gain, checkpoints, the stop and its read),
+its smoke at both ends of every range, the surface's place in
+`generate_spsa_surface.py`, the `[−10, 0]` run file, and every launcher. If
+the new mode is not adopted, the shape is PLAN rule 7c's with its ceiling of
+6,000 and a pause at the first checkpoint, 2,000 iterations: that schedule
+held at 2,000 carries more convergence than one declared for 2,000 (0.92 by
+`analysis/b56_spsa_method_2026-11-12.md` §5's measure, against twice a
+block's 0.385).
+
+**A tune against an external engine in colosseum-cli** (the maintainer's
+question, 2026-12-15). It belongs there if anywhere: pairing, clocks and
+core placement are the runner's, and Rarog shares it. It is not asked for
+now. It costs at least four times the games for a clock, and only a clock
+and a few constants like it need it. Trigger: §13.9's run against Stockfish
+16 disagreeing with the gate by more than its interval.
+
+### 13.12 After NNUE
+
+Every coordinate of §13.5 is read again on the network head: the score's
+scale and noise set falling, the depth reached sets settled, the speed sets
+the level. §13.6's tool repeats in minutes. A night's tune follows only if
+this one read a live gradient; if it reads quiet, the conversion and the gate
+are the refit. That is why the spending now is one night and one tool.
+
+### 13.13 Prediction, frozen 2026-12-15
+
+Exposure: §12, BAS-S73 with its census, §13.2. No recording of §13.6 and no
+game of the tune has been seen.
+
+- Rule F re-seeds (0.7); `c` between 0.4 and 0.8 (0.6). The donor's top share
+  at `10+0.1` is under 10% (0.65).
+- Rule S re-seeds, with `rho` under 0.9 (0.6).
+- Step 3: all ten act (0.6); the likeliest not to is `TmBehind`.
+- The tune reads quiet at its first registered read (0.6). `TmOptMult` ends
+  above its seed (0.6). No coordinate at a bound (0.85).
+- Theta over §13.7's seeds: **+2 Elo**, 80% interval [−2, +6]; nothing
+  measurable with 0.33.
+- The gate adopts (0.93); its estimate at the stop **+7 Elo**, 80% interval
+  [−2, +16].
+- Against Stockfish 16 the difference of the arms is inside ±10 (0.85).
+- **Most likely failure:** the tune's movement is its own walk, worth −0.5
+  Elo, and the values are Basilisk's by that walk alone, as Rarog's were.
+- **Falsifiers:** H0 at the gate; a re-seeded constant whose gradient points
+  back toward the donor's seed past the familywise line, which says the
+  conversion was wrong for it.

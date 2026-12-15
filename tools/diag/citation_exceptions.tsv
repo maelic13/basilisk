@@ -162,3 +162,4 @@ e564c17	external	Manta development snapshot for the cross-engine review
 a70e0b5	external	Rarog: the second board's return to the order its search was fitted on, read for C.10.8
 feb944e2	external	Stockfish: the commit whose move order C.10.9 follows
 84eda064	external	Stockfish: the 2026-12-13 master whose clock cuts time when behind, read for D.1's audit
+ea65970	external	Rarog: the head whose clock fits (RAR-R15, RAR-R35) D.1's amendment 2 read, at the maintainer's request

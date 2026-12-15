@@ -644,7 +644,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| D.1 | LOCAL_QUALIFIED | R2 | Stockfish master's clock whole, behind `TmForm`, default off (`analysis/d1_clock_research_2026-12-14.md` §12); unfitted it read +5.7 [−2.9, +14.4] over the head's (BAS-S73); whether it is fitted before its gate is the maintainer's |
+| D.1 | READY_FOR_IMPLEMENTATION | R2 | Stockfish master's clock whole, behind `TmForm`, default off; unfitted it read +5.7 [−2.9, +14.4] over the head's (BAS-S73). Its constants are fitted (maintainer 2026-12-15; `analysis/d1_clock_research_2026-12-14.md` §13): a conversion from recordings, one self-play tune over ten constants, a not-worse gate, then the head's clock is deleted. The preparation is ready to build; the tune waits for the next colosseum-cli |
 | D.2 | RESEARCH | R2 | Not started |
 | D.3 | RESEARCH | R2 | Not started |
 
@@ -662,11 +662,30 @@ leaf's tag. Later phases carry only a class until they open.
     amendment 1).
   - **The unfitted form is cleared** (BAS-S73, 2026-12-14): +5.7 [−2.9,
     +14.4] Elo over the head's clock in 2,000 games, with 6% less time a
-    move. The donor's fail-high pair, the fit and the gate follow (packet
-    §10), and the wall-clock re-read is still owed.
-  - **Open before the fit:** Colosseum's `spsa` plays an engine against
-    itself only, and the tune below is asked for against an external engine
-    (packet §10). Nothing before the fit depends on it.
+    move. The wall-clock re-read is still owed.
+  - **The fit is decided** (maintainer 2026-12-15; packet §13, amendment
+    2). It replaces the packet's §10 from its step 2 on:
+    - four literals opened, ten constants on the surface, the level among
+      them;
+    - two factors re-seeded first from recordings of Stockfish 19 and of
+      Basilisk playing themselves (about 15 minutes, no strength games);
+    - one tune in self-play at `3+0.03`, about a night. It is run on the
+      next colosseum-cli, whose `spsa` mode is to be faster; its shape and
+      launchers are written after that runner is adopted (packet §13.11);
+    - the gate asks "not worse": SPRT `[−10, 0]` nElo, cap 6,000 pairs,
+      against the head's clock. Beside it: both clocks against Stockfish 16
+      HCE, 2,000 games at `10+0.1`, and the two safety runs;
+    - then the bake, and the head's clock with `TmForm` and its eight
+      parameters is deleted in its own commit.
+  - **Overridden for this fit** (maintainer 2026-12-15): PROCESS's SPSA
+    item 1 (the gain expected, about +2 Elo, is inside any gate's dead zone;
+    the purpose is that the values are Basilisk's); BAS-R02's retry
+    condition (it read the head's clock, which is not fitted again); and the
+    tune against an external engine asked for below (TT-3), which costs at
+    least four times the games and has no runner. Stockfish 16 checks the
+    result instead.
+  - **The donor's fail-high pair is H.3's** (maintainer 2026-12-15), not
+    this leaf's.
   - **Score limits settled.** 1.12.0 prints the win-rate scale. The readers
     turn it back to internal units by the position's material
     (`tools/diag/score_unit.py`), so 300, 800 and 1,500 mean what they did
@@ -688,10 +707,10 @@ leaf's tag. Later phases carry only a class until they open.
   instability extension, helper handling) audited against Stockfish's shape
   and against Manta's ADR-0065 checklist; SPRT `[0,3]` at STC, a `10+0.1`
   direction check and a 4T zero-forfeit run (archived 9.7).
-  The fail-high depth reduction (`B5FailHighReduce`, B.6.6 row 17) is
-  this leaf's. Its switch leaves in B.8.2 and is rebuilt here from
-  `55e3010` (`search_worker.cpp:608`; `analysis/b82_switch_inventory_2026-11-14.md`
-  §3).
+  The fail-high depth reduction (`B5FailHighReduce`, B.6.6 row 17) was
+  this leaf's and is H.3's since 2026-12-15. Its switch left in B.8.2 and
+  is rebuilt there from `55e3010` (`search_worker.cpp:608`;
+  `analysis/b82_switch_inventory_2026-11-14.md` §3).
   Stockfish's shape: optimum and maximum from clock and increment, with the
   total scaled by falling eval, best-move stability, best-move instability
   across threads and best-move node effort.
@@ -1637,6 +1656,19 @@ already repairing or a form it must choose anyway, and says so.
   - A guard against saving time on an unconfirmed score jump, a graded
     surprise, more time when the PV trades into another bucket, a time
     share by phase (TT-10).
+  From D.1 (2026-12-15, maintainer; `analysis/d1_clock_research_2026-12-14.md`
+  §13.10):
+  - The donor's fail-high pair: no stop on a fail high past the optimum,
+    and each re-search a ply shallower, against Basilisk's stop and
+    full-depth re-search. Against it: WAC 137 to 119 (BAS-D17) and −10.9 ±
+    9.4 (BAS-S53). For it: the re-search after a fail high is 30.6% of the
+    nodes under the fitted clock's form, and BAS-S53's retry condition,
+    `increaseDepth`, is met. Read on the network head, or sooner if a
+    gate's census shows the fail-high stop ending more than 15% of
+    searches.
+  - A tune against an external engine in colosseum-cli, if D.1's run
+    against Stockfish 16 disagrees with its self-play gate by more than its
+    interval (packet §13.11).
 - [ ] **H.4** `[R2]` Throughput at an identical tree on the network head
   Added 2026-11-11 (Rarog's H.4; `analysis/rarog_import_2026-11-11.md`).
   B.8.5 and C.4.2 profile the classical engine, and F.5 covers the
