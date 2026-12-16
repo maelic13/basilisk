@@ -130,55 +130,57 @@ try {
         Assert-HarnessHostIdle -MaxBusyPercent -1 | Out-Null
     }
 
-    # Resolved placements in the shape Colosseum 0.5.0 gives, on a synthetic
+    # Resolved placements in the shape colosseum-cli 0.6.0 gives, on a synthetic
     # host whose game cores are the even logical CPUs 2..30 (the 5950X's).
     $hostGameCpus = @(1..15 | ForEach-Object { 2 * $_ })
     function New-Cpus([int[]]$Numbers) { @($Numbers | ForEach-Object { [pscustomobject]@{ group = 0; number = $_ } }) }
-    function New-Placement([string]$Mode, [int[][]]$SlotCpus, [int[]]$Listed = @()) {
-        $policy = if ($Mode -eq 'auto') { [pscustomobject]@{ mode = 'auto'; headroom_physical_cores = 1 } }
-                  else { [pscustomobject]@{ mode = 'explicit'; cpus = (New-Cpus $Listed) } }
+    function New-Placement([int[][]]$SlotCpus, [int]$Threads = 4, [string]$Siblings = 'one-logical-cpu-per-core',
+                           [int[][]]$PonderCpus = @()) {
+        $policy = [pscustomobject]@{ mode = 'auto'; headroom_physical_cores = 1 }
+        if ($Siblings) { $policy | Add-Member siblings $Siblings }
         $index = 0
         $slots = foreach ($cpus in $SlotCpus) {
-            $side = { [pscustomobject]@{ physical_core_count = 4
-                allocation = [pscustomobject]@{ mode = 'enforced'; cpus = (New-Cpus $cpus) } } }
-            [pscustomobject]@{ slot_index = $index++; asymmetries = @(); engine_a = (& $side); engine_b = (& $side) }
+            $bCpus = if ($PonderCpus.Count) { $PonderCpus[$index] } else { $cpus }
+            $side = { param($c) [pscustomobject]@{ physical_core_count = $Threads
+                allocation = [pscustomobject]@{ mode = 'enforced'; cpus = (New-Cpus $c) } } }
+            [pscustomobject]@{ slot_index = $index++; asymmetries = @(); engine_a = (& $side $cpus); engine_b = (& $side $bCpus) }
         }
+        $allocation = if ($PonderCpus.Count) { [pscustomobject]@{ mode = 'per-engine'; cores_per_engine = $Threads } }
+                      else { [pscustomobject]@{ mode = 'shared'; cores_per_game = $Threads } }
         [pscustomobject]@{ execution = [pscustomobject]@{
-            concurrency = $SlotCpus.Count; placement_policy = $policy
-            allocation = [pscustomobject]@{ mode = 'shared'; cores_per_game = 4 }; slots = @($slots) } }
+            concurrency = $SlotCpus.Count; placement_policy = $policy; allocation = $allocation; slots = @($slots) } }
     }
-    $autoPlacement = New-Placement 'auto' @(, @(2..9))
-    Invoke-Case '4T in an automatic slot' 'SMT siblings' {
-        Assert-HarnessResolvedPlacement $autoPlacement 1 4
+    Invoke-Case 'control: 1T automatic slots' '' {
+        Assert-HarnessResolvedPlacement (New-Placement @(@(2, 3), @(4, 5)) 1 '') 2 1 -GameCpus $hostGameCpus
     }
-    Invoke-Case 'control: sibling-free list from the auto plan' '' {
-        $plan = New-Placement 'auto' @(@(2..9), @(16..23))
-        $list = @(Get-HarnessSiblingFreeCpuList -AutoResolved $plan -GameCpus $hostGameCpus)
-        if (($list -join ',') -ne '2,4,6,8,16,18,20,22') { throw "derived list is '$($list -join ',')'" }
+    $goodPlacement = New-Placement @(, @(2, 4, 6, 8))
+    Invoke-Case 'control: 4T one logical CPU per core' '' {
+        Assert-HarnessResolvedPlacement $goodPlacement 1 4 -GameCpus $hostGameCpus
     }
-    $goodPlacement = New-Placement 'explicit' @(, @(2, 4, 6, 8)) @(2, 4, 6, 8)
-    Invoke-Case 'control: resolved 4T sibling-free placement' '' {
-        Assert-HarnessResolvedPlacement $goodPlacement 1 4 -Placement 'sibling-free' -GameCpus $hostGameCpus
+    Invoke-Case '4T with no sibling rule stated' 'does not state one logical CPU per physical core' {
+        Assert-HarnessResolvedPlacement (New-Placement @(, @(2, 4, 6, 8)) 4 '') 1 4 -GameCpus $hostGameCpus
     }
-    $sibling = New-Placement 'explicit' @(, @(2, 3, 4, 6, 8)) @(2, 3, 4, 6, 8)
-    Invoke-Case 'SMT sibling in the explicit list' 'outside the game-core set (3)' {
-        Assert-HarnessResolvedPlacement $sibling 1 4 -Placement 'sibling-free' -GameCpus $hostGameCpus
+    Invoke-Case '4T slot holding SMT siblings' 'outside the game-core set (3,5,7,9)' {
+        Assert-HarnessResolvedPlacement (New-Placement @(, @(2..9))) 1 4 -GameCpus $hostGameCpus
     }
     Invoke-Case 'two logical CPUs on one core' 'logical CPUs on 4 physical cores' {
-        Assert-HarnessResolvedPlacement $sibling 1 4 -Placement 'sibling-free' -GameCpus @(2, 3, 4, 6, 8, 10)
-    }
-    Invoke-Case 'explicit list with no free game core' 'no game core free' {
-        Assert-HarnessResolvedPlacement $goodPlacement 1 4 -Placement 'sibling-free' -GameCpus @(2, 4, 6, 8)
-    }
-    Invoke-Case 'auto plan passed as sibling-free' "expected an explicit sibling-free list" {
-        Assert-HarnessResolvedPlacement $autoPlacement 1 4 -Placement 'sibling-free' -GameCpus $hostGameCpus
+        Assert-HarnessResolvedPlacement (New-Placement @(, @(2, 3, 4, 6, 8))) 1 4 -GameCpus @(2, 3, 4, 6, 8, 10)
     }
     $badPlacement = $goodPlacement | ConvertTo-Json -Depth 8 | ConvertFrom-Json
     $badPlacement.execution.allocation.cores_per_game = 1
     $badPlacement.execution.slots[0].engine_a.physical_core_count = 1
     $badPlacement.execution.slots[0].engine_b.physical_core_count = 1
     Invoke-Case 'underallocated 4T placement' 'cores per game is 1, expected 4' {
-        Assert-HarnessResolvedPlacement $badPlacement 1 4 -Placement 'sibling-free' -GameCpus $hostGameCpus
+        Assert-HarnessResolvedPlacement $badPlacement 1 4 -GameCpus $hostGameCpus
+    }
+    Invoke-Case 'control: ponder, each engine its own core' '' {
+        Assert-HarnessResolvedPlacement (New-Placement @(, @(2, 3)) 1 '' @(, @(4, 5))) 1 1 -GameCpus $hostGameCpus -Ponder
+    }
+    Invoke-Case 'ponder engines sharing a core' 'ponder sides share logical CPUs' {
+        Assert-HarnessResolvedPlacement (New-Placement @(, @(2, 3)) 1 '' @(, @(2, 3))) 1 1 -GameCpus $hostGameCpus -Ponder
+    }
+    Invoke-Case 'ponder plan passed as shared' "expected shared" {
+        Assert-HarnessResolvedPlacement (New-Placement @(, @(2, 3)) 1 '' @(, @(4, 5))) 1 1 -GameCpus $hostGameCpus
     }
 
     $wrongPin = Join-Path $scratch 'wrong-pin.json'
@@ -241,7 +243,7 @@ try {
     }
     Invoke-Case 'control: wrapper dry run' '' { & $wrapper @base | Out-Null }
     # Self-relative scaling: one binary at four threads against itself at
-    # one, and at twice the clock; both resolve sibling-free.
+    # one, and at twice the clock; the four-thread side resolves sibling-free.
     $selfThreads = $base.Clone()
     $selfThreads.EngineB = $armA; $selfThreads.ExpectBench = @($benchA, $benchA)
     $selfThreads.ThreadsB = 4
@@ -251,16 +253,37 @@ try {
         $manifest = Get-ChildItem (Join-Path $repo 'tools\results') -Filter 'colosseum_match_self-threads_*.manifest.txt' |
             Sort-Object LastWriteTime | Select-Object -Last 1
         $text = Get-Content -LiteralPath $manifest.FullName -Raw
-        if ($text -notmatch 'threads:\s+A 1, B 4' -or $text -notmatch 'placement:\s+sibling-free') { throw "manifest does not record it: $($manifest.Name)" }
+        if ($text -notmatch 'threads:\s+A 1, B 4' -or $text -notmatch 'placement:\s+auto.*one-logical-cpu-per-core') { throw "manifest does not record it: $($manifest.Name)" }
     }
     $selfClock = $base.Clone()
     $selfClock.EngineB = $armA; $selfClock.ExpectBench = @($benchA, $benchA)
     $selfClock.BaseMsB = 6000; $selfClock.IncrementMsB = 60
     $selfClock.Dir = Join-Path $scratch 'self-clock'
     Invoke-Case 'control: time odds' '' { & $wrapper @selfClock | Out-Null }
-    $autoThreads = $selfThreads.Clone()
-    $autoThreads.Placement = 'auto'; $autoThreads.Dir = Join-Path $scratch 'auto-threads'
-    Invoke-Case 'auto placement at four threads' 'packs them on SMT siblings' { & $wrapper @autoThreads | Out-Null }
+    $cyclic = $base.Clone()
+    $cyclic.MovesPerPeriod = 40; $cyclic.BaseMs = 10000; $cyclic.IncrementMs = 0
+    $cyclic.Dir = Join-Path $scratch 'cyclic'
+    Invoke-Case 'control: 40 moves in 10 s' '' {
+        & $wrapper @cyclic | Out-Null
+        $manifest = Get-ChildItem (Join-Path $repo 'tools\results') -Filter 'colosseum_match_cyclic_*.manifest.txt' |
+            Sort-Object LastWriteTime | Select-Object -Last 1
+        if ((Get-Content -LiteralPath $manifest.FullName -Raw) -notmatch 'time_control:\s+40 moves in 10000\+0 ms') {
+            throw "manifest does not record the cyclic control: $($manifest.Name)"
+        }
+    }
+    $ponder = $base.Clone()
+    $ponder.Ponder = $true; $ponder.Dir = Join-Path $scratch 'ponder'
+    Invoke-Case 'control: ponder match' '' { & $wrapper @ponder | Out-Null }
+    $ponderCyclic = $cyclic.Clone()
+    $ponderCyclic.Ponder = $true; $ponderCyclic.Dir = Join-Path $scratch 'ponder-cyclic'
+    Invoke-Case 'ponder under a cyclic control' 'needs base and increment clocks' { & $wrapper @ponderCyclic | Out-Null }
+    # A directory the runner would refuse to resume (another configuration).
+    $refusedDir = Join-Path $scratch 'refused'
+    New-Item -ItemType Directory -Path $refusedDir | Out-Null
+    '{"master_seed": 7}' | Set-Content -LiteralPath (Join-Path $refusedDir 'resolved-config.json')
+    $refused = $base.Clone()
+    $refused.Dir = $refusedDir
+    Invoke-Case 'run directory the runner refuses' 'Colosseum would refuse' { & $wrapper @refused | Out-Null }
     $nullOdds = $base.Clone()
     $nullOdds.Mode = 'calibrate'; $nullOdds.EngineB = $armA; $nullOdds.ThreadsB = 4
     $nullOdds.Dir = Join-Path $scratch 'null-odds'

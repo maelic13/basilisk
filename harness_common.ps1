@@ -1,6 +1,5 @@
-# Shared preflight for clock-based fastchess harnesses.
+# Shared preflight for the Colosseum harness and the speed and profiling tools.
 
-$script:MinimumAffinityFastchessVersion = [version]"1.7.0"
 $script:HarnessIsWindows = [Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT
 # This file lives at the repo root and is dot-sourced from tools\*.ps1, so
 # $PSScriptRoot here is always the repo root regardless of the caller.
@@ -107,44 +106,6 @@ namespace BasiliskHarness {
         ForEach-Object { [pscustomobject]@{ Cpu = $_; EfficiencyClass = 0 } })
 }
 
-function Get-FastchessVersion {
-    param([Parameter(Mandatory)][string]$Path)
-
-    if (-not (Test-Path -LiteralPath $Path)) {
-        throw "fastchess not found: $Path"
-    }
-
-    $line = (& $Path --version 2>&1 | Select-Object -First 1)
-    if (-not $line) {
-        throw "Could not query fastchess version at '$Path'."
-    }
-
-    $match = [regex]::Match("$line", '(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)')
-    if (-not $match.Success) {
-        throw "Unrecognized fastchess version string: '$line'."
-    }
-
-    [pscustomobject]@{
-        Text    = "$line".Trim()
-        Version = [version]::new(
-            [int]$match.Groups['major'].Value,
-            [int]$match.Groups['minor'].Value,
-            [int]$match.Groups['patch'].Value)
-    }
-}
-
-function Assert-AffinityFastchess {
-    param([Parameter(Mandatory)][string]$Path)
-
-    $info = Get-FastchessVersion -Path $Path
-    if ($script:HarnessIsWindows -and $info.Version -lt $script:MinimumAffinityFastchessVersion) {
-        throw "fastchess $($info.Version) is too old for reliable Windows affinity. " +
-              "Version 1.7.0 contains the process-affinity fix; run tools/setup_tools.ps1 " +
-              "to install the pinned runner. Found: $($info.Text)"
-    }
-    $info
-}
-
 function Get-PhysicalCoreCount {
     $count = @(Get-HarnessPhysicalCpus).Count
     if (-not $count -or $count -lt 1) { $count = 1 }
@@ -213,48 +174,6 @@ function Resolve-HarnessConcurrency {
     }
 }
 
-function Get-HarnessAffinityCpuList {
-    param([Parameter(Mandatory)][int]$Concurrency, [int]$ThreadsPerGame = 1)
-
-    $cores = @(Get-HarnessGameCpus)
-    $needed = $Concurrency * $ThreadsPerGame
-    if ($needed -gt $cores.Count) {
-        throw "Concurrency $Concurrency x Threads $ThreadsPerGame = $needed exceeds $($cores.Count) game cores (physical cores except CPU 0)."
-    }
-    (($cores | Select-Object -First $needed).Cpu -join ',')
-}
-
-function Get-HarnessSiblingFreeCpuList {
-    <#
-        The explicit placement list for a multi-thread run: Colosseum's own
-        automatic slots (which keep a slot inside one cache domain and leave a
-        core of headroom), each cut to one logical CPU per physical core, the
-        game-core set's. An automatic slot holds both SMT siblings of its
-        cores, and Windows packs a four-thread engine onto two or three cores'
-        siblings inside it, where a thread keeps about 0.63 of its work
-        (Rarog RAR-P54, RAR-M82: 2.65 times one thread packed, 4.03
-        sibling-free).
-    #>
-    param(
-        [Parameter(Mandatory)][object]$AutoResolved,
-        [int[]]$GameCpus = @()
-    )
-
-    if ("$($AutoResolved.execution.placement_policy.mode)" -ne 'auto') {
-        throw 'the sibling-free list is derived from an automatic plan'
-    }
-    if (-not $GameCpus.Count) { $GameCpus = @(Get-HarnessGameCpus | ForEach-Object { [int]$_.Cpu }) }
-    $list = [System.Collections.Generic.List[int]]::new()
-    foreach ($slot in @($AutoResolved.execution.slots)) {
-        foreach ($cpu in @($slot.engine_a.allocation.cpus)) {
-            if ([int]$cpu.group -ne 0) { throw 'an explicit placement list names group-0 logical CPUs only' }
-            if ($GameCpus -contains [int]$cpu.number) { $list.Add([int]$cpu.number) }
-        }
-    }
-    if (-not $list.Count) { throw 'the automatic plan holds no game core' }
-    @($list)
-}
-
 function Get-HarnessSiblingPairCpuList {
     <#
         The explicit list for a sibling-paired one-thread run (B.5.7): the
@@ -295,18 +214,23 @@ function Get-HarnessSiblingPairCpuList {
 function Assert-HarnessResolvedPlacement {
     <#
         Verify that a non-ponder match received one physical core per engine
-        thread. A one-thread run uses automatic placement with a core of
-        headroom; a multi-thread run names its game cores explicitly, one
-        logical CPU per physical core (Get-HarnessSiblingFreeCpuList), with
-        a game core left free.
+        thread, under automatic placement with a core of headroom. Since
+        colosseum-cli 0.6.0 an automatic slot for a multi-thread engine holds
+        one logical CPU of each of its physical cores and no SMT sibling, and
+        the resolved policy says so; before it, an automatic slot held both
+        siblings and Windows packed a four-thread engine onto them, where a
+        thread keeps about 0.63 of its work (Rarog RAR-P54, RAR-M82: 2.65
+        times one thread packed, 4.03 sibling-free). The sibling-paired
+        one-thread form (B.5.7) needs the prototype runner's explicit list.
     #>
     param(
         [Parameter(Mandatory)][object]$Resolved,
         [Parameter(Mandatory)][int]$ExpectedConcurrency,
         [Parameter(Mandatory)][int]$ThreadsPerGame,
-        [ValidateSet('auto', 'sibling-free', 'siblings')][string]$Placement = 'auto',
+        [ValidateSet('auto', 'siblings')][string]$Placement = 'auto',
         [int[]]$GameCpus = @(),
-        [int[]]$ExpectedCpus = @()
+        [int[]]$ExpectedCpus = @(),
+        [switch]$Ponder
     )
 
     if ([int]$Resolved.execution.concurrency -ne $ExpectedConcurrency) {
@@ -314,15 +238,25 @@ function Assert-HarnessResolvedPlacement {
     }
     $policy = $Resolved.execution.placement_policy
     if ($Placement -eq 'auto') {
-        if ($ThreadsPerGame -gt 1) {
-            throw ("placement is auto for Threads=$ThreadsPerGame; an automatic slot holds both SMT siblings " +
-                "of its cores and Windows packs the threads on them, so a multi-thread run is sibling-free")
-        }
         if ("$($policy.mode)" -ne 'auto') {
             throw 'placement is not auto'
         }
         if ([int]$policy.headroom_physical_cores -lt 1) {
             throw 'placement leaves no physical-core headroom'
+        }
+        if ($ThreadsPerGame -gt 1 -and "$($policy.siblings)" -ne 'one-logical-cpu-per-core') {
+            throw ("placement for Threads=$ThreadsPerGame does not state one logical CPU per physical core; " +
+                "an automatic slot with both SMT siblings lets Windows pack the threads on them")
+        }
+        if ($ThreadsPerGame -gt 1) {
+            if (-not $GameCpus.Count) { $GameCpus = @(Get-HarnessGameCpus | ForEach-Object { [int]$_.Cpu }) }
+            $slotCpus = @($Resolved.execution.slots | ForEach-Object { $_.engine_a.allocation.cpus } |
+                ForEach-Object { [int]$_.group * 64 + [int]$_.number })
+            $notGame = @($slotCpus | Where-Object { $GameCpus -notcontains $_ })
+            if ($notGame.Count) {
+                throw ("a multi-thread slot holds logical CPUs outside the game-core set (" + ($notGame -join ',') +
+                    "): one logical CPU per physical core, never CPU 0, no SMT sibling")
+            }
         }
     } elseif ($Placement -eq 'siblings') {
         if ($ThreadsPerGame -ne 1) { throw "a sibling-paired run is one thread per engine, not $ThreadsPerGame" }
@@ -339,24 +273,16 @@ function Assert-HarnessResolvedPlacement {
             throw "explicit placement lists ($($listed -join ',')), expected the sibling pairs ($($expected -join ','))"
         }
         if ($listed -contains 0) { throw 'explicit placement lists CPU 0' }
-    } else {
-        if ("$($policy.mode)" -ne 'explicit') {
-            throw "placement is '$($policy.mode)', expected an explicit sibling-free list"
-        }
-        if (-not $GameCpus.Count) { $GameCpus = @(Get-HarnessGameCpus | ForEach-Object { [int]$_.Cpu }) }
-        $listed = @($policy.cpus | ForEach-Object { [int]$_.group * 64 + [int]$_.number } | Sort-Object -Unique)
-        $notGame = @($listed | Where-Object { $GameCpus -notcontains $_ })
-        if ($notGame.Count) {
-            throw ("explicit placement names logical CPUs outside the game-core set (" + ($notGame -join ',') +
-                "): one logical CPU per physical core, never CPU 0, no SMT sibling")
-        }
-        $slotCpus = @($Resolved.execution.slots | ForEach-Object { $_.engine_a.allocation.cpus } |
-            ForEach-Object { [int]$_.group * 64 + [int]$_.number })
-        if (-not @($GameCpus | Where-Object { $slotCpus -notcontains $_ }).Count) {
-            throw 'explicit placement leaves no game core free as headroom'
-        }
     }
-    if ($Placement -ne 'siblings') {
+    if ($Ponder) {
+        # Pondering engines search at once, so each holds cores of its own.
+        if ("$($Resolved.execution.allocation.mode)" -ne 'per-engine') {
+            throw "allocation mode is '$($Resolved.execution.allocation.mode)', expected per-engine for a ponder run"
+        }
+        if ([int]$Resolved.execution.allocation.cores_per_engine -ne $ThreadsPerGame) {
+            throw "cores per engine is $($Resolved.execution.allocation.cores_per_engine), expected $ThreadsPerGame for Threads=$ThreadsPerGame"
+        }
+    } elseif ($Placement -ne 'siblings') {
         if ("$($Resolved.execution.allocation.mode)" -ne 'shared') {
             throw "allocation mode is '$($Resolved.execution.allocation.mode)', expected shared"
         }
@@ -383,8 +309,8 @@ function Assert-HarnessResolvedPlacement {
                 throw "slot $($slot.slot_index) $side has $($allocation.physical_core_count) physical cores, expected $ThreadsPerGame"
             }
             $logical = @($allocation.allocation.cpus).Count
-            if ($Placement -eq 'sibling-free' -and $logical -ne $ThreadsPerGame) {
-                throw "slot $($slot.slot_index) $side has $logical logical CPUs on $ThreadsPerGame physical cores; a sibling-free slot has one per core"
+            if ($Placement -eq 'auto' -and $ThreadsPerGame -gt 1 -and $logical -ne $ThreadsPerGame) {
+                throw "slot $($slot.slot_index) $side has $logical logical CPUs on $ThreadsPerGame physical cores; a multi-thread slot has one per core"
             }
             if ($Placement -eq 'siblings' -and $logical -ne 1) {
                 throw "slot $($slot.slot_index) $side has $logical logical CPUs; a sibling-paired slot has one"
@@ -392,7 +318,12 @@ function Assert-HarnessResolvedPlacement {
         }
         $aCpus = @($slot.engine_a.allocation.cpus | ForEach-Object { "$($_.group):$($_.number)" })
         $bCpus = @($slot.engine_b.allocation.cpus | ForEach-Object { "$($_.group):$($_.number)" })
-        if (($aCpus -join ',') -ne ($bCpus -join ',')) {
+        if ($Ponder) {
+            if (@($aCpus | Where-Object { $bCpus -contains $_ }).Count) {
+                throw "slot $($slot.slot_index) ponder sides share logical CPUs"
+            }
+            $aCpus = @($aCpus) + @($bCpus)
+        } elseif (($aCpus -join ',') -ne ($bCpus -join ',')) {
             throw "slot $($slot.slot_index) sides do not share the same non-ponder CPU set"
         }
         foreach ($cpu in $aCpus) {
@@ -625,40 +556,23 @@ function Get-HarnessBusyProcess {
     })
 }
 
-# Host load from the kernel's own counters (GetSystemTimes: idle, kernel and
-# user time summed over every logical CPU, read in one call). WMI's
-# Win32_PerfRawData_PerfOS_Processor is not used: its idle counter and its
-# timestamp are not sampled together, so over a 2 s window it reported 1.6 to
-# 2.7 s of idle time and a load of -35% to +23% on a host at 0-1% (2026-10-29),
-# refusing quiet hosts as busy.
+# Host load, read by the pinned runner's `host-load` over each logical CPU in
+# 500 ms intervals; the whole host's figure is the mean of the CPUs' means.
+# The runner is checked against its pin first, so the figure is the same
+# instrument's that each run records for its own game CPUs.
 function Get-HarnessHostBusyPercent {
-    param([double]$WindowSeconds = 2.0, [double]$SettleSeconds = 1.0)
-    if (-not $script:HarnessIsWindows) { return $null }
-    if (-not ('Harness.Kernel32' -as [type])) {
-        Add-Type -Namespace Harness -Name Kernel32 -MemberDefinition @'
-[DllImport("kernel32.dll", SetLastError = true)]
-public static extern bool GetSystemTimes(out long idle, out long kernel, out long user);
-'@
-    }
-    $read = {
-        $idle = 0L; $kernel = 0L; $user = 0L
-        if (-not [Harness.Kernel32]::GetSystemTimes([ref]$idle, [ref]$kernel, [ref]$user)) { return $null }
-        [pscustomobject]@{
-            Idle = [double]$idle
-            Total = [double]($kernel + $user)    # kernel time includes idle time
-            Self = (Get-Process -Id $PID).TotalProcessorTime.TotalSeconds
-        }
-    }
-    Start-Sleep -Milliseconds ([int](1000 * $SettleSeconds))
-    $first = & $read
-    Start-Sleep -Milliseconds ([int](1000 * $WindowSeconds))
-    $second = & $read
-    if (-not $first -or -not $second) { return $null }
-    $total = $second.Total - $first.Total
-    if ($total -le 0) { return $null }
-    $busy = 100.0 * (1.0 - ($second.Idle - $first.Idle) / $total)
-    $self = 100.0 * 1e7 * ($second.Self - $first.Self) / $total
-    [Math]::Max(0.0, $busy - $self)
+    param(
+        [double]$WindowSeconds = 3.0,
+        [string]$CliPath = (Join-Path $PSScriptRoot 'tools\bin\colosseum-cli.exe'),
+        [string]$PinPath = (Join-Path $PSScriptRoot 'tools\colosseum\colosseum.pin.json')
+    )
+    $cli = Assert-ColosseumCli -Path $CliPath -PinPath $PinPath
+    $window = [string]::Format([Globalization.CultureInfo]::InvariantCulture, '{0}', $WindowSeconds)
+    $text = & $cli.Path host-load --json --window $window 2>$null
+    if ($LASTEXITCODE -ne 0) { throw "colosseum-cli host-load failed (exit $LASTEXITCODE)." }
+    $cpus = @((($text -join "`n") | ConvertFrom-Json).report.cpus)
+    if (-not $cpus.Count) { throw 'colosseum-cli host-load reported no CPU.' }
+    100.0 * ($cpus | ForEach-Object { [double]$_.mean } | Measure-Object -Average).Average
 }
 
 function Assert-HarnessHostIdle {
@@ -868,26 +782,4 @@ function Assert-ColosseumGauntletFaults {
         }
     }
     $accepted.ToArray()
-}
-
-function Test-HarnessFiniteNumber {
-    <#
-        True only for a plain finite decimal. fastchess prints 'inf' / 'nan' for
-        an estimate or an error term when the sample is too small or degenerate
-        (a clean sweep reports "nElo: inf +/- nan"), and casting those to
-        [double] yields values that silently poison any comparison they enter.
-    #>
-    param([string]$Value)
-    return ("$Value".Trim() -match '^[+-]?\d+(\.\d+)?$')
-}
-
-function Assert-NoAffinityFailure {
-    param([Parameter(Mandatory)][string]$LogPath)
-
-    $failure = Select-String -LiteralPath $LogPath `
-        -Pattern '(?i)(failed to set cpu affinity|no cores available)' `
-        -ErrorAction SilentlyContinue
-    if ($failure) {
-        throw "fastchess reported an affinity failure; the match is invalid. See '$LogPath'."
-    }
 }

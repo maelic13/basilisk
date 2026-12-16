@@ -21,9 +21,17 @@ Modes:
             move scored by the judge: an error the deeper searches mend is a
             matter of depth (the clock), one that stays is the evaluation's
 
-Clock: rebuilt from the TimeControl header and each move's `t=` annotation
-(Colosseum's `{s= d= t= n=}` comments): the increment is added after each
-move. A source without annotations has no clock cells and no re-search.
+Clock: each move's `c=` where Colosseum 0.6.0 on wrote it, else rebuilt from
+the control and each move's `t=` annotation (Colosseum's `{s= d= t= n=}`
+comments), the increment added after each move; the control is the
+TimeControl tag in either Colosseum form or the WhiteTimeControl and
+BlackTimeControl pair. A side on a fixed time a move, nodes or depth has no
+clock and its moves are in the unknown band, as is every move of a game whose
+control cannot be read. A period control (`40/10`) is refused: its clock is
+refilled every period, so a share of the base clock is no band of it. A
+`c=` more than a millisecond from the rebuilt clock is kept in the record's
+`clock_disagreements`. A source without annotations has no clock cells and no
+re-search.
 
 Usage:
   python tools/diag/loss_by_cell.py judge --pgn P --source NAME --ours REGEX \
@@ -50,13 +58,14 @@ import time
 import chess
 import chess.pgn
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from replay_games import FORFEIT, disagreements, game_control, trace_clocks  # noqa: E402
+
 CAP = 300                 # a loss is counted up to this many cp
 ERROR = 50                # a move losing this much or more is an error
 CLASS_EDGE = 50           # defending at -50 or below, ahead at +50 or above
 MATE = 10000              # a mate in n scores MATE - n
 ANNOTATION = re.compile(r"\b([sdtn])=(-?\d+)(?:ms)?")
-TC_SIMPLE = re.compile(r"^(\d+(?:\.\d+)?)\+(\d+(?:\.\d+)?)$")
-TC_SIDES = re.compile(r"white (\d+)ms\+(\d+)ms; black (\d+)ms\+(\d+)ms")
 
 
 # ---- Scores and cells --------------------------------------------------------
@@ -94,38 +103,37 @@ def material_band(men: int) -> str:
     return "24+" if men >= 24 else "16-23" if men >= 16 else "10-15" if men >= 10 else "<=9"
 
 
-def time_control(headers) -> tuple[int, int, int, int] | None:
-    """(white base, white increment, black base, black increment) in ms."""
-    tc = headers.get("TimeControl", "")
-    m = TC_SIDES.search(tc)
-    if m:
-        return tuple(int(x) for x in m.groups())  # type: ignore[return-value]
-    m = TC_SIMPLE.match(tc.strip())
-    if m:
-        base, inc = round(float(m.group(1)) * 1000), round(float(m.group(2)) * 1000)
-        return base, inc, base, inc
-    return None
+def time_control(headers) -> dict | None:
+    """Both sides' controls (replay_games.SideControl), or None when the
+    game's control cannot be read: such a game has no clock cells."""
+    try:
+        return game_control(headers)
+    except ValueError:
+        return None
 
 
 def parse_annotation(comment: str) -> dict | None:
-    fields = {k: int(v) for k, v in ANNOTATION.findall(comment or "")}
+    """A move's own s, d, t and n; a forfeit's comment, which python-chess
+    joins to the last move's, is not the move's."""
+    text = comment or ""
+    if match := FORFEIT.search(text):
+        text = text[:match.start()]
+    fields = {k: int(v) for k, v in ANNOTATION.findall(text)}
     return fields if "t" in fields else None
 
 
-def clocks(meta: list[dict | None], first_white: bool,
-           tc: tuple[int, int, int, int] | None) -> list[int | None]:
-    """Each mover's clock before its move, in ms (None without annotations)."""
-    if tc is None or any(m is None for m in meta):
-        return [None] * len(meta)
-    left = {True: tc[0], False: tc[2]}
-    inc = {True: tc[1], False: tc[3]}
-    out = []
-    white = first_white
-    for m in meta:
-        out.append(left[white])
-        left[white] += inc[white] - m["t"]  # type: ignore[index]
-        white = not white
-    return out
+def clocks(game, meta: list[dict | None], controls: dict | None) -> tuple[list[int | None], list[dict]]:
+    """Each mover's clock before its move, in ms (None without annotations,
+    or for a side with no clock), and the moves whose c= disagrees with the
+    rebuilt clock."""
+    if controls is None or any(m is None for m in meta):
+        return [None] * len(meta), []
+    for control in controls.values():
+        if control.kind == "clock" and control.moves is not None:
+            raise ValueError(f"game {game.headers.get('Round', '?')}: a period control has no clock band; "
+                             "the bands are shares of a base clock that is never refilled")
+    trace = trace_clocks(game, controls)
+    return [row["before"] for row in trace], disagreements(trace)
 
 
 # ---- Games -------------------------------------------------------------------
@@ -163,14 +171,17 @@ def game_record(source: str, index: int, game) -> dict:
         moves.append(node.move.uci())
         meta.append(parse_annotation(node.comment))
         board.push(node.move)
-    tc = time_control(game.headers)
+    controls = time_control(game.headers)
     first_white = game.board().turn == chess.WHITE
+    clock_ms, disagreeing = clocks(game, meta, controls)
+    base_ms = None if controls is None else [
+        controls[side].base_ms if controls[side].kind == "clock" and controls[side].moves is None else None
+        for side in (chess.WHITE, chess.BLACK)]
     return {"source": source, "index": index, "white": game.headers.get("White", "?"),
             "black": game.headers.get("Black", "?"), "result": game.headers.get("Result", "*"),
             "termination": game.headers.get("Termination", ""), "fen": fen, "moves": moves,
             "meta": meta, "men": men, "first_white": first_white,
-            "base_ms": None if tc is None else [tc[0], tc[2]],
-            "clock_ms": clocks(meta, first_white, tc)}
+            "base_ms": base_ms, "clock_ms": clock_ms, "clock_disagreements": disagreeing}
 
 
 # ---- UCI engines -------------------------------------------------------------

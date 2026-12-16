@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Sample FEN positions into a fastchess EPD opening book.
+Sample FEN positions into an EPD opening book for self-play datagen.
 
 This is intended for the post-SF-label path: use Beast/database FENs only as
 diverse start positions, then let Basilisk self-play produce the labels. By

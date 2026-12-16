@@ -1,17 +1,33 @@
 #!/usr/bin/env python3
-"""Read fastchess PGN move comments under cyclic (movestogo) time controls.
+"""Read PGN move comments under cyclic (movestogo) time controls.
 
-From fastchess PGN move comments (`<score>/<depth> <elapsed>s` and optional
-`tl=` / `latency=`) plus PGN headers (`TimeControl`, `Termination`, `Result`),
-without running any engine. Reports per-engine and combined summaries of:
+Two writers' PGNs are read, the form decided game by game from its move
+comments, so a file may hold both and a resumed run's games each read right:
 
-- time losses (from `[Termination "time forfeit"]` and `loses on time` move
-  comments, cross-checked against any companion fastchess console log);
+- fastchess: `<score>/<depth> <elapsed>s` with optional `tl=` (time left) and
+  `latency=`, under a `TimeControl` such as `40/10` (cute-chess stages and
+  `m:ss` accepted, the first stage read);
+- Colosseum 0.6.0 on: `{s= d= t=<ms>ms h=<ms>ms n= c=<ms>ms}`, where `c=` is
+  the mover's clock after the move (increment and, at a period's end, the next
+  period's time included) and `h=` the harness overhead, read where fastchess
+  gives latency; the control is `TimeControl` (`40/10`, `40/10+0.1`) or the
+  `WhiteTimeControl`/`BlackTimeControl` pair when the sides differ. Without
+  `c=` the clock is rebuilt from `t=`; a `c=` more than a millisecond from the
+  clock rebuilt from the previous one is listed in `clock_disagreements`.
+
+Headers `Termination` and `Result` are read too; no engine runs. Reports
+per-engine and combined summaries of:
+
+- time losses: `[Termination "time forfeit"]` (both writers; the loser is
+  the side the `Result` scores against), fastchess's `loses on time` move
+  comments and Colosseum's `{forfeit ...}` comment, which follows the last move
+  played; cross-checked against any companion fastchess console log;
 - the clock left at each period's last move (`movestogo == 1`, pre-refill):
   median, minimum, 5th percentile, and counts under 20 ms / 50 ms;
 - the share of moves past three shares (`spent > 3 * clock_before / mtg`,
   reported over all positive-clock moves and over `mtg >= 4` eligible moves,
-  alongside the nominal `3 * period_ms / period_moves` cross-check).
+  alongside the nominal `3 * period_ms / period_moves` cross-check);
+- the latency (fastchess `latency=`, Colosseum `h=`).
 
 Each move's side is taken strictly from the chess board (`board.turn`), never
 from ply parity, because UHO openings frequently start with Black to move.
@@ -36,6 +52,9 @@ try:
     import chess.pgn
 except ImportError:  # pragma: no cover
     sys.exit("python-chess is required: pip install chess")
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from replay_games import C_TOLERANCE_MS, FORFEIT, game_control, move_fields  # noqa: E402
 
 
 class Refused(Exception):
@@ -177,6 +196,51 @@ def parse_fastchess_comment(comment: str) -> dict:
     }
 
 
+FORM_FASTCHESS = "fastchess"
+FORM_COLOSSEUM = "colosseum"
+COLOSSEUM_TIME_RE = re.compile(r"(?:^|\s)t=\d+ms(?:\s|$)")
+
+
+def comment_form(game: chess.pgn.Game) -> str:
+    """Which writer's comments a game holds, from its first timed move: a
+    Colosseum `t=<ms>ms` field or fastchess's `<score>/<depth> <sec>s`. A game
+    with neither has no timed move and reads as fastchess, adding nothing."""
+    for node in game.mainline():
+        text = node.comment or ""
+        if COLOSSEUM_TIME_RE.search(text):
+            return FORM_COLOSSEUM
+        if SCORE_TIME_RE.search(text):
+            return FORM_FASTCHESS
+    return FORM_FASTCHESS
+
+
+def game_cyclic_control(headers, form: str, tc_override: str | None) -> tuple[str, dict]:
+    """The control's label and each side's (period_moves, period_ms, inc_ms).
+
+    A fastchess game reads `TimeControl` (or the override) as cute-chess does.
+    A Colosseum game reads it as Colosseum writes it, the per-side pair
+    included; each side must be on a period control."""
+    if form == FORM_FASTCHESS:
+        tc_str = tc_override or headers.get("TimeControl", "")
+        control = parse_cyclic_control(tc_str)
+        return tc_str, {chess.WHITE: control, chess.BLACK: control}
+    source = {"TimeControl": tc_override} if tc_override else headers
+    try:
+        controls = game_control(source)
+    except ValueError as error:
+        raise Refused(str(error)) from error
+    if tc_override or "TimeControl" in source:
+        tc_str = source["TimeControl"]
+    else:
+        tc_str = f"white {source['WhiteTimeControl']}; black {source['BlackTimeControl']}"
+    out = {}
+    for side, control in controls.items():
+        if control.kind != "clock" or control.moves is None:
+            raise Refused(f"TimeControl {tc_str!r} is not cyclic for {'white' if side else 'black'}.")
+        out[side] = (control.moves, float(control.base_ms), float(control.inc_ms))
+    return tc_str, out
+
+
 # Moves-to-go bands of the spending profile, from the period's start to its
 # last move: the mean of time spent over the even share (clock / mtg) per band.
 # A budget that spends the even share reads 1 in every band; one that takes
@@ -288,24 +352,28 @@ def _summarize_bucket(b: dict) -> dict:
 
 
 def read_pgn(handle, tc_override: str | None = None) -> dict:
-    """Parse all games from a fastchess PGN stream and compute cyclic-clock metrics."""
+    """Parse all games from a fastchess or Colosseum PGN stream and compute cyclic-clock metrics."""
     engines: dict[str, dict] = collections.defaultdict(_new_bucket)
     combined = _new_bucket()
     time_losses_detail: list[dict] = []
     other_faults_detail: list[dict] = []
     games = 0
     controls_seen: set[str] = set()
+    forms_seen: set[str] = set()
+    clock_disagreements: list[dict] = []
     period_moves_seen: set[int] = set()
     period_ms_seen: set[float] = set()
 
     while (game := chess.pgn.read_game(handle)) is not None:
         games += 1
         headers = game.headers
-        tc_str = tc_override or headers.get("TimeControl", "")
-        period_moves, period_ms, inc_ms = parse_cyclic_control(tc_str)
+        form = comment_form(game)
+        forms_seen.add(form)
+        tc_str, control = game_cyclic_control(headers, form, tc_override)
         controls_seen.add(tc_str)
-        period_moves_seen.add(period_moves)
-        period_ms_seen.add(period_ms)
+        for period_moves, period_ms, _ in control.values():
+            period_moves_seen.add(period_moves)
+            period_ms_seen.add(period_ms)
 
         names = {
             chess.WHITE: headers.get("White", "White"),
@@ -318,27 +386,44 @@ def read_pgn(handle, tc_override: str | None = None) -> dict:
         }
 
         moves_played = {chess.WHITE: 0, chess.BLACK: 0}
-        clock_ms = {chess.WHITE: period_ms, chess.BLACK: period_ms}
+        clock_ms = {side: control[side][1] for side in (chess.WHITE, chess.BLACK)}
         last_move_info: dict[bool, dict] = {}
         comment_forfeit_side: bool | None = None
         comment_other_faults: list[tuple[bool, str]] = []
 
         board = game.board()
+        # A Colosseum search that lost on time before any move was played
+        # leaves its forfeit comment on the game itself.
+        if form == FORM_COLOSSEUM and FORFEIT.search(game.comment or ""):
+            comment_forfeit_side = board.turn
         for node in game.mainline():
             side = board.turn
-            parsed = parse_fastchess_comment(node.comment or "")
-            if parsed["time_forfeit"]:
-                if parsed["forfeit_color"] == "white":
-                    comment_forfeit_side = chess.WHITE
-                elif parsed["forfeit_color"] == "black":
-                    comment_forfeit_side = chess.BLACK
-                else:
-                    comment_forfeit_side = side
-            if parsed["other_fault"]:
-                comment_other_faults.append((side, parsed["other_fault"]))
-
-            if not parsed["is_book"] and parsed["elapsed_ms"] is not None:
+            if form == FORM_COLOSSEUM:
+                fields = move_fields(node.comment)
+                if "forfeit" in fields:
+                    # The forfeit comment follows the last move played, so the
+                    # side that forfeited is the one to move after it.
+                    comment_forfeit_side = not side
+                timed = not fields.get("book") and "t" in fields
+                elapsed_ms = float(fields["t"]) if timed else None
+                latency_ms = float(fields["h"]) if "h" in fields else None
+            else:
+                parsed = parse_fastchess_comment(node.comment or "")
+                if parsed["time_forfeit"]:
+                    if parsed["forfeit_color"] == "white":
+                        comment_forfeit_side = chess.WHITE
+                    elif parsed["forfeit_color"] == "black":
+                        comment_forfeit_side = chess.BLACK
+                    else:
+                        comment_forfeit_side = side
+                if parsed["other_fault"]:
+                    comment_other_faults.append((side, parsed["other_fault"]))
+                timed = not parsed["is_book"] and parsed["elapsed_ms"] is not None
                 elapsed_ms = parsed["elapsed_ms"]
+                latency_ms = parsed["latency_ms"]
+
+            if timed:
+                period_moves, period_ms, inc_ms = control[side]
                 moves_played[side] += 1
                 m_idx = moves_played[side]
                 move_in_period = (m_idx - 1) % period_moves + 1
@@ -346,8 +431,29 @@ def read_pgn(handle, tc_override: str | None = None) -> dict:
                 clock_before = clock_ms[side]
                 recon_after = clock_before - elapsed_ms
 
-                tl_ms = parsed["tl_ms"]
-                if tl_ms is not None:
+                if form == FORM_COLOSSEUM:
+                    # Colosseum charges max(0, clock - spent), then credits the
+                    # increment and, at a period's end, the next period's time;
+                    # c= is that clock. The time left at the period's end is
+                    # the clock before both credits.
+                    recon_after = max(0.0, recon_after)
+                    refill = period_ms if mtg == 1 else 0.0
+                    rebuilt = recon_after + inc_ms + refill
+                    written = fields.get("c")
+                    if written is not None:
+                        src = "harness_clock"
+                        next_clock = float(written)
+                        after_pre_refill = next_clock - inc_ms - refill
+                        if abs(next_clock - rebuilt) > C_TOLERANCE_MS:
+                            clock_disagreements.append({
+                                "game": games, "round": headers.get("Round"), "engine": names[side],
+                                "ply": board.ply(), "c_ms": written, "rebuilt_ms": round(rebuilt, 3)})
+                    else:
+                        src = "reconstructed"
+                        after_pre_refill = recon_after
+                        next_clock = rebuilt
+                elif parsed["tl_ms"] is not None:
+                    tl_ms = parsed["tl_ms"]
                     src = "timeleft"
                     if mtg > 1:
                         after_pre_refill = tl_ms
@@ -396,8 +502,8 @@ def read_pgn(handle, tc_override: str | None = None) -> dict:
                         bucket["past_3x_nominal_share"] += 1
                     if mtg == 1:
                         bucket["period_end_clocks_ms"].append(after_pre_refill)
-                    if parsed["latency_ms"] is not None:
-                        bucket["latencies_ms"].append(parsed["latency_ms"])
+                    if latency_ms is not None:
+                        bucket["latencies_ms"].append(latency_ms)
 
             board.push(node.move)
 
@@ -459,7 +565,10 @@ def read_pgn(handle, tc_override: str | None = None) -> dict:
                     }
                 )
 
-        if termination in {"illegal move", "unterminated"} or "disconnect" in termination or "stall" in termination:
+        # Colosseum writes "abandoned" for a crash or an aborted game and
+        # "rules infraction" for an illegal move.
+        if termination in {"illegal move", "unterminated", "abandoned", "rules infraction"} \
+                or "disconnect" in termination or "stall" in termination:
             fault_side = chess.BLACK if result == "1-0" else chess.WHITE if result == "0-1" else None
             combined["other_faults"] += 1
             if fault_side is not None:
@@ -490,6 +599,7 @@ def read_pgn(handle, tc_override: str | None = None) -> dict:
 
     return {
         "games": games,
+        "formats": sorted(forms_seen),
         "time_controls": sorted(controls_seen),
         "period_moves": sorted(period_moves_seen),
         "period_ms": sorted(period_ms_seen),
@@ -497,6 +607,7 @@ def read_pgn(handle, tc_override: str | None = None) -> dict:
         "engines": {name: _summarize_bucket(bucket) for name, bucket in sorted(engines.items())},
         "time_losses_detail": time_losses_detail,
         "other_faults_detail": other_faults_detail,
+        "clock_disagreements": clock_disagreements,
     }
 
 
@@ -558,7 +669,8 @@ def _fmt(val: float | None, spec: str) -> str:
 def markdown(report: dict) -> str:
     c = report["combined"]
     lines = [
-        f"{report['source']}: {report['games']} games, TC {', '.join(report['time_controls'])}",
+        f"{report['source']}: {report['games']} games, TC {', '.join(report['time_controls'])}"
+        f", comments {', '.join(report['formats'])}",
         "",
         "| Bucket | Moves | Time losses | Period ends | End median (ms) | End min (ms) | <20ms | >3x even share | >3x (mtg>=4) | >3x nominal |",
         "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
@@ -597,6 +709,13 @@ def markdown(report: dict) -> str:
         lines.append(
             f"\nLatency (ms): n={lat['count']:,}, median={lat['median_ms']:.1f}, "
             f"p95={lat['p95_ms']:.1f}, max={lat['max_ms']:.1f}"
+        )
+    if report["clock_disagreements"]:
+        first = report["clock_disagreements"][0]
+        lines.append(
+            f"\nClock disagreements: {len(report['clock_disagreements'])} moves whose c= differs from the "
+            f"rebuilt clock by more than {C_TOLERANCE_MS} ms; the first in game {first['game']} at ply "
+            f"{first['ply']}: c={first['c_ms']} ms, rebuilt {first['rebuilt_ms']} ms"
         )
     if report["log_check"] is not None:
         lc = report["log_check"]

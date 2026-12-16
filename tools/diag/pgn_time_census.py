@@ -5,13 +5,18 @@ From the PGN's own `s=` and `t=` comments; no engine runs. Per engine:
 
 - by score band (won at 300 or more, lost at -300 or less, even between, the mover's
   own score): the moves, the mean time a move, and the moves that spent half the
-  clock left or more, that clock rebuilt from the header's control;
+  clock left or more, that clock the previous move's `c=` where Colosseum 0.6.0 on
+  wrote one, else rebuilt from the header's control (either form, a period
+  control included); a `c=` more than a millisecond from the rebuilt clock is
+  listed under `clock_disagreements`, never smoothed over;
 - per threshold of 300, 800 and 1,500: the games "decided for it", its own score at
   or above the threshold on two of its consecutive moves, and of those the games it
   did not win ("unconverted"), and how many of those were drawn.
 
 An unfinished game counts as a game and decides nothing. A score that is not a
 number counts as unparsed and is in no band; the clock still falls by its time.
+A game with a side on a fixed time a move, nodes or depth has no clock to halve
+and is refused.
 
 The limits are in the unit each engine printed. Basilisk's builds up to 2026-12-13
 printed internal units; later ones print the win-rate scale, where +100 wins half
@@ -35,7 +40,7 @@ import chess
 import chess.pgn
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from replay_games import parse_control
+from replay_games import disagreements, game_control, trace_clocks
 
 THRESHOLDS = (300, 800, 1500)
 BANDS = ("won", "even", "lost")
@@ -58,23 +63,31 @@ def census(handle) -> dict:
     """The report of every game the handle holds."""
     stats: dict[str, dict] = collections.defaultdict(blank)
     games = 0
+    disagreeing: list[dict] = []
     while (game := chess.pgn.read_game(handle)) is not None:
         games += 1
         names = {chess.WHITE: game.headers["White"], chess.BLACK: game.headers["Black"]}
         result = game.headers.get("Result", "*")
         points = {chess.WHITE: {"1-0": 1.0, "0-1": 0.0, "1/2-1/2": 0.5}.get(result),
                   chess.BLACK: {"1-0": 0.0, "0-1": 1.0, "1/2-1/2": 0.5}.get(result)}
-        clock, increment = parse_control(game.headers["TimeControl"])
+        controls = game_control(game.headers)
+        if any(control.kind != "clock" for control in controls.values()):
+            raise ValueError(f"game {games}: a side has no clock, so half its clock cannot be read")
+        trace = trace_clocks(game, controls)
+        disagreeing += [{"game": games, **row} for row in disagreements(trace)]
         run = {side: {t: 0 for t in THRESHOLDS} for side in (chess.WHITE, chess.BLACK)}
         decided: dict[bool, set[int]] = {chess.WHITE: set(), chess.BLACK: set()}
         board = game.board()
-        for node in game.mainline():
+        for node, step in zip(game.mainline(), trace):
             side = board.turn
             s = stats[names[side]]
             match = COMMENT.search(node.comment or "")
             if match:
                 spent = int(match.group(3))
-                before = clock[side]
+                before = step["before"]
+                if before is None:
+                    raise ValueError(f"game {games}: the clock before ply {board.ply()} is unknown "
+                                     "(an earlier move has no t=)")
                 try:
                     score = int(match.group(1))
                 except ValueError:
@@ -89,7 +102,6 @@ def census(handle) -> dict:
                         run[side][threshold] = run[side][threshold] + 1 if score >= threshold else 0
                         if run[side][threshold] >= 2:
                             decided[side].add(threshold)
-                clock[side] = before - spent + increment[side]
             board.push(node.move)
         for side in (chess.WHITE, chess.BLACK):
             s = stats[names[side]]
@@ -102,7 +114,7 @@ def census(handle) -> dict:
                 s["decided"][threshold] += 1
                 s["unconverted"][threshold] += p < 1.0
                 s["unconverted_draw"][threshold] += p == 0.5
-    report: dict = {"games": games, "engines": {}}
+    report: dict = {"games": games, "clock_disagreements": disagreeing, "engines": {}}
     for name, s in sorted(stats.items()):
         report["engines"][name] = {
             "games": s["games"], "wins": s["wins"], "draws": s["draws"], "losses": s["losses"],
@@ -115,6 +127,11 @@ def census(handle) -> dict:
 
 def print_report(report: dict) -> None:
     print(f"games {report['games']}")
+    if report["clock_disagreements"]:
+        first = report["clock_disagreements"][0]
+        print(f"clock disagreements {len(report['clock_disagreements'])}: c= differs from the rebuilt clock by more "
+              f"than a millisecond; the first in game {first['game']} at ply {first['ply']}: c={first['c']} ms, "
+              f"rebuilt {first['rebuilt']} ms")
     for name, row in report["engines"].items():
         print(f"{name}: games {row['games']} +{row['wins']} ={row['draws']} -{row['losses']}; unparsed scores {row['unparsed_scores']}")
         for threshold in THRESHOLDS:

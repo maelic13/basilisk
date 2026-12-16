@@ -1,20 +1,26 @@
-"""Tests for tools/spsa_read.py: the runner's signs, the statistics, synthetic
-runs of every verdict, and the five recorded blocks where they are on disk."""
+"""Tests for tools/spsa_read.py: the project's lines and verdicts on synthetic
+runner figures (no runner, no engine), the record, theta and fault flow
+through the command line with the runner replaced, and agreement with the
+reads recorded for real tunes where those and the runner are on disk."""
 
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
 import json
 import math
+import os
 import pathlib
-import random
-import struct
+import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-RESULTS = ROOT / "tools" / "results"
+# The recorded tunes live in the main checkout's results; a worktree points here.
+RESULTS = pathlib.Path(os.environ.get("SPSA_READ_RESULTS", ROOT / "tools" / "results"))
 
 
 def load(name: str, path: pathlib.Path):
@@ -28,29 +34,58 @@ def load(name: str, path: pathlib.Path):
 
 sr = load("spsa_read", ROOT / "tools" / "spsa_read.py")
 
-
-class RunnerSignTests(unittest.TestCase):
-    """Colosseum's own golden vectors (colosseum-core rng.rs and spsa.rs)."""
-
-    MASTER = 0x0123_4567_89AB_CDEF
-
-    def test_stream_seed_derivation(self):
-        self.assertEqual(sr.stream_seed(self.MASTER, "spsa-perturbations").hex(),
-                         "e58ef38a32c2012aa43f0ff3de0a4e1acabf563789afb301c0feff708776dc6f")
-
-    def test_chacha12_block(self):
-        key = struct.unpack("<8I", sr.stream_seed(self.MASTER, "opening-order"))
-        self.assertEqual(sr._chacha12_block(key, 0).hex(),
-                         "c2198a09daf1a2cd09160d69492bff7c848323cd90f7fa7a916110036907f455"
-                         "3565d341820734b4348b985eb06a2ec5e975f2d492da09119596fc7ef6da02ff")
-
-    def test_rademacher_draws_and_iteration_major_order(self):
-        self.assertEqual(sr.perturbation_signs(self.MASTER, 1, 16)[0],
-                         [-1, 1, 1, -1, 1, -1, 1, -1, -1, 1, -1, -1, 1, 1, 1, 1])
-        self.assertEqual(sr.perturbation_signs(self.MASTER, 2, 3)[1], [-1, 1, -1])
+GAMES = 6
+ELO = 695.0 / (2.0 * GAMES)
 
 
-class StatisticTests(unittest.TestCase):
+def round_half_away(value: float) -> int:
+    return int(math.ceil(value - 0.5)) if value < 0 else int(math.floor(value + 0.5))
+
+
+def plan_of(n: int = 4, ceiling: int = 3000, bounds=(0.0, 100.0)):
+    return sr.Plan(sr.Schedule(ceiling, 0.601, 0.102, ceiling / 10.0, 0.00155), [f"K{i}" for i in range(n)],
+                   [float(bounds[0])] * n, [float(bounds[1])] * n)
+
+
+def figures(z, *, at=2000, window=1000, completed=None, ceiling=3000, centres=None, bounds=(0.0, 100.0),
+            perturbation=8.0, se=1.0, gain=(5.0, 2.0), window_gain=(1.0, 1.0), faults=None, clamp=None):
+    """A runner report (colosseum-spsa-read-v1) with the given z, by the runner's definitions:
+    Elo across a perturbation is z times the standard error, the outward z
+    points at the nearer bound (the minimum at the middle)."""
+    n = len(z)
+    centres = centres or [50.0] * n
+    clamp = clamp or [0.0] * n
+    lo, hi = bounds
+    coordinates = []
+    for i in range(n):
+        nearer_max = hi - centres[i] < centres[i] - lo
+        coordinates.append({
+            "name": f"K{i}", "z": z[i], "elo_across_perturbation": z[i] * se, "centre": centres[i],
+            "value": round_half_away(centres[i]), "start": 50.0, "perturbation": perturbation,
+            "distance_to_bound": min(centres[i] - lo, hi - centres[i]),
+            "outward_z": z[i] if nearer_max else -z[i], "clamp_share": clamp[i]})
+    excess = sum(x * x for x in z) - n
+    return {
+        "run_status": "running", "schema": sr.RUNNER_SCHEMA, "window": [at - window, at],
+        "completed_iterations": at if completed is None else completed, "planned_iterations": ceiling,
+        "coordinate_count": n, "games_per_iteration": GAMES, "elo_per_unit_score": ELO,
+        "coordinate_se_elo": se, "max_abs_z": max(abs(x) for x in z), "excess": excess,
+        "excess_in_sd": excess / math.sqrt(2 * n),
+        "gain": {"segment": 500, "null_reps": 40, "null_seed": 1, "null_stream": "spsa-read-null",
+                 "since_start": {"span": [0, at], "elo": gain[0], "null_sd": gain[1]},
+                 "window": {"span": [at - window, at], "elo": window_gain[0], "null_sd": window_gain[1]}},
+        "coordinates": coordinates,
+        "faults": faults or {"engine_a": 0, "engine_b": 0, "time_losses_a": 0, "time_losses_b": 0,
+                             "infrastructure": 0},
+        "integrity": {"compared": ["the checkpoint's centres"], "worst_deviation": 0.0, "tolerance": 1e-6},
+    }
+
+
+QUIET = [0.5, -0.8, 1.1, 0.2]
+LIVE = [4.0, 0.3, -0.5, 0.9]
+
+
+class LineTests(unittest.TestCase):
     def test_familywise_lines(self):
         for n, line in ((8, 2.73), (15, 2.93), (29, 3.13), (49, 3.28)):
             self.assertAlmostEqual(sr.familywise_line(n), line, places=2)
@@ -58,352 +93,361 @@ class StatisticTests(unittest.TestCase):
     def test_forecast_floor_matches_the_recorded_shape(self):
         # B.5.6 forecast.txt: the floor of a quiet read at 2,000 for the next
         # 2,000 iterations at a mean D^2 of 11.6.
-        elo = sr.elo_per_d(30)
+        elo = 695.0 / 60.0
         for r_end, floors in ((0.0031, (3.6, 5.0, 6.9, 9.0)), (0.00155, (1.8, 2.5, 3.5, 4.5))):
             schedule = sr.Schedule(6000, 0.601, 0.102, 600.0, r_end)
             factor = sr.forecast_factor(schedule, range(1000, 2000), range(2000, 4000), 11.6, elo)
             for n, floor in zip((8, 15, 29, 49), floors):
                 self.assertAlmostEqual(2 * factor * math.sqrt(2 * n), floor, places=1)
 
-    def test_the_gradient_counts_every_iteration(self):
-        # Constant perturbation 8; D = delta on 50 iterations and 0 on 50. The
-        # least-squares slope of D on the signed perturbation is
-        # elo * (50 * 8) / (2 * 100 * 64); leaving the zeros out doubles it.
-        delta = [[1 if k % 3 else -1] for k in range(100)]
-        d = [delta[k][0] if k % 2 == 0 else 0 for k in range(100)]
-        run = sr.Run(pathlib.Path("crafted"), ["K0"], [8.0], [0.0], [100.0],
-                     sr.Schedule(100, 0.0, 0.0, 10.0, 0.00155), 6, [[50.0]] * 101, delta, d, "stopped", {})
-        self.assertAlmostEqual(sr.gradient(run, delta, list(range(100)), 0), sr.elo_per_d(6) / 32.0, places=12)
+    def test_mean_d2_comes_back_from_the_standard_error(self):
+        d2 = [9, 1, 0, 25, 4] * 200
+        se = ELO * math.sqrt(sum(d2)) / len(d2)
+        self.assertAlmostEqual(sr.mean_d2(figures(QUIET, se=se)), sum(d2) / len(d2), places=9)
 
-    def test_a_forecast_is_scored_against_the_combined_sd(self):
-        # A gain read 3 Elo from its forecast: outside twice the forecast's own
-        # SD of 1, inside twice the combined SD once the gain read's noise counts.
-        delta = sr.perturbation_signs(77, 400, 2)
-        rng = random.Random(5)
-        d = [rng.choice((-3, -1, 0, 1, 3)) for _ in range(400)]
-        schedule = sr.Schedule(400, 0.601, 0.102, 40.0, 0.00155)
-        centres = [[50.0, 50.0]]
-        for k in range(400):
-            centres.append([centres[-1][i] + 8.0 * schedule.perturbation_factor(k) * schedule.ratio(k) * d[k] * delta[k][i]
-                            for i in range(2)])
-        run = sr.Run(pathlib.Path("crafted"), ["K0", "K1"], [8.0] * 2, [0.0] * 2, [100.0] * 2, schedule, 6,
-                     centres, delta, d, "completed", {})
-        actual = sr.crossfit_gain(run, delta, sr.actual_moves(run), range(200, 400))
-        noise = sr.null_gain_sd(run, range(200, 400), reps=20)
-        self.assertGreater(noise, 0.0)
-        near = {"at": 200, "forecast": {"segment": [200, 400], "elo": actual + 1.5 * noise, "sd": 0.1 * noise}}
-        far = {"at": 200, "forecast": {"segment": [200, 400], "elo": actual + 2.5 * noise, "sd": 0.1 * noise}}
-        scored = sr.score_forecasts(run, [near, far], 400, null_reps=20)
-        self.assertAlmostEqual(scored[0]["gain_read_sd"], noise, places=2)
-        self.assertGreater(scored[0]["combined_sd"], scored[0]["sd"])
-        self.assertTrue(scored[0]["within_two_sd"])       # outside twice its own SD, inside the combined
-        self.assertFalse(scored[1]["within_two_sd"])
+    def test_the_forecast_is_the_excess_through_the_schedule(self):
+        plan = plan_of()
+        figs = figures(LIVE, se=1.3)
+        result = sr.read(figs, plan, 2000)
+        factor = sr.forecast_factor(plan.schedule, range(1000, 2000), range(2000, 3000), sr.mean_d2(figs), ELO)
+        self.assertEqual(result["forecast"]["elo"], round(factor * figs["excess"], 2))
+        self.assertEqual(result["forecast"]["sd"], round(factor * math.sqrt(8), 2))
+        self.assertEqual(result["floor"]["forecast_two_sd_elo"], round(2 * factor * math.sqrt(8), 2))
+        self.assertEqual(result["floor"]["coordinate_elo"], round(sr.familywise_line(4) * 1.3, 2))
 
-    def test_rounding_is_the_runners(self):
-        for value, expected in ((2.5, 3), (-2.5, -3), (2.4999, 2), (-0.5, -1), (7.945, 8)):
-            self.assertEqual(sr.round_half_away(value), expected)
+    def test_outward_reads_the_bound_a_centre_is_near(self):
+        def coordinate(z, centre, perturbation=8.0, bounds=(0.0, 100.0)):
+            return figures([z, 0.0], centres=[centre, 50.0], perturbation=perturbation, bounds=bounds)["coordinates"][0]
+        self.assertEqual(sr.outward(coordinate(3.0, 98.0), 0.0, 100.0), 3.0)
+        self.assertEqual(sr.outward(coordinate(3.0, 2.0), 0.0, 100.0), -3.0)
+        self.assertEqual(sr.outward(coordinate(3.0, 50.0), 0.0, 100.0), 0.0)
+        # A range narrow enough to be near both bounds: either push is outward.
+        self.assertEqual(sr.outward(coordinate(3.0, 4.0, bounds=(0.0, 10.0)), 0.0, 10.0), 3.0)
+        self.assertEqual(sr.outward(coordinate(-3.0, 6.0, bounds=(0.0, 10.0)), 0.0, 10.0), 3.0)
 
 
-# --------------------------------------------------------------------------
-# synthetic runs, played through the runner's own update rule
-
-def simulate(directory: pathlib.Path, *, gradients, starts, bounds, c0, ceiling=3000, completed=None,
-             games=6, seed=57001, master_seed=9001, faults=None, corrupt_at=None):
-    """Write a run directory whose journal a real tune would leave behind.
-
-    Each game is won by the plus side with probability 0.3 + b and lost with
-    0.3 - b, b = 0.5 * sum(g_i * delta_i): g_i is coordinate i's gradient.
-    """
-    rng = random.Random(seed)
-    completed = ceiling if completed is None else completed
-    n = len(gradients)
-    schedule = sr.Schedule(ceiling, 0.601, 0.102, ceiling / 10.0, 0.00155)
-    delta = sr.perturbation_signs(master_seed, completed, n)
-    centres = [list(map(float, starts))]
-    games_out = []
-    for k in range(completed):
-        bias = 0.5 * sum(g * d for g, d in zip(gradients, delta[k]))
-        win, loss = 0.3 + bias, 0.3 - bias
-        score = 0
-        for game in range(games):
-            u = rng.random()
-            result = "plus" if u < win else "minus" if u < win + loss else "draw"
-            score += (result == "plus") - (result == "minus")
-            plus_white = game % 2 == 0
-            white_result = {"plus": "WhiteWin" if plus_white else "BlackWin",
-                            "minus": "BlackWin" if plus_white else "WhiteWin", "draw": "Draw"}[result]
-            games_out.append({"game": {"iteration": k, "white": "a" if plus_white else "b",
-                                       "result": white_result, "sample": "official", "scorable": True}})
-        r = schedule.ratio(k)
-        nxt = []
-        for i in range(n):
-            c = c0[i] * schedule.perturbation_factor(k)
-            nxt.append(min(max(centres[-1][i] + c * r * score * delta[k][i], bounds[i][0]), bounds[i][1]))
-        centres.append(nxt)
-    if corrupt_at is not None:
-        centres[corrupt_at][0] += 0.25 * c0[0]
-    names = [f"K{i}" for i in range(n)]
-    plan = {
-        "schedule": {"iterations": ceiling, "alpha": 0.601, "gamma": 0.102, "stability_constant": ceiling / 10.0},
-        "r_end": 0.00155,
-        "perturbations": {**sr.RNG, "master_seed": master_seed,
-                          "stream_seed_sha256": sr.stream_seed(master_seed, sr.RNG["stream_name"]).hex()},
-        "knobs": [{"name": names[i], "min": bounds[i][0], "max": bounds[i][1], "c0": c0[i],
-                   "c_end": c0[i] * ceiling ** -0.102} for i in range(n)],
-    }
-    directory.mkdir(parents=True, exist_ok=True)
-    (directory / "spsa-schedule.json").write_text(json.dumps(plan), encoding="utf-8")
-    (directory / "resolved-config.json").write_text(json.dumps({"settings": {"games_per_iteration": games}}),
-                                                    encoding="utf-8")
-    with (directory / "games.jsonl").open("w", encoding="utf-8") as handle:
-        for record in games_out:
-            handle.write(json.dumps(record) + "\n")
-    history = {"report": {"run_status": "completed" if completed == ceiling else "stopped",
-                          "completed_iterations": completed, "knobs": names,
-                          "rows": [{"iteration": k, "centers": c, "clamped_at_min": [0] * n,
-                                    "clamped_at_max": [0] * n} for k, c in enumerate(centres)]}}
-    (directory / "history.json").write_text(json.dumps(history), encoding="utf-8")
-    (directory / "checkpoint.json").write_text(json.dumps({"payload": {"faults": faults or {
-        "engine_a": 0, "engine_b": 0, "time_losses_a": 0, "time_losses_b": 0, "infrastructure": 0}}}),
-        encoding="utf-8")
-    return directory
-
-
-def crafted_run(push: int, centre: float, n: int = 4, at: int = 2000, ceiling: int = 3000):
-    """A run whose window sets coordinate 0's z exactly: in the last 1,000
-    iterations D = delta_0 on `push` of them (against it when negative), and
-    on the rest D cancels in pairs, so z_0 = push / sqrt(1000); the others'
-    signs cancel against D, so their z is 0. Coordinate 0
-    sits at `centre` in [0, 100], within one perturbation of a bound when near
-    0 or 100; the others sit mid-range. Only the reads are exercised."""
-    delta = sr.perturbation_signs(4242, at, n)
-    d = [0] * at
-    sign = 1 if push >= 0 else -1
-    lo = at - 1000
-    for j, k in enumerate(range(lo, at)):
-        if j < abs(push):
-            d[k] = sign * delta[k][0]
-        else:
-            d[k] = delta[k][0] if (j - abs(push)) % 2 == 0 else -delta[k][0]
-        for i in range(1, n):   # the other coordinates' z is exactly 0
-            delta[k][i] = d[k] if j % 2 == 0 else -d[k]
-    centres = [[centre] + [50.0] * (n - 1) for _ in range(at + 1)]
-    return sr.Run(pathlib.Path("crafted"), [f"K{i}" for i in range(n)], [8.0] * n, [0.0] * n, [100.0] * n,
-                  sr.Schedule(ceiling, 0.601, 0.102, ceiling / 10.0, 0.00155), 6, centres, delta, d, "stopped",
-                  {})
-
-
-QUIET = dict(gradients=[0.0, 0.0, 0.0, 0.0], starts=[50, 50, 50, 50], bounds=[(0, 100)] * 4, c0=[8.0] * 4)
-LIVE = dict(gradients=[0.12, 0.0, 0.0, 0.0], starts=[30, 50, 50, 50], bounds=[(0, 100)] * 4, c0=[8.0] * 4)
-RAIL = dict(gradients=[0.12, 0.0, 0.0, 0.0], starts=[96, 50, 50, 50], bounds=[(0, 100)] * 4, c0=[8.0] * 4)
-
-
-class SyntheticRunTests(unittest.TestCase):
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.root = pathlib.Path(self.tmp.name)
-
-    def tearDown(self):
-        self.tmp.cleanup()
-
-    def run_of(self, name, spec, **extra):
-        directory = simulate(self.root / name, **spec, **extra)
-        return sr.load_run(directory, cli=None, history_json=directory / "history.json")
-
-    def test_a_run_with_no_gradient_reads_quiet_and_stops(self):
-        run = self.run_of("quiet", QUIET)
-        result = sr.read(run, 2000, null_reps=5)
-        self.assertFalse(result["live"], result["max_abs_z"])
+class VerdictTests(unittest.TestCase):
+    def test_a_quiet_window_stops(self):
+        result = sr.read(figures(QUIET), plan_of(), 2000)
+        self.assertFalse(result["live"])
+        self.assertEqual(result["over_line"], [])
         self.assertEqual(result["verdict"], "STOP_QUIET")
-        self.assertLess(abs(result["gain"]["elo"]), 4 * max(result["gain"]["null_sd"], 0.5))
+        self.assertEqual(result["schema"], sr.SCHEMA)
+        self.assertEqual(result["figures"]["runner_schema"], sr.RUNNER_SCHEMA)
 
     def test_a_registered_quiet_stop_waits_for_its_iteration(self):
-        run = self.run_of("quiet-from", QUIET)
-        held = sr.read(run, 2000, window_size=1000, null_reps=5, quiet_from=2500)
+        plan = plan_of()
+        held = sr.read(figures(QUIET), plan, 2000, quiet_from=2500)
         self.assertFalse(held["live"])
         self.assertEqual(held["verdict"], "CONTINUE")
         self.assertIn("no quiet stop before iteration 2500", sr.render(held))
-        self.assertEqual(sr.read(run, 2000, null_reps=5, quiet_from=2000)["verdict"], "STOP_QUIET")
+        self.assertEqual(sr.read(figures(QUIET), plan, 2000, quiet_from=2000)["verdict"], "STOP_QUIET")
         # The ceiling ends a quiet run whatever the registration says.
-        self.assertEqual(sr.read(run, 3000, null_reps=5, quiet_from=9000)["verdict"], "STOP_QUIET")
+        self.assertEqual(sr.read(figures(QUIET, at=3000), plan, 3000, quiet_from=9000)["verdict"], "STOP_QUIET")
         # A rail and a fault stop the tune before that iteration all the same.
-        rail = self.run_of("rail-from", RAIL)
-        self.assertEqual(sr.read(rail, 2000, null_reps=5, quiet_from=2500)["verdict"], "STOP_RAIL")
-        fault = self.run_of("fault-from", QUIET, faults={"engine_a": 1, "engine_b": 0})
-        self.assertEqual(sr.read(fault, 2000, null_reps=5, quiet_from=2500)["verdict"], "FAULT")
+        rail = figures([4.0, 0.0, 0.0, 0.0], centres=[98.0, 50.0, 50.0, 50.0])
+        self.assertEqual(sr.read(rail, plan, 2000, quiet_from=2500)["verdict"], "STOP_RAIL")
+        fault = figures(QUIET, faults={"engine_a": 1, "engine_b": 0})
+        self.assertEqual(sr.read(fault, plan, 2000, quiet_from=2500)["verdict"], "FAULT")
 
-    def test_a_run_with_a_gradient_reads_live_and_continues_to_its_ceiling(self):
-        run = self.run_of("live", LIVE)
-        at_first = sr.read(run, 2000, null_reps=5)
+    def test_a_live_window_continues_to_its_ceiling(self):
+        plan = plan_of()
+        at_first = sr.read(figures(LIVE, gain=(12.0, 3.0)), plan, 2000)
         self.assertTrue(at_first["live"])
         self.assertEqual(at_first["verdict"], "CONTINUE")
         self.assertEqual(at_first["over_line"], ["K0"])
-        self.assertGreater(at_first["coordinates"][0]["z"], sr.familywise_line(4))
-        self.assertGreater(at_first["gain"]["elo"], 2 * at_first["gain"]["null_sd"])
+        self.assertEqual(at_first["gain"], {"elo": 12.0, "null_sd": 3.0, "span": [0, 2000], "null_reps": 40,
+                                            "null_stream": "spsa-read-null"})
         self.assertEqual(at_first["forecast"]["segment"], [2000, 3000])
         self.assertGreater(at_first["forecast"]["elo"], 0)
-        at_ceiling = sr.read(run, 3000, null_reps=5)
+        self.assertIsNotNone(at_first["floor"]["forecast_two_sd_elo"])
+        at_ceiling = sr.read(figures(LIVE, at=3000), plan, 3000)
         self.assertEqual(at_ceiling["verdict"], "STOP_CEILING")
         # No segment follows the ceiling, so no forecast floor is claimed there.
         self.assertIsNone(at_ceiling["floor"]["forecast_two_sd_elo"])
+        self.assertEqual(at_ceiling["forecast"]["segment"], [3000, 3000])
         self.assertIn("the ceiling is reached", sr.render(at_ceiling))
-        self.assertIsNotNone(at_first["floor"]["forecast_two_sd_elo"])
-        self.assertEqual(sr.read(run, 2500, null_reps=5)["verdict"], "INTERIM")
+        self.assertEqual(sr.read(figures(LIVE, at=2500), plan, 2500)["verdict"], "INTERIM")
 
-    def test_a_centre_at_its_bound_pushed_outward_is_a_rail(self):
-        run = self.run_of("rail", RAIL)
-        result = sr.read(run, 2000, null_reps=5)
+    def test_the_excess_alone_makes_a_window_live(self):
+        result = sr.read(figures([2.0, 2.0, -2.0, 2.0]), plan_of(), 2000)
+        self.assertEqual(result["over_line"], [])
+        self.assertGreaterEqual(result["excess"], result["excess_line"])
+        self.assertTrue(result["live"])
+        self.assertEqual(result["verdict"], "CONTINUE")
+
+    def test_the_checkpoint_grid(self):
+        plan = plan_of(ceiling=6000)
+        for at, verdict in ((2000, "STOP_QUIET"), (3000, "INTERIM"), (4000, "STOP_QUIET"), (5500, "INTERIM"),
+                            (6000, "STOP_QUIET"), (1500, "INTERIM")):
+            with self.subTest(at=at):
+                result = sr.read(figures(QUIET, at=at, ceiling=6000), plan, at, first=2000, every=2000)
+                self.assertEqual(result["verdict"], verdict)
+
+    def test_an_outward_push_past_the_line_is_a_rail(self):
+        plan = plan_of()
+        result = sr.read(figures([4.0, 0.0, 0.0, 0.0], centres=[98.0, 50.0, 50.0, 50.0],
+                                 clamp=[0.6, 0.0, 0.0, 0.0]), plan, 2000)
         self.assertEqual(result["rails"], ["K0"])
+        self.assertTrue(result["coordinates"][0]["rail"])
+        self.assertEqual(result["clamped_over_one_percent"], ["K0"])
         self.assertEqual(result["verdict"], "STOP_RAIL")
-        self.assertGreater(result["coordinates"][0]["arm_clamped_share"], 0.5)
-        # The true signs keep the clamped iterations; a sign read from the
-        # moves loses them and points the gradient inward.
-        self.assertGreater(result["coordinates"][0]["z"], sr.familywise_line(4))
+        self.assertIn("RAIL", sr.render(result))
+        at_min = sr.read(figures([-4.0, 0.0, 0.0, 0.0], centres=[2.0, 50.0, 50.0, 50.0]), plan, 2000)
+        self.assertEqual(at_min["rails"], ["K0"])
+        # Near both bounds of a narrow range the runner's outward z points at
+        # the nearer one only; a push toward the other is a rail as well.
+        narrow = sr.read(figures([4.0, 0.0, 0.0, 0.0], centres=[4.0, 5.0, 5.0, 5.0], bounds=(0.0, 10.0)),
+                         plan_of(bounds=(0.0, 10.0)), 2000)
+        self.assertLess(narrow["coordinates"][0]["outward_z"], 0)
+        self.assertEqual(narrow["rails"], ["K0"])
 
     def test_a_weak_outward_push_is_a_candidate_and_stops_nothing(self):
-        result = sr.read(crafted_run(push=70, centre=98.0), 2000, null_reps=3)
-        self.assertGreaterEqual(result["coordinates"][0]["z"], sr.RAIL_CANDIDATE_Z)
-        self.assertLess(result["coordinates"][0]["z"], result["familywise_line"])
+        result = sr.read(figures([2.2, 0.0, 0.0, 0.0], centres=[98.0, 50.0, 50.0, 50.0]), plan_of(), 2000)
         self.assertFalse(result["live"])
         self.assertEqual(result["rails"], [])
         self.assertEqual(result["rail_candidates"], ["K0"])
+        self.assertTrue(result["coordinates"][0]["rail_candidate"])
         self.assertEqual(result["verdict"], "STOP_QUIET")
 
-    def test_an_outward_push_past_the_line_is_a_rail(self):
-        result = sr.read(crafted_run(push=120, centre=98.0), 2000, null_reps=3)
-        self.assertGreater(result["coordinates"][0]["z"], result["familywise_line"])
-        self.assertEqual(result["rails"], ["K0"])
-        self.assertEqual(result["verdict"], "STOP_RAIL")
-        at_min = sr.read(crafted_run(push=-120, centre=2.0), 2000, null_reps=3)
-        self.assertEqual(at_min["rails"], ["K0"])
-
     def test_an_inward_push_near_a_bound_is_no_rail(self):
-        result = sr.read(crafted_run(push=-120, centre=98.0), 2000, null_reps=3)
-        self.assertLess(result["coordinates"][0]["z"], -result["familywise_line"])
+        result = sr.read(figures([-4.0, 0.0, 0.0, 0.0], centres=[98.0, 50.0, 50.0, 50.0]), plan_of(), 2000)
         self.assertEqual(result["rails"], [])
         self.assertEqual(result["rail_candidates"], [])
         self.assertTrue(result["live"])
         self.assertEqual(result["verdict"], "CONTINUE")
 
-    def test_faults_stop_the_read(self):
-        run = self.run_of("fault", QUIET, faults={"engine_a": 0, "time_losses_a": 1})
-        self.assertEqual(sr.read(run, 2000, null_reps=5)["verdict"], "FAULT")
+    def test_a_centre_further_than_a_perturbation_is_no_rail(self):
+        result = sr.read(figures([4.0, 0.0, 0.0, 0.0], centres=[91.0, 50.0, 50.0, 50.0]), plan_of(), 2000)
+        self.assertEqual(result["rails"], [])
+        self.assertEqual(result["verdict"], "CONTINUE")
 
-    def test_a_misread_journal_fails_loudly(self):
-        directory = simulate(self.root / "corrupt", **QUIET, corrupt_at=1500)
-        with self.assertRaisesRegex(sr.ReadError, "disagree with the runner's update"):
-            sr.load_run(directory, cli=None, history_json=directory / "history.json")
-        directory = simulate(self.root / "seed", **QUIET)
-        plan = json.loads((directory / "spsa-schedule.json").read_text(encoding="utf-8"))
-        plan["perturbations"]["master_seed"] += 1
-        (directory / "spsa-schedule.json").write_text(json.dumps(plan), encoding="utf-8")
-        with self.assertRaisesRegex(sr.ReadError, "stream seed"):
-            sr.load_run(directory, cli=None, history_json=directory / "history.json")
+    def test_theta_is_the_runners_rounded_centre(self):
+        result = sr.read(figures(QUIET, centres=[2.5, 47.5, 50.4999, 7.945]), plan_of(), 2000)
+        self.assertEqual([c["theta"] for c in result["coordinates"]], [3, 48, 50, 8])
 
-    def test_a_partial_iteration_is_refused(self):
-        directory = simulate(self.root / "short", **QUIET, completed=2000)
-        lines = (directory / "games.jsonl").read_text(encoding="utf-8").splitlines()
-        (directory / "games.jsonl").write_text("\n".join(lines[:-1]) + "\n", encoding="utf-8")
-        with self.assertRaisesRegex(sr.ReadError, "scored games"):
-            sr.load_run(directory, cli=None, history_json=directory / "history.json")
+    def test_faults_stop_the_read_until_accepted(self):
+        plan = plan_of()
+        counts = {"engine_a": 1, "engine_b": 0, "time_losses_a": 1, "time_losses_b": 0, "infrastructure": 0}
+        fault = sr.read(figures(QUIET, faults=counts), plan, 2000)
+        self.assertEqual(fault["verdict"], "FAULT")
+        self.assertEqual(fault["faults_unaccepted"], {"engine_a": 1, "time_losses_a": 1})
+        acceptance = {"schema": sr.ACCEPT_SCHEMA, "at": 2000, "faults": counts, "reason": "a host update"}
+        accepted = sr.read(figures(QUIET, faults=counts), plan, 2000, acceptance=acceptance)
+        self.assertEqual(accepted["verdict"], "STOP_QUIET")
+        self.assertEqual(accepted["faults_accepted"]["reason"], "a host update")
+        beyond = sr.read(figures(QUIET, faults=dict(counts, engine_a=2)), plan, 2000, acceptance=acceptance)
+        self.assertEqual(beyond["verdict"], "FAULT")
+        self.assertEqual(beyond["faults_unaccepted"], {"engine_a": 2})
+        self.assertIsNone(beyond["faults_accepted"])
 
-    def test_a_live_read_mid_run_uses_only_completed_iterations(self):
-        run = self.run_of("midrun", LIVE, completed=2200)
-        self.assertEqual(run.completed, 2200)
-        self.assertEqual(sr.read(run, 2000, null_reps=5)["verdict"], "CONTINUE")
-        self.assertEqual(sr.read(run, 2200, null_reps=5)["verdict"], "INTERIM")
-        with self.assertRaises(sr.ReadError):
-            sr.read(run, 2300, null_reps=5)
+    def test_a_read_outside_the_completed_iterations_or_window_is_refused(self):
+        plan = plan_of()
+        with self.assertRaisesRegex(sr.ReadError, "completed iterations"):
+            sr.read(figures(LIVE, at=2300, completed=2200), plan, 2300)
+        with self.assertRaisesRegex(sr.ReadError, "shorter than the window"):
+            sr.read(figures(LIVE, at=800, window=800), plan, 800)
+        with self.assertRaisesRegex(sr.ReadError, "not the window"):
+            sr.read(figures(LIVE, at=2000, window=500), plan, 2000, window_size=1000)
+        with self.assertRaisesRegex(sr.ReadError, "different coordinates"):
+            sr.read(figures(LIVE), plan_of(n=5), 2000)
+        with self.assertRaisesRegex(sr.ReadError, "plans"):
+            sr.read(figures(LIVE, ceiling=4000), plan, 2000)
 
-    def test_the_record_is_kept_once_and_scores_its_forecast(self):
-        run = self.run_of("record", LIVE)
-        first = sr.read(run, 2000, null_reps=5)
-        self.assertEqual(sr.record(run.directory, first), "recorded")
-        self.assertEqual(sr.record(run.directory, first), "already recorded")
-        altered = dict(first, verdict="STOP_QUIET")
-        with self.assertRaisesRegex(sr.ReadError, "different read"):
-            sr.record(run.directory, altered)
-        scored = sr.score_forecasts(run, sr.load_records(run.directory), 3000)
-        self.assertEqual(len(scored), 1)
-        self.assertEqual(scored[0]["segment"], [2000, 3000])
-        self.assertIn("1 of 3", sr.forecast_status(scored))
-        written = sr.write_theta(run.directory, sr.read(run, 3000, null_reps=5))
-        text = written[0].read_text(encoding="utf-8")
-        self.assertIn("setoption name K0 value", text)
-        self.assertEqual(len(text.splitlines()), 4)
+
+class RunnerOutputTests(unittest.TestCase):
+    """What a runner call yields: its report, or an error that stops the read."""
+
+    @staticmethod
+    def process(code=0, report=None, stderr=""):
+        stdout = json.dumps({"type": "spsa-read", "report": report}) if report is not None else ""
+        return subprocess.CompletedProcess(["colosseum-cli"], code, stdout, stderr)
+
+    def test_a_sound_read_is_its_report(self):
+        report = figures(QUIET)
+        self.assertEqual(sr.interpret(self.process(report=report)), report)
+
+    def test_an_inconsistent_run_stops_the_read(self):
+        with self.assertRaisesRegex(sr.ReadError, "exited 3.*replay disagrees"):
+            sr.interpret(self.process(3, stderr="worst deviation 2e-3"))
+        report = figures(QUIET)
+        report["integrity"]["worst_deviation"] = 2e-3
+        with self.assertRaisesRegex(sr.ReadError, "replay disagrees"):
+            sr.interpret(self.process(report=report))
+
+    def test_other_refusals_and_schemas_stop_the_read(self):
+        with self.assertRaisesRegex(sr.ReadError, "exited 2.*usage"):
+            sr.interpret(self.process(2, stderr="--to 2300 is past the 2200 completed iterations"))
+        with self.assertRaisesRegex(sr.ReadError, "exited 1.*cannot be read"):
+            sr.interpret(self.process(1))
+        with self.assertRaisesRegex(sr.ReadError, "schema"):
+            sr.interpret(self.process(report=dict(figures(QUIET), schema="colosseum-spsa-read-v2")))
+
+    def test_a_missing_runner_is_an_error(self):
+        with self.assertRaisesRegex(sr.ReadError, "no runner"):
+            sr.runner_read(pathlib.Path("no-such-runner"), pathlib.Path("."), 0, 10)
+
+
+class ForecastScoringTests(unittest.TestCase):
+    def test_a_forecast_is_scored_against_the_combined_sd(self):
+        # A gain read 3 Elo from its forecast: outside twice the forecast's own
+        # SD, inside twice the combined SD once the gain read's noise counts.
+        calls = []
+
+        def gain_over(lo, hi):
+            calls.append((lo, hi))
+            return {"elo": 10.0, "null_sd": 2.0}
+
+        near = {"at": 200, "forecast": {"segment": [200, 400], "elo": 13.0, "sd": 0.2}}
+        far = {"at": 200, "forecast": {"segment": [200, 400], "elo": 15.0, "sd": 0.2}}
+        unplayed = {"at": 300, "forecast": {"segment": [300, 500], "elo": 1.0, "sd": 0.2}}
+        empty = {"at": 400, "forecast": {"segment": [400, 400], "elo": 0.0, "sd": 0.0}}
+        scored = sr.score_forecasts([near, far, unplayed, empty], 400, gain_over)
+        self.assertEqual(calls, [(200, 400), (200, 400)])
+        self.assertEqual(len(scored), 2)
+        self.assertEqual(scored[0]["gain_read"], 10.0)
+        self.assertEqual(scored[0]["gain_read_sd"], 2.0)
+        self.assertGreater(scored[0]["combined_sd"], scored[0]["sd"])
+        self.assertTrue(scored[0]["within_two_sd"])
+        self.assertFalse(scored[1]["within_two_sd"])
+
+    def test_three_forecasts_decide_whether_the_forecast_may_be_used(self):
+        within = {"within_two_sd": True}
+        self.assertIn("1 of 3", sr.forecast_status([within]))
+        self.assertIn("may be used", sr.forecast_status([within] * 3))
+        self.assertIn("outside", sr.forecast_status([within, {"within_two_sd": False}, within, within]))
+
+
+# --------------------------------------------------------------------------
+# the command line, with the runner replaced by synthetic figures
+
+def write_schedule(directory: pathlib.Path, n: int = 4, ceiling: int = 3000) -> pathlib.Path:
+    directory.mkdir(parents=True, exist_ok=True)
+    plan = {"schedule": {"iterations": ceiling, "alpha": 0.601, "gamma": 0.102, "stability_constant": ceiling / 10.0},
+            "r_end": 0.00155,
+            "knobs": [{"name": f"K{i}", "min": 0, "max": 100, "c0": 8.0} for i in range(n)]}
+    (directory / "spsa-schedule.json").write_text(json.dumps(plan), encoding="utf-8")
+    return directory
+
+
+class FakeRunner:
+    """Stands in for runner_read: the window a read asks for, with the given z."""
+
+    def __init__(self, z, completed=2000, **extra):
+        self.z, self.completed, self.extra, self.calls = z, completed, extra, []
+
+    def __call__(self, cli, run_dir, lo=None, hi=None, null_reps=sr.NULL_REPS):
+        self.calls.append((lo, hi))
+        if hi is None:
+            hi, lo = self.completed, max(0, self.completed - 1000)
+        if hi > self.completed:
+            raise sr.ReadError(f"spsa read exited 2, a usage error: --to {hi} is past {self.completed}")
+        return figures(self.z, at=hi, window=hi - lo, completed=self.completed, **self.extra)
 
 
 class CommandLineTests(unittest.TestCase):
-    """The reader as the wrapper runs it: --record, theta at a stop only."""
+    """The reader as the wrapper runs it: --record, theta at a stop only, faults accepted."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = pathlib.Path(self.tmp.name)
+        patcher = mock.patch.object(sr, "runner_version", lambda cli: "colosseum-cli test")
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def tearDown(self):
         self.tmp.cleanup()
 
-    def read(self, directory, *extra):
-        import subprocess
-        process = subprocess.run([sys.executable, str(ROOT / "tools" / "spsa_read.py"), str(directory),
-                                  "--at", "2000", "--history-json", str(directory / "history.json"),
-                                  "--null-reps", "3", "--record", "--json", *extra],
-                                 capture_output=True, text=True)
-        self.assertEqual(process.returncode, 0, process.stderr)
-        return json.loads(process.stdout)
+    def main(self, runner, *argv):
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(sr, "runner_read", runner), contextlib.redirect_stdout(out), \
+                contextlib.redirect_stderr(err):
+            code = sr.main([str(a) for a in argv])
+        return code, out.getvalue(), err.getvalue()
+
+    def read(self, directory, runner, *extra, at="2000"):
+        args = [directory, "--record", "--json", *extra] + (["--at", at] if at else [])
+        code, out, err = self.main(runner, *args)
+        self.assertEqual(code, 0, err)
+        return json.loads(out)
 
     def test_theta_is_written_at_a_stop_and_by_the_maintainer_only(self):
-        quiet = simulate(self.root / "quiet", **QUIET)
-        self.assertEqual(self.read(quiet)["verdict"], "STOP_QUIET")
-        self.assertTrue((quiet / "theta-2000.txt").is_file())
-        rail = simulate(self.root / "rail", **RAIL)
-        self.assertEqual(self.read(rail)["verdict"], "STOP_RAIL")
+        quiet = write_schedule(self.root / "quiet")
+        result = self.read(quiet, FakeRunner(QUIET))
+        self.assertEqual(result["verdict"], "STOP_QUIET")
+        self.assertEqual(result["record"], "recorded")
+        text = (quiet / "theta-2000.txt").read_text(encoding="utf-8")
+        self.assertIn("setoption name K0 value 50", text)
+        self.assertEqual(len(text.splitlines()), 4)
+        self.assertTrue((quiet / "theta-2000.toml").read_text(encoding="utf-8").startswith("[engine.options]\nK0 = 50"))
+        self.assertEqual(result["figures"]["runner_version"], "colosseum-cli test")
+        rail = write_schedule(self.root / "rail")
+        self.assertEqual(self.read(rail, FakeRunner([4.0, 0, 0, 0], centres=[98.0, 50, 50, 50]))["verdict"],
+                         "STOP_RAIL")
         self.assertFalse((rail / "theta-2000.txt").exists())
-        live = simulate(self.root / "live", **LIVE)
-        self.assertEqual(self.read(live)["verdict"], "CONTINUE")
+        live = write_schedule(self.root / "live")
+        self.assertEqual(self.read(live, FakeRunner(LIVE))["verdict"], "CONTINUE")
         self.assertFalse((live / "theta-2000.txt").exists())
-        self.assertEqual(self.read(live, "--write-theta")["record"], "already recorded")
+        self.assertEqual(self.read(live, FakeRunner(LIVE), "--write-theta")["record"], "already recorded")
         self.assertTrue((live / "theta-2000.txt").is_file())
 
-    def test_the_maintainer_accepts_a_fault_after_its_checkpoint(self):
-        import subprocess
-        reader = [sys.executable, str(ROOT / "tools" / "spsa_read.py")]
-        one_forfeit = {"engine_a": 1, "engine_b": 0, "time_losses_a": 1, "time_losses_b": 0, "infrastructure": 0}
-        run = simulate(self.root / "forfeit", **QUIET, faults=one_forfeit)
+    def test_the_record_is_kept_once_and_scores_its_forecast(self):
+        run = write_schedule(self.root / "record")
+        first = self.read(run, FakeRunner(LIVE, completed=3000))
+        self.assertEqual(sr.load_records(run)[0]["schema"], sr.SCHEMA)
+        self.assertIn("verdict: CONTINUE", (run / "spsa-read.txt").read_text(encoding="utf-8"))
+        with self.assertRaisesRegex(sr.ReadError, "different read"):
+            sr.record(run, dict(first, verdict="STOP_QUIET"))
+        # The forecast for 2,000-3,000 is the window at 3,000: no further runner call.
+        runner = FakeRunner(LIVE, completed=3000, window_gain=(4.0, 1.5))
+        at_ceiling = self.read(run, runner, at="3000")
+        self.assertEqual(runner.calls, [(2000, 3000)])
+        self.assertEqual(at_ceiling["verdict"], "STOP_CEILING")
+        [scored] = at_ceiling["scored_forecasts"]
+        self.assertEqual(scored["segment"], [2000, 3000])
+        self.assertEqual((scored["gain_read"], scored["gain_read_sd"]), (4.0, 1.5))
+        self.assertIn("1 of 3", at_ceiling["forecast_status"])
+        # A segment that is not the window is read over its own span.
+        runner = FakeRunner(LIVE, completed=3000)
+        self.read(run, runner, "--window", "500", at="3000")
+        self.assertEqual(runner.calls, [(2500, 3000), (2000, 3000)])
 
-        def accept(directory, reason):
-            return subprocess.run([*reader, str(directory), "--accept-faults", reason], capture_output=True, text=True)
+    def test_the_maintainer_accepts_a_fault_after_its_checkpoint(self):
+        one_forfeit = {"engine_a": 1, "engine_b": 0, "time_losses_a": 1, "time_losses_b": 0, "infrastructure": 0}
+        run = write_schedule(self.root / "forfeit")
+        runner = FakeRunner(QUIET, faults=one_forfeit)
+
+        def accept(reason):
+            return self.main(runner, run, "--accept-faults", reason)[0]
 
         # Nothing to accept before the checkpoint has read the fault.
-        self.assertEqual(accept(run, "one time forfeit during a host update").returncode, 2)
-        self.assertEqual(self.read(run)["verdict"], "FAULT")
+        self.assertEqual(accept("one time forfeit during a host update"), 2)
+        self.assertEqual(self.read(run, runner)["verdict"], "FAULT")
         self.assertFalse((run / "theta-2000.txt").exists())
-        self.assertEqual(self.read(run)["record"], "already recorded")
+        self.assertEqual(self.read(run, runner)["record"], "already recorded")
         # The reason is required, in words.
-        self.assertEqual(accept(run, "ok").returncode, 2)
+        self.assertEqual(accept("ok"), 2)
         self.assertFalse((run / sr.ACCEPT_FILE).exists())
-        accepted = accept(run, "one time forfeit at iteration 19 during a host update; it moves no centre by 0.01 step")
-        self.assertEqual(accepted.returncode, 0, accepted.stderr)
+        self.assertEqual(accept("one time forfeit at iteration 19 during a host update; it moves no centre"), 0)
         acceptance = json.loads((run / sr.ACCEPT_FILE).read_text(encoding="utf-8"))
         self.assertEqual(acceptance["faults"], one_forfeit)
         self.assertEqual(acceptance["at"], 2000)
         # The same checkpoint now reads its real verdict, recorded after the FAULT.
-        after = self.read(run)
+        after = self.read(run, runner)
         self.assertEqual(after["verdict"], "STOP_QUIET")
         self.assertIn("fault acceptance", after["record"])
         self.assertIn("host update", after["faults_accepted"]["reason"])
         self.assertTrue((run / "theta-2000.txt").is_file())
         self.assertEqual([r["verdict"] for r in sr.load_records(run)], ["FAULT", "STOP_QUIET"])
         self.assertIn("accepted by the maintainer", (run / "spsa-read.txt").read_text(encoding="utf-8"))
-        self.assertEqual(self.read(run)["record"], "already recorded")
+        self.assertEqual(self.read(run, runner)["record"], "already recorded")
         # A read that is not a FAULT leaves nothing to accept.
-        self.assertEqual(accept(run, "a second acceptance with nothing new to accept").returncode, 2)
+        self.assertEqual(accept("a second acceptance with nothing new to accept"), 2)
         # A fault beyond the accepted counts is a FAULT again.
-        checkpoint = json.loads((run / "checkpoint.json").read_text(encoding="utf-8"))
-        checkpoint["payload"]["faults"]["time_losses_a"] = 2
-        checkpoint["payload"]["faults"]["engine_a"] = 2
-        (run / "checkpoint.json").write_text(json.dumps(checkpoint), encoding="utf-8")
-        again = sr.read(sr.load_run(run, cli=None, history_json=run / "history.json"), 2000, null_reps=3)
+        beyond = FakeRunner(QUIET, faults=dict(one_forfeit, engine_a=2, time_losses_a=2))
+        code, out, err = self.main(beyond, run, "--at", "2000", "--json")
+        self.assertEqual(code, 0, err)
+        again = json.loads(out)
         self.assertEqual(again["verdict"], "FAULT")
         self.assertEqual(again["faults_unaccepted"], {"engine_a": 2, "time_losses_a": 2})
         self.assertIsNone(again["faults_accepted"])
@@ -411,169 +455,94 @@ class CommandLineTests(unittest.TestCase):
     def test_a_read_between_checkpoints_is_not_recorded(self):
         # The wrapper takes the record's last line as the tune's state, and
         # the first three recorded forecasts decide whether it may be used.
-        import subprocess
-        live = simulate(self.root / "peek", **LIVE, completed=2500)
-        process = subprocess.run([sys.executable, str(ROOT / "tools" / "spsa_read.py"), str(live),
-                                  "--history-json", str(live / "history.json"), "--null-reps", "3",
-                                  "--record", "--json"], capture_output=True, text=True)
-        self.assertEqual(process.returncode, 0, process.stderr)
-        result = json.loads(process.stdout)
+        live = write_schedule(self.root / "peek")
+        runner = FakeRunner(LIVE, completed=2500)
+        result = self.read(live, runner, at=None)
+        self.assertEqual(runner.calls, [(None, None)])      # the runner's default window is the read's
         self.assertEqual(result["at"], 2500)
         self.assertEqual(result["verdict"], "INTERIM")
         self.assertIn("not recorded", result["record"])
         self.assertFalse((live / "spsa-read.jsonl").exists())
         self.assertFalse((live / "theta-2500.txt").exists())
+        runner = FakeRunner(LIVE, completed=2500)
+        self.assertEqual(self.read(live, runner, "--window", "600", at=None)["window"], [1900, 2500])
+        self.assertEqual(runner.calls, [(None, None), (1900, 2500)])
 
     def test_an_error_exits_2(self):
-        import subprocess
-        directory = simulate(self.root / "bad", **QUIET, corrupt_at=10)
-        process = subprocess.run([sys.executable, str(ROOT / "tools" / "spsa_read.py"), str(directory),
-                                  "--history-json", str(directory / "history.json")],
-                                 capture_output=True, text=True)
-        self.assertEqual(process.returncode, 2)
-        self.assertIn("disagree", process.stderr)
+        run = write_schedule(self.root / "bad")
+
+        def inconsistent(*args, **kwargs):
+            raise sr.ReadError("spsa read exited 3, the runner's replay disagrees with the run's own record")
+
+        code, out, err = self.main(inconsistent, run, "--at", "2000")
+        self.assertEqual(code, 2)
+        self.assertIn("replay disagrees", err)
+        self.assertEqual(out, "")
+        code, _, err = self.main(FakeRunner(LIVE, completed=2200), run, "--at", "2300")
+        self.assertEqual(code, 2)
+        self.assertIn("past", err)
+        self.assertFalse((run / "spsa-read.jsonl").exists())
 
 
 # --------------------------------------------------------------------------
-# the five recorded blocks (B.5.6 fixtures), where they are on disk
+# agreement with the reads recorded for real tunes, by the runner on disk
 
-BLOCKS = {
-    # max |z| and excess SD over iterations 1,000-2,000 (stop.txt), the
-    # coordinates over the line, then the cross-fitted gain and its null SD
-    # with the gradient's denominator over every iteration.
-    "b33-spsa-block1": (1.97, -0.8, [], 11.61, 6.06),
-    "b46-spsa-block1": (3.20, 3.1, ["B3NmpPerPly"], 6.99, 4.63),
-    "b54-spsa-block1": (3.63, 6.6, ["B3SingMargin"], 9.95, 3.29),
-}
-# B.5.6's gain.txt counted only iterations with D not zero in the gradient's
-# denominator, which reads the gain high by their share (10% to 12% here).
-# Its recorded figures are kept reproducible beside the corrected ones.
-B56_GAIN = {"b33-spsa-block1": 13.3, "b46-spsa-block1": 8.0, "b54-spsa-block1": 11.3,
-            "b23-spsa-block1": 33.2, "b23-spsa-block2": 3.1}
+TUNES = ["b67-spsa", "c64-spsa", "c85/smoke-run", "c86-spsa"]
+PRESENT = [t for t in TUNES if (RESULTS / t / "spsa-read.jsonl").is_file()]
+# A null SD from 40 re-draws has a relative SE of 1 / sqrt(2 * 39); two
+# independent ones differ by sqrt(2) times that. Three of those SEs is the band.
+NULL_BAND = 3.0 * math.sqrt(2.0) / math.sqrt(2.0 * (sr.NULL_REPS - 1))
 
 
-def b56_gain(run, span: range) -> float:
-    """B.5.6's gain read: sr.crossfit_gain with the denominator over D != 0 only."""
-    elo = sr.elo_per_d(run.games_per_iteration)
-    moves = sr.actual_moves(run)
-    total = 0.0
-    for lo in range(span.start, span.stop, sr.GAIN_SEGMENT):
-        hi = min(lo + sr.GAIN_SEGMENT, span.stop)
-        halves = [[k for k in range(lo, hi) if k % 2 == parity] for parity in (0, 1)]
-        for i in range(run.n):
-            grads = []
-            for ks in halves:
-                num = sum(run.delta[k][i] * run.d[k] * run.perturbation(k, i) for k in ks)
-                den = sum(run.perturbation(k, i) ** 2 for k in ks if run.d[k] != 0)
-                grads.append(elo * num / (2.0 * den) if den else 0.0)
-            total += grads[0] * sum(moves[k][i] for k in halves[1]) + grads[1] * sum(moves[k][i] for k in halves[0])
-    return total
+def listing(directory: pathlib.Path) -> dict:
+    return {str(p.relative_to(directory)): (p.stat().st_size, p.stat().st_mtime_ns) for p in directory.rglob("*")}
 
 
-def history_from_result(directory: pathlib.Path, out: pathlib.Path) -> pathlib.Path:
-    """The history the runner would print, from a completed block's result.json."""
-    result = json.loads((directory / "result.json").read_text(encoding="utf-8"))
-    names = [k["name"] for k in result["schedule"]["knobs"]]
-    rows = [{"iteration": 0, "centers": [float(p["original"]) for p in result["tuned_result"]["parameters"]]}]
-    for k, iteration in enumerate(result["driver"]["completed_iterations"]):
-        rows.append({"iteration": k + 1, "centers": iteration["centers_after"]})
-    for row in rows:
-        row["clamped_at_min"] = row["clamped_at_max"] = [0] * len(names)
-    out.write_text(json.dumps({"report": {"run_status": result["driver"]["status"],
-                                          "completed_iterations": len(rows) - 1,
-                                          "knobs": names, "rows": rows}}), encoding="utf-8")
-    return out
+@unittest.skipUnless(PRESENT and sr.DEFAULT_CLI.is_file(), "the recorded tunes or the runner are not on disk")
+class RecordedTuneAgreementTests(unittest.TestCase):
+    """Each recorded checkpoint read again, never recorded: the verdict is the
+    record's, every figure that does not depend on the null agrees to the
+    record's rounding, and the null-dependent ones within sampling error."""
 
+    FIXED = ["at", "ceiling", "run_status", "window", "coordinates_n", "familywise_line", "max_abs_z",
+             "over_line", "excess", "excess_sd", "excess_line", "live", "floor", "forecast", "rails",
+             "rail_candidates", "faults", "faults_unaccepted", "faults_accepted", "verdict",
+             "clamped_over_one_percent", "forecast_status"]
+    COORDINATE = ["name", "z", "elo_across_perturbation", "start", "theta", "arm_clamped_share", "rail",
+                  "rail_candidate"]
 
-# B.2.3's blocks, read by B.5.6 with signs recovered from the moves: max |z|
-# and excess SD over iterations 1,000-2,000, and the gain. Their clamped
-# coordinates make the runner's signs read differently.
-LEGACY = {"b23-spsa-block1": (2.58, 1.6, 29.82), "b23-spsa-block2": (2.39, 0.1, 2.44)}
-
-
-def legacy_window(run, lo: int, hi: int) -> tuple[float, float]:
-    """B.5.6's read: a sign is recovered from the move, none from a zero move."""
-    signs = []
-    for k, d in enumerate(run.d):
-        s = 1 if d > 0 else -1 if d < 0 else 0
-        signs.append([(1 if (run.centres[k + 1][i] - run.centres[k][i]) * s > 0 else
-                       -1 if (run.centres[k + 1][i] - run.centres[k][i]) * s < 0 else 0)
-                      for i in range(run.n)])
-    z = []
-    for i in range(run.n):
-        num = sum(signs[k][i] * run.d[k] for k in range(lo, hi))
-        den = math.sqrt(sum(run.d[k] ** 2 for k in range(lo, hi) if signs[k][i] != 0))
-        z.append(num / den if den else 0.0)
-    return max(abs(x) for x in z), (sum(x * x for x in z) - run.n) / math.sqrt(2 * run.n)
-
-
-@unittest.skipUnless(all((RESULTS / b / "result.json").is_file() for b in [*BLOCKS, *LEGACY]),
-                     "the recorded blocks are not on disk")
-class RecordedBlockTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.tmp = tempfile.TemporaryDirectory()
-        cls.reads = {}
-        for block in [*BLOCKS, *LEGACY]:
-            history = history_from_result(RESULTS / block, pathlib.Path(cls.tmp.name) / f"{block}.json")
-            run = sr.load_run(RESULTS / block, cli=None, history_json=history)
-            cls.reads[block] = (run, sr.read(run, 2000))
-
-    @classmethod
-    def tearDownClass(cls):
-        cls.tmp.cleanup()
-
-    def test_three_unclamped_blocks_reproduce_the_recorded_reads(self):
-        for block, (max_z, excess, over, gain, null_sd) in BLOCKS.items():
-            _, result = self.reads[block]
-            with self.subTest(block=block):
-                self.assertAlmostEqual(result["max_abs_z"], max_z, places=2)
-                self.assertAlmostEqual(result["excess_sd"], excess, places=1)
-                self.assertEqual(result["over_line"], over)
-                self.assertAlmostEqual(result["gain"]["elo"], gain, delta=0.05)
-                self.assertAlmostEqual(result["gain"]["null_sd"], null_sd, places=2)
-
-    def test_every_recorded_move_is_the_runners_update(self):
-        for block, (run, _) in self.reads.items():
-            with self.subTest(block=block):
-                self.assertLess(run.sources["move_check_worst_error"], 1e-9)
-
-    def test_b23_block1_is_a_rail_that_move_signs_missed(self):
-        # B.5.6 read this window quiet (max |z| 2.58): its signs came from the
-        # moves, and CoreIirMinDepth sat clamped at its maximum, 8, with no
-        # move to read. The runner's own signs show it pushing outward.
-        run, result = self.reads["b23-spsa-block1"]
-        coordinate = next(c for c in result["coordinates"] if c["name"] == "CoreIirMinDepth")
-        self.assertGreater(coordinate["z"], 5.0)
-        self.assertGreater(coordinate["arm_clamped_share"], 0.5)
-        self.assertEqual(result["rails"], ["CoreIirMinDepth"])
-        self.assertEqual(result["verdict"], "STOP_RAIL")
-
-    def test_b23_block2s_weak_outward_push_is_no_rail(self):
-        # Before the rail needed the familywise line, the sign alone made a
-        # rail of CoreIirMinDepth's z +0.91 at its bound.
-        _, result = self.reads["b23-spsa-block2"]
-        coordinate = next(c for c in result["coordinates"] if c["name"] == "CoreIirMinDepth")
-        self.assertAlmostEqual(coordinate["z"], 0.91, places=2)
-        self.assertEqual(result["rails"], [])
-        self.assertEqual(result["rail_candidates"], [])
-        self.assertEqual(result["verdict"], "STOP_QUIET")
-
-    def test_move_signs_reproduce_b56s_reads_of_b23(self):
-        for block, (max_z, excess, gain) in LEGACY.items():
-            run, result = self.reads[block]
-            with self.subTest(block=block):
-                legacy_max, legacy_excess = legacy_window(run, 1000, 2000)
-                self.assertAlmostEqual(legacy_max, max_z, places=2)
-                self.assertAlmostEqual(legacy_excess, excess, places=1)
-                self.assertAlmostEqual(result["gain"]["elo"], gain, delta=0.05)
-
-    def test_b56s_gain_figures_come_from_its_denominator(self):
-        for block, recorded in B56_GAIN.items():
-            run, result = self.reads[block]
-            with self.subTest(block=block):
-                self.assertAlmostEqual(b56_gain(run, range(0, 2000)), recorded, delta=0.25)
-                self.assertLess(abs(result["gain"]["elo"]), abs(recorded))
+    def test_every_recorded_checkpoint_reads_as_recorded(self):
+        for tune in PRESENT:
+            directory = RESULTS / tune
+            before = listing(directory)
+            for recorded in sr.load_records(directory):
+                width = recorded["window"][1] - recorded["window"][0]
+                with self.subTest(tune=tune, at=recorded["at"]):
+                    new = sr.read_run(directory, sr.DEFAULT_CLI, recorded["at"], width, recorded["first"],
+                                      recorded["every"], recorded.get("quiet_from", 0))
+                    self.assertEqual(new["verdict"], recorded["verdict"])
+                    # `completed` is the run's state when it was read, not a figure.
+                    for key in self.FIXED:
+                        self.assertEqual(new[key], recorded[key], key)
+                    self.assertEqual(new["gain"]["elo"], recorded["gain"]["elo"])
+                    self.assertEqual(len(new["coordinates"]), len(recorded["coordinates"]))
+                    for got, old in zip(new["coordinates"], recorded["coordinates"]):
+                        self.assertEqual({k: got[k] for k in self.COORDINATE}, {k: old[k] for k in self.COORDINATE})
+                        self.assertAlmostEqual(got["centre"], old["centre"], delta=1e-9 * max(1.0, abs(old["centre"])))
+                        self.assertAlmostEqual(got["perturbation"], old["perturbation"],
+                                               delta=1e-12 * old["perturbation"])
+                    self.assertLessEqual(abs(new["gain"]["null_sd"] / recorded["gain"]["null_sd"] - 1), NULL_BAND)
+                    self.assertEqual(len(new["scored_forecasts"]), len(recorded["scored_forecasts"]))
+                    for got, old in zip(new["scored_forecasts"], recorded["scored_forecasts"]):
+                        for key in ("made_at", "segment", "forecast", "sd", "gain_read"):
+                            self.assertEqual(got[key], old[key], key)
+                        self.assertLessEqual(abs(got["gain_read_sd"] / old["gain_read_sd"] - 1), NULL_BAND)
+                        # The verdict on a forecast may move only if the gain read lies
+                        # within the null's sampling band of the 2 SD boundary.
+                        miss = abs(got["gain_read"] - got["forecast"])
+                        if not 2 * old["combined_sd"] * (1 - NULL_BAND) <= miss <= 2 * old["combined_sd"] * (1 + NULL_BAND):
+                            self.assertEqual(got["within_two_sd"], old["within_two_sd"])
+            self.assertEqual(listing(directory), before, f"{tune} changed under a read")
 
 
 if __name__ == "__main__":
