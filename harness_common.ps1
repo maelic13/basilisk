@@ -556,6 +556,47 @@ function Get-HarnessBusyProcess {
     })
 }
 
+# A fixed-node run's budget audit from the runner's run-record.json: each
+# side's telemetry counts the moves that reported their nodes and those over
+# the --nodes budget. Problems: not two sides, a side without the telemetry,
+# a budget other than -Nodes, any move over it, or moves that did not report.
+function Get-ColosseumNodeBudgetAudit {
+    param([Parameter(Mandatory)][string]$RunRecordPath, [Parameter(Mandatory)][long]$Nodes)
+    $problems = @()
+    $text = @()
+    $sides = if (Test-Path -LiteralPath $RunRecordPath -PathType Leaf) {
+        @((Get-Content -LiteralPath $RunRecordPath -Raw | ConvertFrom-Json).results.telemetry.engines | Where-Object { $null -ne $_ })
+    } else { @() }
+    if ($sides.Count -ne 2) { $problems += "run record holds $($sides.Count) engine telemetry entries, expected 2" }
+    for ($i = 0; $i -lt $sides.Count; $i++) {
+        $nb = $sides[$i].node_budget
+        if (-not $nb) { $problems += "side $i has no node_budget telemetry"; continue }
+        $text += "side $i budget $($nb.budget) max $($nb.max_nodes) over $($nb.over_budget) of $($nb.moves_with_budget) (reported $($nb.reported_moves))"
+        if ([int64]$nb.budget -ne $Nodes) { $problems += "side $i budget is $($nb.budget), expected $Nodes" }
+        if ([int64]$nb.over_budget -ne 0) { $problems += "side $i searched over its budget on $($nb.over_budget) moves (max $($nb.max_nodes))" }
+        if ([int64]$nb.moves_with_budget -lt 1 -or [int64]$nb.reported_moves -ne [int64]$nb.moves_with_budget) {
+            $problems += "side $i reported nodes on $($nb.reported_moves) of $($nb.moves_with_budget) moves"
+        }
+    }
+    [pscustomobject]@{ Problems = $problems; Text = $(if ($text) { $text -join '; ' } else { 'unread' }) }
+}
+
+# The Python that runs the wrappers' readers and recounts: this checkout's
+# .venv, else the main checkout's (a worktree has none of its own), else bare
+# `python`. Bare `python` often lacks python-chess, and a finished tournament
+# then fails its census after its games were played.
+function Resolve-HarnessPython {
+    $candidates = @(Join-Path $PSScriptRoot '.venv\Scripts\python.exe')
+    $common = & git -C $PSScriptRoot rev-parse --path-format=absolute --git-common-dir 2>$null
+    if ($LASTEXITCODE -eq 0 -and $common) {
+        $candidates += Join-Path (Split-Path -Parent "$common".Trim()) '.venv\Scripts\python.exe'
+    }
+    foreach ($candidate in $candidates) {
+        if (Test-Path -LiteralPath $candidate -PathType Leaf) { return $candidate }
+    }
+    'python'
+}
+
 # Host load, read by the pinned runner's `host-load` over each logical CPU in
 # 500 ms intervals; the whole host's figure is the mean of the CPUs' means.
 # The runner is checked against its pin first, so the figure is the same

@@ -342,7 +342,9 @@ deterministic diagnostics.
 pairs, gauntlets and datagen. `tools/colosseum.ps1` drives matches from the
 committed run files in `tools/colosseum/`; `tools/spsa_colosseum.ps1` drives a
 tune from a rule 7c tune file generated into `tools/spsa_configs/colosseum/`;
-`tools/datagen.ps1` drives a corpus's self-play. The experiment registration
+`tools/datagen.ps1` drives a corpus's self-play, and fails a run in which
+either side searched past its `--nodes` budget or left a move's nodes
+unreported (the runner's `node_budget` telemetry). The experiment registration
 owns the engines, cap or ceiling, seed and evidence directory. The runner is
 pinned by revision and SHA-256 in `colosseum.pin.json` (`colosseum-cli` 0.6.0
 since 2026-12-16, PLAN D.0); a different binary is refused, not substituted.
@@ -925,8 +927,10 @@ builds the bundle as a workflow artifact and creates no tag or release.
 ## Common commands
 
 The Python tools run from the repository's `.venv` on Python 3.15, with
-`pyproject.toml`'s `tools` group, never from the system Python. A `.ps1`
-tool calls a bare `python`, so activate the venv in its shell first.
+`pyproject.toml`'s `tools` group, never from the system Python. The
+Colosseum wrappers find it themselves (`Resolve-HarnessPython`: this
+checkout's `.venv`, else the main checkout's); any other `.ps1` tool calls a
+bare `python`, so activate the venv in its shell first.
 
 ```powershell
 py -3.15 -m venv .venv

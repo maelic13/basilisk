@@ -83,11 +83,13 @@ param(
     [string]$RunFile = '',
     [string]$Book = "$PSScriptRoot\books\UHO_Lichess_4852_v1.epd",
     [string]$CliPath = "$PSScriptRoot\bin\colosseum-cli.exe",
-    [string]$PinPath = "$PSScriptRoot\colosseum\colosseum.pin.json"
+    [string]$PinPath = "$PSScriptRoot\colosseum\colosseum.pin.json",
+    [string]$Python = ''
 )
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\harness_common.ps1')
+if (-not $Python) { $Python = Resolve-HarnessPython }
 
 $splitOptions = {
     param($items)
@@ -569,7 +571,7 @@ if ($Mode -eq 'gauntlet') {
         (Join-Path $PSScriptRoot 'diag\pgn_census.py'), '--pgn', (Join-Path $Dir 'games.pgn'),
         '--engine', $engines[0].Label, '--opponents'
     ) + @($engines | Select-Object -Skip 1 | ForEach-Object { $_.Label }) + @('--json', $censusPath)
-    $censusOutput = & python @censusArgs 2>&1
+    $censusOutput = & $Python @censusArgs 2>&1
     $censusExit = $LASTEXITCODE
     if ($censusExit -ne 0) { throw "Independent tournament PGN census failed: $($censusOutput -join ' ')" }
     $census = Get-Content -LiteralPath $censusPath -Raw | ConvertFrom-Json
@@ -605,7 +607,7 @@ $status = Get-ColosseumRunStatus -CliPath $cli.Path -Dir $Dir
 if ($status.durable.journal.refused) { throw "Runner journal/checkpoint mismatch: $($status.durable.journal.refused)." }
 Assert-ColosseumRunFaults -Status $status -ScoredGames $scored -TimeLossRateCeiling $TimeLossRateCeiling -Dir $Dir | Out-Null
 
-$recountJson = & python (Join-Path $PSScriptRoot 'diag\colosseum_recount.py') --json $Dir 2>&1
+$recountJson = & $Python (Join-Path $PSScriptRoot 'diag\colosseum_recount.py') --json $Dir 2>&1
 $recountExit = $LASTEXITCODE
 $recount = @(($recountJson -join "`n") | ConvertFrom-Json)[0]
 if ($recountExit -ne 0 -or -not $recount.comparable -or -not $recount.agrees) {

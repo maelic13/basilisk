@@ -380,6 +380,30 @@ try {
     $loose.ExtraArgs = Set-GauntletArgs '1' '1'
     $loose.Dir = Join-Path $scratch 'gauntlet-loose'
     Invoke-Case 'fault cap beyond the rate' 'engine faults, expected 0' { & $wrapper @loose | Out-Null }
+
+    # Datagen's node-budget audit, on synthetic run records of both signs.
+    $budgetRecord = {
+        param([string]$Name, [object[]]$Sides)
+        $path = Join-Path $scratch "$Name.run-record.json"
+        @{ results = @{ telemetry = @{ engines = $Sides } } } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $path
+        $path
+    }
+    $side = { param($Budget, $Max, $Over, $With, $Reported)
+        @{ node_budget = @{ budget = $Budget; max_nodes = $Max; over_budget = $Over; moves_with_budget = $With; reported_moves = $Reported } } }
+    $auditOf = { param([string]$Path)
+        $audit = Get-ColosseumNodeBudgetAudit -RunRecordPath $Path -Nodes 8000
+        if ($audit.Problems.Count) { throw ($audit.Problems -join '; ') } }
+    $good = & $side 8000 7998 0 900 900
+    Invoke-Case 'control: node budget kept' '' { & $auditOf (& $budgetRecord 'budget-ok' @($good, $good)) }
+    Invoke-Case 'node budget overshot' 'over its budget on 3 moves' {
+        & $auditOf (& $budgetRecord 'budget-over' @($good, (& $side 8000 8041 3 900 900))) }
+    Invoke-Case 'node budget other than -Nodes' 'budget is 5000, expected 8000' {
+        & $auditOf (& $budgetRecord 'budget-wrong' @($good, (& $side 5000 4999 0 900 900))) }
+    Invoke-Case 'node counts not reported' 'reported nodes on 850 of 900 moves' {
+        & $auditOf (& $budgetRecord 'budget-unreported' @($good, (& $side 8000 7998 0 900 850))) }
+    Invoke-Case 'node budget telemetry missing' 'side 1 has no node_budget telemetry' {
+        & $auditOf (& $budgetRecord 'budget-missing' @($good, @{ nodes = @{ mean = 1 } })) }
+    Invoke-Case 'run record missing' 'holds 0 engine telemetry entries' { & $auditOf (Join-Path $scratch 'absent.json') }
 } finally {
     if (-not $KeepScratch -and (Test-Path -LiteralPath $scratch)) {
         Remove-Item -LiteralPath $scratch -Recurse -Force

@@ -152,7 +152,7 @@ tools serve C.2's corpus work.
 
 | Tool | Purpose | Used by |
 |---|---|---|
-| `datagen.ps1` | A self-play PGN dataset for Texel fitting, played by colosseum-cli (`tournament run`, one game per opening, fixed nodes, unpinned) | PROCESS *Adjudication*; C.2 |
+| `datagen.ps1` | A self-play PGN dataset for Texel fitting, played by colosseum-cli (`tournament run`, one game per opening, fixed nodes, unpinned); a side over its node budget fails the run | PROCESS *Adjudication*; C.2 |
 | `texel/` | The Texel pipeline: `extract.py` and `extract_parallel.py` (PGN to labelled FENs), `audit_starts.py`, `sample_fens.py`, `tuner.cpp`, `bake.py` (weights back into `src/eval_rb_params.h`), `surface.py` (the fit's surface manifest), `fit.py` (the fit driver; `phase911.ps1` retired 2026-11-22), `claim_test.py`, and their tests. The obsolete `import_beast.py` was removed on 2026-11-22 (last at `23f5557`) | PROCESS *Texel procedure*; `texel/README.md` |
 | `diag/term_ablation.py`, `diag/test_term_ablation.py` | Every evaluation term zeroed in turn and its held-out loss read against the head's | BAS-E73 |
 | `diag/reference_read.py`, `diag/test_reference_read.py` | Static evaluations scored against the reference's expected score by material class, at each class's own scale | BAS-O28 |

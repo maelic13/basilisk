@@ -441,12 +441,29 @@ try {
         [Security.Cryptography.SHA256]::Create().ComputeHash(
             [Text.Encoding]::UTF8.GetBytes(($fenLines -join "`n")))).Replace("-", "")
     $expectedGames = $existingGames + $games
+
+    # Node budget: the runner's telemetry counts, per side, the moves that
+    # reported their nodes and those over the --nodes budget. A side over it,
+    # or one whose moves did not all report, fails the run: a fixed-node
+    # dataset is only fixed-node if every search kept to the budget.
+    $budget = Get-ColosseumNodeBudgetAudit -RunRecordPath (Join-Path $runDir 'run-record.json') -Nodes $Nodes
+    $budgetProblems = @($budget.Problems)
     $auditLines = @(
         "games_in_pgn: $gameCount"
         "terminations: $terminationText"
         "faults: $faults"
+        "node_budget: $($budget.Text)"
         "opening_sequence_sha256: $sequenceSha"
     )
+    if ($budgetProblems.Count) {
+        Add-Content -LiteralPath $manifestPath -Encoding utf8 -Value ($auditLines + @(
+            "status: failed"
+            "runner_exit: 0"
+            "pgn_sha256: $pgnSha"
+            "finished_utc: $((Get-Date).ToUniversalTime().ToString('u'))"
+        ))
+        throw "Datagen node-budget audit failed: $($budgetProblems -join '; ')."
+    }
     if ($gameCount -ne $expectedGames -or $faults -ne 0) {
         Add-Content -LiteralPath $manifestPath -Encoding utf8 -Value ($auditLines + @(
             "status: failed"

@@ -67,11 +67,12 @@ param(
     [string]$ExpectRevision = '',
     [string]$CliPath = "$PSScriptRoot\bin\colosseum-cli.exe",
     [string]$PinPath = "$PSScriptRoot\colosseum\colosseum.pin.json",
-    [string]$Python = 'python'
+    [string]$Python = ''
 )
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\harness_common.ps1')
+if (-not $Python) { $Python = Resolve-HarnessPython }
 
 $runFile = Join-Path $PSScriptRoot 'spsa_configs\colosseum\search.run.toml'
 $reader = Join-Path $PSScriptRoot 'spsa_read.py'
@@ -102,7 +103,7 @@ $tuneText = Get-Content -LiteralPath $Tune -Raw
 if ($tuneText -notmatch 'rule 7c ceiling N = (\d+);' -or [int]$Matches[1] -ne $Ceiling) {
     throw "The tune file is not a rule 7c surface for a ceiling of $Ceiling; generate it with generate_spsa_surface.py --rule7c <surface> --ceiling $Ceiling."
 }
-python (Join-Path $PSScriptRoot 'generate_spsa_surface.py') --check | Out-Null
+& $Python (Join-Path $PSScriptRoot 'generate_spsa_surface.py') --check | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'Generated SPSA files are stale; regenerate them before a tune.' }
 
 # The checkpoints, then the ceiling if it is not on the grid.

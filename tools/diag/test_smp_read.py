@@ -73,6 +73,27 @@ class SidesTest(unittest.TestCase):
         self.assertAlmostEqual(whole["b"]["depth_all"], (5 * 12 + 40) / 6)
         self.assertEqual(len(report["fifths"]), 3)
 
+    def test_colosseum_060_clock_field(self):
+        # 0.6.0 appends the mover's clock (c=); the figures are unchanged.
+        a = "s=10 d=10 t=1001ms h=1ms n=1000000 c=2500ms"
+        b = "s=-10 d=12 t=1002ms h=2ms n=4000000 c=2400ms"
+        with tempfile.TemporaryDirectory() as tmp:
+            write_run(tmp, [("a", "w", [a, b, a, b])])
+            report_path = pathlib.Path(tmp) / "r.json"
+            run(["sides", tmp, "--fifths", "1", "--json", str(report_path)])
+            report = json.loads(report_path.read_text(encoding="utf-8"))
+        self.assertEqual(report["whole"]["a"]["moves"], 2)
+        self.assertAlmostEqual(report["whole"]["r"], 4.0)
+
+    def test_unread_comments_are_refused(self):
+        # A comment form the reader does not know matches no move: refuse, never report None.
+        odd = "score=10 depth=10"
+        with tempfile.TemporaryDirectory() as tmp:
+            write_run(tmp, [("a", "w", [odd, odd, odd, odd])])
+            with self.assertRaises(SystemExit) as caught:
+                run(["sides", tmp])
+        self.assertIn("matched", str(caught.exception.code))
+
     def test_tampered_pgn_is_refused(self):
         with tempfile.TemporaryDirectory() as tmp:
             write_run(tmp, [("a", "w", ["s=1 d=1 t=2ms h=1ms n=10", "s=1 d=1 t=2ms h=1ms n=10"])])

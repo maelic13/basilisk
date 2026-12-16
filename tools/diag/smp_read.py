@@ -3,7 +3,8 @@
     python tools/diag/smp_read.py sides RUN_DIR [--fifths 5] [--json OUT]
     python tools/diag/smp_read.py placement RUN_DIR SAMPLER_DIR [--hot 60] [--json OUT]
 
-`sides` reads every move comment `{s=.. d=.. t=..ms h=..ms n=..}` and gives
+`sides` reads every move comment `{s=.. d=.. t=..ms h=..ms n=..}` (0.6.0
+adds the mover's clock, ` c=..ms`, which it ignores) and gives
 each arm (`a`, `b`) its moves, its mate-score moves, its mean depth over all
 moves and over non-mate moves, and its NPS = sum n / sum (t - h) over moves
 with t > h. R = NPS(b) / NPS(a), over the run and over each fifth of its
@@ -34,7 +35,7 @@ from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
-COMMENT = re.compile(r"\{s=(\S+) d=(\d+) t=(\d+)ms h=(\d+)ms n=(\d+)\}")
+COMMENT = re.compile(r"\{s=(\S+) d=(\d+) t=(\d+)ms h=(\d+)ms n=(\d+)(?: c=\d+ms)?\}")
 TOKEN = re.compile(r"\{[^}]*\}|[^\s{}]+")
 MOVE_NUMBER = re.compile(r"^\d+\.(\.\.)?$")
 RESULTS = {"1-0", "0-1", "1/2-1/2", "*"}
@@ -123,6 +124,9 @@ def sides(args):
     if not games:
         raise SystemExit(f"{run}: no games")
     report = {"run": str(run), "games": len(games), "whole": side_stats(games), "fifths": []}
+    unread = [arm for arm in "ab" if not report["whole"][arm]["moves"]]
+    if unread:
+        raise SystemExit(f"{run}: no move comment of arm {', '.join(unread)} matched {{s= d= t=ms h=ms n= [c=ms]}}")
     k = max(1, args.fifths)
     for i in range(k):
         part = games[i * len(games) // k:(i + 1) * len(games) // k]
