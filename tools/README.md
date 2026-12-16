@@ -135,6 +135,7 @@ tools serve C.2's corpus work.
 | `diag/test_family_screen.py` | Known-bad tests for the screen's joins and parse, a planted family found both ways, and with `BASILISK_TEXEL` the tuner's `--dump-row-lines` against `--dump-coeffs` | C.2.9 |
 | `diag/endgame_vetoes.py` | Absolute theory and engine-anomaly vetoes for truth candidates; the baseline is always named | C.4; C.2.7.2 |
 | `diag/endgame_bracket_read.py` | Two arms' brackets read position by position before a gate: an exact sign test on the positions one arm alone fails, wins that run out of moves, and broken records; `same` shows whether an old run may be reused | C.7.6 |
+| `diag/nodes_per_move.py` | Nodes per search under the gate's clock, read from a Colosseum run directory's PGN (`n=` per move, men from the replayed game), and the budget bracket it sets. The play is the runner's, which chooses the openings, so a read under it is registered afresh rather than continuing BAS-D23 | BAS-D23; C.2.7.3 |
 | `diag/endgame_label_census.py`, `diag/endgame_label_census_v1.json` | Self-play labels checked against Syzygy on every corpus row of six men or fewer | C.2 |
 | `diag/datagen_label_audit.py` | How often datagen's WDL labels contradict tablebase truth | C.2 |
 | `diag/endgame_game_audit.py`, `diag/test_endgame_game_audit.py` | The endings of stored games against Syzygy, by family: occurrence, entry verdicts and the half points each engine's moves give away, the fifty-move counter read | C.5.2; BAS-D25 |
