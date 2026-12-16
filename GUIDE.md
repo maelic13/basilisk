@@ -63,11 +63,18 @@ phase's design notes (why classical Stockfish, the donor choice and the
 eight-stage cluster shape), are in
 [`docs/archive/PLAN-closed-2026-12-14.md`](docs/archive/PLAN-closed-2026-12-14.md).
 
-### Phase D — Clock, threads, tablebases
+### Phase D — Clock, threads, tablebases, evaluation forms
 
 - [ ] **D.1** `[R2]` Time management
 - [ ] **D.2** `[R2]` Lazy SMP quality
 - [ ] **D.3** `[R2]` Tablebase policy
+- [ ] **D.4** The hand-crafted field survey's evaluation forms
+    - [ ] **D.4.1** `[R3]` The survey's forms: card and registration
+    - [ ] **D.4.2** `[I2]` Instruments: the joint fit and features
+    - [ ] **D.4.3** `[V]` The kill reads, zero games
+    - [ ] **D.4.4** `[I2]` The admitted forms behind one switch
+    - [ ] **D.4.5** `[R2]` Independent review
+    - [ ] **D.4.6** `[V]` The joint fit, the gate and the aim's meter
 
 ### Phase E — Classical checkpoint and release
 
