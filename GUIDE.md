@@ -36,7 +36,7 @@ not measured rankings.
 
 <!-- BEGIN GENERATED FROM docs/PLAN.md by `python tools/diag/check_roadmap.py --write-guide`; edit PLAN, not this block -->
 
-**Next step:** **D.0** `[I1]` Colosseum CLI 0.6.0 adopted, fastchess removed — Claude Sonnet
+**Next step:** **D.1** `[R2]` Time management — Claude Opus
 
 ### Phase A — Reset: documents, harness, instruments, baselines (EXTENDED)
 
@@ -65,7 +65,7 @@ eight-stage cluster shape), are in
 
 ### Phase D — Clock, threads, tablebases
 
-- [ ] **D.0** `[I1]` Colosseum CLI 0.6.0 adopted, fastchess removed
+- [x] **D.0** `[I1]` Colosseum CLI 0.6.0 adopted, fastchess removed
 - [ ] **D.1** `[R2]` Time management
 - [ ] **D.2** `[R2]` Lazy SMP quality
 - [ ] **D.3** `[R2]` Tablebase policy

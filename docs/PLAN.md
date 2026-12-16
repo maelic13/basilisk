@@ -644,14 +644,13 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| D.0 | IMPLEMENTED | I1 | Added 2026-12-16 (maintainer). colosseum-cli 0.6.0 pinned and every tool moved onto it; fastchess and weather-factory removed. Live smokes wait for the host, which Rarog holds overnight |
 | D.1 | RESEARCH | R2 | Next: opens Phase D |
 | D.2 | RESEARCH | R2 | Not started |
 | D.3 | RESEARCH | R2 | Not started |
 
 ## Phase D — Clock, threads, tablebases
 
-- [ ] **D.0** `[I1]` Colosseum CLI 0.6.0 adopted, fastchess removed
+- [x] **D.0** `[I1]` Colosseum CLI 0.6.0 adopted, fastchess removed
   Added 2026-12-16 (maintainer): D.1's tune waits for 0.6.0's overlapped
   `spsa`. The maintainer's direction: every tool that colosseum-cli can serve
   moves onto it, fastchess and weather-factory leave completely, and a tool
@@ -685,11 +684,33 @@ leaf's tag. Later phases carry only a class until they open.
     games are not comparable with 0.6.0's; D.1's tune and gate run on 0.6.0.
     `clock_census.py`, on D.1's branch, moves to `replay_games.game_control`
     when that branch takes `master`.
-  - **Closes** when the guard suite, the tool tests and the live smokes pass:
-    a short SPRT, a one-binary match, a null-pair run, a 40/10 match, a
-    four-thread match, an overlapped tune read by `spsa_read.py`, and a small
-    datagen run read by the extractor, each through its wrapper with the
-    independent recount.
+  - **Closed 2026-12-17.** The guard suite passed 62/62 and every touched
+    tool's tests passed. Every live smoke on 0.6.0 ran through its wrapper,
+    with zero faults and an agreeing independent recount or census:
+    - a 50-pair SPRT, which reached its cap;
+    - a 40-game null pair;
+    - a 1T-against-4T match, in-game thread ratio R = 4.125, which checks
+      the placement;
+    - a 40/10 match;
+    - a ponder match, per-engine cores;
+    - two three-engine gauntlets of 40 games each;
+    - a 60-iteration overlapped tune, which stopped quiet at its checkpoint
+      and was read by `spsa read` and by `spsa_read.py`;
+    - a 200-game datagen run, which the extractor's preflight read with no
+      rejected game.
+
+    The time census, the cyclic clock read, `nodes_per_move.py` and
+    `smp_read.py sides` read those games. The smokes found three faults,
+    each fixed:
+    - `smp_read.py` did not know 0.6.0's `c=` field; it now refuses comments
+      it cannot match;
+    - the wrappers ran their census and recount on a bare `python` without
+      python-chess; they now resolve the `.venv` themselves;
+    - datagen now fails a run in which a side searched past its node budget,
+      read from the runner's telemetry (Rarog's suggestion).
+
+    Basilisk kept to the 8,000-node budget, at most 7,999 nodes on any move.
+    Evidence: `tools/results/d0/`, local.
 - [ ] **D.1** `[R2]` Time management
   From C.10.1 (2026-12-13): the engine prints the win-rate scale, so the
   score limits of `replay_read.py`, `pgn_time_census.py` and `won_battery.py`
