@@ -227,7 +227,7 @@ roadmap.
    prediction. Brackets:
    - `[0,3]` nElo is the default;
    - a large prior uses `[0,10]` and says why;
-   - a removal or simplification uses `[-5,0]` (`sprt.ps1 -Mode simplify`);
+   - a removal or simplification uses `[-5,0]` (`colosseum.ps1 -Bracket removal`);
    - an unknown-sign repair uses a symmetric bracket.
 
    Never change a gate after seeing games. Accepting H1 is a decision, not
@@ -644,12 +644,52 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
+| D.0 | IMPLEMENTED | I1 | Added 2026-12-16 (maintainer). colosseum-cli 0.6.0 pinned and every tool moved onto it; fastchess and weather-factory removed. Live smokes wait for the host, which Rarog holds overnight |
 | D.1 | RESEARCH | R2 | Next: opens Phase D |
 | D.2 | RESEARCH | R2 | Not started |
 | D.3 | RESEARCH | R2 | Not started |
 
 ## Phase D — Clock, threads, tablebases
 
+- [ ] **D.0** `[I1]` Colosseum CLI 0.6.0 adopted, fastchess removed
+  Added 2026-12-16 (maintainer): D.1's tune waits for 0.6.0's overlapped
+  `spsa`. The maintainer's direction: every tool that colosseum-cli can serve
+  moves onto it, fastchess and weather-factory leave completely, and a tool
+  stays only for what the runner still cannot do. The runner was verified in
+  Rarog, so this step checks Basilisk's tooling only; no null pair
+  (maintainer).
+  - **The pin:** `v0.6.0` (`3ae2fd2d0b43`), archive SHA-256 `5723F8D4…`, as
+    GitHub records it, executable `8D24E00E…`, and the full `--version` line,
+    which now carries the revision. `setup_tools.ps1` refused 0.5.0 and staged
+    it.
+  - **Moved onto the runner:** the wrappers' sibling-free placement (the
+    runner's own since 0.6.0) and their idle-host reading (`host-load`); the
+    SPSA reader's figures (`spsa read --json`: the verdict on all six recorded
+    checkpoints of four tunes as recorded, every figure off the null exact);
+    datagen's self-play (`tournament run`, one game per opening, fixed nodes,
+    unpinned); cyclic controls and pondering in `colosseum.ps1`; the readers
+    of game clocks take the PGN's `c=` and the standard `TimeControl` forms;
+    `nodes_per_move.py` reads a Colosseum run in place of its own referee.
+  - **Removed:** fastchess, its wrappers and staging, `colosseum_parity.py`,
+    the C.10.6 cyclic launcher and `nps_ab.ps1` (HISTORY *Files removed from
+    the tree*); weather-factory's last traces.
+  - **Kept, each for a named gap:** the pooled NPS read (`nps_read.ps1`) times
+    the engine's own `bench`, which the runner cannot run; the loaded cohort
+    read waits for the runner's step 25, three-engine rates for step 24, the
+    host sampler for step 23; `ponder_match.py`, because the runner neither
+    faults a bestmove sent while pondering nor counts how often an instant
+    reply was offered (requests P1 and P2 to the CLI); profiling and the
+    wall-clock trials, outside its scope.
+  - **For D.1:** 0.6.0 sends the book's move counters, and the clock reads
+    the game ply from them, so clock and spending figures read on 0.5.0's
+    games are not comparable with 0.6.0's; D.1's tune and gate run on 0.6.0.
+    `clock_census.py`, on D.1's branch, moves to `replay_games.game_control`
+    when that branch takes `master`.
+  - **Closes** when the guard suite, the tool tests and the live smokes pass:
+    a short SPRT, a one-binary match, a null-pair run, a 40/10 match, a
+    four-thread match, an overlapped tune read by `spsa_read.py`, and a small
+    datagen run read by the extractor, each through its wrapper with the
+    independent recount.
 - [ ] **D.1** `[R2]` Time management
   From C.10.1 (2026-12-13): the engine prints the win-rate scale, so the
   score limits of `replay_read.py`, `pgn_time_census.py` and `won_battery.py`
@@ -1649,18 +1689,17 @@ already repairing or a form it must choose anyway, and says so.
   move to Linux, or run on a second Linux host, when the maintainer
   decides; the move itself is not scheduled. PowerShell 7 runs on Linux,
   but the harness is bound to Windows in places (survey 2026-11-12): the
-  idle-host refusal is skipped off Windows (`Get-HarnessHostBusyPercent`
-  returns nothing there), `host_sampler.ps1` reads `typeperf`,
-  `nps_read.ps1` reads Windows counters and priority classes, the
-  Colosseum and fastchess pins name only Windows assets, and the live
+  `host_sampler.ps1` reads `typeperf`, `nps_read.ps1` reads Windows
+  counters and priority classes, the Colosseum pin names only a Windows
+  asset, and the live
   scripts default to backslash paths, `.exe` names and the `D:/chess`
   tablebase path. The engine already builds and passes CI on Linux.
   - Python, already most of `tools/`, with `psutil` for affinity, host
     load and priority on both systems. One script per change, not a
     wholesale rewrite: the shared guards (`harness_common.ps1`) first,
     then `colosseum.ps1`, `build_test.ps1`, the NPS tools,
-    `setup_tools.ps1`, `datagen.ps1`, `gauntlet.ps1` and
-    `spsa_colosseum.ps1`. The historical `run_*.ps1` scripts are not
+    `setup_tools.ps1`, `datagen.ps1` and `spsa_colosseum.ps1`. Since D.0
+    the idle-host reading is the runner's `host-load`, which runs on both. The historical `run_*.ps1` scripts are not
     ported.
   - A port replaces its script only after parity: on fixed synthetic
     inputs covering the pass and fail case of every guard, old and new

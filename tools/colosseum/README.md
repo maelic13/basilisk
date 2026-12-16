@@ -7,14 +7,13 @@ the experiment's engines, finite budget, seed and evidence directory.
 The wrapper refuses a busy host, an unpinned runner, a missing or stale engine
 manifest, dirty or wrong-revision arms, compiler/flavor mismatches, unknown UCI
 options, adjudication, policy drift in the resolved configuration (fresh
-engine processes per game included), runner faults, and a PGN recount that
-disagrees with the runner. In a gauntlet a Basilisk build's fault voids the
+engine processes per game included), a run directory the runner would not
+resume, runner faults, and a PGN recount that disagrees with the runner. In a gauntlet a Basilisk build's fault voids the
 run; a foreign opponent's faults are read up to 1% of its games. `-DryRun` exercises all preflight checks without
-playing. The runner is `colosseum-cli` 0.5.0, pinned by revision and SHA-256
-in `colosseum.pin.json`; `tools/setup_tools.ps1` stages it from the release
-asset of `maelic13/colosseum-cli` and checks both digests. The CLI moved there
-from `maelic13/colosseum` on 2026-11-14 with its history: `v0.5.0` is the old
-`cli-v0.5.0`, the same revision and the same archive.
+playing. The runner is `colosseum-cli` 0.6.0 (`v0.6.0`, PLAN D.0), pinned by revision,
+SHA-256 and the full `--version` line in `colosseum.pin.json`;
+`tools/setup_tools.ps1` stages it from the release asset of
+`maelic13/colosseum-cli` and checks both digests.
 
 | File | Use |
 |---|---|
@@ -42,10 +41,12 @@ Example:
   -Dir tools/results/<experiment>
 ```
 
-A run where either side has more than one thread is sibling-free: the
-wrapper cuts Colosseum's automatic slots to one logical CPU per physical core
-and passes them as `--placement`, and refuses an automatic multi-thread slot
-(PROCESS *Harness*). A self-relative scaling leg plays one binary against
+A run where either side has more than one thread is sibling-free: the runner's
+automatic placement gives such an engine one logical CPU of each of its
+physical cores, and the wrapper refuses a resolved plan that does not say so
+(PROCESS *Harness*). `-MovesPerPeriod 40 -BaseMs 10000 -IncrementMs 0` plays
+40 moves in 10 seconds on both arms; `-Ponder` plays with pondering, each
+engine on its own cores. A self-relative scaling leg plays one binary against
 itself, arm B at its own thread count or clock:
 
 ```powershell
@@ -60,5 +61,6 @@ itself, arm B at its own thread count or clock:
 Start `tools/host_sampler.ps1 -OutDir tools/results/<leg>-sampler` beside a
 multi-thread leg and read it with `tools/diag/smp_read.py`.
 
-`tools/spsa_colosseum.ps1` runs the generated tunes. `docs/PROCESS.md`'s *Harness*
+`tools/spsa_colosseum.ps1` runs the generated tunes, overlapped at the
+runner's default unless a registration names `-Overlap`. `docs/PROCESS.md`'s *Harness*
 section owns the operator procedure and cross-check triggers.
