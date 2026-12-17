@@ -59,13 +59,21 @@
 // lines above describe, 1 Stockfish's, which reads tm_opt_mult, tm_max_mult and
 // the lines here. The two falling weights (the last move's average, the score
 // four iterations ago) are Stockfish's over 0.45, the ratio of the two engines'
-// win-rate scales; tm_changes is hundredths a best-move change, tm_behind the
-// percent of the clocks' relative difference cut when behind, tm_deepen the
-// percent of the move's time past which the next iteration is not deepened.
+// win-rate scales; tm_fall_base is where the falling factor starts, in
+// hundredths of a percent, and tm_fall_most its ceiling in thousandths;
+// tm_settle_from and tm_settle_to are the iterations, in hundredths, over which
+// a settled move goes from spending to saving; tm_changes is hundredths a
+// best-move change, tm_behind the percent of the clocks' relative difference
+// cut when behind, tm_deepen the percent of the move's time past which the
+// next iteration is not deepened.
 #define BASILISK_CLOCK_PARAMS(X, S)                                      \
     S(tm_form,               TmForm,                 0,    0,     1)     \
-    X(tm_fall_average,       TmFallAverage,        511,  100,  1500)     \
-    X(tm_fall_score,         TmFallScore,          244,   50,   800)     \
+    X(tm_fall_average,       TmFallAverage,        511,    0,  1500)     \
+    X(tm_fall_score,         TmFallScore,          244,    0,   800)     \
+    X(tm_fall_base,          TmFallBase,          1148, -4000,  5000)     \
+    X(tm_fall_most,          TmFallMost,          1728, 1000,  3000)     \
+    X(tm_settle_from,        TmSettleFrom,         496,    0,   800)     \
+    X(tm_settle_to,          TmSettleTo,          1879,  900,  2900)     \
     X(tm_changes,            TmChanges,            223,   50,   500)     \
     X(tm_behind,             TmBehind,              90,    0,   150)     \
     X(tm_deepen,             TmDeepen,              50,   20,   100)

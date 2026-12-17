@@ -21,6 +21,7 @@
 #include <memory>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 static constexpr const char* kStart = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
@@ -136,23 +137,41 @@ static void test_budget_formula() {
     end_section();
 }
 
+// The falling factor at the seeds of its base and ceiling.
+static double falling_at_seeds(int score, int average, int earlier, int average_weight, int score_weight) {
+    return root_clock::falling(score, average, earlier, average_weight, score_weight, 1148, 1728);
+}
+
+// The two factors as they were written with their constants as literals: at the
+// seeds the parameters must give these to the last bit.
+static double literal_falling(int score, int average, int earlier, int average_weight, int score_weight) {
+    if (average == kRootScoreNone)
+        return 1.728;
+    const double drop = average_weight / 100.0 * (average - score) + score_weight / 100.0 * (earlier - score);
+    return std::clamp((11.48 + drop) / 100.0, 0.576, 1.728);
+}
+
+static double literal_settled(int iterations) {
+    return std::clamp(0.639 + (1.712 - 0.639) * (iterations - 4.96) / (18.79 - 4.96), 0.629, 1.544);
+}
+
 static void test_factors() {
     begin_section("falling score: floor, slope, ceiling, first move");
-    EXPECT(near(root_clock::falling(20, 20, 20, 511, 244), 0.576));
+    EXPECT(near(falling_at_seeds(20, 20, 20, 511, 244), 0.576));
     // Ten units under both: 0.1148 + 10 * (5.11 + 2.44) / 100.
-    EXPECT(near(root_clock::falling(10, 20, 20, 511, 244), 0.8698));
+    EXPECT(near(falling_at_seeds(10, 20, 20, 511, 244), 0.8698));
     // Only the average, then only the earlier score.
-    EXPECT(near(root_clock::falling(10, 30, 10, 511, 244), 1.1368));
-    EXPECT(near(root_clock::falling(10, 10, 40, 511, 244), 0.8468));
-    EXPECT(near(root_clock::falling(-500, 20, 20, 511, 244), 1.728));
-    EXPECT(near(root_clock::falling(500, 20, 20, 511, 244), 0.576));
-    EXPECT(near(root_clock::falling(0, kRootScoreNone, 0, 511, 244), 1.728));
+    EXPECT(near(falling_at_seeds(10, 30, 10, 511, 244), 1.1368));
+    EXPECT(near(falling_at_seeds(10, 10, 40, 511, 244), 0.8468));
+    EXPECT(near(falling_at_seeds(-500, 20, 20, 511, 244), 1.728));
+    EXPECT(near(falling_at_seeds(500, 20, 20, 511, 244), 0.576));
+    EXPECT(near(falling_at_seeds(0, kRootScoreNone, 0, 511, 244), 1.728));
     end_section();
 
     begin_section("settled move: clamps, and time carried over");
-    EXPECT(near(root_clock::settled(0), 0.629));
-    EXPECT(near(root_clock::settled(10), 1.030027, 1e-5));
-    EXPECT(near(root_clock::settled(40), 1.544));
+    EXPECT(near(root_clock::settled(0, 496, 1879), 0.629));
+    EXPECT(near(root_clock::settled(10, 496, 1879), 1.030027, 1e-5));
+    EXPECT(near(root_clock::settled(40, 496, 1879), 1.544));
     EXPECT(near(root_clock::reduction(1.544, 1.544), 0.854115, 1e-5));
     EXPECT(near(root_clock::reduction(0.85, 0.629), 1.613491, 1e-5));
     end_section();
@@ -164,6 +183,88 @@ static void test_factors() {
     EXPECT(near(root_clock::effort(1000, 1000), 0.754057, 1e-5));
     EXPECT(near(root_clock::effort(0, 0), 0.838));
     end_section();
+
+    begin_section("the four opened constants: the literals' values exactly at the seeds");
+    // Bit for bit, over drops through the floor, the band and the ceiling, both
+    // weights, the first move, and every settled count from a fresh move to
+    // past the top.
+    for (int score = -400; score <= 400; score += 7)
+        for (int average : {-300, -40, 0, 13, 250, kRootScoreNone})
+            for (int earlier : {-200, 0, 31, 180})
+                for (auto [wa, ws] : {std::pair{511, 244}, std::pair{0, 0}, std::pair{1500, 800}})
+                    EXPECT_EQ(falling_at_seeds(score, average, earlier, wa, ws),
+                              literal_falling(score, average, earlier, wa, ws));
+    for (int iterations = -2; iterations <= 40; ++iterations) {
+        EXPECT_EQ(root_clock::settled(iterations, 496, 1879), literal_settled(iterations));
+        for (double last : {0.629, 0.85, 1.2, 1.544})
+            EXPECT_EQ(root_clock::reduction(last, root_clock::settled(iterations, 496, 1879)),
+                      root_clock::reduction(last, literal_settled(iterations)));
+    }
+    end_section();
+
+    begin_section("TmFallBase: where the factor leaves its floor");
+    // One weight of one unit a point, so the drop is the average less the score.
+    const auto base_at = [](int base, int drop) { return root_clock::falling(0, drop, 0, 100, 0, base, 1728); };
+    // A drop of 90 inside the band: (base / 100 + 90) / 100.
+    EXPECT(near(base_at(-2000, 90), 0.70, 1e-12));
+    EXPECT(near(base_at(0, 90), 0.90, 1e-12));
+    EXPECT(near(base_at(3000, 90), 1.20, 1e-12));
+    // The floor, 0.576, holds until the drop passes 57.6 less base / 100.
+    for (auto [base, last_on_floor] : {std::pair{-2000, 77}, std::pair{0, 57}, std::pair{3000, 27}}) {
+        EXPECT_EQ(base_at(base, last_on_floor), 0.576);
+        EXPECT(base_at(base, last_on_floor + 1) > 0.576);
+        EXPECT(near(base_at(base, last_on_floor + 1), (base / 100.0 + last_on_floor + 1) / 100.0, 1e-12));
+    }
+    end_section();
+
+    begin_section("TmFallMost: the ceiling, and the first move's factor");
+    for (int most : {1000, 2500}) {
+        EXPECT_EQ(root_clock::falling(-500, 20, 20, 511, 244, 1148, most), most / 1000.0);
+        EXPECT_EQ(root_clock::falling(0, kRootScoreNone, 0, 511, 244, 1148, most), most / 1000.0);
+    }
+    // Below the ceiling the factor does not depend on it.
+    EXPECT_EQ(root_clock::falling(10, 20, 20, 511, 244, 1148, 2500), falling_at_seeds(10, 20, 20, 511, 244));
+    end_section();
+
+    begin_section("TmSettleFrom and TmSettleTo: the line between them");
+    // 0.639 at `from`; 1.544, the upper limit, from from + 0.8434 (to - from) on.
+    EXPECT(near(root_clock::settled(4, 400, 1400), 0.639, 1e-12));
+    EXPECT(near(root_clock::settled(9, 400, 1400), 0.639 + 1.073 * 0.5, 1e-12));
+    EXPECT(near(root_clock::settled(12, 400, 1400), 0.639 + 1.073 * 0.8, 1e-12));
+    EXPECT_EQ(root_clock::settled(13, 400, 1400), 1.544);
+    EXPECT(near(root_clock::settled(2, 200, 1000), 0.639, 1e-12));
+    EXPECT(near(root_clock::settled(5, 200, 1000), 0.639 + 1.073 * 0.375, 1e-12));
+    EXPECT(near(root_clock::settled(8, 200, 1000), 0.639 + 1.073 * 0.75, 1e-12));
+    EXPECT_EQ(root_clock::settled(9, 200, 1000), 1.544);
+    // A move that has just changed is below the line's start: the lower limit.
+    EXPECT_EQ(root_clock::settled(0, 400, 1400), 0.629);
+    end_section();
+
+#ifdef BASILISK_TUNE
+    begin_section("tune build: the opened constants are options, clamped to their ranges");
+    const std::string options = Parameters::uci_options();
+    for (const char* line : {"option name TmFallBase type spin default 1148 min -4000 max 5000",
+                             "option name TmFallMost type spin default 1728 min 1000 max 3000",
+                             "option name TmSettleFrom type spin default 496 min 0 max 800",
+                             "option name TmSettleTo type spin default 1879 min 900 max 2900",
+                             "option name TmFallAverage type spin default 511 min 0 max 1500",
+                             "option name TmFallScore type spin default 244 min 0 max 800"})
+        EXPECT(options.find(line) != std::string::npos);
+    Parameters params;
+    params.set_option("name TmFallBase value -9000");
+    params.set_option("name TmFallMost value 9000");
+    params.set_option("name TmSettleFrom value -5");
+    params.set_option("name TmSettleTo value 100");
+    params.set_option("name TmFallAverage value -1");
+    params.set_option("name TmFallScore value -1");
+    EXPECT_EQ(params.search_params.tm_fall_base, -4000);
+    EXPECT_EQ(params.search_params.tm_fall_most, 3000);
+    EXPECT_EQ(params.search_params.tm_settle_from, 0);
+    EXPECT_EQ(params.search_params.tm_settle_to, 900);
+    EXPECT_EQ(params.search_params.tm_fall_average, 0);
+    EXPECT_EQ(params.search_params.tm_fall_score, 0);
+    end_section();
+#endif
 
     begin_section("held iterations: three plies in four");
     const int depths[] = {20, 19, 18, 17, 17, 16};
@@ -272,8 +373,8 @@ static void test_engine_rules() {
     for (size_t i = 0; i < run.iterations.size(); ++i) {
         const double earlier = i < 4 ? before.iterations.back().score : run.iterations[i - 4].score;
         EXPECT(near(run.iterations[i].falling,
-                    root_clock::falling(static_cast<int>(run.iterations[i].score), average,
-                                        static_cast<int>(earlier), 511, 244), 6e-4));
+                    falling_at_seeds(static_cast<int>(run.iterations[i].score), average,
+                                     static_cast<int>(earlier), 511, 244), 6e-4));
     }
     // So is how settled its best move was: the first iteration's is 0.629.
     const double last_settled = (1.468 + 0.85) / (2.284 * before.iterations.back().reduction);
@@ -296,8 +397,8 @@ static void test_engine_rules() {
     int telling = 0;
     for (size_t i = 0; i < its.size(); ++i) {
         const auto factor = [&](double earlier) {
-            return root_clock::falling(static_cast<int>(its[i].score), static_cast<int>(last.average),
-                                       static_cast<int>(earlier), 25, 100);
+            return falling_at_seeds(static_cast<int>(its[i].score), static_cast<int>(last.average),
+                                    static_cast<int>(earlier), 25, 100);
         };
         const double expected = factor(i < 4 ? last.score : its[i - 4].score);
         EXPECT(near(its[i].falling, expected, 6e-4));

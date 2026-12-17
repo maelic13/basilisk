@@ -63,19 +63,25 @@ struct Scales {
 
 // A falling score buys time, a steady or rising one gives it back. `average`
 // and `earlier` are the last move's average and the score four iterations ago;
-// the weights are hundredths of a percent a unit. The first move of a game has
-// nothing to compare with and gets the most.
-[[nodiscard]] inline double falling(int score, int average, int earlier, int average_weight, int score_weight) {
-    constexpr double kLeast = 0.576, kMost = 1.728;
+// the weights are hundredths of a percent a unit, `base` the factor's start in
+// hundredths of a percent and `most` its ceiling in thousandths. The first move
+// of a game has nothing to compare with and gets the most.
+[[nodiscard]] inline double falling(int score, int average, int earlier, int average_weight, int score_weight,
+                                    int base, int most) {
+    constexpr double kLeast = 0.576;
+    const double     ceiling = most / 1000.0;
     if (average == kRootScoreNone)
-        return kMost;
+        return ceiling;
     const double drop = average_weight / 100.0 * (average - score) + score_weight / 100.0 * (earlier - score);
-    return std::clamp((11.48 + drop) / 100.0, kLeast, kMost);
+    return std::clamp((base / 100.0 + drop) / 100.0, kLeast, ceiling);
 }
 
-// How settled the best move is, by the iterations since it last changed.
-[[nodiscard]] inline double settled(int iterations) {
-    return std::clamp(0.639 + (1.712 - 0.639) * (iterations - 4.96) / (18.79 - 4.96), 0.629, 1.544);
+// How settled the best move is, by the iterations since it last changed: it
+// starts to save at `from` and saves the most by `to`, both in hundredths of an
+// iteration.
+[[nodiscard]] inline double settled(int iterations, int from, int to) {
+    const double start = from / 100.0, end = to / 100.0;
+    return std::clamp(0.639 + (1.712 - 0.639) * (iterations - start) / (end - start), 0.629, 1.544);
 }
 
 // Less time for a settled move. The last move's value carries over, so time

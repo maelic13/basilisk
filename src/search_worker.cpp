@@ -936,10 +936,11 @@ SearchResult Searcher::search(Board board, SearchConfig config, const PoolResour
                 last_change = depth;
             }
             int& four_back = recent_scores[(state_.root_iterations - 1) % 4];
-            settled      = root_clock::settled(depth - last_change);
+            settled      = root_clock::settled(depth - last_change, tp.tm_settle_from, tp.tm_settle_to);
             root_changes = root_changes / 2.0 + state_.root_best_changes;
             const double falling     = root_clock::falling(root_score, clock_memory_.last_average, four_back,
-                                                           tp.tm_fall_average, tp.tm_fall_score);
+                                                           tp.tm_fall_average, tp.tm_fall_score,
+                                                           tp.tm_fall_base, tp.tm_fall_most);
             const double reduction   = root_clock::reduction(clock_memory_.last_reduction, settled);
             const double instability = root_clock::instability(root_changes, tp.tm_changes);
             const double effort      = root_clock::effort(recorded ? state_.root_moves.front().effort : 0,

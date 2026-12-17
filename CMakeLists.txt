@@ -374,7 +374,7 @@ add_executable(test_b5_root tests/test_b5_root.cpp
                src/parameters.cpp src/bench.cpp src/wac.cpp)
 target_link_libraries(test_b5_root PRIVATE basilisk_engine)
 # The clock's second form: its formulas and its rules in whole searches.
-add_executable(test_root_clock tests/test_root_clock.cpp)
+add_executable(test_root_clock tests/test_root_clock.cpp src/parameters.cpp src/bench.cpp src/wac.cpp)
 target_link_libraries(test_root_clock PRIVATE basilisk_engine)
 # Perft through the search's own pickers, make and unmake.
 add_executable(test_search_path tests/test_search_path.cpp)
