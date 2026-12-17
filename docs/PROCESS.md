@@ -596,7 +596,8 @@ UCI option on one binary without a rebuild.
     186,000 nodes) is `colosseum-cli nps --dir <run> --positions-file <set>
     --state cold --cold-init-depth 1` with each pool as `--a-build` /
     `--b-build`; it reports and decides nothing here until it has passed its
-    own null. `tools/nps_ab.ps1` left on 2026-12-16 (PLAN D.0); its rows are
+    own null. PLAN D.5 moves this read onto the runner once it ships more
+    than two arms (its step 24), and qualifies it against `bench` then. `tools/nps_ab.ps1` left on 2026-12-16 (PLAN D.0); its rows are
     comparable only with each other.
   - **A memory item** (a prefetch, an entry's size, a probe saved) is read
     on the game's workload (`tools/cohort_read.py`, the timed-game cohort at

@@ -38,6 +38,10 @@ not measured rankings.
 
 **Next step:** **D.1** `[R2]` Time management — Claude Opus
 
+**Held `(ANY TIME)` steps**, done between steps when asked:
+
+- **D.5** `[V]` Speed reads on colosseum-cli (ANY TIME) — after its steps 23–25 — Claude Sonnet
+
 ### Phase A — Reset: documents, harness, instruments, baselines (EXTENDED)
 
 A.1–A.7 closed between 2026-09-28 and 2026-10-06; their text is in
@@ -76,6 +80,7 @@ eight-stage cluster shape), are in
     - [ ] **D.4.4** `[I2]` The admitted forms behind one switch
     - [ ] **D.4.5** `[R2]` Independent review
     - [ ] **D.4.6** `[V]` The joint fit, the gate and the aim's meter
+- [ ] **D.5** `[V]` Speed reads on colosseum-cli (ANY TIME) — after its steps 23–25
 
 ### Phase E — Classical checkpoint and release
 

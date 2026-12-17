@@ -657,6 +657,7 @@ leaf's tag. Later phases carry only a class until they open.
 | D.4.4 | RESEARCH | I2 | Opens only on a cluster D.4.3 admits |
 | D.4.5 | RESEARCH | R2 | Opens on D.4.4's build |
 | D.4.6 | RESEARCH | V | Opens on D.4.5's acceptance |
+| D.5 | RESEARCH | V | Added 2026-12-17 (maintainer). Waits for colosseum-cli's steps 23 to 25, probably 0.7.0; the current reads stay until then |
 
 ## Phase D — Clock, threads, tablebases, evaluation forms
 
@@ -688,7 +689,8 @@ leaf's tag. Later phases carry only a class until they open.
     host sampler for step 23; `ponder_match.py`, because the runner neither
     faults a bestmove sent while pondering nor counts how often an instant
     reply was offered (requests P1 and P2 to the CLI); profiling and the
-    wall-clock trials, outside its scope.
+    wall-clock trials, outside its scope. D.5 moves the speed and host
+    reads once the runner ships those steps.
   - **For D.1:** 0.6.0 sends the book's move counters, and the clock reads
     the game ply from them, so clock and spending figures read on 0.5.0's
     games are not comparable with 0.6.0's; D.1's tune and gate run on 0.6.0.
@@ -1217,6 +1219,44 @@ leaf's tag. Later phases carry only a class until they open.
       zero put to the maintainer first. The standing endgame audit reads
       both arms. Then BAS-M36's recipe against Stockfish 16 HCE, the
       aim's meter, which accepts nothing. The maintainer runs the games.
+
+- [ ] **D.5** `[V]` Speed reads on colosseum-cli (ANY TIME) — after its steps 23–25
+  Added 2026-12-17 (maintainer). The reads D.0 kept outside the runner move
+  onto it once it can serve them all, probably with 0.7.0. Until then they
+  stay as they are, and every speed read in between uses the current
+  method.
+  - **Waits for** these steps of the runner's plan:
+    - step 24, more than two NPS arms;
+    - step 25, a read on a loaded host with process CPU time;
+    - step 23, busy cores per engine.
+
+    Step 26, raised priority, is not needed (maintainer).
+  - **Moves:**
+    - **The pooled NPS read** (`nps_read.ps1`, `nps_pool.ps1`,
+      `diag/nps_read.py`) moves onto `colosseum-cli nps`: pooled builds,
+      the bench positions, a fixed node count. Its gain, no-regression and
+      extend decision is kept over the runner's JSON, as `spsa_read.py`
+      keeps its verdict over `spsa read`.
+    - **The loaded cohort read** (`cohort_read.py`) moves onto step 25.
+    - **The host sampler** and `smp_read.py placement` move onto step 23.
+    - **The three-engine rates** move onto step 24.
+  - **Qualifies** by reading both methods on the same pools:
+    - a null read, one pool on both arms, inside its intervals;
+    - on the next real speed read, the runner's ratio and verdict against
+      `bench`'s, inside the reads' intervals.
+
+    Where they disagree, the bench read stays and the difference goes to
+    the runner's maintainer as a request with its numbers. The first
+    suspect is the runner's timing from outside the engine (the command to
+    `bestmove`). The reads wait for an idle PC the maintainer grants.
+  - **Adopts** the colosseum-cli release that carries those steps, with
+    D.0's checks: the two digests, the guard suite, a dry run of every mode
+    and the live smokes.
+  - **Not in it:** the ponder referee (`ponder_match.py`), which waits on
+    the runner's requests P1 and P2.
+  - **Closes** when the moved reads pass their tests and that
+    qualification, and the tools they replace are removed with a HISTORY
+    note.
 
 ## Phase E — Classical checkpoint and release
 
