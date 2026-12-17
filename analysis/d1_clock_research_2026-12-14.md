@@ -1352,3 +1352,86 @@ dry run above.
   the ceiling held 27% of the time (§13.2).
 - The three ratios rise with `TmOptMult` (0.9).
 - **L 120, 80% band [110, 135]**; above 100 (0.9); no stop (0.95).
+
+**Step 2, the read (2026-12-17).** The four runs ran together on an idle host
+(0.24 busy cores before the start). Each wrote 4,090 rows, every game done.
+Outputs are in the ignored `tools/results/d1-fit/replay/step2/`: `ref.jsonl`
+d57854d4…, `m100.jsonl` 310f1271…, `m115.jsonl` f6f46173…, `m130.jsonl`
+fca78609…, `level.json` f969d14a…, and `compare.txt` c0cd9c24…, which holds
+every band.
+
+| `TmOptMult` | Own moves 1–20 | 1–10 | 11–20 | 21–40 | 41–60 | 61+ | All | Floor; ceiling |
+|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| 100 | **0.901** | 0.877 | 0.928 | 0.953 | 0.901 | 1.068 | 0.923 | 72.7%; 12.6% |
+| 115 | **1.027** | 1.015 | 1.040 | 1.097 | 1.023 | 1.177 | 1.054 | 72.7%; 13.2% |
+| 130 | **1.092** | 1.078 | 1.108 | 1.176 | 1.131 | 1.228 | 1.128 | 73.4%; 13.3% |
+
+Each figure is the time spent over the reference's on the same searches.
+
+**L is 110** (interpolated 111.8, between 100 and 115; not extrapolated; the
+three rise). It is inside 80 to 150, so there is no stop. L is the tune's seed
+for `TmOptMult`, and step 3 is read at it.
+- **What it says.** At the cleared level, the new seeds spend 10% less in the
+  first twenty moves and 8% less over the game. A tenth more optimum gives it
+  back. The share at the floor hardly moves on the replayed games, 72.7%
+  against §13.16's 76.4% on Basilisk's own games, because the replay holds
+  the head's positions and clocks.
+- **Calibration.** Held: 0.901 inside 0.85 to 0.97 (0.75); the three rise
+  (0.9); above 100 (0.9); no stop (0.95). L 110 against 120 frozen: inside
+  its 80% band, at its lower end.
+
+**Step 3, the batch.** BAS-M36's first 20 games, `--games 20`, 23 runs at
+once:
+- two at the final seeds: `TmOptMult` 110, `TmFallAverage` 301,
+  `TmFallScore` 144, `TmFallBase` 2165, and §13.5's other six;
+- one run at each end of each coordinate, two steps from its seed (a step is
+  a sixteenth of the range), rounded half up;
+- the floor check, `TmOptMult` 50.
+
+| Coordinate | Seed | Less two steps | Plus two steps |
+|---|---:|---:|---:|
+| `TmOptMult` | 110 | 91 | 129 |
+| `TmFallAverage` | 301 | 114 | 489 |
+| `TmFallScore` | 144 | 44 | 244 |
+| `TmFallBase` | 2165 | 1040 | 3290 |
+| `TmFallMost` | 1728 | 1478 | 1978 |
+| `TmSettleFrom` | 496 | 396 | 596 |
+| `TmSettleTo` | 1879 | 1629 | 2129 |
+| `TmChanges` | 223 | 167 | 279 |
+| `TmBehind` | 90 | 71 | 109 |
+| `TmDeepen` | 50 | 40 | 60 |
+
+Read by `clock_replay.py acts` against the first seed run.
+
+**The dry run stops the batch as specified** (one game, 23 runs at once,
+`replay/step3-dryrun/`). Every run wrote its 20 rows and the read ran. One
+game gives no width to an interval, so every run "acts", as expected. But the
+engines' speeds were uneven:
+- 1.03 to 1.60 Mnps across the 23 runs, where step 2's four ran at 2.43 to
+  2.46. Twenty-three engines share 16 cores.
+- The runs started first were the slowest: both seed runs (1.08, 1.05), the
+  floor run and the `TmOptMult` and `TmFallAverage` ends (1.06 to 1.14). The
+  rest ran at 1.19 to 1.60.
+- A slower run completes fewer iterations at the same time, which lowers its
+  depth and moves the settled and instability factors, so its time moves too.
+  Against a slow first seed run, nearly every coordinate would act by depth
+  alone. **The second seed run cannot catch this:** both seed runs are slow
+  together.
+
+§13.7's "every run of a batch at the same time" assumed each run had a core.
+Twenty-three runs do not fit on this host, so the batch is not run until the
+method is decided. No output of step 3 exists apart from the dry run, and the
+prediction below stands as frozen.
+
+**Prediction for step 3, frozen 2026-12-17 before the batch.** Exposure: step
+2 above.
+- The negative checks hold: `TmOptMult` 50 under 0.75 (0.95), and the second
+  seed run quiet (0.8).
+- `TmOptMult`, `TmFallBase`, `TmChanges` and `TmDeepen` act (0.85 each).
+- `TmFallAverage`, `TmSettleFrom` and `TmSettleTo` act (0.7 each).
+- `TmFallScore` acts (0.6). `TmFallMost` acts (0.55): with a last move it
+  binds only on a collapsing score, and without one, on a game's first
+  search, one in about 70.
+- `TmBehind` acts (0.45). Self-play clocks stay close, and two steps move the
+  cut by a fifth.
+- Eight or more act (0.6); all ten (0.25).

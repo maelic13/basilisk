@@ -778,7 +778,13 @@ leaf's tag. Later phases carry only a class until they open.
       a seed moved), then §13.11.
   - **Step 2 prepared** (2026-12-17; packet §13.17): the replays use the
     Tune build of `fc81bba` (9bba3c8b…), and `clock_replay.py` reads L and
-    what acts. The four step 2 replays are the maintainer's.
+    what acts.
+  - **Step 2 read: L is 110** (2026-12-17; packet §13.17). The new seeds
+    spend 0.901 of the cleared vector's time on own moves 1–20 at
+    `TmOptMult` 100, 1.027 at 115 and 1.092 at 130; no stop. Step 3's 23
+    runs do not fit the host at once: the dry run's engines ran at 1.03 to
+    1.60 Mnps, with both seed runs among the slowest, which would make
+    every coordinate act by depth. The batch waits for a method decision.
   - **Overridden for this fit** (maintainer 2026-12-15): PROCESS's SPSA
     item 1 (the gain expected, about +2 Elo, is inside any gate's dead zone;
     the purpose is that the values are Basilisk's); BAS-R02's retry
