@@ -110,7 +110,7 @@ class Decided(unittest.TestCase):
 class Control(unittest.TestCase):
     def test_a_game_without_a_readable_control_is_refused(self):
         with self.assertRaisesRegex(ValueError, "time control"):
-            census('[White "w"]\n[Black "b"]\n[Result "*"]\n[TimeControl "40/120"]\n\n1. d4 {s=1 d=1 t=1ms} *\n')
+            census('[White "w"]\n[Black "b"]\n[Result "*"]\n[TimeControl "40/120:300"]\n\n1. d4 {s=1 d=1 t=1ms} *\n')
 
     def test_the_tool_writes_its_report(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -155,6 +155,51 @@ class TableR1(unittest.TestCase):
                 self.assertEqual(row["mean_ms"]["won"], mean_won, (run, arm))
                 self.assertEqual(round(100 * row["half_clock_moves"]["won"] / row["moves"]["won"], 3), half_won, (run, arm))
                 self.assertEqual(round(100 * row["half_clock_moves"]["lost"] / row["moves"]["lost"], 3), half_lost, (run, arm))
+
+
+def tagged(tags, moves, result="*"):
+    lines = ['[White "w"]', '[Black "b"]', f'[Result "{result}"]'] + [f'[{key} "{value}"]' for key, value in tags.items()]
+    return "\n".join(lines) + f"\n\n{moves} {result}\n"
+
+
+class Controls060(unittest.TestCase):
+    """The 0.6.0 forms: c=, period controls and per-side tags."""
+
+    def test_c_is_the_clock_and_a_disagreement_is_listed(self):
+        # White's c=500 stands for a rebuilt 1000 - 100 + 10 = 910: listed, and
+        # the next move's 250 is half of 500, where it is not half of 910.
+        report = census(tagged({"TimeControl": "1+0.01"}, "1. d4 {s=400 d=9 t=100ms c=500ms} d5 {s=0 d=9 t=1ms} "
+                                                          "2. c4 {s=400 d=9 t=250ms} e6 {s=0 d=9 t=1ms}"))
+        self.assertEqual(report["engines"]["w"]["half_clock_moves"], {"won": 1})
+        self.assertEqual(report["clock_disagreements"], [{"game": 1, "ply": 0, "side": "white", "c": 500, "rebuilt": 910}])
+
+    def test_c_within_its_rounding_is_no_disagreement(self):
+        report = census(tagged({"TimeControl": "1+0.01"}, "1. d4 {s=0 d=9 t=100ms c=909ms} d5 {s=0 d=9 t=1ms c=1010ms}"))
+        self.assertEqual(report["clock_disagreements"], [])
+
+    def test_a_period_refills_the_clock_halved(self):
+        # 2/1: White 1000 (900 is half), 100 (50 is half), then 50 + 1000 = 1050,
+        # where 500 is under half; without the refill it would be half of 50.
+        report = census(tagged({"TimeControl": "2/1"}, "1. d4 {s=0 d=9 t=900ms} d5 {s=0 d=1 t=1ms} "
+                                                       "2. c4 {s=0 d=9 t=50ms} e6 {s=0 d=1 t=1ms} 3. Nc3 {s=0 d=9 t=500ms}"))
+        self.assertEqual(report["engines"]["w"]["half_clock_moves"], {"even": 2})
+
+    def test_per_side_tags_give_each_side_its_own_clock(self):
+        report = census(tagged({"WhiteTimeControl": "2", "BlackTimeControl": "1+0.1"},
+                               "1. d4 {s=0 d=9 t=600ms} d5 {s=0 d=9 t=500ms}"))
+        self.assertEqual(report["engines"]["w"]["half_clock_moves"], {"even": 0})
+        self.assertEqual(report["engines"]["b"]["half_clock_moves"], {"even": 1})
+
+    def test_the_standard_form_reads_as_the_old_one(self):
+        moves = "1. d4 {s=400 d=9 t=490ms} d5 {s=0 d=9 t=500ms} 2. c4 {s=400 d=9 t=260ms} e6 {s=0 d=9 t=1ms}"
+        old = census(played("*", moves))
+        new = census(tagged({"TimeControl": "1+0.01"}, moves))
+        self.assertEqual(old["engines"], new["engines"])
+
+    def test_a_side_without_a_clock_is_refused(self):
+        for control in ("-", "0.1/move"):
+            with self.assertRaisesRegex(ValueError, "no clock"):
+                census(tagged({"TimeControl": control}, "1. d4 {s=0 d=9 t=1ms}"))
 
 
 if __name__ == "__main__":

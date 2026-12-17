@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""replay_games.py's clock reconstruction, against three games of a Colosseum PGN.
+"""replay_games.py's controls and clocks, against games of Colosseum PGNs.
 
 The expected clocks are written out by hand from each comment's `t=` and the
 header's control, to the millisecond: a mover's clock falls by what the move spent
-and gains the increment, and the other side's clock stands still.
+and gains the increment (and the next period's time at a period's end), and the
+other side's clock stands still. Games written to the 0.6.0 spec add `c=`, the
+clock after the move, which is the clock when present; the controls are read in
+both the 0.5.0 form and the PGN standard's.
 """
 
 import io
@@ -146,6 +149,169 @@ class SearchRow(unittest.TestCase):
             replay_games.parse_row([depth(1, "e2e4"), KV.replace("root_effort_lo=5 ", ""), TM], 1.0)
         with self.assertRaisesRegex(SystemExit, "no tm line"):
             replay_games.parse_row([depth(1, "e2e4"), KV], 1.0)
+
+
+def headers(**tags):
+    return {key: value for key, value in tags.items()}
+
+
+class Controls(unittest.TestCase):
+    """Both Colosseum forms of the control, by the spec of each writer."""
+
+    def side(self, text):
+        return replay_games.control_value(text)[chess.WHITE]
+
+    def test_the_standard_forms_in_seconds(self):
+        S = replay_games.SideControl
+        self.assertEqual(self.side("3+0.03"), S("clock", base_ms=3000, inc_ms=30))
+        self.assertEqual(self.side("300"), S("clock", base_ms=300000))
+        self.assertEqual(self.side("40/10"), S("clock", base_ms=10000, moves=40))
+        self.assertEqual(self.side("40/10+0.1"), S("clock", base_ms=10000, inc_ms=100, moves=40))
+        self.assertEqual(self.side("0.1/move"), S("movetime", movetime_ms=100))
+        self.assertEqual(self.side("-"), S("none"))
+
+    def test_the_old_form_in_milliseconds(self):
+        S = replay_games.SideControl
+        both = replay_games.control_value("white 3000ms+30ms; black 2000ms")
+        self.assertEqual(both, {chess.WHITE: S("clock", base_ms=3000, inc_ms=30), chess.BLACK: S("clock", base_ms=2000)})
+        odd = replay_games.control_value("white movetime/100ms; black nodes/5000")
+        self.assertEqual(odd, {chess.WHITE: S("movetime", movetime_ms=100), chess.BLACK: S("none")})
+        self.assertEqual(replay_games.control_value("white depth/9; black depth/9")[chess.BLACK], S("none"))
+
+    def test_per_side_tags_replace_the_single_tag(self):
+        controls = replay_games.game_control(headers(WhiteTimeControl="4+0.04", BlackTimeControl="40/6"))
+        self.assertEqual((controls[chess.WHITE].base_ms, controls[chess.WHITE].inc_ms), (4000, 40))
+        self.assertEqual((controls[chess.BLACK].base_ms, controls[chess.BLACK].moves), (6000, 40))
+
+    def test_unreadable_or_ambiguous_controls_are_refused(self):
+        for value in ("?", "*60", "40/9000:300", "0/10", "0.0005+0", "3 + 0.03", "white 3000ms+30ms"):
+            with self.assertRaisesRegex(ValueError, "time control", msg=value):
+                replay_games.game_control(headers(TimeControl=value))
+        for tags in (headers(), headers(WhiteTimeControl="3+0.03"),
+                     headers(TimeControl="3+0.03", WhiteTimeControl="3+0.03", BlackTimeControl="3+0.03")):
+            with self.assertRaisesRegex(ValueError, "time control", msg=str(tags)):
+                replay_games.game_control(tags)
+
+    def test_parse_control_keeps_its_shape_and_refuses_what_is_no_base_and_increment(self):
+        W, B = chess.WHITE, chess.BLACK
+        self.assertEqual(replay_games.parse_control("3+0.03"), ({W: 3000, B: 3000}, {W: 30, B: 30}))
+        self.assertEqual(replay_games.parse_control("300"), ({W: 300000, B: 300000}, {W: 0, B: 0}))
+        self.assertEqual(replay_games.parse_control("white 5000ms+50ms; black 2000ms+0ms"),
+                         ({W: 5000, B: 2000}, {W: 50, B: 0}))
+        for value in ("40/10", "40/10+0.1", "0.1/move", "-", "white 3000ms+30ms; black nodes/9"):
+            with self.assertRaisesRegex(ValueError, "game_control", msg=value):
+                replay_games.parse_control(value)
+
+    def test_a_period_counts_down_and_refills_at_its_end(self):
+        control = self.side("2/1+0.01")
+        self.assertEqual([control.moves_to_go(played) for played in range(4)], [2, 1, 2, 1])
+        self.assertEqual([control.credit_after(played) for played in (1, 2, 3, 4)], [10, 1010, 10, 1010])
+        self.assertEqual(self.side("3+0.03").credit_after(2), 30)
+        self.assertIsNone(self.side("3+0.03").moves_to_go(2))
+
+
+class MoveFields(unittest.TestCase):
+    def test_every_field_of_the_comment(self):
+        self.assertEqual(replay_games.move_fields("s=#-3 d=18 t=250ms h=-1ms n=500000 c=9750ms"),
+                         {"s": "#-3", "d": 18, "t": 250, "h": -1, "n": 500000, "c": 9750})
+
+    def test_an_absent_field_stays_absent(self):
+        self.assertEqual(replay_games.move_fields("s=24 t=0ms"), {"s": "24", "t": 0})
+        self.assertEqual(replay_games.move_fields(None), {})
+
+    def test_book_and_a_forfeit_joined_to_the_last_move(self):
+        self.assertEqual(replay_games.move_fields("book"), {"book": True})
+        fields = replay_games.move_fields("s=1 d=2 t=50ms c=2980ms forfeit t=3100ms h=2ms")
+        self.assertEqual((fields["t"], fields["c"], fields["forfeit"]), (50, 2980, "t=3100ms h=2ms"))
+
+
+GAME_C = """[White "a"]
+[Black "b"]
+[Result "*"]
+[TimeControl "3+0.03"]
+
+1. d4 {s=10 d=5 t=100ms h=1ms n=5 c=2929ms} d5 {s=-10 d=5 t=50ms h=0ms n=5 c=2980ms}
+2. c4 {t=10ms c=2950ms} e6 {t=1ms} *
+"""
+GAME_PERIOD = """[White "a"]
+[Black "b"]
+[Result "*"]
+[TimeControl "2/1+0.01"]
+
+1. d4 {t=100ms} d5 {t=200ms} 2. c4 {t=300ms} e6 {t=50ms} 3. Nc3 {t=400ms} *
+"""
+GAME_SIDES = """[White "a"]
+[Black "b"]
+[Result "*"]
+[WhiteTimeControl "4+0.04"]
+[BlackTimeControl "3+0.03"]
+
+1. d4 {t=100ms} d5 {t=200ms} 2. c4 {t=1ms} *
+"""
+GAME_BOOK = """[White "a"]
+[Black "b"]
+[Result "*"]
+[TimeControl "2/1"]
+
+1. d4 {book} d5 {book} 2. c4 {t=100ms} e6 {t=100ms} 3. Nc3 {t=100ms} e5 {t=100ms} 4. Nf3 {t=100ms} *
+"""
+GAME_FORFEIT = """[White "a"]
+[Black "b"]
+[Result "0-1"]
+[TimeControl "3+0.03"]
+[Termination "time forfeit"]
+
+1. d4 {s=1 d=1 t=100ms c=2930ms} d5 {s=1 d=1 t=50ms c=2980ms} {forfeit t=3100ms h=2ms} 0-1
+"""
+
+
+class WrittenClocks(unittest.TestCase):
+    def test_c_is_the_clock_within_its_rounding(self):
+        # White: 3000 - 100 + 30 = 2930 rebuilt, 2929 written; then 2929 - 10 + 30
+        # = 2949 rebuilt, 2950 written. Each within a millisecond: no disagreement.
+        rows = replay_games.rebuild_clocks(read(GAME_C))
+        self.assertEqual([(r["wtime"], r["btime"]) for r in rows],
+                         [(3000, 3000), (2929, 3000), (2929, 2980), (2950, 2980)])
+        self.assertEqual([r["clock_disagreement"] for r in rows], [None] * 4)
+
+    def test_a_disagreement_is_reported_and_c_still_used(self):
+        rows = replay_games.rebuild_clocks(read(GAME_C.replace("c=2980ms", "c=2900ms")))
+        self.assertEqual([r["clock_disagreement"] for r in rows], [None, -80, None, None])
+        self.assertEqual(rows[3]["btime"], 2900)
+        trace = replay_games.trace_clocks(read(GAME_C.replace("c=2980ms", "c=2900ms")))
+        self.assertEqual(replay_games.disagreements(trace), [{"ply": 1, "side": "black", "c": 2900, "rebuilt": 2980}])
+
+    def test_the_forfeits_time_is_not_the_last_moves(self):
+        rows = replay_games.rebuild_clocks(read(GAME_FORFEIT))
+        self.assertEqual([r["spent"] for r in rows], [100, 50])
+
+
+class OtherControls(unittest.TestCase):
+    def test_a_period_control_refills_and_sends_moves_to_go(self):
+        # White: 1000, 1000 - 100 + 10 = 910, then 910 - 300 + 10 + 1000 = 1620 at
+        # the period's end. Black: 1000, 810, then 810 - 50 + 10 + 1000 = 1770.
+        rows = replay_games.rebuild_clocks(read(GAME_PERIOD))
+        self.assertEqual([(r["wtime"], r["btime"], r["movestogo"]) for r in rows],
+                         [(1000, 1000, 2), (910, 1000, 2), (910, 810, 1), (1620, 810, 1), (1620, 1770, 2)])
+        self.assertEqual(replay_games.go_command(rows[2]), "go wtime 910 btime 810 winc 10 binc 10 movestogo 1")
+        self.assertEqual(replay_games.go_command(replay_games.rebuild_clocks(read(GAME_C))[0]),
+                         "go wtime 3000 btime 3000 winc 30 binc 30")
+
+    def test_per_side_tags(self):
+        rows = replay_games.rebuild_clocks(read(GAME_SIDES))
+        self.assertEqual([(r["wtime"], r["btime"]) for r in rows], [(4000, 3000), (3940, 3000), (3940, 2830)])
+        self.assertEqual({(r["winc"], r["binc"]) for r in rows}, {(40, 30)})
+
+    def test_book_moves_are_off_the_clock_and_out_of_the_period(self):
+        rows = replay_games.rebuild_clocks(read(GAME_BOOK))
+        self.assertEqual([(r["wtime"], r["btime"], r["movestogo"], r["book"]) for r in rows], [
+            (1000, 1000, None, True), (1000, 1000, None, True), (1000, 1000, 2, False), (900, 1000, 2, False),
+            (900, 900, 1, False), (1800, 900, 1, False), (1800, 1800, 2, False)])
+
+    def test_a_side_without_a_clock_cannot_be_replayed(self):
+        for control in ("-", "0.1/move"):
+            with self.assertRaisesRegex(ValueError, "no clock"):
+                replay_games.rebuild_clocks(read(GAME_C.replace('"3+0.03"', f'"{control}"')))
 
 
 if __name__ == "__main__":

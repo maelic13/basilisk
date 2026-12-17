@@ -3,21 +3,24 @@
     Generate a self-play PGN dataset for Texel tuning (Step 2.3).
 
 .DESCRIPTION
-    Runs fastchess self-play between two copies of the given engine at a fixed
-    node limit, collecting a large PGN file suitable for tools\texel\extract.py.
-
-    The output PGN is written to tools\texel\data\selfplay.pgn (or -OutputPgn).
+    Runs self-play between two copies of the given engine at a fixed node
+    limit through the pinned colosseum-cli (`tournament run`, round robin, one
+    game per opening), collecting a large PGN file suitable for
+    tools\texel\extract.py. The runner writes its games into a run directory
+    beside the output PGN (<OutputPgn>.run, or <OutputPgn>.run-<stamp> for a
+    registered append), whose games.pgn becomes the output PGN or is appended
+    to it. The output PGN is tools\texel\data\selfplay.pgn (or -OutputPgn).
     Existing output is refused by default: fixed-node self-play is deterministic,
     so an accidental append mostly adds duplicates. Use -AllowAppend only for an
     intentionally registered multi-pass dataset.
 
-    A provenance manifest is written beside the PGN before fastchess starts and
-    completed with the output hash after success.
+    A provenance manifest is written beside the PGN before the runner starts
+    and completed with the output hash after success.
 
     Refused before games start: a book with fewer openings than -Rounds (a
     wrap replays games), and a Basilisk binary whose build manifest is missing,
     hashes a different binary, records a dirty tree or no bench. Audited after
-    fastchess: the game count against the plan and every [Termination]; any
+    the run: the game count against the plan and every [Termination]; any
     ending other than normal (an illegal move, a crash, a stall, a time loss)
     marks the manifest failed and the run exits non-zero. The [FEN] headers in
     game order are hashed as opening_sequence_sha256.
@@ -29,7 +32,7 @@
     so the Texel corpus contained no bare-king positions at all and the fit was
     free to destroy mate-drive and king-safety behaviour at no measured cost.
     Pass -Adjudication standard only for a deliberately registered compatibility
-    experiment; it enables draw 40/8/10 and two-sided resign 600/3. Precedent
+    experiment; it enables draw 40/8/10 cp and two-sided resign 600 cp over 3 moves. Precedent
     that natural termination works: the 2026-08-12 oracle round robin ran with every
     adjudication off and produced 1,919 checkmates in 2,400 games.
 
@@ -78,19 +81,21 @@
     old one, SuperGM_4mvs.pgn, collapsed 200k games into 31,880 positions.
 
 .PARAMETER BookFormat
-    Opening book format passed to fastchess: pgn or epd. Default: pgn.
-
-.PARAMETER FastchessPath
-    Path to fastchess.exe. Default: tools\bin\fastchess.exe
+    Opening book format: pgn or epd. Default: pgn. The runner reads the format
+    from the file's extension, so the two must agree.
 
 .PARAMETER Seed
-    Opening randomization seed passed to fastchess -srand. Default: 42.
+    The run's seed (colosseum-cli --seed), which orders the openings. Default: 42.
+
+.PARAMETER CliPath
+    The staged colosseum-cli. Default: tools\bin\colosseum-cli.exe, checked
+    against tools\colosseum\colosseum.pin.json.
 
 .PARAMETER AllowAppend
     Explicitly allow appending to an existing PGN. Off by default.
 
 .PARAMETER PreflightOnly
-    Validate inputs and print the registered run without starting fastchess.
+    Validate inputs and print the registered run without starting the runner.
 
 .EXAMPLE
     # Build the base binary first, then generate data
@@ -111,16 +116,18 @@ param(
     [string]$Book        = "",
     [ValidateSet("pgn", "epd")]
     [string]$BookFormat  = "pgn",
-    [string]$FastchessPath = "",
     [int]   $Seed        = 42,
     [ValidateSet("standard", "none")]
     [string]$Adjudication = "none",
     [string]$EnginePath  = "",
     [switch]$AllowAppend,
-    [switch]$PreflightOnly
+    [switch]$PreflightOnly,
+    [string]$CliPath = "$PSScriptRoot\bin\colosseum-cli.exe",
+    [string]$PinPath = "$PSScriptRoot\colosseum\colosseum.pin.json"
 )
 
 $ErrorActionPreference = "Stop"
+. (Join-Path $PSScriptRoot '..\harness_common.ps1')
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
 Push-Location $repoRoot
@@ -128,7 +135,6 @@ Push-Location $repoRoot
 try {
     # ---- Defaults resolved relative to repo root ----
     if (-not $Book)          { throw "-Book is required: name the registered book (tools/texel/HANDBOOK.md); there is no default." }
-    if (-not $FastchessPath) { $FastchessPath = "$PSScriptRoot\bin\fastchess.exe" }
     if (-not $OutputPgn)     { $OutputPgn     = "$PSScriptRoot\texel\data\selfplay.pgn" }
 
     # PowerShell names are case-insensitive: $enginePath IS $EnginePath, so
@@ -137,12 +143,15 @@ try {
     $enginePath = if ($EnginePath) { $EnginePath }
                   else { "$PSScriptRoot\test_engines\basilisk-$Suffix-pext-pgo.exe" }
 
-    foreach ($p in @($Book, $FastchessPath, $enginePath)) {
+    foreach ($p in @($Book, $enginePath)) {
         if (-not (Test-Path $p)) { throw "Not found: $p" }
     }
     $enginePath    = (Resolve-Path $enginePath).Path
     $Book          = (Resolve-Path $Book).Path
-    $FastchessPath = (Resolve-Path $FastchessPath).Path
+    if ([IO.Path]::GetExtension($Book).TrimStart('.').ToLowerInvariant() -ne $BookFormat) {
+        throw "-BookFormat $BookFormat does not match $Book; the runner reads the format from the extension."
+    }
+    $cli = Assert-ColosseumCli -Path $CliPath -PinPath $PinPath
     # System.IO resolves relative paths against the process working directory,
     # which PowerShell's Push-Location does not update. Anchor explicitly to
     # the repository so `tools\...` can never escape to the parent directory.
@@ -152,6 +161,13 @@ try {
         [IO.Path]::GetFullPath((Join-Path $repoRoot $OutputPgn))
     }
     $manifestPath  = "$OutputPgn.manifest.txt"
+    # Each run keeps the runner's own run directory beside the PGN it feeds.
+    $runDir = if ($AllowAppend -and (Test-Path -LiteralPath $OutputPgn)) {
+        "$OutputPgn.run-$((Get-Date).ToUniversalTime().ToString('yyyyMMddHHmmss'))"
+    } else { "$OutputPgn.run" }
+    if (Test-Path -LiteralPath $runDir) {
+        throw "Run directory already exists: $runDir. Preserve or move it with its PGN before starting."
+    }
     $engineManifest = [IO.Path]::ChangeExtension($enginePath, ".manifest.txt")
 
     # A Basilisk test binary must carry its build manifest -- that is how a
@@ -242,12 +258,10 @@ try {
         throw ("Book wrap: the book has {0:N0} openings and -Rounds is {1:N0}; deterministic self-play would replay games. Use a larger book or fewer rounds." -f $openingCount, $Rounds)
     }
 
-    # NOTE (2026-07-21): datagen deliberately has NO -use-affinity and keeps
-    # oversubscribed concurrency: games are NODE-limited (tc=inf), so search
-    # decisions are placement/speed-independent by construction - the
-    # scheduler lottery that biased clock-TC SPRTs (see sprt.ps1 header)
-    # cannot change a single move or label here, and throughput is all that
-    # matters. Do not "fix" this.
+    # Datagen deliberately runs unpinned (--placement off) and oversubscribed:
+    # games are node-limited, so a search decision cannot depend on placement
+    # or speed, the scheduler lottery that biases clocked games cannot change a
+    # single move or label here, and throughput is all that matters.
     # Auto concurrency: logical CPUs - 1, minimum 1
     if ($Concurrency -le 0) {
         $logical = [int]$env:NUMBER_OF_PROCESSORS
@@ -282,7 +296,7 @@ try {
     Write-Host ""
 
     if ($PreflightOnly) {
-        Write-Host "Preflight only: inputs are valid; fastchess was not started."
+        Write-Host "Preflight only: inputs are valid; the runner was not started."
         return
     }
 
@@ -301,7 +315,6 @@ try {
             Where-Object { $_ -match '^revision:\s+' } | Select-Object -First 1
         if ($revisionLine) { $revision = ($revisionLine -replace '^revision:\s+', '').Trim() }
     }
-    $fastchessVersion = (& $FastchessPath --version 2>&1 | Select-Object -First 1)
     $startedUtc = (Get-Date).ToUniversalTime().ToString('u')
     $appendMode = $AllowAppend.IsPresent.ToString().ToLowerInvariant()
     $commandLine = ".\tools\datagen.ps1 -Suffix $Suffix -Rounds $Rounds -Nodes $Nodes -Hash $Hash -Concurrency $Concurrency -Book `"$Book`" -BookFormat $BookFormat -OutputPgn `"$OutputPgn`" -Seed $Seed -Adjudication $Adjudication"
@@ -352,7 +365,9 @@ try {
         "label_engine: $enginePath"
         "label_engine_sha256: $(Get-FileHash $enginePath -Algorithm SHA256 | ForEach-Object Hash)"
         "label_engine_id: $engineIdName"
-        "fastchess: $fastchessVersion"
+        "runner: $($cli.Version)"
+        "runner_sha256: $($cli.Sha256)"
+        "run_directory: $runDir"
         "output_pgn: $OutputPgn"
     )
     if ($AllowAppend -and (Test-Path -LiteralPath $manifestPath)) {
@@ -366,34 +381,44 @@ try {
     }
 
     # Adjudication flags are assembled rather than inlined so that "none" omits
-    # them entirely; passing a disabled -resign/-draw is not the same thing.
+    # them entirely; passing a disabled rule is not the same thing.
     $adjArgs = @()
     if ($Adjudication -eq "standard") {
         $adjArgs = @(
-            "-draw", "movenumber=40", "movecount=8", "score=10",
-            "-resign", "movecount=3", "score=600", "twosided=true"
+            "--draw-adjudication", "--draw-move", "40", "--draw-moves", "8", "--draw-score-cp", "10",
+            "--resign-adjudication", "--resign-moves", "3", "--resign-score-cp", "600"
         )
     }
 
-    & $FastchessPath `
-        -engine "cmd=$enginePath" "name=A" "option.Hash=$Hash" "option.Threads=1" `
-        -engine "cmd=$enginePath" "name=B" "option.Hash=$Hash" "option.Threads=1" `
-        -each "tc=inf" "nodes=$Nodes" `
-        -openings "file=$Book" "format=$BookFormat" order=random `
-        -srand $Seed `
-        -rounds $Rounds -games 1 `
-        -concurrency $Concurrency `
-        @adjArgs `
-        -pgnout "file=$OutputPgn" "append=$appendMode" `
-        -output format=fastchess
+    # One game per opening: round robin of two labels on one binary, one game
+    # per encounter, one encounter a cycle. A colour-swapped repeat would be
+    # the same game move for move.
+    $runArgs = @(
+        "tournament", "run", "--format", "round-robin", "--cycles", "$Rounds", "--games-per-pair", "1",
+        "--engine", $enginePath, "--label", "A", "--engine", $enginePath, "--label", "B",
+        "--option", "Hash=$Hash", "--option", "Threads=1", "--nodes", "$Nodes",
+        "--book", $Book, "--book-order", "random", "--seed", "$Seed",
+        "--concurrency", "$Concurrency", "--placement", "off", "--engine-processes", "per-slot",
+        "--max-engine-faults", "0", "--dir", $runDir
+    ) + $adjArgs
+    Add-Content -LiteralPath $manifestPath -Encoding utf8 -Value "runner_command: $($cli.Path) $($runArgs -join ' ')"
+    & $cli.Path @runArgs
+    $runExit = $LASTEXITCODE
 
-    if ($LASTEXITCODE -ne 0) {
+    $runPgn = Join-Path $runDir "games.pgn"
+    if ($runExit -ne 0 -or -not (Test-Path -LiteralPath $runPgn)) {
         Add-Content -LiteralPath $manifestPath -Encoding utf8 -Value @(
             "status: failed"
-            "fastchess_exit: $LASTEXITCODE"
+            "runner_exit: $runExit"
             "finished_utc: $((Get-Date).ToUniversalTime().ToString('u'))"
         )
-        throw "fastchess exited with code $LASTEXITCODE."
+        throw "colosseum-cli exited with code $runExit; see $runDir."
+    }
+    # The run's PGN becomes the dataset, or is appended to it for a registered append.
+    if ($AllowAppend -and (Test-Path -LiteralPath $OutputPgn)) {
+        [IO.File]::AppendAllText($OutputPgn, "`n" + [IO.File]::ReadAllText($runPgn))
+    } else {
+        Copy-Item -LiteralPath $runPgn -Destination $OutputPgn
     }
 
     $pgnSha = (Get-FileHash -LiteralPath $OutputPgn -Algorithm SHA256).Hash
@@ -416,16 +441,33 @@ try {
         [Security.Cryptography.SHA256]::Create().ComputeHash(
             [Text.Encoding]::UTF8.GetBytes(($fenLines -join "`n")))).Replace("-", "")
     $expectedGames = $existingGames + $games
+
+    # Node budget: the runner's telemetry counts, per side, the moves that
+    # reported their nodes and those over the --nodes budget. A side over it,
+    # or one whose moves did not all report, fails the run: a fixed-node
+    # dataset is only fixed-node if every search kept to the budget.
+    $budget = Get-ColosseumNodeBudgetAudit -RunRecordPath (Join-Path $runDir 'run-record.json') -Nodes $Nodes
+    $budgetProblems = @($budget.Problems)
     $auditLines = @(
         "games_in_pgn: $gameCount"
         "terminations: $terminationText"
         "faults: $faults"
+        "node_budget: $($budget.Text)"
         "opening_sequence_sha256: $sequenceSha"
     )
+    if ($budgetProblems.Count) {
+        Add-Content -LiteralPath $manifestPath -Encoding utf8 -Value ($auditLines + @(
+            "status: failed"
+            "runner_exit: 0"
+            "pgn_sha256: $pgnSha"
+            "finished_utc: $((Get-Date).ToUniversalTime().ToString('u'))"
+        ))
+        throw "Datagen node-budget audit failed: $($budgetProblems -join '; ')."
+    }
     if ($gameCount -ne $expectedGames -or $faults -ne 0) {
         Add-Content -LiteralPath $manifestPath -Encoding utf8 -Value ($auditLines + @(
             "status: failed"
-            "fastchess_exit: 0"
+            "runner_exit: 0"
             "pgn_sha256: $pgnSha"
             "finished_utc: $((Get-Date).ToUniversalTime().ToString('u'))"
         ))
@@ -433,7 +475,7 @@ try {
     }
     Add-Content -LiteralPath $manifestPath -Encoding utf8 -Value ($auditLines + @(
         "status: complete"
-        "fastchess_exit: 0"
+        "runner_exit: 0"
         "games_total: $expectedGames"
         "pgn_bytes: $pgnBytes"
         "pgn_sha256: $pgnSha"

@@ -128,6 +128,7 @@ Phase C rebuilt the evaluation; `bench 13` 3,450,032 at the freeze and
 | B search | 322.7 (1.9.3; re-measured at A.7.3) | 150–250 | Rarog's clusters 1 and 2 recovered about 230 pool Elo against a 248 equal-time deficit; Basilisk's deficit is larger and its estimator coarser |
 | C evaluation | 217.3 (232.8 before C.0) | 80–140 | A bounded refit closes 56% of the static gap and five donor families add outcome information (BAS-E58); two thirds of the deficit is realised on the full board (BAS-O08); Rarog's units recovered 32% of its deficit (C-124) |
 | D clock, SMP, robustness | unmeasured | 15–40 | Stockfish-shaped time management; 4T quality |
+| D.4 evaluation forms | 27.7 at equal nodes to Stockfish 16's evaluation (BAS-O27) | 0–10 | The field survey's forms past Stockfish's classical evaluation, each behind a zero-game kill read (`analysis/hce_survey_placement_2026-12-16.md`) |
 | Speed inside B and C | — | 10–30 | Per-node cost of the new search and evaluation modules |
 
 If those bands are right, the classical head closes the rating gaps to
@@ -227,7 +228,7 @@ roadmap.
    prediction. Brackets:
    - `[0,3]` nElo is the default;
    - a large prior uses `[0,10]` and says why;
-   - a removal or simplification uses `[-5,0]` (`sprt.ps1 -Mode simplify`);
+   - a removal or simplification uses `[-5,0]` (`colosseum.ps1 -Bracket removal`);
    - an unknown-sign repair uses a symmetric bracket.
 
    Never change a gate after seeing games. Accepting H1 is a decision, not
@@ -622,6 +623,9 @@ followed, each an SPRT's estimate at its stop:
 - **C.9 froze the evaluation** at `85b0aab`, until the NNUE stage. A wrong
   result or a legality defect still reopens it; a strength idea goes to
   Phase H. §1 holds the freeze's meters: the aim is close and not met.
+  *Reopened for D.4 only* (maintainer, 2026-12-16): the hand-crafted field
+  survey's forms and their fit, to get above Stockfish 16 HCE. Any other
+  strength idea for the evaluation still goes to Phase H.
 - **C.10 released 1.12.0:** the printed score on a fitted scale with the
   win, draw and loss chances (C.10.1), the remote cleaned (C.10.4), the board
   rewritten (C.10.8 to C.10.11). +207.0 ± 20.7 over 1.11.0 at `3+0.03`
@@ -647,9 +651,76 @@ leaf's tag. Later phases carry only a class until they open.
 | D.1 | READY_FOR_IMPLEMENTATION | R2 | Stockfish master's clock whole, behind `TmForm`, default off; unfitted it read +5.7 [−2.9, +14.4] over the head's (BAS-S73). Its constants are fitted (maintainer 2026-12-15; `analysis/d1_clock_research_2026-12-14.md` §13): a conversion from recordings, one self-play tune over ten constants, a not-worse gate, then the head's clock is deleted. The preparation is ready to build; the tune waits for the next colosseum-cli |
 | D.2 | RESEARCH | R2 | Not started |
 | D.3 | RESEARCH | R2 | Not started |
+| D.4.1 | RESEARCH | R3 | Added 2026-12-16 (maintainer). Not started. Zero games and no engine code, so the maintainer may start it out of its order |
+| D.4.2 | RESEARCH | I2 | Opens on D.4.1's handoff |
+| D.4.3 | RESEARCH | V | Opens on D.4.2's instruments |
+| D.4.4 | RESEARCH | I2 | Opens only on a cluster D.4.3 admits |
+| D.4.5 | RESEARCH | R2 | Opens on D.4.4's build |
+| D.4.6 | RESEARCH | V | Opens on D.4.5's acceptance |
 
-## Phase D — Clock, threads, tablebases
+## Phase D — Clock, threads, tablebases, evaluation forms
 
+- [x] **D.0** `[I1]` Colosseum CLI 0.6.0 adopted, fastchess removed
+  Added 2026-12-16 (maintainer): D.1's tune waits for 0.6.0's overlapped
+  `spsa`. The maintainer's direction: every tool that colosseum-cli can serve
+  moves onto it, fastchess and weather-factory leave completely, and a tool
+  stays only for what the runner still cannot do. The runner was verified in
+  Rarog, so this step checks Basilisk's tooling only; no null pair
+  (maintainer).
+  - **The pin:** `v0.6.0` (`3ae2fd2d0b43`), archive SHA-256 `5723F8D4…`, as
+    GitHub records it, executable `8D24E00E…`, and the full `--version` line,
+    which now carries the revision. `setup_tools.ps1` refused 0.5.0 and staged
+    it.
+  - **Moved onto the runner:** the wrappers' sibling-free placement (the
+    runner's own since 0.6.0) and their idle-host reading (`host-load`); the
+    SPSA reader's figures (`spsa read --json`: the verdict on all six recorded
+    checkpoints of four tunes as recorded, every figure off the null exact);
+    datagen's self-play (`tournament run`, one game per opening, fixed nodes,
+    unpinned); cyclic controls and pondering in `colosseum.ps1`; the readers
+    of game clocks take the PGN's `c=` and the standard `TimeControl` forms;
+    `nodes_per_move.py` reads a Colosseum run in place of its own referee.
+  - **Removed:** fastchess, its wrappers and staging, `colosseum_parity.py`,
+    the C.10.6 cyclic launcher and `nps_ab.ps1` (HISTORY *Files removed from
+    the tree*); weather-factory's last traces.
+  - **Kept, each for a named gap:** the pooled NPS read (`nps_read.ps1`) times
+    the engine's own `bench`, which the runner cannot run; the loaded cohort
+    read waits for the runner's step 25, three-engine rates for step 24, the
+    host sampler for step 23; `ponder_match.py`, because the runner neither
+    faults a bestmove sent while pondering nor counts how often an instant
+    reply was offered (requests P1 and P2 to the CLI); profiling and the
+    wall-clock trials, outside its scope.
+  - **For D.1:** 0.6.0 sends the book's move counters, and the clock reads
+    the game ply from them, so clock and spending figures read on 0.5.0's
+    games are not comparable with 0.6.0's; D.1's tune and gate run on 0.6.0.
+    `clock_census.py`, on D.1's branch, moves to `replay_games.game_control`
+    when that branch takes `master`.
+  - **Closed 2026-12-17.** The guard suite passed 62/62 and every touched
+    tool's tests passed. Every live smoke on 0.6.0 ran through its wrapper,
+    with zero faults and an agreeing independent recount or census:
+    - a 50-pair SPRT, which reached its cap;
+    - a 40-game null pair;
+    - a 1T-against-4T match, in-game thread ratio R = 4.125, which checks
+      the placement;
+    - a 40/10 match;
+    - a ponder match, per-engine cores;
+    - two three-engine gauntlets of 40 games each;
+    - a 60-iteration overlapped tune, which stopped quiet at its checkpoint
+      and was read by `spsa read` and by `spsa_read.py`;
+    - a 200-game datagen run, which the extractor's preflight read with no
+      rejected game.
+
+    The time census, the cyclic clock read, `nodes_per_move.py` and
+    `smp_read.py sides` read those games. The smokes found three faults,
+    each fixed:
+    - `smp_read.py` did not know 0.6.0's `c=` field; it now refuses comments
+      it cannot match;
+    - the wrappers ran their census and recount on a bare `python` without
+      python-chess; they now resolve the `.venv` themselves;
+    - datagen now fails a run in which a side searched past its node budget,
+      read from the runner's telemetry (Rarog's suggestion).
+
+    Basilisk kept to the 8,000-node budget, at most 7,999 nodes on any move.
+    Evidence: `tools/results/d0/`, local.
 - [ ] **D.1** `[R2]` Time management
   Contract written 2026-12-14 (`analysis/d1_clock_research_2026-12-14.md`:
   the audit, then §8 to §11 for the implementation, its checks and games).
@@ -1062,6 +1133,90 @@ leaf's tag. Later phases carry only a class until they open.
       attribution, with B.9.3's hard-verdict tests and the truth cohort as
       its correctness bar.
     - It removes only Fathom's MIT notice: the GPL text ships regardless.
+- [ ] **D.4** The hand-crafted field survey's evaluation forms
+  Added 2026-12-16 (maintainer: Basilisk tries the hand-crafted field's
+  ideas too, to get above Stockfish 16 HCE). The source is Rarog's survey
+  of TCEC Season 30's hand-crafted division, read at `6674023bea` by the
+  import exception; `analysis/hce_survey_placement_2026-12-16.md` restates
+  it, sets Basilisk's evidence beside each finding and places it, so no
+  leaf here reads Rarog. It reopens C.9's freeze for its own forms and their
+  fit only.
+  - **The boundary.** Weiss (GPL-3.0), Lynx (MIT), Clockwork (AGPL-3.0) and
+    Sirius (no licence) give ideas only: no code, formula, table or
+    constant from any of them. Values are Basilisk's own, fitted on game
+    results in its own corpora; C.7.2's boundary binds every form. Their
+    Elo figures are their own self-tests, priors that order reads and accept
+    nothing. A form that lands names its source in `README.md`'s
+    acknowledgements at E.3.
+  - **What is placed here** (the packet's §5): the joint fit (F1); a bounded
+    curve for king danger (F3); and from F4, threats by attacker, victim and
+    whether the victim is defended, a fitted imbalance table (the C.3.6
+    pin's retry), and a second mobility table for rooks and queens. Typed
+    pins inside king danger and threats by the side to move read under
+    Phase H's line: each enters only as part of a form this step chooses
+    anyway (king danger's inputs, the threat table's index), and otherwise
+    goes to H.1. Incremental attack tables (F6) are read only if the
+    admitted forms cost more than their budget.
+  - **Not placed:** the fitting recipe (F2) and passers graded by their
+    path (F4), which Basilisk already has; king-bucketed piece-square
+    tables (F5), refused by C.7.2's boundary; their searches, Weiss's
+    trend term and Lynx's speed work (F7). The four engines (F8) go to
+    E.1.
+  - **Order.** After D.3 and before Phase E's checkpoint, so that E reads
+    the head the forms leave. D.4.1 loads no host, so the maintainer may
+    start it out of its order.
+  - **Prior.** Planning prior +4 Elo, 80% band −1 to +10, net of cost.
+    Against it: BAS-E71 (−0.5 ± 1.9), BAS-E72 (+1.5 ± 3.1, not kept for
+    its cost) and BAS-E68. For it: Stockfish 16's evaluation leads the
+    head's by +27.7 ± 8.0 at equal nodes (BAS-O27).
+    - [ ] **D.4.1** `[R3]` The survey's forms: card and registration
+      Zero games, no engine code. For each family: the four questions with
+      file and symbol; where it is computed, its place against the two lazy
+      exits and its budget in ns a node at 1.5 Elo a percent (BAS-M31); its
+      kill read and that read's line, frozen before it runs (the packet's
+      §5). The joint fit's treatment of every clamp, override and endgame
+      scale, and whether C.6.4's game-tuned king-danger knobs are freed
+      or held (a categorical switch if this card cannot settle it). The
+      cluster's prediction, frozen. Closes with a handoff or `NO_CHANGE`,
+      which drops D.4.2 to D.4.6.
+    - [ ] **D.4.2** `[I2]` Instruments: the joint fit and features
+      Tools only, `src/` unchanged and `bench 13` exact: the tuner's joint
+      mode, one gradient over the linear surface, king danger's inputs and
+      curve, the imbalance and the traced winnable and scale numbers, its
+      wire check the derivative against finite differences on the
+      engine's integer arithmetic; the new families' features from a FEN
+      in BAS-O26's screen; the king-danger sum in the tuner's dumps and
+      the curve's fit on it. Each method gate fails on a known-bad input.
+    - [ ] **D.4.3** `[V]` The kill reads, zero games
+      Each family by its registered read and line, on Basilisk's own
+      corpus, with a bootstrap over games:
+      - the joint fit against the alternating stages from one start (F1);
+      - the bounded curve against the square on the dumps, every other
+        value held, then its inputs restated (F3), typed pins among them;
+      - the threat table by BAS-O26's static screen, the side to move as
+        its second arm;
+      - the imbalance by the C.3.6 pin's retry trigger, the head's form
+        and the reparametrised table;
+      - the rooks' and queens' second mobility table by the same screen.
+      Admits a cluster or closes D.4 `NO_CHANGE`.
+    - [ ] **D.4.4** `[I2]` The admitted forms behind one switch
+      PROCESS's cluster shape: one umbrella switch, off by default with
+      the fingerprint exact at every commit. The cost in pooled nodes a
+      second, read with the maintainer's leave. Past its budget, the
+      attack tables' share of node time from one profile (F6), which
+      opens a speed sub-step by amendment only if it clears its line.
+    - [ ] **D.4.5** `[R2]` Independent review
+      In a separate session: the fingerprints and tests reproduced and the
+      code held against the handoff, its acceptance recorded before any
+      fit.
+    - [ ] **D.4.6** `[V]` The joint fit, the gate and the aim's meter
+      The joint fit on Basilisk's own corpus, values its own; the
+      pre-game check (`tools/texel/pregame_check.py`); then the gate,
+      registered before any game: an SPRT, release against release,
+      `3+0.03` 1T, `[0,3]` by default, its bracket, cap and length at
+      zero put to the maintainer first. The standing endgame audit reads
+      both arms. Then BAS-M36's recipe against Stockfish 16 HCE, the
+      aim's meter, which accepts nothing. The maintainer runs the games.
 
 ## Phase E — Classical checkpoint and release
 
@@ -1077,6 +1232,13 @@ leaf's tag. Later phases carry only a class until they open.
     the search probes on its own (A.8.14, A.13.4, D.3's policy) and CCRL's
     testers use tables; conversion and threefold counts beside it (BAS-S39's
     game 4965).
+  - The aim's meter in the field (2026-12-16, the survey's F8;
+    `analysis/hce_survey_placement_2026-12-16.md` §5): Weiss, Lynx,
+    Clockwork and Sirius, built in `D:\chess\engines` and seeded in
+    Colosseum, join BAS-M18's field before the head's read. First a
+    `3+0.03` smoke of each for time losses and faults (Lynx's runtime,
+    Clockwork's fixed 50 ms reserve), then a gauntlet against the field's
+    fixed ratings that rates the four, then the head's field read.
 - [ ] **E.2** `[V]` Classical target gate
   Target gate: the pool measurement of section 1 at 1T and 4T. Met, or not met
   with the measured shortfall per engine recorded. The 4T arm is
@@ -1286,6 +1448,10 @@ speed (F.5, F.6). F.2.1, F.2.2, F.3 and F.4 are retired numbers
       against the strongest classical release, with the same-search meter
       re-read at the close. A win is released as the classical line's next
       version; a loss closes the classical programme `NO_CHANGE`.
+      Not a candidate here (2026-12-16, the survey's F5): piece-square
+      tables bucketed by each king's square, which Rarog placed in its
+      classical refit. C.7.2's boundary refuses them in the hand-crafted
+      evaluation; in the network they are F.7's king buckets.
 - [ ] **F.5** `[I2]` Incremental and SIMD inference
   Same-net parity on every move type, SIMD tiers with the scalar reference
   retained, cost attribution (archived 11.3).
@@ -1491,6 +1657,14 @@ already repairing or a form it must choose anyway, and says so.
   −459 for the defender at 106,567 to 2,000,000 nodes, so the defender
   cannot tell the draw from a loss. The first reading is how often drawn
   KQP-KQ positions score so, before any scale rule is proposed.
+  From D.4 (2026-12-16; `analysis/hce_survey_placement_2026-12-16.md`
+  §5), if D.4 does not take them inside its own forms: typed pins and
+  discovered-check blockers inside king danger (Sirius +4.6 ± 2.9), and
+  threats priced by the side to move (Clockwork +2.0 and +2.4), each a
+  self-test prior. From the same packet, a retry and not an item: passers
+  graded by how many path squares are covered, held by `PassedPath`, opens
+  only on a residual read that puts the loss in passer positions by path
+  class.
   Opens when F.10 and G.3 have closed, or earlier by maintainer decision
   once two consecutive programme steps have each read under +5 Elo.
   Re-ranks the backlog of H.2 and H.3 against the NNUE head: which items its
@@ -1705,18 +1879,17 @@ already repairing or a form it must choose anyway, and says so.
   move to Linux, or run on a second Linux host, when the maintainer
   decides; the move itself is not scheduled. PowerShell 7 runs on Linux,
   but the harness is bound to Windows in places (survey 2026-11-12): the
-  idle-host refusal is skipped off Windows (`Get-HarnessHostBusyPercent`
-  returns nothing there), `host_sampler.ps1` reads `typeperf`,
-  `nps_read.ps1` reads Windows counters and priority classes, the
-  Colosseum and fastchess pins name only Windows assets, and the live
+  `host_sampler.ps1` reads `typeperf`, `nps_read.ps1` reads Windows
+  counters and priority classes, the Colosseum pin names only a Windows
+  asset, and the live
   scripts default to backslash paths, `.exe` names and the `D:/chess`
   tablebase path. The engine already builds and passes CI on Linux.
   - Python, already most of `tools/`, with `psutil` for affinity, host
     load and priority on both systems. One script per change, not a
     wholesale rewrite: the shared guards (`harness_common.ps1`) first,
     then `colosseum.ps1`, `build_test.ps1`, the NPS tools,
-    `setup_tools.ps1`, `datagen.ps1`, `gauntlet.ps1` and
-    `spsa_colosseum.ps1`. The historical `run_*.ps1` scripts are not
+    `setup_tools.ps1`, `datagen.ps1` and `spsa_colosseum.ps1`. Since D.0
+    the idle-host reading is the runner's `host-load`, which runs on both. The historical `run_*.ps1` scripts are not
     ported.
   - A port replaces its script only after parity: on fixed synthetic
     inputs covering the pass and fail case of every guard, old and new

@@ -70,7 +70,6 @@ __pycache__/
 
 # Tuning toolchain — downloaded/cloned externals and built test binaries
 tools/bin/*
-tools/weather-factory/
 # Test engines are ephemeral build artifacts -- ignore the binaries AND their
 # build-provenance .manifest.txt (durable record lives in commits / results/).
 tools/test_engines/*

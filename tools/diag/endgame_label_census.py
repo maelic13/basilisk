@@ -145,9 +145,12 @@ def manifest_fields(path: Path) -> dict[str, str]:
     required = (
         "output_pgn", "pgn_sha256", "revision", "engine_sha256",
         "engine_manifest_sha256", "label_engine_id", "nodes_per_move",
-        "games_total", "book_sha256", "opening_seed", "fastchess",
+        "games_total", "book_sha256", "opening_seed",
     )
     missing = [key for key in required if key not in fields]
+    # The runner line: `runner` since datagen moved to colosseum-cli, `fastchess` before.
+    if "runner" not in fields and "fastchess" not in fields:
+        missing.append("runner")
     if missing:
         raise ValueError(f"parent PGN manifest lacks {', '.join(missing)}: {path}")
     return fields
@@ -323,7 +326,7 @@ def main() -> int:
             "adjudication": parent["adjudication"],
             "book_sha256": parent["book_sha256"],
             "opening_seed": int(parent["opening_seed"]),
-            "fastchess": parent["fastchess"],
+            **({"runner": parent["runner"]} if "runner" in parent else {"fastchess": parent["fastchess"]}),
         },
         "extraction": {
             "launcher": "tools/run_5911_experiment.ps1",
