@@ -648,7 +648,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| D.1 | READY_FOR_IMPLEMENTATION | R2 | Stockfish master's clock whole, behind `TmForm`, default off; unfitted it read +5.7 [−2.9, +14.4] over the head's (BAS-S73). Its constants are fitted (maintainer 2026-12-15; `analysis/d1_clock_research_2026-12-14.md` §13): a conversion from recordings, one self-play tune over ten constants, a not-worse gate, then the head's clock is deleted. The four literals are opened and the recorder is built (packet §13.14). Step 1 is settled by amendment 3 (§13.16), after its first read stopped by its own check (§13.15): the falling factor's seeds become `TmFallAverage` 301, `TmFallScore` 144 and `TmFallBase` 2165, and the settled pair stays. Next: §13.7's replays on an idle host, then §13.11 |
+| D.1 | READY_FOR_IMPLEMENTATION | R2 | Stockfish master's clock whole, behind `TmForm`, default off; unfitted it read +5.7 [−2.9, +14.4] over the head's (BAS-S73). Its constants are fitted (maintainer 2026-12-15; `analysis/d1_clock_research_2026-12-14.md` §13): a conversion from recordings, one self-play tune over ten constants, a not-worse gate, then the head's clock is deleted. The four literals are opened and the recorder is built (packet §13.14). Step 1 is settled by amendment 3 (§13.16), after its first read stopped by its own check (§13.15): the falling factor's seeds become `TmFallAverage` 301, `TmFallScore` 144 and `TmFallBase` 2165, and the settled pair stays. §13.7 is read (§13.17): L 110, seven coordinates act, three held at their seeds. Next: §13.11, the tune's shape on colosseum-cli 0.6.0 |
 | D.2 | RESEARCH | R2 | Not started |
 | D.3 | RESEARCH | R2 | Not started |
 | D.4.1 | RESEARCH | R3 | Added 2026-12-16 (maintainer). Not started. Zero games and no engine code, so the maintainer may start it out of its order |
@@ -784,7 +784,16 @@ leaf's tag. Later phases carry only a class until they open.
     `TmOptMult` 100, 1.027 at 115 and 1.092 at 130; no stop. Step 3's 23
     runs do not fit the host at once: the dry run's engines ran at 1.03 to
     1.60 Mnps, with both seed runs among the slowest, which would make
-    every coordinate act by depth. The batch waits for a method decision.
+    every coordinate act by depth. It ran instead as two waves, each run
+    pinned to its own core (maintainer).
+  - **Step 3 read** (2026-12-17; packet §13.17). Both checks held. Seven
+    coordinates act and stay on the surface: `TmOptMult` (seed 110),
+    `TmFallAverage`, `TmFallMost`, `TmSettleTo`, `TmChanges`, `TmBehind`
+    and `TmDeepen`. `TmFallScore` 144, `TmFallBase` 2165 and
+    `TmSettleFrom` 496 act at neither end and leave it at their seeds.
+    `TmSettleTo`, `TmChanges` and `TmBehind` act only across the waves,
+    the second of which ran 6% faster, so they are unproven, not dead.
+    Next: §13.11.
   - **Overridden for this fit** (maintainer 2026-12-15): PROCESS's SPSA
     item 1 (the gain expected, about +2 Elo, is inside any gate's dead zone;
     the purpose is that the values are Basilisk's); BAS-R02's retry

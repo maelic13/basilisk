@@ -1423,6 +1423,19 @@ Twenty-three runs do not fit on this host, so the batch is not run until the
 method is decided. No output of step 3 exists apart from the dry run, and the
 prediction below stands as frozen.
 
+**How the batch runs instead** (maintainer, 2026-12-17, before any game of
+step 3). Two waves, each run pinned to its own physical core (logical CPU
+2k for k = 1 to 15; core 0 left to the host), the engine inheriting the
+replayer's affinity:
+- wave 1, 14 runs: the first seed run, the floor run, and both ends of
+  `TmOptMult`, `TmFallAverage`, `TmFallScore`, `TmFallBase`, `TmFallMost` and
+  `TmSettleFrom`;
+- wave 2, 9 runs: the second seed run, and both ends of `TmSettleTo`,
+  `TmChanges`, `TmBehind` and `TmDeepen`.
+
+Every run is read against the first seed run, so the second seed run's check
+now tests whether the waves compare. What §13.7 decides is unchanged.
+
 **Prediction for step 3, frozen 2026-12-17 before the batch.** Exposure: step
 2 above.
 - The negative checks hold: `TmOptMult` 50 under 0.75 (0.95), and the second
@@ -1435,3 +1448,80 @@ prediction below stands as frozen.
 - `TmBehind` acts (0.45). Self-play clocks stay close, and two steps move the
   cut by a fifth.
 - Eight or more act (0.6); all ten (0.25).
+
+**Step 3, the read (2026-12-17).** Both waves ran on an idle host, each
+run pinned to its own physical core. The dry run showed the pinning reaches
+the engine (its affinity read 0x40 under a mask of 0x40). Every run wrote
+1,366 rows, every game done. Outputs are in the ignored
+`tools/results/d1-fit/replay/step3/`: `s1.jsonl` 2aed84a4…, `s2.jsonl`
+9813a520…, `mult50.jsonl` fc892b9d…, `acts.json` f8100760…, and one file a
+run. Speeds: wave 1 at 2.09 to 2.24 Mnps, wave 2 at 2.33 to 2.40.
+
+Read by `clock_replay.py acts` against the first seed run: time over all
+moves, and mean completed depth, each with its 95% interval resampled by game.
+
+| Coordinate | Less two steps: time; depth | Plus two steps: time; depth | Acts |
+|---|---|---|---|
+| `TmOptMult` | 0.891 [0.845, 0.938]; −1.31 [−2.35, −0.52] | 1.118 [1.057, 1.181]; +0.86 [+0.52, +1.28] | yes |
+| `TmFallAverage` | 0.946 [0.900, 0.991]; −0.28 [−1.01, +0.39] | 1.046 [0.999, 1.095]; −0.01 | yes |
+| `TmFallScore` | 1.015 [0.968, 1.062]; −0.24 | 1.003 [0.946, 1.062]; −0.06 | **no** |
+| `TmFallBase` | 1.012 [0.969, 1.059]; −0.58 [−1.80, +0.32] | 1.023 [0.964, 1.089]; +0.29 [−0.02, +0.56] | **no** |
+| `TmFallMost` | 0.987 [0.941, 1.030]; −0.00 | 1.070 [1.017, 1.128]; +0.10 | yes |
+| `TmSettleFrom` | 1.038 [0.983, 1.094]; −0.17 | 1.029 [0.989, 1.069]; −0.24 | **no** |
+| `TmSettleTo` (wave 2) | 1.033 [0.971, 1.097]; +0.24 [−0.08, +0.52] | 1.029 [0.986, 1.074]; +0.47 [+0.02, +0.90] | yes, by depth |
+| `TmChanges` (wave 2) | 0.966 [0.923, 1.007]; +0.38 [+0.10, +0.69] | 1.026 [0.972, 1.087]; +0.20 | yes, by depth |
+| `TmBehind` (wave 2) | 1.003 [0.947, 1.059]; +0.46 [+0.21, +0.71] | 1.006 [0.959, 1.067]; −0.06 | yes, by depth |
+| `TmDeepen` (wave 2) | 1.001 [0.954, 1.062]; +1.17 [+0.63, +1.76] | 1.064 [1.021, 1.113]; +0.20 | yes |
+
+**The checks held.** `TmOptMult` 50 spends 0.579 [0.560, 0.601], under 0.75.
+The second seed run is quiet: 1.005 [0.951, 1.066] in time, +0.12
+[−0.34, +0.54] in depth.
+
+**The verdict, by §13.7 as written:** seven coordinates act and stay on the
+surface: `TmOptMult` (seed 110), `TmFallAverage` (301), `TmFallMost` (1728),
+`TmSettleTo` (1879), `TmChanges` (223), `TmBehind` (90) and `TmDeepen` (50).
+Three act at neither end and leave it at their seeds: **`TmFallScore` 144,
+`TmFallBase` 2165 and `TmSettleFrom` 496**.
+
+**A confound in the waves, reported, not deciding.** The second wave's
+engines ran about 6% faster, with nine cores busy against fourteen, so they
+searched deeper. `TmSettleTo`, `TmChanges` and `TmBehind` act by depth alone,
+and all with the sign that speed gives. Read against wave 2's own seed run
+(`acts-wave2-own-seed.json` c317bfdd…), only `TmDeepen` acts: the other three
+read +0.12 to +0.35 in depth with intervals across zero, and time within
+[0.915, 1.083]. Their "acts" therefore rests on a comparison between waves
+that the second seed run passed (+0.12) but does not prove. The confound can
+only make a coordinate look live, so it errs toward keeping coordinates on
+the surface. §13.3 prices that: a tune's error on one coordinate hardly
+grows with their number. The verdict stands, and §13.11 should know that
+these three are unproven, not shown dead.
+
+Twenty runs with two tests each carry about two false "acts" at a true zero.
+The step shows wiring and direction, as §13.7 says, and no more.
+
+**What it says.**
+- The falling factor's base and in-search weight move nothing measurable at
+  two steps, on 20 games. Step 1 placed both. Leaving them at their converted
+  seeds keeps that placement, and the tune does not walk them.
+- `TmFallMost` acts through its upper end (1.070): a game's first search, and
+  a collapsing score, buy time.
+- `TmDeepen` acts by depth at its lower end (+1.17 at 40): fewer held
+  iterations, deeper searches.
+
+**Calibration against the freeze.**
+- Held: both checks (0.95 and 0.8); `TmOptMult` and `TmDeepen` act (0.85
+  each); `TmFallAverage` and `TmSettleTo` act (0.7 each); `TmFallMost` acts
+  (0.55); `TmBehind` acts (0.45), though only across waves.
+- Missed: `TmFallBase` (0.85) and `TmSettleFrom` (0.7) do not act;
+  `TmFallScore` does not act (0.6); "eight or more act" (0.6): seven.
+- `TmChanges` acts (0.85), only across waves. Its time at the lower end,
+  0.966 [0.923, 1.007], just reaches 1.
+- **What the model had wrong:** two steps of the falling factor's base and
+  in-search weight were expected to move time on 20 games. Under the new
+  seeds the factor sits at its floor on about three searches in four, and
+  two steps of either barely move that share.
+
+**§13.7 is done.** The surface for §13.11 has seven coordinates, at
+`TmOptMult` 110 and the other seeds above; three constants are held at their
+seeds. §13.11 is next: the tune's shape on colosseum-cli 0.6.0, with
+§13.14's items for it.
