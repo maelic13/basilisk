@@ -335,9 +335,8 @@ Rarog repository.
 
 ## Adjudication
 
-Every instrument plays games out: `sprt.ps1`, `gauntlet.ps1`, SPSA on either
-path, the Colosseum run files after A.3, and `datagen.ps1` (whose default is
-`-Adjudication none`). Adjudication destroys endgames before they are reached
+Every instrument plays games out: the Colosseum run files, the SPSA tunes and
+`datagen.ps1` (whose default is `-Adjudication none`). Adjudication destroys endgames before they are reached
 and is an evaluator-dependent confounder across engines: it moved one
 cross-engine estimate by 74 Elo (BAS-X10). `-Adjudicate` opts back in only
 with a registered reason, and its results are not comparable with
@@ -347,14 +346,17 @@ deterministic diagnostics.
 
 ## Harness
 
-**Colosseum CLI is the main path** for gates, fixed matches, tunes, null pairs
-and gauntlets. `tools/colosseum.ps1` drives matches from the committed run
-files in `tools/colosseum/`; `tools/spsa_colosseum.ps1` drives a tune from a
-rule 7c tune file generated into `tools/spsa_configs/colosseum/`. The
-experiment registration owns the engines, cap or ceiling, seed and evidence
-directory. The runner is pinned
-by revision and SHA-256 in `colosseum.pin.json` (`colosseum-cli` 0.5.0 since
-2026-10-30); a different binary is refused, not substituted. Colosseum is
+**Colosseum CLI is the one harness** for gates, fixed matches, tunes, null
+pairs, gauntlets and datagen. `tools/colosseum.ps1` drives matches from the
+committed run files in `tools/colosseum/`; `tools/spsa_colosseum.ps1` drives a
+tune from a rule 7c tune file generated into `tools/spsa_configs/colosseum/`;
+`tools/datagen.ps1` drives a corpus's self-play, and fails a run in which
+either side searched past its `--nodes` budget or left a move's nodes
+unreported (the runner's `node_budget` telemetry). The experiment registration
+owns the engines, cap or ceiling, seed and evidence directory. The runner is
+pinned by revision and SHA-256 in `colosseum.pin.json` (`colosseum-cli` 0.6.0
+since 2026-12-16, PLAN D.0); a different binary is refused, not substituted.
+Colosseum is
 qualified in its own repository, with Rarog as the validation engine, and
 Basilisk repeats none of that qualification. Every run keeps each slot's
 engine processes between games (`engine-processes = "per-slot"` in
@@ -364,6 +366,30 @@ A run's per-engine results (games by colour, terminations, faults, search)
 are in `results.txt` beside `run-record.json`, not on the console, and are
 kept per side: one binary on both arms reads as `name (A)` and `name (B)`
 in the PGN and every report, where 0.4.0 merged the two.
+
+What 0.6.0 changed under the wrappers (PLAN D.0):
+- **Book move counters reach the engines.** An EPD opening's halfmove clock
+  and move number are sent instead of `0 1`, so on the UHO book an engine
+  sees move 3 to 9. Basilisk's clock reads the game ply from the move number,
+  so a clock or spending figure read on 0.5.0's games is not comparable with
+  one read on 0.6.0's; a gate between two arms on one runner stays fair. A
+  0.5.0 directory from an EPD book does not resume on 0.6.0.
+- **The PGN** writes the standard `TimeControl` tag (`3+0.03`, `40/10+0.1`,
+  `0.1/move`, `-`; `WhiteTimeControl` and `BlackTimeControl` when the sides
+  differ) and each move's clock after it, `c=`, which the readers take in
+  place of a clock rebuilt from the rounded `t=`.
+- **Each run reads its game CPUs** for three seconds before its first game,
+  and records every 500 ms how much of each slot's CPU time went to work
+  outside the run (per game `outside_share_max`; per slot mean, 95th
+  percentile and highest). The figures decide nothing; the wrapper's idle
+  refusal is its own, and it reads the host with the runner's `host-load`.
+- **An SPSA tune overlaps its iterations** by default, which keeps its slots
+  full: overlap 1 at fifteen slots and thirty games, about 1.25 times the
+  games an hour. Iteration k's arms stand on the centres after k − 1
+  updates. `spsa_colosseum.ps1` requires the runner's default or a
+  registered `-Overlap`, and records it.
+- The wrappers refuse a run directory the runner would refuse to resume
+  (`run_directory.outcome` in the dry run), before anything is played.
 
 The wrappers prove an idle host, runner and engine hashes, build manifests,
 the expected revision and bench fingerprint, advertised UCI options, natural
@@ -394,19 +420,14 @@ maintainer (the same command without it continues; with a `STOP` file it stops
 there with that checkpoint's centres). Its tune file is `tools/generate_spsa_surface.py --rule7c` for that
 ceiling.
 
-**fastchess stays installed, working and documented** as the backup path for
-SPRTs and matches, for when Colosseum cannot run. Its entry points are
-`tools/sprt.ps1` and `tools/gauntlet.ps1`; its binary, book and setup path
-remain qualified rather than merely retained. A tune has no backup: it waits
-for Colosseum. The weather-factory tuner, the old one, was retired on
-2026-12-13 (maintainer, C.10.4). Every common provenance, topology, idle-host
-and option guard has one implementation in `harness_common.ps1`, shared by
-both paths.
-
-Colosseum's results are not re-run on the backup path, a surprising one
-included (maintainer decision 2026-10-14). Colosseum is qualified here and in
-Rarog, and B.2.2's fastchess replay agreed with it (+136.2 against +130.9).
-A registered experiment names its runner and never changes it mid-way.
+**There is no backup runner** (maintainer, 2026-12-16): fastchess, its
+wrappers (`sprt.ps1`, `gauntlet.ps1`, `watch.ps1`) and its datagen runner
+left with 0.6.0's adoption, and a run that Colosseum cannot play waits for
+it. The weather-factory tuner left on 2026-12-13 (C.10.4). Colosseum is
+qualified in its own repository and in Rarog; B.2.2's fastchess replay agreed
+with it (+136.2 against +130.9). Every common provenance, topology, idle-host
+and option guard has one implementation in `harness_common.ps1`. A
+registered experiment names its runner and never changes it mid-way.
 
 Shared conditions: `3+0.03`, Hash 64, one thread, the UHO book in random order
 and paired, no adjudication, a 20 ms time margin, and automatic placement on
@@ -414,16 +435,21 @@ one shared physical core per non-ponder game with headroom. A registered
 multi-thread run passes `--cores-per-game` at the larger side's thread count;
 because pondering is off, both arms share the slot's core set, and the
 wrapper requires one physical core per engine thread. **A multi-thread run is
-sibling-free**: `colosseum.ps1` takes Colosseum's automatic slots, cuts each
-to one logical CPU per physical core and passes them as an explicit
-`--placement` list, and refuses an automatic slot, an SMT sibling or a list
-with no game core free. An automatic slot holds both siblings of its cores;
-Windows 11 packs a four-thread engine onto two or three cores' siblings
-inside it, where a thread keeps about 0.63 of its work for any engine, so
-Rarog read its four threads at 2.65 times one thread in the automatic slot
-and 4.03 sibling-free, and a thread-scaling deficit that was the placement
-(Rarog RAR-P54, RAR-M82, 2026-11-03). Every multi-thread read before this
-rule, BAS-M11's unpinned 4T pool included, carries that confound. A
+sibling-free**: since 0.6.0 an automatic slot for a multi-thread engine holds
+one logical CPU of each of its physical cores and no SMT sibling, and
+`colosseum.ps1` refuses a resolved plan that does not say so
+(`siblings: one-logical-cpu-per-core`), a slot CPU outside the game cores, or
+no core of headroom. A slot with both siblings let Windows 11 pack a
+four-thread engine onto two or three cores' siblings, where a thread keeps
+about 0.63 of its work for any engine, so Rarog read its four threads at 2.65
+times one thread in such a slot and 4.03 sibling-free, and a thread-scaling
+deficit that was the placement (Rarog RAR-P54, RAR-M82, 2026-11-03). Every
+multi-thread read before this rule, BAS-M11's unpinned 4T pool included,
+carries that confound. `-MovesPerPeriod N` plays a cyclic control on both
+arms (`movestogo`), and `-Ponder` a ponder-on match, each engine on its own
+cores; the ponder protocol gate stays `tools/ponder_match.py`, because the
+runner neither faults a bestmove sent while pondering nor counts how often an
+instant reply was offered. A
 self-relative scaling read plays one engine against itself with `-ThreadsB`
 or with `-BaseMsB`/`-IncrementMsB` time odds; `tools/host_sampler.ps1` runs
 beside it, and `tools/diag/smp_read.py` gives each leg's in-game thread
@@ -433,15 +459,12 @@ the sampler, how many physical cores each slot's hot logical CPUs spanned.
 Windows CPU 0 is never a timed game core; on hybrid
 CPUs only the highest efficiency class is eligible. The Ryzen
 9 5950X production host therefore runs fifteen concurrent Colosseum games, one
-per physical core 1–15, with CPU 0's core free; the fastchess backup path
-keeps a second core free and runs fourteen. A tune runs the registered fifteen
-slots × thirty games per iteration there; a
-different host may reduce concurrency only for an explicitly labelled
-instrument smoke, never for a registered tune. fastchess pins one core per
-game and starves `Threads > 1`, so multi-thread runs on that path drop affinity.
-fastchess ≥ 1.7 pins through Windows CPU sets, which are invisible to process
-affinity masks: verify pinning by per-CPU load, not by querying masks
-(BAS-M01). **Never run two pinned harnesses at once, from Basilisk and Rarog
+per physical core 1–15, with CPU 0's core free. A tune runs the registered
+fifteen slots × thirty games per iteration there; a different host may reduce
+concurrency only for an explicitly labelled instrument smoke, never for a
+registered tune. Datagen alone runs unpinned and oversubscribed
+(`--placement off`): its games are node-limited, so placement cannot change a
+move. **Never run two pinned harnesses at once, from Basilisk and Rarog
 together included.** A null pair (the same executable on both arms, judged on
 the full 95% nElo interval inside ±5, never on LLR) is owed only after a
 runner, scheduler or topology change.
@@ -452,10 +475,10 @@ Stockfish 11's `Move Overhead` of 30 removed 23% of its opening horizon in
 Rarog's pool. Ratings measured before and after this rule are not comparable.
 B.11.5's HCE frontier field set it on every engine that has one (BAS-M18).
 
-`sprt.ps1` defaults: `-Mode gainer` is `[0, Elo1]` with **Elo1 = 5 by default,
-so a registered `[0,3]` gate passes `-Elo1 3`**. `-Mode simplify` is `[-5,0]`.
-`-Mode fixed -Games N` is a measurement that decides nothing. `-OptionsA` and
-`-OptionsB` test a UCI option on one binary without a rebuild.
+`colosseum.ps1`'s brackets are its run files: `-Bracket default` is `[0,3]`,
+`removal` `[-5,0]`, `repair` `[-5,5]` and `wide` `[0,10]`. `-Mode match -Games
+N` is a measurement that decides nothing. `-OptionsA` and `-OptionsB` test a
+UCI option on one binary without a rebuild.
 
 ## Build, bench and NPS
 
@@ -565,8 +588,15 @@ so a registered `[0,3]` gate passes `-Elo1 3`**. `-Mode simplify` is `[-5,0]`.
     wait. A three-pool read takes about 9 minutes at step 1 and 23 with
     step 2.
   - **The null** is two independent pools of one source (BAS-P18).
-  - `tools/nps_ab.ps1` is kept only to compare with earlier rows. Its
-    bootstrap resamples readings, not builds, so it is not this interval.
+  - **Why `bench` and not the runner's `nps`.** This read times `bench 13`,
+    the fingerprint workload, and colosseum-cli cannot run an engine's own
+    bench command; Rarog keeps its bench read for the same reason. A read of
+    positions under `go nodes` (Rarog's game-position read, the shared set at
+    186,000 nodes) is `colosseum-cli nps --dir <run> --positions-file <set>
+    --state cold --cold-init-depth 1` with each pool as `--a-build` /
+    `--b-build`; it reports and decides nothing here until it has passed its
+    own null. `tools/nps_ab.ps1` left on 2026-12-16 (PLAN D.0); its rows are
+    comparable only with each other.
   - **A memory item** (a prefetch, an entry's size, a probe saved) is read
     on the game's workload (`tools/cohort_read.py`, the timed-game cohort at
     Hash 64). `bench`'s 16 MiB table sits in the cache: it prices such an
@@ -905,8 +935,10 @@ builds the bundle as a workflow artifact and creates no tag or release.
 ## Common commands
 
 The Python tools run from the repository's `.venv` on Python 3.15, with
-`pyproject.toml`'s `tools` group, never from the system Python. A `.ps1`
-tool calls a bare `python`, so activate the venv in its shell first.
+`pyproject.toml`'s `tools` group, never from the system Python. The
+Colosseum wrappers find it themselves (`Resolve-HarnessPython`: this
+checkout's `.venv`, else the main checkout's); any other `.ps1` tool calls a
+bare `python`, so activate the venv in its shell first.
 
 ```powershell
 py -3.15 -m venv .venv
@@ -944,20 +976,13 @@ python tools/spsa_read.py tools/results/<tune>
 # then the run command above again.
 python tools/spsa_read.py tools/results/<tune> --accept-faults "<reason>"
 
-# BACKUP / SECOND OPINION. Pass the registered bounds: this wrapper's gainer
-# default upper bound is 5, not the registered 3.
-./tools/sprt.ps1 -EngineA <candidate.exe> -EngineB <baseline.exe> `
-  -NameA candidate -NameB baseline -Mode gainer -Elo0 0 -Elo1 3
-
 # A measurement with an interval, which decides nothing
-./tools/sprt.ps1 -EngineA <a.exe> -EngineB <b.exe> -Mode fixed -Games 2000
+./tools/colosseum.ps1 -Mode match -EngineA <a.exe> -EngineB <b.exe> -Games 2000 `
+  -Seed <seed> -ExpectBench <a>,<b> -Dir tools/results/<experiment>
 
 # Non-regression / simplification, [-5,0]
-./tools/sprt.ps1 -EngineA <candidate.exe> -EngineB <baseline.exe> -Mode simplify
-
-# Pooled NPS, validated on a self pair first
-./tools/nps_ab.ps1 -EnginesA <a1.exe>,<a2.exe> -EnginesB <b1.exe>,<b2.exe>
-./tools/nps_ab.ps1 -EnginesA <a1.exe>,<a2.exe> -SelfPair
+./tools/colosseum.ps1 -Mode sprt -Bracket removal -EngineA <candidate.exe> -EngineB <baseline.exe> `
+  -MaxPairs <cap> -Seed <seed> -ExpectBench <a>,<b> -Dir tools/results/<experiment>
 
 # Tune binary for SPSA and categorical runs
 ./tools/build_test.ps1 -Suffix <s> -Flavor Tune

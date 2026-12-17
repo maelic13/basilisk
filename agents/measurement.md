@@ -15,13 +15,11 @@ experiment by `agents/research.md`, *Experiment design*, before it runs.
 
 ## Measurement
 
-- After PLAN A.3, Colosseum CLI is the main harness for gates, fixed matches,
-  tunes, null pairs and gauntlets, driven by `tools/colosseum.ps1` from the
-  committed run files; fastchess (`tools/sprt.ps1`) stays installed and
-  working as the backup path for matches when Colosseum cannot run. A tune has
-  no backup. Colosseum results are not cross-checked on it
-  (PROCESS *Harness*). A registered experiment names its runner and never
-  changes it mid-way.
+- Colosseum CLI is the one harness for gates, fixed matches, tunes, null
+  pairs, gauntlets and datagen, driven by `tools/colosseum.ps1` from the
+  committed run files. It has no backup runner: fastchess left on 2026-12-16,
+  and a run waits for Colosseum (PROCESS *Harness*). A registered experiment
+  names its runner and never changes it mid-way.
 - Never measure strength or NPS on a `TEXEL` or diagnostic build. If a number
   you are not changing changes, check the binary.
 - Measure only on an idle host: check CPU use and running engine, harness or
@@ -75,8 +73,8 @@ experiment by `agents/research.md`, *Experiment design*, before it runs.
   and its index line, `docs/EXPERIMENTS.md` §11) before any games, and never
   change bounds, cap, book or adjudication after seeing games. Never shrink a
   registered run after seeing results.
-- `[0,3]` nElo is the default bracket; `sprt.ps1`'s own default upper bound is
-  5, so pass the registered bounds explicitly. Widen only for a genuinely large
+- `[0,3]` nElo is the default bracket (`sprt-default.toml`); any other
+  registered bounds are passed explicitly. Widen only for a genuinely large
   prior and say why. A removal or simplification uses `[-5,0]`; a repair of
   unknown sign uses a symmetric bracket. Size the cap from the drift model at
   the expected value first.
