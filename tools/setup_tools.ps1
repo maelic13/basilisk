@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Stage Colosseum CLI, fastchess and the UHO book.
+    Stage Colosseum CLI and the UHO book.
 
 .DESCRIPTION
     Makes the Basilisk tuning toolchain fully self-contained inside the repo.
@@ -9,7 +9,6 @@
 
     After this script:
       - tools/bin/colosseum-cli.exe     (exact pinned release and SHA-256)
-      - tools/bin/fastchess.exe         (downloaded from GitHub)
 
     SPRT / SPSA / gauntlet default to the UHO opening book at
     tools\books\UHO_Lichess_4852_v1.epd (repo-local, gitignored like all books
@@ -22,15 +21,10 @@
 
     Then build a test binary: ./tools/build_test.ps1 -Suffix <s> -Flavor Release
 
-.PARAMETER FastchessTag
-    GitHub release tag to download. Default "v1.8.0-alpha", a pinned
-    Basilisk harness runner after the Windows process-affinity fix in v1.7.0.
-
 .EXAMPLE
     ./tools/setup_tools.ps1
 #>
 param(
-    [string]$FastchessTag = "v1.8.0-alpha",
     [string]$BookSource = "D:\chess\books"
 )
 
@@ -94,76 +88,6 @@ if (-not (Test-Path -LiteralPath $bookTarget)) {
     }
     Copy-Item -LiteralPath $bookSourcePath -Destination $bookTarget
     Write-Host "Opening book staged: $bookTarget"
-}
-
-# ---- 3. fastchess -----------------------------------------------------------
-$fastchessExe = Join-Path $binDir "fastchess.exe"
-$downloadFastchess = -not (Test-Path $fastchessExe)
-if (Test-Path $fastchessExe) {
-    try {
-        $info = Assert-AffinityFastchess -Path $fastchessExe
-        Write-Host "fastchess already present: $($info.Text)"
-        Write-Host "  Existing compatible runner retained (version is recorded per match)."
-    } catch {
-        Write-Warning $_.Exception.Message
-        Write-Host "  Replacing incompatible runner with $FastchessTag."
-        $downloadFastchess = $true
-    }
-}
-if ($downloadFastchess) {
-    Write-Host "Downloading fastchess ($FastchessTag)..."
-
-    $apiUrl = if ($FastchessTag -eq "latest") {
-        "https://api.github.com/repos/Disservin/fastchess/releases/latest"
-    } else {
-        "https://api.github.com/repos/Disservin/fastchess/releases/tags/$FastchessTag"
-    }
-
-    $release = Invoke-RestMethod -Uri $apiUrl `
-        -Headers @{ Accept = "application/vnd.github.v3+json" }
-
-    # Find the Windows x86-64 zip asset
-    $asset = $release.assets |
-        Where-Object { $_.name -like "*windows-x86-64*" } |
-        Select-Object -First 1
-
-    if (-not $asset) {
-        throw "No windows-x86-64 asset found in fastchess release $($release.tag_name). " +
-              "Download manually to tools/bin/fastchess.exe."
-    }
-
-    $zipPath = Join-Path $binDir "fastchess.zip"
-    Write-Host "  Downloading $($asset.name) from $($release.tag_name)..."
-    Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $zipPath
-    if ($asset.digest -match '^sha256:(?<hash>[0-9a-fA-F]{64})$') {
-        $actualHash = (Get-FileHash $zipPath -Algorithm SHA256).Hash
-        if ($actualHash -ne $Matches['hash']) {
-            throw "fastchess archive SHA-256 mismatch: expected $($Matches['hash']), got $actualHash"
-        }
-        Write-Host "  Archive SHA-256 verified."
-    }
-    Write-Host "  Extracting..."
-    $extractDir = Join-Path ([System.IO.Path]::GetTempPath()) ("basilisk-fastchess-" + [guid]::NewGuid())
-    New-Item -ItemType Directory -Path $extractDir | Out-Null
-    try {
-        Expand-Archive -Path $zipPath -DestinationPath $extractDir -Force
-        $extracted = @(Get-ChildItem -LiteralPath $extractDir -Recurse -Filter "fastchess.exe" -File)
-        if ($extracted.Count -ne 1) {
-            throw "Expected one fastchess.exe in $($asset.name), found $($extracted.Count)."
-        }
-        Copy-Item -LiteralPath $extracted[0].FullName -Destination $fastchessExe -Force
-    } finally {
-        Remove-Item -LiteralPath $extractDir -Recurse -Force -ErrorAction SilentlyContinue
-        Remove-Item -LiteralPath $zipPath -Force -ErrorAction SilentlyContinue
-    }
-
-    if (-not (Test-Path $fastchessExe)) {
-        throw "fastchess.exe not found in tools/bin/ after extraction. " +
-              "Check zip contents and extract manually."
-    }
-    $ver = & $fastchessExe --version 2>&1 | Select-Object -First 1
-    Write-Host "  Done: $ver"
-    Assert-AffinityFastchess -Path $fastchessExe | Out-Null
 }
 
 # ---- Done -------------------------------------------------------------------

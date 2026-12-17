@@ -58,6 +58,7 @@ param(
     [int]$PauseAt = 0,
     [int]$GamesPerIteration = 30,
     [int]$Concurrency = 15,
+    [int]$Overlap = -1,
     [switch]$AllowShortRun,
     [switch]$AllowDirtyTree,
     [switch]$AllowBusyHost,
@@ -66,11 +67,12 @@ param(
     [string]$ExpectRevision = '',
     [string]$CliPath = "$PSScriptRoot\bin\colosseum-cli.exe",
     [string]$PinPath = "$PSScriptRoot\colosseum\colosseum.pin.json",
-    [string]$Python = 'python'
+    [string]$Python = ''
 )
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\harness_common.ps1')
+if (-not $Python) { $Python = Resolve-HarnessPython }
 
 $runFile = Join-Path $PSScriptRoot 'spsa_configs\colosseum\search.run.toml'
 $reader = Join-Path $PSScriptRoot 'spsa_read.py'
@@ -101,7 +103,7 @@ $tuneText = Get-Content -LiteralPath $Tune -Raw
 if ($tuneText -notmatch 'rule 7c ceiling N = (\d+);' -or [int]$Matches[1] -ne $Ceiling) {
     throw "The tune file is not a rule 7c surface for a ceiling of $Ceiling; generate it with generate_spsa_surface.py --rule7c <surface> --ceiling $Ceiling."
 }
-python (Join-Path $PSScriptRoot 'generate_spsa_surface.py') --check | Out-Null
+& $Python (Join-Path $PSScriptRoot 'generate_spsa_surface.py') --check | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'Generated SPSA files are stale; regenerate them before a tune.' }
 
 # The checkpoints, then the ceiling if it is not on the grid.
@@ -148,6 +150,9 @@ $baseArgs = @(
     '--seed', "$Seed",
     '--dir', $Dir
 )
+# The runner's default overlap keeps its slots full; a registration may name
+# another (0 is the synchronous tune). Either way the resolved value is recorded.
+if ($Overlap -ge 0) { $baseArgs += @('--overlap', "$Overlap") }
 
 $resultsDir = Join-Path $PSScriptRoot 'results'
 New-Item -ItemType Directory -Force -Path $resultsDir | Out-Null
@@ -161,6 +166,11 @@ $manifestPath = Join-Path $resultsDir "colosseum_spsa_${label}_${stamp}.manifest
 if ($LASTEXITCODE -ne 0) { throw "Colosseum refused the tune dry run (exit $LASTEXITCODE); see $notesPath." }
 $dry = Get-Content -LiteralPath $dryPath -Raw | ConvertFrom-Json
 $resolved = $dry.resolved_configuration
+# An existing run directory whose stored configuration differs is refused by
+# the runner; say so before anything is played or the directory is touched.
+if ($dry.run_directory -and "$($dry.run_directory.outcome)" -eq 'refused') {
+    throw "Colosseum would refuse $Dir`: $($dry.run_directory.reason)"
+}
 $violations = [Collections.Generic.List[string]]::new()
 if ($dry.command -ne 'spsa') { $violations.Add("command is '$($dry.command)', expected spsa") }
 if ([int]$resolved.execution.concurrency -ne $Concurrency) { $violations.Add("concurrency is $($resolved.execution.concurrency), expected $Concurrency") }
@@ -172,6 +182,17 @@ if ($null -ne $resolved.final_window_percent) { $violations.Add('the estimator i
 if ("$($resolved.engine_processes)" -ne 'per-slot') { $violations.Add("engine processes are '$($resolved.engine_processes)', expected per-slot") }
 foreach ($rule in @('draw', 'resign', 'max_moves')) {
     if ($null -ne $resolved.adjudication.$rule) { $violations.Add("adjudication.$rule is set") }
+}
+# No stored overlap is the synchronous tune, as an earlier runner's directory is.
+$resolvedOverlap = if ($null -ne $resolved.settings.overlap) { [int]$resolved.settings.overlap } else { 0 }
+$resuming = Test-Path -LiteralPath $storedConfig
+if ($Overlap -ge 0) {
+    if ($resolvedOverlap -ne $Overlap) { $violations.Add("overlap is $resolvedOverlap, expected the registered $Overlap") }
+} elseif (-not $resuming) {
+    $overlapShape = $dry.overlap_shape
+    if (-not $overlapShape -or [int]$overlapShape.overlap -ne [int]$overlapShape.smallest_overlap_for_twice_the_slots -or -not $overlapShape.reaches_twice_the_slots) {
+        $violations.Add("overlap $resolvedOverlap is not the runner's default for $GamesPerIteration games on $Concurrency slots")
+    }
 }
 if ($violations.Count) { throw "Resolved tune violates policy: $($violations -join '; ')" }
 
@@ -191,6 +212,7 @@ $lines = [Collections.Generic.List[string]]::new()
     "pause_at:         $(if ($PauseAt) { "$PauseAt, for the maintainer" } else { 'none' })"
     "games_per_iter:   $GamesPerIteration"
     "concurrency:      $Concurrency"
+    "overlap:          $resolvedOverlap$(if ($resolvedOverlap -eq 0) { ' (synchronous)' } elseif ($Overlap -lt 0) { ' (the runner''s default)' } else { ' (registered)' })"
     "seed:             $Seed"
     "runner:           $($cli.Path)"
     "runner_version:   $($cli.Version)"

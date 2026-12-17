@@ -65,6 +65,7 @@ eight-stage cluster shape), are in
 
 ### Phase D — Clock, threads, tablebases
 
+- [x] **D.0** `[I1]` Colosseum CLI 0.6.0 adopted, fastchess removed
 - [ ] **D.1** `[R2]` Time management
 - [ ] **D.2** `[R2]` Lazy SMP quality
 - [ ] **D.3** `[R2]` Tablebase policy

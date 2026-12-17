@@ -49,6 +49,18 @@ replay (`tests/board_replay.cpp`, `tests/board_replay_check.cmake`,
 `tools/diag/board_replay_run.py`) and the `BASILISK_BOARD_TRACE` option. They
 are read at `91ae659`.
 
+On 2026-12-16 D.0 moved every game onto colosseum-cli 0.6.0 and removed
+fastchess (maintainer): its wrappers `tools/sprt.ps1`, `tools/gauntlet.ps1`
+and `tools/watch.ps1`; `tools/diag/colosseum_parity.py` and its test, which
+compared a Colosseum dry run with an `sprt.ps1` manifest; the C.10.6 cyclic
+launcher `tools/run_c106_cyclic.py` and its test, which ran fastchess
+directly; fastchess's staging in `tools/setup_tools.ps1` and its helpers in
+`harness_common.ps1`; and `tools/nps_ab.ps1`, superseded since A.9.4. They
+are read at `b01bfea`. The frozen launchers that called them
+(`run_a74_nps_baseline.ps1`, `run_a820_nps_baseline.ps1`,
+`run_b1_nps_gate.ps1`, `run_b20_nps_gate.ps1`) stay as records and run with
+the tree at that commit.
+
 ## Preserved commits
 
 Commits kept only because no tracked recipe can replace them. None is

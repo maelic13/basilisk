@@ -8,30 +8,30 @@ Ledger rows cite tool and fixture names, so these names do not change.
 
 ## Games and harness
 
-Colosseum CLI is the main path and the only tuner. fastchess stays installed
-and working as the backup for matches, which PROCESS *Harness* says when to use.
+Colosseum CLI plays every game and every tune; there is no backup runner
+(PROCESS *Harness*). fastchess and its wrappers left on 2026-12-16 (PLAN D.0;
+HISTORY *Files removed from the tree*).
 
-### Main path: Colosseum CLI
+### Colosseum CLI
 
 | Tool | Purpose | Used by |
 |---|---|---|
-| `colosseum.ps1` | A gate, fixed match, null pair or gauntlet on the pinned Colosseum CLI, from the committed run files. It applies every provenance, policy and idle-host guard, writes a per-run manifest, then runs the post-run fault rule and an independent recount. It resumes a `-Dir` at its recorded seed | PROCESS *Harness*, *Common commands*; every gate since A.3 |
+| `colosseum.ps1` | A gate, fixed match, null pair or gauntlet on the pinned Colosseum CLI, from the committed run files, with a cyclic control (`-MovesPerPeriod`) or pondering (`-Ponder`) when asked. It applies every provenance, policy and idle-host guard, writes a per-run manifest, then runs the post-run fault rule and an independent recount. It resumes a `-Dir` at its recorded seed, and refuses one the runner would not resume | PROCESS *Harness*, *Common commands*; every gate since A.3 |
 | `colosseum/` | The run files that hold Basilisk's conditions (shared, the SPRT brackets, fixed match, gauntlet, tune, null), and `colosseum.pin.json`, which pins the runner by revision and SHA-256 | `colosseum.ps1`, `setup_tools.ps1`; `colosseum/README.md` |
-| `spsa_colosseum.ps1` | One guarded Colosseum SPSA tune under PLAN rule 7c: run to a registered ceiling a checkpoint at a time, each read by `spsa_read.py`, stopped quiet, at the ceiling, on a rail or a fault, or by the maintainer's `STOP` file | PROCESS *Harness*, *SPSA go/no-go* |
-| `spsa_read.py` | A tune read by its gradient test, at a checkpoint or live: every coordinate's z on the runner's own signs, the familywise line, live or quiet with its floor, rails, the tune's own read of its gain and a frozen forecast, scored later; theta at a stop; `--accept-faults` records the maintainer's acceptance of a FAULT read's faults | `spsa_colosseum.ps1`; PLAN rule 7c |
+| `spsa_colosseum.ps1` | One guarded Colosseum SPSA tune under PLAN rule 7c: run to a registered ceiling a checkpoint at a time, at the runner's default overlap or a registered `-Overlap`, each checkpoint read by `spsa_read.py`, stopped quiet, at the ceiling, on a rail or a fault, or by the maintainer's `STOP` file | PROCESS *Harness*, *SPSA go/no-go* |
+| `spsa_read.py` | A tune read by its gradient test, at a checkpoint or live: every figure from the runner's `spsa read --json` (z, the excess, the gain and its null, distances to bounds, theta), and the project's own layer on them: the familywise line, live or quiet with its floor, rails, a frozen forecast scored later, the verdict; theta at a stop; `--accept-faults` records the maintainer's acceptance of a FAULT read's faults | `spsa_colosseum.ps1`; PLAN rule 7c |
 | `smt_read.py` | Node rates under 15, 28 and 30 busy logical CPUs: each engine's share of a core and whether a pair keeps its speed ratio on SMT siblings | BAS-S58 |
-| `cohort_read.py` | The loaded cohort read: two pools searched at once, fourteen engines, on the timed-game cohort under the gates' load, decided by `nps_read.py`'s estimate; `--engines 1` reads one engine at a time; `fingerprint` prints the cohort's depth-10 node total and digest; `--cohort shared` takes the 200 positions Rarog and Manta share (`docs/reference/README.md`) | B.8.9; BAS-P37 |
-| `run_c45_node.py` | `rates`: several engines timed one at a time on one cohort, the table cleared before every position; with `--cohort shared`, Basilisk beside Rarog and Manta. `build-sf16` and `counts` are C.4.5's Stockfish 16 instruments | C.4.5; BAS-P69 |
+| `cohort_read.py` | The loaded cohort read: two pools searched at once, fourteen engines, on the timed-game cohort under the gates' load, timed by each engine's process CPU time, decided by `nps_read.py`'s estimate; `--engines 1` reads one engine at a time; `fingerprint` prints the cohort's depth-10 node total and digest; `--cohort shared` takes the 200 positions Rarog and Manta share (`docs/reference/README.md`). Kept until colosseum-cli has a loaded read timed by process CPU time (its plan's step 25) | B.8.9; BAS-P37 |
+| `run_c45_node.py` | `rates`: several engines timed one at a time on one cohort, the table cleared before every position; with `--cohort shared`, Basilisk beside Rarog and Manta. Two engines are `colosseum-cli nps`; three wait for its plan's step 24. `build-sf16` and `counts` are C.4.5's Stockfish 16 instruments | C.4.5; BAS-P69 |
 | `diag/replay_compare.py` | Two runs of one pair over the same openings compared opening by opening, with nElo and the decision-speed ratio | BAS-S58 |
-| `diag/colosseum_parity.py` | A Colosseum dry run compared field by field with a recorded `sprt.ps1` manifest | the harness parity of A.3 |
 | `diag/colosseum_recount.py` | A run's paired sample recounted from its PGN | `colosseum.ps1`'s post-run check |
-| `host_sampler.ps1` | A passive one-second typeperf sampler beside a multi-thread read: every logical CPU's load, parking and frequency, the engines' threads, and the core topology | PROCESS *Harness*, multi-thread reads |
+| `host_sampler.ps1` | A passive one-second typeperf sampler beside a multi-thread read: every logical CPU's load, parking and frequency, the engines' threads, and the core topology. Kept until colosseum-cli reports each engine's busy cores (its plan's step 23) | PROCESS *Harness*, multi-thread reads |
 | `diag/smp_read.py` | A multi-thread run read: per arm NPS, non-mate depth and the in-game thread ratio R by fifths (`sides`); per slot, how many physical cores the hot logical CPUs spanned (`placement`, from the sampler) | PROCESS *Harness*; PLAN D.2 |
 | `diag/pgn_census.py` | One engine's head-to-head records from PGN headers | `colosseum.ps1`'s gauntlet census; BAS-M08 |
 | `diag/export_tournament_pgn.py` | One Colosseum desktop tournament exported to a PGN archive, the database read in place | desktop-app pool reads (BAS-M11) |
 | `diag/tb_gate_audit.py` | A tablebase-enabled gate audited from its PGN | BAS-S19 |
 | `diag/conversion_audit.py` | Games thrown away after a persistent material advantage | BAS-M08 |
-| `ponder_match.py` | A ponder-on match, the protocol gate fastchess cannot run | BAS-C11, BAS-C15 |
+| `ponder_match.py` | The ponder protocol gate: a ponder-on match refereed move by move, counting forfeits, hangs, stalls after `stop`, a bestmove sent while pondering and illegal moves, and how often an instant reply was offered. Kept because colosseum-cli neither faults a bestmove sent while pondering nor counts that exposure; `colosseum.ps1 -Ponder` plays ordinary ponder-on games | BAS-C11, BAS-C15 |
 
 ### Frozen launchers
 
@@ -63,14 +63,11 @@ kept so the run can be reproduced from its ledger entry.
 | `run_b57_reads.ps1` | BAS-S58, 28 or 30 games on SMT siblings against 15 on 15 cores |
 | `run_c9_reads.py` | BAS-M36 to BAS-M39 and BAS-O27, C.9's six game reads of the frozen head |
 
-### Backup path: fastchess
+### Setup
 
 | Tool | Purpose | Used by |
 |---|---|---|
-| `sprt.ps1` | An SPRT between two Basilisk binaries on fastchess | PROCESS *Harness*, *Adjudication* |
-| `gauntlet.ps1` | Fixed-game matches against reference binaries on fastchess | PROCESS *Adjudication* |
-| `watch.ps1` | A console-noise filter for long fastchess runs | by hand |
-| `setup_tools.ps1` | Stage Colosseum CLI (from its pinned release, both digests checked), fastchess and the UHO book | a fresh checkout |
+| `setup_tools.ps1` | Stage Colosseum CLI (from its pinned release, both digests checked) and the UHO book | a fresh checkout |
 
 ## Builds, speed and profiles
 
@@ -78,9 +75,8 @@ kept so the run can be reproduced from its ledger entry.
 |---|---|---|
 | `build_test.ps1` | A final-PGO PEXT test binary of one flavor (Release, Tune, Diag, Profile) with its manifest; it warns when the local clang's LLVM major is not the release pin | PROCESS *Build, bench and NPS* |
 | `nps_pool.ps1` | A pool of four independent PGO builds of one clean revision, built (another revision from a temporary worktree) or adopted | PROCESS *Build, bench and NPS*; A.9.4 |
-| `nps_read.ps1` | The pooled NPS read: two or more pools and named contrasts between them, interleaved cycles of a pinned `bench 13 3`, every run archived, step 1 and `-Extend` | PROCESS *Build, bench and NPS*; BAS-P18, BAS-P19, BAS-P21 |
+| `nps_read.ps1` | The pooled NPS read: two or more pools and named contrasts between them, interleaved cycles of a pinned `bench 13 3`, every run archived, step 1 and `-Extend`. It times the engine's own `bench`, which colosseum-cli cannot run | PROCESS *Build, bench and NPS*; BAS-P18, BAS-P19, BAS-P21 |
 | `diag/nps_read.py` | The read's decision from its archive: per-build medians, a Welch t-interval per contrast, the two steps and the disturbance rule | `nps_read.ps1` |
-| `nps_ab.ps1` | The earlier bootstrap NPS A/B, kept only to compare with rows before A.9.4 | BAS-P12 to BAS-P17 |
 | `profile.ps1` | A user-mode sampling profile of a Profile-flavor engine over `bench 13` or an EPD cohort | PROCESS *Build, bench and NPS*; B.8.5, C.5.3 |
 | `diag/profile_regions.py`, `.json` | The profile's samples charged by inline chain to the innermost engine file's region, and refused when that attribution cannot be trusted | `profile.ps1` |
 | `diag/verify_isa.py` | Each asset's CPU-tier contract from its disassembly: portable, AVX2, PEXT, and ARM64 with its required `prfm` | CI, Release |
@@ -139,6 +135,7 @@ tools serve C.2's corpus work.
 | `diag/test_family_screen.py` | Known-bad tests for the screen's joins and parse, a planted family found both ways, and with `BASILISK_TEXEL` the tuner's `--dump-row-lines` against `--dump-coeffs` | C.2.9 |
 | `diag/endgame_vetoes.py` | Absolute theory and engine-anomaly vetoes for truth candidates; the baseline is always named | C.4; C.2.7.2 |
 | `diag/endgame_bracket_read.py` | Two arms' brackets read position by position before a gate: an exact sign test on the positions one arm alone fails, wins that run out of moves, and broken records; `same` shows whether an old run may be reused | C.7.6 |
+| `diag/nodes_per_move.py` | Nodes per search under the gate's clock, read from a Colosseum run directory's PGN (`n=` per move, men from the replayed game), and the budget bracket it sets. The play is the runner's, which chooses the openings, so a read under it is registered afresh rather than continuing BAS-D23 | BAS-D23; C.2.7.3 |
 | `diag/endgame_label_census.py`, `diag/endgame_label_census_v1.json` | Self-play labels checked against Syzygy on every corpus row of six men or fewer | C.2 |
 | `diag/datagen_label_audit.py` | How often datagen's WDL labels contradict tablebase truth | C.2 |
 | `diag/endgame_game_audit.py`, `diag/test_endgame_game_audit.py` | The endings of stored games against Syzygy, by family: occurrence, entry verdicts and the half points each engine's moves give away, the fifty-move counter read | C.5.2; BAS-D25 |
@@ -155,7 +152,7 @@ tools serve C.2's corpus work.
 
 | Tool | Purpose | Used by |
 |---|---|---|
-| `datagen.ps1` | A self-play PGN dataset for Texel fitting | PROCESS *Adjudication*; C.2 |
+| `datagen.ps1` | A self-play PGN dataset for Texel fitting, played by colosseum-cli (`tournament run`, one game per opening, fixed nodes, unpinned); a side over its node budget fails the run | PROCESS *Adjudication*; C.2 |
 | `texel/` | The Texel pipeline: `extract.py` and `extract_parallel.py` (PGN to labelled FENs), `audit_starts.py`, `sample_fens.py`, `tuner.cpp`, `bake.py` (weights back into `src/eval_rb_params.h`), `surface.py` (the fit's surface manifest), `fit.py` (the fit driver; `phase911.ps1` retired 2026-11-22), `claim_test.py`, and their tests. The obsolete `import_beast.py` was removed on 2026-11-22 (last at `23f5557`) | PROCESS *Texel procedure*; `texel/README.md` |
 | `diag/term_ablation.py`, `diag/test_term_ablation.py` | Every evaluation term zeroed in turn and its held-out loss read against the head's | BAS-E73 |
 | `diag/reference_read.py`, `diag/test_reference_read.py` | Static evaluations scored against the reference's expected score by material class, at each class's own scale | BAS-O28 |

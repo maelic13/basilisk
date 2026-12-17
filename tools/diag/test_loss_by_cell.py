@@ -8,6 +8,7 @@ import re
 import sys
 import unittest
 
+import chess
 import chess.pgn
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -56,10 +57,16 @@ class ScoreTest(unittest.TestCase):
 
 class GameTest(unittest.TestCase):
     def test_time_controls(self):
-        self.assertEqual(lbc.time_control({"TimeControl": "3+0.03"}), (3000, 30, 3000, 30))
-        self.assertEqual(lbc.time_control({"TimeControl": "white 3000ms+30ms; black 2000ms+20ms"}),
-                         (3000, 30, 2000, 20))
+        def pairs(tags):
+            controls = lbc.time_control(tags)
+            return tuple((controls[side].base_ms, controls[side].inc_ms) for side in (chess.WHITE, chess.BLACK))
+        self.assertEqual(pairs({"TimeControl": "3+0.03"}), ((3000, 30), (3000, 30)))
+        self.assertEqual(pairs({"TimeControl": "white 3000ms+30ms; black 2000ms+20ms"}), ((3000, 30), (2000, 20)))
+        self.assertEqual(pairs({"WhiteTimeControl": "3+0.03", "BlackTimeControl": "2+0.02"}), ((3000, 30), (2000, 20)))
+        self.assertEqual(pairs({"TimeControl": "300"}), ((300000, 0), (300000, 0)))
+        # A control no form reads leaves the game without clock cells.
         self.assertIsNone(lbc.time_control({}))
+        self.assertIsNone(lbc.time_control({"TimeControl": "?"}))
 
     def test_record_and_clock(self):
         game = chess.pgn.read_game(io.StringIO(GAME))
@@ -118,6 +125,51 @@ class ResearchTest(unittest.TestCase):
         self.assertEqual(s, {"errors": 2, "still_errors_rejudged": 2,
                              "repeated_at_x1": 1, "mended_at_x1": 0,
                              "mended_at_x4": 1, "mended_at_x16": 1, "persist_at_deepest": 1})
+
+
+def with_control(control_tags: str, comments: dict | None = None) -> chess.pgn.Game:
+    text = GAME.replace('[TimeControl "white 3000ms+30ms; black 2000ms+20ms"]', control_tags)
+    for old, new in (comments or {}).items():
+        text = text.replace(old, new)
+    return chess.pgn.read_game(io.StringIO(text))
+
+
+class Controls060Test(unittest.TestCase):
+    """Colosseum 0.6.0's controls and c= in the clock cells."""
+
+    def test_per_side_tags_read_as_the_old_form(self):
+        rec = lbc.game_record("t", 1, with_control('[WhiteTimeControl "3+0.03"]\n[BlackTimeControl "2+0.02"]'))
+        self.assertEqual(rec["clock_ms"], [3000, 2000, 2930, 1970])
+        self.assertEqual(rec["base_ms"], [3000, 2000])
+        self.assertEqual(rec["clock_disagreements"], [])
+
+    def test_c_is_the_clock_and_a_disagreement_is_kept(self):
+        # White's c=2400 against a rebuilt 3000 - 100 + 30 = 2930.
+        rec = lbc.game_record("t", 1, with_control('[TimeControl "white 3000ms+30ms; black 2000ms+20ms"]',
+                                                   {"t=100ms h=1ms n=1000}": "t=100ms h=1ms n=1000 c=2400ms}"}))
+        self.assertEqual(rec["clock_ms"], [3000, 2000, 2400, 1970])
+        self.assertEqual(rec["clock_disagreements"], [{"ply": 0, "side": "white", "c": 2400, "rebuilt": 2930}])
+        self.assertEqual(rec["meta"][0], {"s": 20, "d": 10, "t": 100, "n": 1000})
+
+    def test_a_period_control_is_refused_where_it_would_band_a_clock(self):
+        with self.assertRaisesRegex(ValueError, "period"):
+            lbc.game_record("t", 1, with_control('[TimeControl "40/10"]'))
+        # Without annotations no clock is built, so nothing is refused.
+        bare = with_control('[TimeControl "40/10"]', {"{s=20 d=10 t=100ms h=1ms n=1000}": ""})
+        rec = lbc.game_record("t", 1, bare)
+        self.assertEqual((rec["clock_ms"], rec["base_ms"]), ([None] * 4, [None, None]))
+
+    def test_a_side_without_a_clock_is_unknown(self):
+        rec = lbc.game_record("t", 1, with_control('[WhiteTimeControl "0.1/move"]\n[BlackTimeControl "-"]'))
+        self.assertEqual((rec["clock_ms"], rec["base_ms"]), ([None] * 4, [None, None]))
+        mixed = lbc.game_record("t", 1, with_control('[WhiteTimeControl "3+0.03"]\n[BlackTimeControl "-"]'))
+        self.assertEqual((mixed["clock_ms"], mixed["base_ms"]), ([3000, None, 2930, None], [3000, None]))
+        self.assertEqual(lbc.clock_band(None, None), "unknown")
+
+    def test_the_forfeits_time_is_not_the_last_moves(self):
+        rec = lbc.game_record("t", 1, with_control('[TimeControl "white 3000ms+30ms; black 2000ms+20ms"]',
+                                                   {"n=800} 0-1": "n=800} {forfeit t=2100ms h=3ms} 0-1"}))
+        self.assertEqual(rec["meta"][3], {"s": 0, "d": 9, "t": 60, "n": 800})
 
 
 if __name__ == "__main__":

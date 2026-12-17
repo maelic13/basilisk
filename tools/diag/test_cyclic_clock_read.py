@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Unit tests for tools/diag/cyclic_clock_read.py."""
+"""Unit tests for tools/diag/cyclic_clock_read.py, on fastchess PGNs and on
+Colosseum 0.6.0 PGNs written to its spec (`docs/cli/match.md`)."""
 
 from __future__ import annotations
 
@@ -11,6 +12,8 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import chess.pgn
+
 import cyclic_clock_read as ccr
 
 
@@ -236,6 +239,119 @@ class TimeLossAndRefusalsTests(unittest.TestCase):
             )
             with self.assertRaises(ccr.Refused):
                 ccr.read(sd_pgn)
+
+
+def colosseum_pgn(
+    moves: str,
+    tags: dict | None = None,
+    white: str = "A",
+    black: str = "B",
+    result: str = "1/2-1/2",
+    termination: str = "normal",
+) -> str:
+    """A game as Colosseum 0.6.0 writes it: the standard TimeControl (or the
+    per-side pair) and `{s= d= t= h= n= c=}` comments."""
+    headers = [f'[White "{white}"]', f'[Black "{black}"]', f'[Result "{result}"]']
+    headers += [f'[{key} "{value}"]' for key, value in (tags or {"TimeControl": "2/1"}).items()]
+    headers += [f'[Termination "{termination}"]', '[GameNumber "1"]', '[WhiteTimeMarginMs "20"]',
+                '[BlackTimeMarginMs "20"]']
+    return "\n".join(headers) + f"\n\n{moves} {result}\n"
+
+
+# 2/1: White spends 400 then 300 (c= 600, then 300 + 1,000 = 1,300 at the
+# period's end); Black 200 and 200 (c= 800, then 600 + 1,000 = 1,600).
+COLOSSEUM_MOVES = (
+    "1. e4 {s=10 d=10 t=400ms h=1ms n=10 c=600ms} e5 {s=-10 d=10 t=200ms h=2ms n=10 c=800ms} "
+    "2. Nf3 {s=10 d=10 t=300ms h=3ms n=10 c=1300ms} Nc6 {s=0 d=10 t=200ms h=4ms n=10 c=1600ms}"
+)
+
+
+class ColosseumFormTests(unittest.TestCase):
+    def test_c_gives_the_period_end_and_h_the_latency(self):
+        report = ccr.read_pgn(io.StringIO(colosseum_pgn(COLOSSEUM_MOVES)))
+        self.assertEqual(report["formats"], ["colosseum"])
+        self.assertEqual((report["time_controls"], report["period_moves"], report["period_ms"]),
+                         (["2/1"], [2], [1000.0]))
+        a, b = report["engines"]["A"], report["engines"]["B"]
+        self.assertEqual(a["clock_source"], "harness_clock")
+        self.assertEqual((a["period_ends"], a["period_end_min_ms"]), (1, 300.0))
+        self.assertEqual((b["period_ends"], b["period_end_min_ms"]), (1, 600.0))
+        self.assertAlmostEqual(report["combined"]["latency"]["median_ms"], 2.5)
+        self.assertAlmostEqual(report["combined"]["latency"]["max_ms"], 4.0)
+        self.assertEqual(report["clock_disagreements"], [])
+
+    def test_the_report_fields_for_low_clocks(self):
+        # Period ends at 10, 30 and 60 ms for A over three 2/1 periods.
+        moves = ("1. Nf3 {t=500ms c=500ms} Nf6 {t=1ms c=999ms} 2. Ng1 {t=490ms c=1010ms} Ng8 {t=1ms c=1998ms} "
+                 "3. Nf3 {t=500ms c=510ms} Nf6 {t=1ms c=1997ms} 4. Ng1 {t=480ms c=1030ms} Ng8 {t=1ms c=2996ms} "
+                 "5. Nf3 {t=500ms c=530ms} Nf6 {t=1ms c=2995ms} 6. Ng1 {t=470ms c=1060ms} Ng8 {t=1ms c=3994ms}")
+        a = ccr.read_pgn(io.StringIO(colosseum_pgn(moves)))["engines"]["A"]
+        self.assertEqual((a["period_ends"], a["period_end_min_ms"], a["period_end_median_ms"]), (3, 10.0, 30.0))
+        self.assertAlmostEqual(a["period_end_p05_ms"], 12.0)
+        self.assertEqual((a["period_end_under_20ms"], a["period_end_under_50ms"]), (1, 2))
+
+    def test_without_c_the_clock_is_rebuilt(self):
+        moves = COLOSSEUM_MOVES
+        for c in ("c=600ms", "c=800ms", "c=1300ms", "c=1600ms"):
+            moves = moves.replace(" " + c, "")
+        report = ccr.read_pgn(io.StringIO(colosseum_pgn(moves)))
+        self.assertEqual(report["engines"]["A"]["clock_source"], "reconstructed")
+        self.assertEqual(report["engines"]["A"]["period_end_min_ms"], 300.0)
+        self.assertEqual(report["engines"]["B"]["period_end_min_ms"], 600.0)
+
+    def test_a_disagreeing_c_is_reported_and_used(self):
+        report = ccr.read_pgn(io.StringIO(colosseum_pgn(COLOSSEUM_MOVES.replace("c=1300ms", "c=1250ms"))))
+        self.assertEqual(report["engines"]["A"]["period_end_min_ms"], 250.0)
+        self.assertEqual(report["clock_disagreements"], [
+            {"game": 1, "round": "?", "engine": "A", "ply": 2, "c_ms": 1250, "rebuilt_ms": 1300.0}])
+        self.assertIn("Clock disagreements: 1", ccr.markdown({**report, "source": "t", "log_check": None}))
+
+    def test_the_increment_is_not_time_left_at_the_period_end(self):
+        # 2/1+0.1: 1000 - 400 + 100 = 700, then 700 - 300 = 400 left, written
+        # as 400 + 100 + 1000 = 1500.
+        moves = "1. e4 {t=400ms c=700ms} e5 {t=1ms c=1099ms} 2. Nf3 {t=300ms c=1500ms} Nc6 {t=1ms c=2198ms}"
+        report = ccr.read_pgn(io.StringIO(colosseum_pgn(moves, {"TimeControl": "2/1+0.1"})))
+        self.assertEqual(report["engines"]["A"]["period_end_min_ms"], 400.0)
+        self.assertEqual(report["clock_disagreements"], [])
+
+    def test_per_side_tags(self):
+        tags = {"WhiteTimeControl": "2/1", "BlackTimeControl": "4/1"}
+        report = ccr.read_pgn(io.StringIO(colosseum_pgn(COLOSSEUM_MOVES.replace("c=1600ms", "c=600ms"), tags)))
+        self.assertEqual((report["time_controls"], report["period_moves"]), (["white 2/1; black 4/1"], [2, 4]))
+        self.assertEqual(report["engines"]["A"]["period_ends"], 1)
+        self.assertEqual(report["engines"]["B"]["period_ends"], 0)
+        # Black's nominal share is 250 ms: neither of its 200 ms moves passes three.
+        self.assertEqual(report["engines"]["B"]["past_3x_nominal_share"], 0)
+
+    def test_a_time_forfeit(self):
+        # Black's search lost on time after White's 2. Nf3: the forfeit comment
+        # follows that move and its t= is not White's.
+        moves = COLOSSEUM_MOVES.split(" Nc6")[0] + " {forfeit t=900ms h=1ms}"
+        report = ccr.read_pgn(io.StringIO(colosseum_pgn(moves, result="1-0", termination="time forfeit")))
+        self.assertEqual(report["combined"]["time_losses"], 1)
+        self.assertEqual((report["engines"]["B"]["time_losses"], report["engines"]["A"]["time_losses"]), (1, 0))
+        self.assertEqual(report["time_losses_detail"][0]["color"], "black")
+        self.assertEqual(report["engines"]["A"]["period_end_min_ms"], 300.0)
+
+    def test_an_abandoned_game_is_another_fault(self):
+        report = ccr.read_pgn(io.StringIO(colosseum_pgn(COLOSSEUM_MOVES, result="1-0", termination="abandoned")))
+        self.assertEqual((report["engines"]["B"]["other_faults"], report["combined"]["time_losses"]), (1, 0))
+
+    def test_the_form_is_decided_game_by_game(self):
+        fastchess = make_pgn(None, "1. e4 {+0.1/10 0.400s} e5 {+0.1/10 0.200s} 2. Nf3 {+0.1/10 0.300s} "
+                                   "Nc6 {+0.1/10 0.200s}", tc="2/1", white="A", black="B")
+        report = ccr.read_pgn(io.StringIO(fastchess + "\n" + colosseum_pgn(COLOSSEUM_MOVES)))
+        self.assertEqual(report["formats"], ["colosseum", "fastchess"])
+        self.assertEqual(report["engines"]["A"]["period_ends"], 2)
+        self.assertEqual(report["engines"]["A"]["period_end_min_ms"], 300.0)
+        self.assertEqual(report["engines"]["A"]["clock_source"], "mixed")
+        self.assertEqual(ccr.comment_form(chess.pgn.read_game(io.StringIO(fastchess))), "fastchess")
+
+    def test_a_colosseum_game_off_a_period_control_is_refused(self):
+        for tags in ({"TimeControl": "3+0.03"}, {"TimeControl": "-"}, {"WhiteTimeControl": "2/1", "BlackTimeControl": "3"},
+                     {"TimeControl": "?"}):
+            with self.assertRaises(ccr.Refused, msg=str(tags)):
+                ccr.read_pgn(io.StringIO(colosseum_pgn(COLOSSEUM_MOVES, tags)))
 
 
 if __name__ == "__main__":

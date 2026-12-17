@@ -20,17 +20,28 @@
     B as -1, and arm equality (flavor, compiler) is not checked. An SPRT
     and a null pair refuse it.
 
-    Placement is automatic with a core of headroom at one thread. A run in
-    which any side has more than one thread is sibling-free: Colosseum's
-    automatic slots cut to one logical CPU per physical core and passed as an
-    explicit list, because an automatic slot holds both SMT siblings of its
-    cores and Windows packs a multi-thread engine onto them (Rarog RAR-M82).
+    Placement is automatic with a core of headroom. A run in which any side
+    has more than one thread is sibling-free: the pinned runner gives such an
+    engine one logical CPU of each of its physical cores and no SMT sibling,
+    and the wrapper checks the resolved plan says so, because Windows packs a
+    multi-thread engine onto the siblings of a slot that holds them (Rarog
+    RAR-M82).
+
+    -MovesPerPeriod N plays a cyclic control on both arms: -BaseMs every N
+    moves, repeating, plus -IncrementMs, with unused time carried into the
+    next period; the engines are sent movestogo.
+
+    -Ponder plays with the UCI ponder protocol on both arms. Both engines then
+    search at once, so each has its own cores (one physical core per thread).
+    It needs base and increment clocks. A protocol failure is an engine fault,
+    so the match's fault rules make it a hard gate.
 
     -Placement siblings is B.5.7's sibling-paired one-thread form: -Concurrency
     games, two per physical core, one on each SMT sibling, on the first
     Concurrency/2 game cores (never CPU 0's), the rest left free. It needs the
     prototype runner's --slot-per-logical-cpu, named by -CliPath and -PinPath;
-    the pinned 0.5.0 refuses it. A registered experiment only (BAS-S58).
+    the pinned runner has no such option. A registered experiment only
+    (BAS-S58).
 #>
 param(
     [ValidateSet('sprt', 'match', 'calibrate', 'gauntlet')][string]$Mode = 'sprt',
@@ -52,8 +63,10 @@ param(
     [int]$IncrementMs = 30,
     [int]$BaseMsB = -1,
     [int]$IncrementMsB = -1,
-    [ValidateSet('', 'auto', 'sibling-free', 'siblings')][string]$Placement = '',
+    [ValidateSet('', 'auto', 'siblings')][string]$Placement = '',
     [int]$MarginMs = 20,
+    [int]$MovesPerPeriod = 0,
+    [switch]$Ponder,
     [int]$Concurrency = 0,
     [string]$ExpectRevision = '',
     [long[]]$ExpectBench = @(),
@@ -70,11 +83,13 @@ param(
     [string]$RunFile = '',
     [string]$Book = "$PSScriptRoot\books\UHO_Lichess_4852_v1.epd",
     [string]$CliPath = "$PSScriptRoot\bin\colosseum-cli.exe",
-    [string]$PinPath = "$PSScriptRoot\colosseum\colosseum.pin.json"
+    [string]$PinPath = "$PSScriptRoot\colosseum\colosseum.pin.json",
+    [string]$Python = ''
 )
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\harness_common.ps1')
+if (-not $Python) { $Python = Resolve-HarnessPython }
 
 $splitOptions = {
     param($items)
@@ -117,16 +132,22 @@ if ($ExternalB) {
     }
 }
 $maxThreads = [Math]::Max($Threads, $threadsB)
-if (-not $Placement) { $Placement = if ($maxThreads -gt 1) { 'sibling-free' } else { 'auto' } }
-if ($Placement -eq 'auto' -and $maxThreads -gt 1) {
-    throw "-Placement auto with $maxThreads threads packs them on SMT siblings; a multi-thread run is sibling-free."
+if (-not $Placement) { $Placement = 'auto' }
+if ($MovesPerPeriod -lt 0) { throw '-MovesPerPeriod must not be negative.' }
+if ($MovesPerPeriod -gt 0) {
+    if (-not $twoArm) { throw "-MovesPerPeriod is a two-arm form; -Mode $Mode refuses it." }
+    if ($Ponder) { throw '-Ponder needs base and increment clocks; -MovesPerPeriod refuses it.' }
+}
+if ($Ponder) {
+    if (-not $twoArm) { throw "-Ponder is a two-arm form; -Mode $Mode refuses it." }
+    if ($Placement -eq 'siblings') { throw '-Ponder gives each engine its own cores; -Placement siblings refuses it.' }
 }
 if ($Placement -eq 'siblings') {
     if ($maxThreads -ne 1) { throw '-Placement siblings is a one-thread form; both sides play at Threads=1.' }
     if ($Mode -eq 'gauntlet') { throw '-Placement siblings is a two-arm form; a gauntlet refuses it.' }
     if ($Concurrency -le 0) { throw '-Placement siblings needs an explicit -Concurrency (the registered 28 or 30).' }
     if (-not $PSBoundParameters.ContainsKey('PinPath') -or -not $PSBoundParameters.ContainsKey('CliPath')) {
-        throw '-Placement siblings needs the prototype runner: pass -CliPath and -PinPath; the pinned 0.5.0 has no --slot-per-logical-cpu.'
+        throw '-Placement siblings needs the prototype runner: pass -CliPath and -PinPath; the pinned runner has no --slot-per-logical-cpu.'
     }
 }
 
@@ -225,6 +246,7 @@ for ($i = 0; $i -lt $engines.Count; $i++) {
     $threadOption = if ($Mode -eq 'gauntlet') { $ThreadOptionNames[$i] } else { 'Threads' }
     $armThreads = if ($twoArm -and $i -eq 1) { $threadsB } else { $Threads }
     Assert-AdvertisedOptions -Advertised $details -Wanted @("Hash=$Hash", "${threadOption}=$armThreads") -Label $arm.Label
+    if ($Ponder) { Assert-AdvertisedOptions -Advertised $details -Wanted @('Ponder=true') -Label $arm.Label }
     Assert-AdvertisedOptions -Advertised $details -Wanted $arm.Options -Label $arm.Label
 }
 if ($twoArm) {
@@ -259,7 +281,9 @@ if ($Placement -eq 'siblings') {
     $siblingCpus = @(Get-HarnessSiblingPairCpuList -Concurrency $Concurrency)
     $expectedConcurrency = $Concurrency
 } else {
-    $concurrencyInfo = Resolve-HarnessConcurrency -Requested $Concurrency -ReservePhysicalCores 1 -ThreadsPerGame $maxThreads
+    # A ponder game's two engines search at once, so it holds both engines' cores.
+    $coresPerGame = if ($Ponder) { 2 * $maxThreads } else { $maxThreads }
+    $concurrencyInfo = Resolve-HarnessConcurrency -Requested $Concurrency -ReservePhysicalCores 1 -ThreadsPerGame $coresPerGame
     $expectedConcurrency = $concurrencyInfo.Concurrency
 }
 
@@ -277,7 +301,13 @@ function Get-SideOptions([string[]]$Own, [int]$SideThreads) {
 if ($twoArm) {
     foreach ($option in (Get-SideOptions $OptionsA $Threads)) { $commandArgs += @('--a-option', $option) }
     foreach ($option in (Get-SideOptions $OptionsB $threadsB)) { $commandArgs += @('--b-option', $option) }
-    if ($clockOdds) { $commandArgs += @('--b-base-ms', "$baseMsB", '--b-increment-ms', "$incrementMsB") }
+    if ($MovesPerPeriod -gt 0) {
+        $commandArgs += @('--a-moves-per-period', "$MovesPerPeriod", '--a-base-ms', "$BaseMs", '--a-increment-ms', "$IncrementMs",
+            '--b-moves-per-period', "$MovesPerPeriod", '--b-base-ms', "$baseMsB", '--b-increment-ms', "$incrementMsB")
+    } elseif ($clockOdds) {
+        $commandArgs += @('--b-base-ms', "$baseMsB", '--b-increment-ms', "$incrementMsB")
+    }
+    if ($Ponder) { $commandArgs += '--ponder' }
 } else {
     $commandArgs += @('--option', "Hash=$Hash")
     for ($i = 0; $i -lt $engines.Count; $i++) {
@@ -288,6 +318,8 @@ if ($twoArm) {
 $commandArgs += @('--concurrency', "$expectedConcurrency")
 if ($Placement -eq 'siblings') {
     $commandArgs += @('--slot-per-logical-cpu', '--placement', ($siblingCpus -join ','))
+} elseif ($Ponder) {
+    $commandArgs += @('--cores-per-engine', "$maxThreads")
 } else {
     $commandArgs += @('--cores-per-game', "$maxThreads")
 }
@@ -308,15 +340,10 @@ $logPath = Join-Path $resultsDir "colosseum_${Mode}_${label}_${stamp}.log"
 if ($LASTEXITCODE -ne 0) { throw "colosseum-cli refused the dry run (exit $LASTEXITCODE)." }
 $dry = Get-Content -LiteralPath $dryPath -Raw | ConvertFrom-Json
 $resolved = $dry.resolved_configuration
-$placementCpus = @()
-if ($Placement -eq 'sibling-free') {
-    # The automatic plan chooses the slots; the run names their game cores.
-    $placementCpus = @(Get-HarnessSiblingFreeCpuList -AutoResolved $resolved)
-    $commandArgs += @('--placement', ($placementCpus -join ','))
-    & $cli.Path @commandArgs --dry-run --json 2> $notesPath > $dryPath
-    if ($LASTEXITCODE -ne 0) { throw "colosseum-cli refused the sibling-free dry run (exit $LASTEXITCODE)." }
-    $dry = Get-Content -LiteralPath $dryPath -Raw | ConvertFrom-Json
-    $resolved = $dry.resolved_configuration
+# An existing run directory whose stored configuration differs is refused by
+# the runner; say so before anything is played or the directory is touched.
+if ($dry.run_directory -and "$($dry.run_directory.outcome)" -eq 'refused') {
+    throw "Colosseum would refuse $Dir`: $($dry.run_directory.reason)"
 }
 $violations = [System.Collections.Generic.List[string]]::new()
 function Add-Violation([string]$Text) { $violations.Add($Text) }
@@ -334,10 +361,20 @@ foreach ($pair in $controls) {
     $name = $pair[0]; $control = $pair[1]
     $expectedBase = if ($name -eq 'engine_b_time_control') { $baseMsB } else { $BaseMs }
     $expectedIncrement = if ($name -eq 'engine_b_time_control') { $incrementMsB } else { $IncrementMs }
-    if ([int]$control.control.Increment.base_ms -ne $expectedBase) { Add-Violation "$name base is not $expectedBase ms" }
-    if ([int]$control.control.Increment.inc_ms -ne $expectedIncrement) { Add-Violation "$name increment is not $expectedIncrement ms" }
+    if ($MovesPerPeriod -gt 0) {
+        $period = $control.control.MovesPerPeriod
+        if (-not $period) { Add-Violation "$name is not a moves-per-period control" }
+        elseif ([int]$period.moves -ne $MovesPerPeriod -or [int]$period.period_ms -ne $expectedBase -or [int]$period.inc_ms -ne $expectedIncrement) {
+            Add-Violation "$name is not $MovesPerPeriod moves in $expectedBase ms plus $expectedIncrement ms"
+        }
+    } else {
+        if ([int]$control.control.Increment.base_ms -ne $expectedBase) { Add-Violation "$name base is not $expectedBase ms" }
+        if ([int]$control.control.Increment.inc_ms -ne $expectedIncrement) { Add-Violation "$name increment is not $expectedIncrement ms" }
+    }
     if ([int]$control.margin_ms -ne $MarginMs) { Add-Violation "$name margin is not $MarginMs ms" }
 }
+if ($Ponder -and -not $resolved.ponder) { Add-Violation 'pondering is not enabled in the resolved configuration' }
+if (-not $Ponder -and $resolved.ponder) { Add-Violation 'pondering is enabled, but -Ponder was not given' }
 if ($clockOdds -and @($controls | Where-Object { $_[0] -eq 'engine_b_time_control' }).Count -ne 1) {
     Add-Violation 'arm B has its own clock, but the resolved configuration states no engine_b_time_control'
 }
@@ -410,7 +447,7 @@ if ($resolved.openings.wrap) { Add-Violation 'openings wrap; a run must not repl
 try {
     Assert-HarnessResolvedPlacement -Resolved $resolved `
         -ExpectedConcurrency $expectedConcurrency -ThreadsPerGame $maxThreads -Placement $Placement `
-        -ExpectedCpus $siblingCpus
+        -ExpectedCpus $siblingCpus -Ponder:$Ponder
 } catch {
     Add-Violation $_.Exception.Message
 }
@@ -463,12 +500,14 @@ $lines.Add("opening_seed:     $Seed")
 $lines.Add("adjudication:     none (natural termination)")
 $lines.Add("hash_mb:          $Hash")
 $lines.Add("threads:          $(if ($threadOdds) { "A $Threads, B $threadsB" } else { $Threads })")
-$lines.Add("time_control:     $(if ($clockOdds) { "A ${BaseMs}+${IncrementMs} ms, B ${baseMsB}+${incrementMsB} ms" } else { "${BaseMs}+${IncrementMs} ms" }); margin $MarginMs ms")
-$lines.Add("cores_per_game:   $(if ($Placement -eq 'siblings') { 'one logical CPU (shared-logical-cpu)' } else { $resolved.execution.allocation.cores_per_game })")
+$periodText = if ($MovesPerPeriod -gt 0) { "$MovesPerPeriod moves in " } else { '' }
+$lines.Add("time_control:     $(if ($clockOdds) { "A $periodText${BaseMs}+${IncrementMs} ms, B $periodText${baseMsB}+${incrementMsB} ms" } else { "$periodText${BaseMs}+${IncrementMs} ms" }); margin $MarginMs ms")
+$lines.Add("ponder:           $([bool]$Ponder)")
+$lines.Add("cores_per_game:   $(if ($Placement -eq 'siblings') { 'one logical CPU (shared-logical-cpu)' } elseif ($Ponder) { "$($resolved.execution.allocation.cores_per_engine) per engine" } else { $resolved.execution.allocation.cores_per_game })")
+$siblingRule = if ($resolved.execution.placement_policy.siblings) { ", $($resolved.execution.placement_policy.siblings)" } else { '' }
 $placementText = switch ($Placement) {
-    'sibling-free' { "sibling-free, explicit ($($placementCpus -join ',')), one logical CPU per physical core" }
     'siblings' { "siblings, explicit ($($siblingCpus -join ',')), one game per logical CPU, two per physical core" }
-    default { "auto, headroom $($resolved.execution.placement_policy.headroom_physical_cores) physical core(s)" }
+    default { "auto, headroom $($resolved.execution.placement_policy.headroom_physical_cores) physical core(s)$siblingRule" }
 }
 $lines.Add("placement:        $placementText")
 $lines.Add("concurrency:      $($resolved.execution.concurrency)")
@@ -532,7 +571,7 @@ if ($Mode -eq 'gauntlet') {
         (Join-Path $PSScriptRoot 'diag\pgn_census.py'), '--pgn', (Join-Path $Dir 'games.pgn'),
         '--engine', $engines[0].Label, '--opponents'
     ) + @($engines | Select-Object -Skip 1 | ForEach-Object { $_.Label }) + @('--json', $censusPath)
-    $censusOutput = & python @censusArgs 2>&1
+    $censusOutput = & $Python @censusArgs 2>&1
     $censusExit = $LASTEXITCODE
     if ($censusExit -ne 0) { throw "Independent tournament PGN census failed: $($censusOutput -join ' ')" }
     $census = Get-Content -LiteralPath $censusPath -Raw | ConvertFrom-Json
@@ -568,7 +607,7 @@ $status = Get-ColosseumRunStatus -CliPath $cli.Path -Dir $Dir
 if ($status.durable.journal.refused) { throw "Runner journal/checkpoint mismatch: $($status.durable.journal.refused)." }
 Assert-ColosseumRunFaults -Status $status -ScoredGames $scored -TimeLossRateCeiling $TimeLossRateCeiling -Dir $Dir | Out-Null
 
-$recountJson = & python (Join-Path $PSScriptRoot 'diag\colosseum_recount.py') --json $Dir 2>&1
+$recountJson = & $Python (Join-Path $PSScriptRoot 'diag\colosseum_recount.py') --json $Dir 2>&1
 $recountExit = $LASTEXITCODE
 $recount = @(($recountJson -join "`n") | ConvertFrom-Json)[0]
 if ($recountExit -ne 0 -or -not $recount.comparable -or -not $recount.agrees) {
