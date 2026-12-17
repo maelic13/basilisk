@@ -1309,3 +1309,46 @@ ebb86efc…, `after_read.txt` cb09242c…):
   9.93.
 - **What the model had wrong:** the engine's own factor was expected to
   steepen the line. It moved the onset and left the slope where it was.
+
+### 13.17 Steps 2 and 3: the replays (2026-12-17)
+
+**The binary.** The recordings' binary (017D811C…, `16bcef3`) predates §13.4:
+it has no `TmFallBase`, `TmFallMost` or `TmSettle*`, and its `TmFallAverage`
+floor is 100. The replays use the Tune build of `fc81bba`:
+`./tools/build_test.ps1 -Suffix d1-fit -Flavor Tune`, a clean tree, PEXT, PGO.
+`bench 13` is 3,175,461 at `TmForm` 0 and 1, and it advertises all ten
+coordinates with §13.4's ranges. The copy measured is
+`tools/results/d1-fit/replay/basilisk-d1-fit-tune.exe`, SHA-256 9bba3c8b….
+
+**The reader.** `clock_replay.py` gains two reads, `level` and `acts`, with
+§13.7's rules. Both resample by game 1,000 times (seed 1). Each has tests, and
+seven faults were planted in a copy, each caught. The last, own moves 1–20
+ignored, was caught only after a test whose later moves differ was added. The
+factor's limits stay the literals 0.576 and 1.728. Under another `TmFallMost`,
+step 3's floor and ceiling shares are not the factor's, and neither read uses
+them.
+
+**The replay.** BAS-M36's games, `tools/results/c9-frontier/games.pgn`
+(af1831d1…), Basilisk's side, 4,090 searches in 60 games, `TmForm` 1, Hash 64.
+Each game's start FEN carries move counters reset to 1, as its runner wrote
+them, and every run of a batch replays the same FEN, so the counters cancel.
+`clock_replay.py` refuses runs whose searches or clocks differ.
+
+**The dry run** (two games, `replay/dryrun/`). Each run wrote 75 rows. The wire
+is live: `TmOptMult` 50 spends 0.554 of the reference on own moves 1–20, and
+`TmFallBase` 5000 takes the floor share from 48% to 40%. Two games give no
+level: 0.856, 0.749 and 0.961 at 100, 115 and 130, not monotone.
+
+**Step 2, the batch.** Four runs at once: the reference at the cleared vector
+(511, 244, 1148, `TmOptMult` 100), and §13.16's seeds (301, 144, 2165) at
+`TmOptMult` 100, 115 and 130. The others are at §13.5's seeds. Read by
+`clock_replay.py level`.
+
+**Prediction for step 2, frozen 2026-12-17 before the batch.** Exposure: the
+dry run above.
+- The new seeds spend less than the reference on own moves 1–20 at
+  `TmOptMult` 100, between 0.85 and 0.97 (0.75). The factor reaches its
+  ceiling less often under them (§13.16: 7.0% of searches against 11.4%), and
+  the ceiling held 27% of the time (§13.2).
+- The three ratios rise with `TmOptMult` (0.9).
+- **L 120, 80% band [110, 135]**; above 100 (0.9); no stop (0.95).
