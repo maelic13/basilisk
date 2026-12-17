@@ -648,7 +648,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| D.1 | READY_FOR_IMPLEMENTATION | R2 | Stockfish master's clock whole, behind `TmForm`, default off; unfitted it read +5.7 [−2.9, +14.4] over the head's (BAS-S73). Its constants are fitted (maintainer 2026-12-15; `analysis/d1_clock_research_2026-12-14.md` §13): a conversion from recordings, one self-play tune over ten constants, a not-worse gate, then the head's clock is deleted. The preparation is ready to build; the tune waits for the next colosseum-cli |
+| D.1 | READY_FOR_IMPLEMENTATION | R2 | Stockfish master's clock whole, behind `TmForm`, default off; unfitted it read +5.7 [−2.9, +14.4] over the head's (BAS-S73). Its constants are fitted (maintainer 2026-12-15; `analysis/d1_clock_research_2026-12-14.md` §13): a conversion from recordings, one self-play tune over ten constants, a not-worse gate, then the head's clock is deleted. The four literals are opened and the recorder is built (packet §13.14); its recordings and §13.7's replays wait for an idle host, then §13.11's shape on colosseum-cli 0.6.0 |
 | D.2 | RESEARCH | R2 | Not started |
 | D.3 | RESEARCH | R2 | Not started |
 | D.4.1 | RESEARCH | R3 | Added 2026-12-16 (maintainer). Not started. Zero games and no engine code, so the maintainer may start it out of its order |
@@ -750,6 +750,11 @@ leaf's tag. Later phases carry only a class until they open.
       HCE, 2,000 games at `10+0.1`, and the two safety runs;
     - then the bake, and the head's clock with `TmForm` and its eight
       parameters is deleted in its own commit.
+  - **Prepared in part** (2026-12-17; packet §13.14): the four literals are
+    opened at bench 3,175,461 and the recorder `clock_signals.py` is built
+    and smoked. Its four recordings and §13.7's replays wait for an idle
+    host. Rarog's fit of the same clock (RAR-R51, RAR-R52) was read beside
+    it; §13.14 lists what carries over, two items of it for §13.11.
   - **Overridden for this fit** (maintainer 2026-12-15): PROCESS's SPSA
     item 1 (the gain expected, about +2 Elo, is inside any gate's dead zone;
     the purpose is that the values are Basilisk's); BAS-R02's retry

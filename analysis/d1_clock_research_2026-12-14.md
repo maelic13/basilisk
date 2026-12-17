@@ -847,3 +847,97 @@ game of the tune has been seen.
 - **Falsifiers:** H0 at the gate; a re-seeded constant whose gradient points
   back toward the donor's seed past the familywise line, which says the
   conversion was wrong for it.
+
+### 13.14 The preparation, record (2026-12-17)
+
+**§13.4 is built** (`fbc840a`). `TmFallBase`, `TmFallMost`, `TmSettleFrom`
+and `TmSettleTo` join `BASILISK_CLOCK_PARAMS` with §13.4's seeds and ranges,
+and `TmFallAverage` and `TmFallScore` reach 0. `root_clock::falling` and
+`root_clock::settled` take them. Nothing else in the clock changes.
+- At the seeds both factors equal their literal forms bit for bit: 8,280
+  falling points (floor, band, ceiling, both weights, the first move) and 43
+  settled counts with their reductions.
+- `bench 13` is 3,175,461 on the release build and on the Tune build at both
+  forms. `clock_census.py check`: 540 of 540 and 144 of 144. CTest passes on
+  release (62) and Tune (65), and `test_root_clock` passes on debug.
+- **Negative checks:** four faults in a copy, each caught: the base read in
+  tenths, the ceiling not used for a game's first search, `from` and `to`
+  exchanged (by the settled sections), and `TmFallAverage`'s lower clamp left
+  at 100 (by the Tune build's option section). `test_root_clock` now links
+  `parameters.cpp` for that section.
+
+**§13.6's tool is built:** `tools/diag/clock_signals.py`, its fake engine and
+`test_clock_signals.py` (14 tests).
+- **Beyond §13.6's text, none of it moving a rule:**
+  - each game's end is written;
+  - the opening's move counters reach the engine, as Colosseum CLI 0.6.0
+    sends them (UHO's first line is move 4, so the first search is at
+    ply 6);
+  - a search that lost on time is written and kept out of both populations;
+  - a search whose iteration four back is a mate leaves the falling
+    population, as one whose final score is a mate does.
+- **The tests:** the fake engine's known `d1` −2, `d2` −12 and `k` 3; bound
+  lines not counted; a planted time loss; a recording never appended to.
+  Rule F returns `c` 1/2 and 1/0.8 for populations scaled by 2 and 0.8,
+  keeps the seeds for equal ones, and stops at 1,999 searches but not at
+  2,000. Rule S, the agreement count and the donor's scale are tested too.
+- **Negative checks:** six faults in a copy, each caught: bound lines
+  counted, `d2` taken three iterations back, the two quantiles exchanged,
+  the population floor removed, the opening's move counters dropped, and
+  the first iteration not counted as a change. The last was caught only
+  after a test of a best move that never changes was added.
+- **Smoke**, two games of each engine at `3+0.03`, Stockfish 19 and the D.1
+  Tune build at `TmForm` 1, read for parsing only. Every search parsed and
+  there was no time loss. The donor's printed 100 at material 58 is 304.16
+  internal, the sum of its coefficients. Both populations were under 2,000,
+  so the read stopped, as it must.
+- **Exposure:** the smoke printed figures. On 113 searches the stand-in for
+  the last move's average agreed with the factor Basilisk printed on 87.6%,
+  under the 90% stop. Two games decide nothing, but this is the stop the
+  registered run is likeliest to meet. §13.13 is not rewritten.
+
+**Rarog's fit of the same clock, read beside this** (at the maintainer's
+request; live at `8085987`: RAR-R51, RAR-R52 and its card,
+`analysis/e174_clock_fit_2026-12-17.md`). Rarog tunes the donor's clock
+(Stockfish `feb944e2`) in self-play at `3+0.03` on 0.6.0, over 23 of 50
+constants, with no conversion. Its stops take the other gauge: it fixes the
+falling base and the settled line's two anchors, and fits the floor, the
+ceiling and the two heights. That is equivalent to §13.5's choice. What
+carries over:
+1. **0.6.0's move counters** reach the clock, and Rarog's seeds spend 20%
+   more in their first ten moves than on 0.5.0. The recorder sends them.
+   §13.7's two steps compare runs of one replay with each other, so the
+   change cancels there.
+2. **The cut when behind can take the whole optimum.** The scale is
+   `1 − TmBehind/100 × share`, and the optimum's floor is 1 ms. Rarog's
+   read 2 found this above its 1,000. Here it happens from a deficit's share
+   of 0.667 at `TmBehind` 150, and of 0.92 at the 109 the tune's first
+   perturbations reach. Owed to §13.11: theta's audit reads `TmBehind`
+   against 100, or the range ends at 100.
+3. **`TmFallMost` is mostly the time of a game's first search.** With no
+   last move the factor stands at its ceiling, three times a steady move's
+   (RAR-R51, read 1). Basilisk's factor does the same, so the tune fits
+   `TmFallMost` chiefly as that.
+4. **A start measured before the tune.** RAR-R52 plays its candidate starts
+   against the seeds first, under the maintainer's direction there that a
+   tune starts from the best state known. Here the start is §13.6's
+   re-seeds, a model's and unmeasured. Not in this plan; the maintainer's
+   question at §13.11.
+5. **Rarog opens the budget's shape**: the optimum's growth with the ply,
+   its base, and the reserve under one second. §13.5 holds the budget as not
+   identifiable at one control. Rarog fixes only the slopes across controls,
+   and three budget constants read +17.6 ± 6.1 over its seeds on 0.5.0
+   (RAR-R50). A question for research before §13.11's surface: whether
+   `TmOptMult` alone should carry the budget.
+6. **Rarog's surface generator fails** unless every clock option is on the
+   surface or named fixed. §13.11's place in `generate_spsa_surface.py` can
+   hold the same check.
+
+Not carried: Rarog's wire read, which counts nodes as time (Basilisk has no
+`nodestime`; §13.7's step 3 reads the same on real clocks), and its
+launchers. Also found: `clock_replay.py` holds the factor's limits as the
+literals 0.576 and 1.728. With `TmFallMost` off its seed, the shares it
+reports at a limit are wrong. Step 3 decides by time and depth, not by them.
+
+**Left of the preparation:** §13.6's four recordings (about 15 minutes on an
+idle host), then §13.7's steps 2 and 3, then §13.11.
