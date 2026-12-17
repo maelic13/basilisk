@@ -216,9 +216,10 @@ def play_game(game: int, opening: str, args, write) -> None:
 
 
 def record(args) -> int:
-    path = pathlib.Path(args.engine)
+    path = pathlib.Path(args.engine).resolve()
     if not path.exists():
         raise Refused(f"no engine at {path}")
+    args.engine = str(path)  # a relative path does not always start a process on Windows
     args.option = [tuple(o.split("=", 1)) for o in args.option]
     if any(len(o) != 2 for o in args.option):
         raise Refused("an option is Name=Value")
