@@ -1024,3 +1024,193 @@ the read stopped before it. "`c` between 0.4 and 0.8 (0.6)": held, 0.520.
 re-seeds, `rho` under 0.9 (0.6)": held at the rules' pairing, 0.781, and
 reversed at one control. Not foreseen: the stand-in's check, which the smoke
 had flagged at 87.6%.
+
+### 13.16 Amendment 3: step 1 at one control, on Basilisk's own factor (2026-12-17)
+
+Research, zero games. It replaces §13.6's two rules, their pairing and their
+stops. §13.6's populations, units and recordings stand, and so does everything
+from §13.7 on.
+
+**In one paragraph.** Both rules are read with both engines at one control.
+Rule S keeps its seeds: at one control the engines' `k` does not differ. Rule F
+no longer needs a stand-in on Basilisk's side: the recordings hold the factor
+Basilisk printed at every iteration, which gives its weighted drop exactly
+between the limits and, by the scores it also printed, outside them. The
+stand-in stays on the donor's side, where nothing else exists, and its effect
+is bounded by reading the rule a second way. The stop of §13.15 is not
+relaxed: the stand-in it rejected no longer measures Basilisk.
+
+**What was read before this freeze.** §13.15 as written; the head of
+`read-main.json`, which adds `t_lo` 72.81 and `t_hi` 294.45 to it; the first
+search of `own-3s.jsonl`, for the row's shape; and the sources below. Nothing
+was computed from a recording. From §13.15's state table, Basilisk's printed
+factor is at its floor on 72.5% of `own-3s` and at its ceiling on 11.4%; the
+stand-in says 68.8% and 12.9%.
+
+**A source finding.** Both engines form the root move's average by one rule: a
+moving average whose weight on the newest value grows with that search's share
+of the move's effort, updated at every search of the move (`sf_19:src/search.cpp`,
+the root block of the move loop; `b5::ema_weights` and `root_record_searched`
+here). The weight runs from 12 to 24 of 32 in the donor and from 11 to 23 here.
+So "for both engines alike" had a basis: the average lags the final score by
+the same rule in both. What it lags by still depends on each engine's scores
+and re-searches, and the donor prints nothing that would show it.
+
+**Was 90% with no margin the right check? No, for three reasons.**
+- *It counts the wrong thing.* The conversion uses two shares and two
+  quantiles. The check counts searches whose state agrees one by one, so
+  scatter that leaves the quantiles where they are fails it.
+- *Its line had no scale.* An instrument that always says "floor" agrees on
+  72.5%. Nothing tied 90% to the error a seed can carry, and the statistic's
+  own noise was not weighed: 89.8% of 26,303 searches cannot be told from 90%.
+- *It looks at one side.* The rule assumed the stand-in errs alike for both
+  engines, and the check tested Basilisk only.
+- **It did not fire falsely.** In the seeds' own units, roughly and by linear
+  interpolation in §13.15's figures: converting Basilisk's stand-in onto
+  Basilisk's own printed shares gives `c` about 0.88 and `b` about 3, where a
+  true instrument gives 1 and 11.48. That is about 0.6 of a step on the
+  weights and 1.5 steps on the base. The stand-in does mis-place Basilisk's
+  onset. The stop stands.
+- **What the check should be:** an error in the seeds' units against what the
+  step is for. §13.3 says a tune moves a constant about a step a night, so a
+  seed is good if it is within a step of its place. A step is a sixteenth of
+  the range: 93.75 on `TmFallAverage`, 50 on `TmFallScore`, 562.5 on
+  `TmFallBase`. The checks below are stated in steps, and each one is measured
+  against something the engine printed or against a second reading.
+
+**The options of §13.15, and one more.**
+1. *Basilisk's own average.* Its merit is kept without the run it asked for.
+   The printed factor is that average's consequence, and it is in the
+   recordings. It does break "alike", so the rule is read both ways (below).
+2. *The in-search drop alone.* Not the rule. `d2` carries the smaller weight
+   (1.10 against 2.30), it cannot place the onset, which is the base, and it
+   assumes that scores move between moves as they do within a search. Its
+   ratio is reported beside the rule.
+3. *Rule S at one control.* Adopted, and for rule F too, for the same reason:
+   a conversion corrects a difference between engines. Both engines use one
+   set of constants at every control, and a control is not an engine's
+   property. §13.6's pairing rested on an assumption it marked as from memory.
+4. *No conversion.* What a stop here leaves. Not chosen first: rule F's `c`
+   reads 0.52 to 0.62 at every pairing, over two steps on the weights.
+5. *A donor that prints its factor* (a local build of `sf_19` with one added
+   line). It would remove the last stand-in. It costs a patched build and
+   three new recordings, for precision a seed does not need. It is the retry
+   if this read stops.
+
+**Rule S, amended.** §13.6's rule, with both engines at one control. The
+deciding pairing is `3+0.03`, the tune's; the pairing at `10+0.1` must give
+the same verdict or the read stops.
+- **This is decided on exposed numbers:** `rho` is 1.009 and 1.083, both
+  inside 0.9 to 1.1. `TmSettleFrom` 496 and `TmSettleTo` 1879 stay. It
+  reverses §13.13's prediction and what §13.6's rule would have done. The
+  reason does not depend on the numbers: the 0.781 compared a deeper search
+  with a shallower one.
+
+**Rule F, amended.** Frozen before any of it is computed. Every output below is
+unexposed, except where §13.15 already holds it: the donor's two shares, and
+the reading by stand-in at `3+0.03` up to the population change below.
+
+*Pairings.* Deciding: `donor-3s.jsonl` and `own-3s.jsonl`. Cross-check:
+`donor-10s.jsonl` and `own-10s.jsonl`. The tool refuses two recordings at
+different controls.
+
+*Populations.* §13.6's. Basilisk's also needs its `tm iter` lines to match its
+completed iterations depth for depth; a search where they do not is left out
+and counted.
+
+*The donor's drop.* `U` = 2.30 × `d1` + 1.10 × `d2` with the previous final
+score standing in for the average, as in §13.6. `q_lo` is the share under
+46.12 and `q_hi` the share at 161.32 or more.
+
+*Basilisk's drop, from its own factor.* `f` is the factor printed at each
+completed iteration; an iteration is unclamped when `f` is above 0.5765 and
+below 1.7275, and then its drop is 100 × `f` − 11.48.
+- The last iteration unclamped: that is `U`, exact.
+- Otherwise, with `i` the latest earlier unclamped iteration, `n` the last,
+  `s` the printed scores in internal units and `fb` the score four iterations
+  back (the previous own search's final score before there is one): `U` =
+  `U_i` + 7.55 × (`s_i` − `s_n`) + 2.44 × (`fb_n` − `fb_i`). This is the
+  factor's own formula with the unknown average removed. A value on the wrong
+  side of the limit the engine printed is set to that limit.
+- With no unclamped iteration, the stand-in's `U`, held to the printed side of
+  the limit likewise. Their share is reported.
+
+*Two readings.* `t_lo` and `t_hi` are the quantiles of Basilisk's `U` at `q_lo`
+and at 1 − `q_hi`; `c` = 115.2 / (`t_hi` − `t_lo`); `b` = 57.6 − `c` × `t_lo`,
+as in §13.6.
+- **Reading A:** Basilisk's `U` from its own factor. Right if the stand-in is
+  exact for the donor.
+- **Reading B:** Basilisk's `U` by the stand-in, on the same searches. Right if
+  the stand-in errs for the donor as it does for Basilisk.
+- The donor's true error is not known. By the source finding it is more likely
+  near Basilisk's than near zero.
+- **The seeds** are from the mean of the two: `TmFallAverage` round(511 × `c`),
+  `TmFallScore` round(244 × `c`), `TmFallBase` round(100 × `b`), with `c` and
+  `b` the means of A's and B's. If the truth lies between the readings, the
+  mean is at most half their distance from it.
+- **Kept without moving,** if on Reading A's shares Basilisk's printed top
+  share is within 0.75 to 1.33 times `q_hi` and its printed floor share within
+  5 points of `q_lo`. By §13.15 this will not hold at `3+0.03` (11.4% against
+  7.3%).
+
+*Stops, back to research. No seed moves on any of them.*
+1. A population under 2,000, in either pairing.
+2. **The recovery is not good enough.** On searches whose last iteration is
+   unclamped and which have an earlier unclamped one, the recovered `U` less
+   the exact one has a median outside ±3 or a 90th percentile of its size
+   above 23. Three is a third of a step of the base at `c` 0.6; 23 is a fifth
+   of the band. Or more than 5% of Basilisk's population is left out for
+   unmatched lines.
+3. `c` outside 0.3 to 1.5 or `b` outside −25 to 30, on the mean.
+4. **The readings are more than two steps apart** on any seed, unrounded.
+   Then the mean could be more than a step from the truth.
+5. **The controls disagree:** the cross-check keeps where the deciding
+   pairing moves, or its seeds are more than two steps from the deciding
+   pairing's on any coordinate.
+6. **The conversion is not told from none:** the 95% interval of the mean's
+   `c`, resampled by game 1,000 times in both recordings, contains 1.
+
+*Reported, deciding nothing:* each reading's `c`, `b` and seeds; the interval
+of `b`; the recovery's error and the three shares of Basilisk's population
+(exact, recovered, stand-in); Reading A with the unrecovered searches placed
+beyond every quantile instead; the stand-in's own error in seeds (Basilisk's
+stand-in converted onto its printed shares, 1 and 11.48 if exact); §13.6's
+agreement count, no longer a stop; and the ratio by `d2` alone, the spread
+from the 0.75 to the 0.94 quantile of 1.10 × `d2` for the donor over that of
+2.44 × `d2` for Basilisk.
+
+*If it stops,* the four recordings are not read for a third rule. Research
+chooses between option 5 with a recorder that keeps Basilisk's `score=` and
+`average=`, and option 4.
+
+**The tool.** `clock_signals.py read` takes the cross-check pair, applies the
+rules above and refuses mixed controls. Tests, each with its negative check:
+- a synthetic search whose average is known gives that `U` from an earlier
+  unclamped iteration, to rounding, and exactly from an unclamped last one;
+- a search clamped throughout falls back to the stand-in, held to its side;
+- lines that do not match the iterations leave the population;
+- populations scaled by a known factor return its inverse from both readings,
+  and their mean;
+- readings more than two steps apart stop, and two steps exactly do not;
+- an interval that contains 1 stops;
+- mixed controls are refused; a cross-check that keeps while the deciding
+  pairing moves stops.
+
+**Prediction, frozen 2026-12-17.** Rough, from §13.15's figures.
+- The recovery passes stop 2 (0.75). Its error's 90th percentile is between 8
+  and 20 (0.6). Under 5% of Basilisk's population has no unclamped iteration
+  (0.6).
+- Reading B at `3+0.03` is within 0.03 of §13.15's 0.592 (0.85).
+- Reading A's `c` is above Reading B's (0.75), by under 0.10 (0.7), and its
+  `b` is higher by 3 to 9 (0.55).
+- The mean: `c` between 0.55 and 0.70 (0.65), `b` between 15 and 25 (0.6).
+  Seeds near `TmFallAverage` 315, `TmFallScore` 150, `TmFallBase` 2000.
+- Stop 4 does not fire (0.75); the base is the coordinate nearest to it.
+- Stop 5 does not fire (0.7); stop 6 does not fire (0.95).
+- The stand-in's own error reads `c` 0.80 to 0.95 and `b` 0 to 8 (0.6).
+- The ratio by `d2` alone is between 0.45 and 0.75 (0.6).
+- **The read ends with seeds (0.5).** The likeliest stop is 2, an instrument
+  that has never been run; then 5 on the base.
+- **Falsifiers of the amendment,** beyond its stops: §13.13's, unchanged. A
+  re-seeded constant whose gradient in the tune points back toward the
+  donor's seed past the familywise line says the conversion was wrong for it.
