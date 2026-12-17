@@ -54,5 +54,77 @@ class Compare(unittest.TestCase):
                 clock_replay.load(path)
 
 
+def games(spent, n=30, depth=12, clock=3000, scale=None):
+    """n games of the same moves; `scale(game)` multiplies a game's time."""
+    out = {}
+    for g in range(n):
+        factor = scale(g) if scale else 1.0
+        for k, ms in enumerate(spent):
+            out[(g, 2 * k)] = {"game": g, "ply": 2 * k, "clock": clock, "elapsed": ms * factor,
+                               "depth": depth}
+    return out
+
+
+class FitReads(unittest.TestCase):
+    def setUp(self):
+        self.base = games([10] * 30)
+
+    def test_ratio_interval(self):
+        ratio, lo, hi = clock_replay.ratio_interval(self.base, games([10] * 30, scale=lambda g: 1.2))
+        self.assertAlmostEqual(ratio, 1.2)
+        self.assertAlmostEqual(lo, 1.2)
+        self.assertAlmostEqual(hi, 1.2)
+        # Games that differ give an interval around the ratio.
+        ratio, lo, hi = clock_replay.ratio_interval(self.base, games([10] * 30, scale=lambda g: 0.8 + 0.4 * (g % 2)))
+        self.assertAlmostEqual(ratio, 1.0)
+        self.assertTrue(lo < 1.0 < hi)
+        # Only own moves 1-20 in the opening band.
+        late = games([10] * 20 + [30] * 10)
+        self.assertAlmostEqual(clock_replay.ratio_interval(self.base, late, clock_replay.OPENING)[0], 1.0)
+        self.assertAlmostEqual(clock_replay.ratio_interval(self.base, late)[0], 500 / 300)
+
+    def test_depth_difference(self):
+        mean, lo, hi = clock_replay.depth_difference(self.base, games([10] * 30, depth=13))
+        self.assertEqual((mean, lo, hi), (1.0, 1.0, 1.0))
+        other = games([10] * 30)
+        other[(0, 0)]["depth"] = None
+        self.assertEqual(clock_replay.depth_difference(self.base, other)[0], 0.0)
+
+    def test_level_interpolates_and_rounds(self):
+        runs = [(100, games([9] * 30)), (115, games([10.5] * 30)), (130, games([12] * 30))]
+        report = clock_replay.level(self.base, runs)
+        self.assertAlmostEqual(report["raw"], 110.0)
+        self.assertEqual(report["L"], 110)
+        self.assertFalse(report["extrapolated"] or report["stop"])
+        self.assertTrue(report["monotone"])
+        runs = [(100, games([9.6] * 30)), (115, games([11] * 30))]
+        self.assertEqual(clock_replay.level(self.base, runs)["L"], 105)  # 104.29 rounds to 105
+        # Only own moves 1-20 set the level: later moves at three times leave L alone.
+        runs = [(100, games([9] * 20 + [30] * 10)), (130, games([12] * 20 + [30] * 10))]
+        self.assertEqual(clock_replay.level(self.base, runs)["L"], 110)
+
+    def test_level_extrapolates_and_stops(self):
+        high = [(100, games([12] * 30)), (115, games([13] * 30)), (130, games([14] * 30))]
+        report = clock_replay.level(self.base, high)
+        self.assertTrue(report["extrapolated"])
+        self.assertEqual(report["L"], 70)
+        self.assertTrue(report["stop"])
+        edge = [(100, games([9] * 30)), (150, games([10] * 30))]
+        self.assertFalse(clock_replay.level(self.base, edge)["stop"])
+        self.assertEqual(clock_replay.level(self.base, edge)["L"], 150)
+
+    def test_acts_and_its_checks(self):
+        same = games([10] * 30)
+        slower = games([10] * 30, scale=lambda g: 1.1)
+        deeper = games([10] * 30, depth=13)
+        half = games([10] * 30, scale=lambda g: 0.5)
+        report = clock_replay.acts(self.base, same, half,
+                                   [("A-", same), ("A+", slower), ("B-", same), ("B+", same), ("C+", deeper)])
+        self.assertEqual(report["coordinates"], {"A": True, "B": False, "C": True})
+        self.assertEqual(report["checks"], {"floor_under_0.75": True, "second_seed_quiet": True})
+        report = clock_replay.acts(self.base, slower, games([10] * 30, scale=lambda g: 0.8), [("A-", same)])
+        self.assertEqual(report["checks"], {"floor_under_0.75": False, "second_seed_quiet": False})
+
+
 if __name__ == "__main__":
     unittest.main()
