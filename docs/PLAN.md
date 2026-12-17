@@ -648,7 +648,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| D.1 | READY_FOR_IMPLEMENTATION | R2 | Stockfish master's clock whole, behind `TmForm`, default off; unfitted it read +5.7 [−2.9, +14.4] over the head's (BAS-S73). Its constants are fitted (maintainer 2026-12-15; `analysis/d1_clock_research_2026-12-14.md` §13): a conversion from recordings, one self-play tune over ten constants, a not-worse gate, then the head's clock is deleted. The four literals are opened and the recorder is built (packet §13.14); its recordings and §13.7's replays wait for an idle host, then §13.11's shape on colosseum-cli 0.6.0 |
+| D.1 | RESEARCH | R2 | Stockfish master's clock whole, behind `TmForm`, default off; unfitted it read +5.7 [−2.9, +14.4] over the head's (BAS-S73). Its constants are fitted (maintainer 2026-12-15; `analysis/d1_clock_research_2026-12-14.md` §13): a conversion from recordings, one self-play tune over ten constants, a not-worse gate, then the head's clock is deleted. The four literals are opened and the recorder is built (packet §13.14). Its read stopped by its own check (§13.15): the stand-in for the last move's average agreed on 89.8%, under 90%. A research amendment to step 1 is owed before §13.7 |
 | D.2 | RESEARCH | R2 | Not started |
 | D.3 | RESEARCH | R2 | Not started |
 | D.4.1 | RESEARCH | R3 | Added 2026-12-16 (maintainer). Not started. Zero games and no engine code, so the maintainer may start it out of its order |
@@ -755,6 +755,12 @@ leaf's tag. Later phases carry only a class until they open.
     and smoked. Its four recordings and §13.7's replays wait for an idle
     host. Rarog's fit of the same clock (RAR-R51, RAR-R52) was read beside
     it; §13.14 lists what carries over, two items of it for §13.11.
+  - **Step 1 stopped, back to research** (2026-12-17; packet §13.15). The
+    four recordings ran clean (540 games, no time loss). The stand-in for
+    the last move's average agreed with Basilisk's printed factor on 89.8%,
+    under the frozen 90%, so no seed moves. Rule F's `c` reads 0.52 to 0.62
+    at every pairing; rule S's verdict reverses at one control. §13.15 lists
+    four options for the amendment.
   - **Overridden for this fit** (maintainer 2026-12-15): PROCESS's SPSA
     item 1 (the gain expected, about +2 Elo, is inside any gate's dead zone;
     the purpose is that the values are Basilisk's); BAS-R02's retry

@@ -1,6 +1,6 @@
 # D.1: the clock, audited and specified (2026-12-14)
 
-State: READY_FOR_IMPLEMENTATION for the fit's preparation (§13.4 to §13.7);
+State: RESEARCH since 2026-12-17: step 1 of the fit stopped by its own check (§13.15); §13.4 is built;
 the unfitted form is cleared (BAS-S73). §1 to §5 are the audit and the
 zero-game reads, §6 the direction, §7 to §11 the contract as it was handed
 over, §12 the implementation record with amendment 1, which changes the
@@ -941,3 +941,86 @@ reports at a limit are wrong. Step 3 decides by time and depth, not by them.
 
 **Left of the preparation:** §13.6's four recordings (about 15 minutes on an
 idle host), then §13.7's steps 2 and 3, then §13.11.
+
+### 13.15 Step 1 read: stopped by its own check (2026-12-17)
+
+**The runs**, on an idle host (0.6% to 2.5% CPU before the start), 15 games at
+a time, through `clock_signals.py record`. Outputs are in the ignored
+`tools/results/d1-fit/rec/`, read with the donor's source `sf_19:src/uci.cpp`
+(`sf19_uci.cpp` a31fa107…).
+
+| Run | Engine | Control | Games | Searches | Time losses | File |
+|---|---|---|---:|---:|---:|---|
+| donor | Stockfish 19 | `10+0.1` | 120 | 16,069 | 0 | `donor-10s.jsonl` c24869ad… |
+| own | 017D811C…, `TmForm` 1 | `3+0.03` | 300 | 36,627 | 0 | `own-3s.jsonl` 5fc4a3d0… |
+| donor, short | Stockfish 19 | `3+0.03` | 60 | 7,679 | 0 | `donor-3s.jsonl` b2d0bacc… |
+| own, long | 017D811C…, `TmForm` 1 | `10+0.1` | 60 | 7,415 | 0 | `own-10s.jsonl` 4879a044… |
+
+The first attempt at the two own runs started no engine: a relative path does
+not always start a process on Windows. The tool now resolves the path. Those
+outputs hold a header and nothing else and are kept apart in
+`rec/failed-launch/`.
+
+**The read** (`read-main.json`, `read-donor_short.json`, `read-own_long.json`):
+
+| Pairing | Falling populations | Under the onset, donor and own | At the top | `c` [95%] | `b` | Stand-in agrees | Settled `k`, donor and own | `rho` |
+|---|---|---|---|---|---:|---:|---|---:|
+| the rules': donor `10+0.1`, own `3+0.03` | 10,901; 26,303 | 0.751; 0.689 | 0.061; 0.130 | 0.520 [0.486, 0.559] | 19.75 | **89.8%** | 12.16; 9.49 | 0.781 |
+| reported: donor `3+0.03`, own `3+0.03` | 5,416; 26,303 | 0.744; 0.689 | 0.073; 0.130 | 0.592 [0.534, 0.651] | 16.68 | 89.8% | 9.41; 9.49 | 1.009 |
+| reported: donor `10+0.1`, own `10+0.1` | 10,901; 5,289 | 0.751; 0.725 | 0.061; 0.092 | 0.623 [0.547, 0.727] | 23.05 | 89.6% | 12.16; 13.17 | 1.083 |
+
+Median completed depth: the donor 16 at `10+0.1` and 14 at `3+0.03`; Basilisk
+14 and 17.
+
+**The verdict, by §13.6's frozen rule: stop, back to research.** The stand-in
+for the last move's average agrees with the factor Basilisk printed on 89.8%
+of the population, under 90%. Every other check passes: both populations are
+over 2,000, `c` 0.520 is inside 0.3 to 1.5, and `b` 19.75 is inside −25 to 30.
+No seed moves.
+
+**What the rules would have given, not used:**
+- Rule F: `TmFallAverage` 266, `TmFallScore` 127, `TmFallBase` 1975.
+- Rule S: `TmSettleFrom` 387, `TmSettleTo` 1467.
+
+**Rule S's verdict changes with the donor's control,** which §13.6 asked to be
+reported before any seed is used. Against the donor at `3+0.03` `rho` is 1.009
+and the seeds stay; at `10+0.1` both engines' `k` is 12 to 13. Between
+engines at one control `k` hardly differs. The 0.781 of the rules' pairing is
+the two controls' depths (16 against 14), not the engines'. Rule F re-seeds at
+every pairing: `c` 0.52 to 0.62, the factor's gain about half. That supports
+§13.2's hypothesis that the falling factor is mis-scaled by about two.
+
+**Where the stand-in misses** (`own-3s`, 26,303 searches; the state by `U`
+against the state printed):
+
+| By `U` \ printed | floor | between | ceiling |
+|---|---:|---:|---:|
+| floor | 66.8% | 2.0% | 0.0% |
+| between | **5.6%** | 12.1% | 0.5% |
+| ceiling | 0.1% | 1.9% | 10.9% |
+
+The largest cell is a drop the stand-in puts between the limits while the
+engine's own average left the factor at its floor. The root's average moves
+less than its final score, so the stand-in sees drops the engine does not. The
+miss is 0.2 points; the rule has no margin, and the stop stands.
+
+**For the research amendment, options with their costs:**
+1. **Basilisk's own average.** Basilisk prints `average=` on its `tm iter`
+   lines and the donor prints none, so this breaks "for both engines alike".
+   The recorder does not keep the line yet: a small change and a new own run
+   (about 3 minutes).
+2. **The in-search term alone.** `d2` needs no average. Rule F would convert
+   the weights by their own drops, and `TmFallAverage` would follow its
+   partner's ratio. Zero games: the recordings hold it.
+3. **Rule S at one control.** Compare `k` with the donor at the tune's control;
+   by the table its seeds stay. Zero games.
+4. **No conversion.** The tune starts at today's seeds, and the falling
+   factor's gain is left to the tune, a step or so a night from a suspected
+   error of three.
+
+**Calibration against §13.13:** "Rule F re-seeds (0.7)": its formula did, and
+the read stopped before it. "`c` between 0.4 and 0.8 (0.6)": held, 0.520.
+"The donor's top share at `10+0.1` under 10% (0.65)": held, 6.1%. "Rule S
+re-seeds, `rho` under 0.9 (0.6)": held at the rules' pairing, 0.781, and
+reversed at one control. Not foreseen: the stand-in's check, which the smoke
+had flagged at 87.6%.
