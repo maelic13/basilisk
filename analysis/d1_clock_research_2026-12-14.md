@@ -1,11 +1,12 @@
 # D.1: the clock, audited and specified (2026-12-14)
 
-State: RESEARCH since 2026-12-17: step 1 of the fit stopped by its own check (§13.15); §13.4 is built;
+State: READY_FOR_IMPLEMENTATION since 2026-12-17: step 1 of the fit is settled by amendment 3
+(§13.16), after its first read stopped by its own check (§13.15); §13.4 is built;
 the unfitted form is cleared (BAS-S73). §1 to §5 are the audit and the
 zero-game reads, §6 the direction, §7 to §11 the contract as it was handed
 over, §12 the implementation record with amendment 1, which changes the
 fail-high stop, and §13 amendment 2, how the constants are fitted and
-accepted.
+accepted, with amendment 3 to its step 1 in §13.16.
 
 Sources: `Searcher::compute_time_limit`, the fail-high stop and the soft stop
 in `src/search_worker.cpp`; Stockfish's master at `84eda064` (2026-12-13;
@@ -1214,3 +1215,97 @@ rules above and refuses mixed controls. Tests, each with its negative check:
 - **Falsifiers of the amendment,** beyond its stops: §13.13's, unchanged. A
   re-seeded constant whose gradient in the tune points back toward the
   donor's seed past the familywise line says the conversion was wrong for it.
+
+**The read (2026-12-17).** Frozen at `862ede2`; the tool at `a876e9e`, 24
+tests, and 17 faults planted in a copy, each caught by its test.
+
+```
+.venv/Scripts/python.exe tools/diag/clock_signals.py read tools/results/d1-fit/rec/donor-3s.jsonl tools/results/d1-fit/rec/own-3s.jsonl --cross-donor tools/results/d1-fit/rec/donor-10s.jsonl --cross-own tools/results/d1-fit/rec/own-10s.jsonl --donor-source tools/results/d1-fit/sf19_uci.cpp --json tools/results/d1-fit/rec/read-amendment3.json
+```
+
+Run once. Outputs in the ignored `tools/results/d1-fit/rec/`:
+`read-amendment3.json` 211f8830…, `read-amendment3.txt` 8036e60b….
+
+| Pairing | Populations | Donor: under the onset, at the top | Basilisk printed: floor, top | Reading A `c`, `b` | Reading B `c`, `b` | Mean `c` [95%] | Mean `b` [95%] | Readings apart | Seeds |
+|---|---|---|---|---|---|---|---|---:|---|
+| deciding, `3+0.03` | 5,416; 26,303 | 0.744; 0.073 | 0.725; 0.114 | 0.587; 26.61 | 0.592; 16.68 | 0.589 [0.529, 0.654] | 21.65 [16.16, 26.20] | 1.77 steps | 301, 144, 2165 |
+| cross-check, `10+0.1` | 10,901; 5,289 | 0.751; 0.061 | 0.779; 0.083 | 0.631; 29.77 | 0.623; 23.05 | 0.627 [0.551, 0.741] | 26.41 [22.20, 29.86] | 1.19 steps | 321, 153, 2641 |
+
+**No stop fired.**
+1. Every population is over 2,000.
+2. The recovery, checked on 3,338 and on 637 searches: median +0.00 at both
+   controls, 90th percentile of its size 9.98 and 9.94. No search was left out.
+3. `c` 0.589 and `b` 21.65 are inside their ranges.
+4. The readings are 1.77 steps apart, on the base; the line is 2.
+5. Both controls move the seeds, and theirs are 0.85 of a step apart, on the
+   base.
+6. The interval of `c` ends at 0.654.
+- Rule S: `rho` 1.009 and 1.083, kept at both controls.
+
+**The verdict: step 1 is settled.** The seeds for §13.7 and the tune:
+
+| Coordinate | Was | Seed | Moved by |
+|---|---:|---:|---:|
+| `TmFallAverage` | 511 | **301** | 2.2 steps |
+| `TmFallScore` | 244 | **144** | 2.0 steps |
+| `TmFallBase` | 1148 | **2165** | 1.8 steps |
+| `TmSettleFrom` | 496 | 496 | – |
+| `TmSettleTo` | 1879 | 1879 | – |
+
+These replace three seeds of §13.5's table. No default in the source changes:
+the seeds are options of §13.7's replays and of the tune, and the bake is
+§13.9's.
+
+**Reported, deciding nothing** (deciding pairing, then the cross-check):
+- Basilisk's drops: exact 16.0% and 13.8%, recovered 51.0% and 58.1%, by the
+  stand-in 33.0% and 28.1%.
+- Reading A with the unrecovered searches beyond every quantile: `c` 0.516 and
+  0.584, `b` 30.33 and 35.55.
+- The stand-in converted onto Basilisk's own printed shares: `c` 0.942 and
+  0.984, `b` 0.26 and −6.25, where an exact instrument gives 1 and 11.48. That
+  is 2.0 and 3.2 steps of the base. §13.15's stop was right, by more than the
+  rough figure above.
+- §13.6's agreement count: 89.8% and 89.6%.
+- By `d2` alone: 0.693 and 0.709.
+
+**Read after the verdict, not frozen** (`tools/results/d1-fit/after_read.py`
+ebb86efc…, `after_read.txt` cb09242c…):
+- Of the 33.0% taken by the stand-in at `3+0.03`, 29.6 points are at the floor
+  at every iteration, under any quantile the rule reads there. 3.4 points are
+  at the ceiling at every iteration, and reading A's upper quantile is taken
+  among the top 7.3%. So reading A is the engine's own at the onset and partly
+  the stand-in's at the top.
+- **Where the seeds put the factor,** on Basilisk's own drops: it leaves its
+  floor at a weighted drop of 61.0 and meets its ceiling at 256.6. At `3+0.03`
+  it is at its floor on 76.4% of searches and at its ceiling on 7.0%. Today
+  that is 72.5% and 11.4%, and the donor's by the stand-in is 74.4% and 7.3%.
+  At `10+0.1`: 81.9% and 5.0%, today 77.9% and 8.3%, the donor 75.1% and 6.1%.
+
+**What it says.**
+- **The gain is settled.** `c` is 0.59 by both readings and 0.63 at the other
+  control. The factor's weights were about 1.7 times too large for Basilisk's
+  scores; §13.2's "about two" was high.
+- **The base is where the stand-in matters.** Reading A puts it at 26.6 and
+  reading B at 16.7, close to the line. The seed is their mean, 0.9 of a step
+  from either: about two points of floor share each way.
+- **Scores move more between moves than within a search,** against the
+  donor's: the ratio by `d2` alone is 0.69, not 0.59. One `c` keeps the
+  donor's ratio of the two weights. The tune holds both, and `TmFallScore`
+  rising alone would be this. A note for §13.8's fitted-constant analysis.
+- The retry stands: a donor that prints its factor, if the tune's gradient on
+  a re-seeded constant points back past the familywise line.
+
+**Calibration against the freeze.**
+- Held: the recovery passes, its 90th percentile 9.98; reading B is §13.15's
+  0.592 exactly; the mean's `c` 0.589 and `b` 21.65; stops 4, 5 and 6 quiet,
+  the base nearest to stop 4; the stand-in's own error (0.942 and 0.26); the
+  ratio by `d2` (0.693); the read ends with seeds, given 0.5.
+- **Missed:** "under 5% has no unclamped iteration (0.6)": 33.0%. Most
+  searches are at the floor at every iteration, and only the ceiling's were
+  counted. It cost nothing at `3+0.03`, where the rule reads no quantile under
+  the onset.
+- **Missed:** "reading A's `c` is above reading B's (0.75)": 0.587 against
+  0.592 at `3+0.03`; it held at `10+0.1`. And "`b` higher by 3 to 9 (0.55)":
+  9.93.
+- **What the model had wrong:** the engine's own factor was expected to
+  steepen the line. It moved the onset and left the slope where it was.

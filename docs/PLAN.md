@@ -648,7 +648,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| D.1 | RESEARCH | R2 | Stockfish master's clock whole, behind `TmForm`, default off; unfitted it read +5.7 [−2.9, +14.4] over the head's (BAS-S73). Its constants are fitted (maintainer 2026-12-15; `analysis/d1_clock_research_2026-12-14.md` §13): a conversion from recordings, one self-play tune over ten constants, a not-worse gate, then the head's clock is deleted. The four literals are opened and the recorder is built (packet §13.14). Its read stopped by its own check (§13.15): the stand-in for the last move's average agreed on 89.8%, under 90%. A research amendment to step 1 is owed before §13.7 |
+| D.1 | READY_FOR_IMPLEMENTATION | R2 | Stockfish master's clock whole, behind `TmForm`, default off; unfitted it read +5.7 [−2.9, +14.4] over the head's (BAS-S73). Its constants are fitted (maintainer 2026-12-15; `analysis/d1_clock_research_2026-12-14.md` §13): a conversion from recordings, one self-play tune over ten constants, a not-worse gate, then the head's clock is deleted. The four literals are opened and the recorder is built (packet §13.14). Step 1 is settled by amendment 3 (§13.16), after its first read stopped by its own check (§13.15): the falling factor's seeds become `TmFallAverage` 301, `TmFallScore` 144 and `TmFallBase` 2165, and the settled pair stays. Next: §13.7's replays on an idle host, then §13.11 |
 | D.2 | RESEARCH | R2 | Not started |
 | D.3 | RESEARCH | R2 | Not started |
 | D.4.1 | RESEARCH | R3 | Added 2026-12-16 (maintainer). Not started. Zero games and no engine code, so the maintainer may start it out of its order |
@@ -761,6 +761,21 @@ leaf's tag. Later phases carry only a class until they open.
     under the frozen 90%, so no seed moves. Rule F's `c` reads 0.52 to 0.62
     at every pairing; rule S's verdict reverses at one control. §13.15 lists
     four options for the amendment.
+  - **Step 1 settled** (2026-12-17; packet §13.16, amendment 3), zero
+    games, on the same four recordings. Both rules are read with both
+    engines at one control, and Basilisk's drop is taken from the factor
+    it printed, not from a stand-in. Frozen before it was computed; no
+    stop fired.
+    - Seeds: `TmFallAverage` 301, `TmFallScore` 144, `TmFallBase` 2165,
+      about two steps each. `TmSettleFrom` and `TmSettleTo` stay: at one
+      control the engines do not differ.
+    - The gain is firm: `c` 0.59 [0.53, 0.65], and 0.63 at `10+0.1`. The
+      base is not: two readings of it are 1.8 steps apart, against a
+      line of 2, and the seed is their mean.
+    - The 90% line was the wrong check, and it did not fire falsely: the
+      stand-in mis-places Basilisk's own onset by two steps of the base.
+    - Next: §13.7's two replays on an idle host (the level is owed, since
+      a seed moved), then §13.11.
   - **Overridden for this fit** (maintainer 2026-12-15): PROCESS's SPSA
     item 1 (the gain expected, about +2 Elo, is inside any gate's dead zone;
     the purpose is that the values are Basilisk's); BAS-R02's retry
