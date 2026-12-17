@@ -270,6 +270,14 @@ Donors (maintainer decision 2026-09-28; PLAN rule 1 points here):
   leaf. Its verdicts are priors, like Rarog's: one machine, self-play,
   often early-stopped SPRTs, a search tuned around a network.
 
+Idea sources, not donors (maintainer decision 2026-12-16; PLAN D.4):
+Weiss, Lynx, Clockwork and Sirius, the hand-crafted engines of Rarog's
+field survey, at the commits `analysis/hce_survey_placement_2026-12-16.md`
+names. Ideas only from all four: no code, formula, table or constant.
+Clockwork is AGPL-3.0 and Sirius has no licence; Weiss's GPL-3.0 and
+Lynx's MIT would permit more, and Basilisk's own values keep them at ideas
+too. Their Elo figures are priors.
+
 Rarog and Manta are worked examples of the same method; Reckless is Rarog's
 donor. None of them donates to Basilisk, and their verdicts are priors, never
 acceptance. Rarog is read only at its two pinned commits, `015bccae` and the

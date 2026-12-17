@@ -42,7 +42,9 @@ gate, not a failure to deliver. See `agents/research.md`, "Refutation and refusa
 - **Hand-crafted.** Frozen at the 1.10.1 evaluation through the search
   programme (Phase B, closed with 1.11.0), unfrozen for structural work and
   refits in the evaluation programme (Phase C, closed with 1.12.0), and frozen
-  again at C.9. NNUE is Phase F and does not license HCE shortcuts now.
+  again at C.9; reopened for PLAN D.4's forms and their fit only
+  (maintainer, 2026-12-16). NNUE is Phase F and does not license HCE
+  shortcuts now.
 - **Game-result labels only.** No engine-evaluation labels in any corpus.
 - **Categorical knowledge earns its place by measurement, not by taxonomy.**
   A family term is justified by a measured local defect plus occurrence, not by

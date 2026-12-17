@@ -161,4 +161,9 @@ e564c17	external	Manta development snapshot for the cross-engine review
 477afce	external	Rarog: the commit that began its second board, read for C.10.8
 a70e0b5	external	Rarog: the second board's return to the order its search was fitted on, read for C.10.8
 feb944e2	external	Stockfish: the commit whose move order C.10.9 follows
+6674023bea	external	Rarog: the field survey of 2026-12-16 that D.4's placement read, at the maintainer's request
+c735b8f	external	Weiss: the master commit the field survey read and built, an idea source for D.4
+85f0be30	external	Lynx: the main commit the field survey read and built, an idea source for D.4
+4194bd68	external	Clockwork: the main commit the field survey read and built, an idea source for D.4
+c2abbc57	external	Sirius: the main commit the field survey read and built, an idea source for D.4
 3ae2fd2d0b43	external	colosseum-cli: the v0.6.0 release commit pinned by D.0
