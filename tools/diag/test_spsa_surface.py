@@ -4,7 +4,10 @@ import importlib.util
 import json
 import math
 import pathlib
+import subprocess
+import sys
 import tempfile
+import tomllib
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -362,6 +365,90 @@ class SurfaceTests(unittest.TestCase):
         self.assertEqual(sorted(names - set(b67)),
                          ["B3NmpBetaFloor", "B3SingCorrCap", "B3SingCorrDiv", "B3SingDoubleDeep", "B3SingMcCorr",
                           "B3SingMcTmhBase", "B3SingMcTmhSlope", "B3SingTripleQuiet", "EvalTempo"])
+
+    def d1(self, old: str = "", new: str = ""):
+        """The clock's surface, with one exact replacement in its file."""
+        text = surface.D1_SURFACE.read_text(encoding="utf-8")
+        if old:
+            self.assertEqual(text.count(old), 1, old)
+            text = text.replace(old, new)
+        return surface.d1_parameters(surface.HEADER.read_text(encoding="utf-8"), text)
+
+    def test_d1_surface_is_the_registered_one(self):
+        chosen, held = self.d1()
+        self.assertEqual(chosen, [("TmOptMult", 110, 50, 200), ("TmFallAverage", 301, 0, 1500),
+                                  ("TmFallMost", 1728, 1000, 3000), ("TmSettleTo", 1879, 900, 2900),
+                                  ("TmChanges", 223, 50, 500), ("TmBehind", 90, 0, 100), ("TmDeepen", 50, 20, 100)])
+        self.assertEqual(held, [("TmForm", 1), ("TmFallScore", 144), ("TmFallBase", 2165)])
+
+    def test_d1_classes_every_clock_option_of_the_header(self):
+        names = set(surface.clock_options(surface.HEADER.read_text(encoding="utf-8")))
+        self.assertEqual(len(names), 20)
+        self.assertIn("TmForm", names)       # a switch
+        self.assertIn("TmInstability", names)  # the root table's last line
+
+    def test_d1_files_are_current_and_carry_the_registered_values(self):
+        outputs, report, size = surface.render_d1(
+            surface.HEADER.read_text(encoding="utf-8"), surface.D1_SURFACE.read_text(encoding="utf-8"),
+            6000, surface.COLOSSEUM)
+        self.assertEqual(size, 7)
+        for path, wanted in outputs.items():
+            self.assertEqual(path.read_text(encoding="utf-8"), wanted, path.name)
+        tune = tomllib.loads(outputs[surface.COLOSSEUM / "d1.rule7c.tune.toml"])
+        self.assertEqual({p["name"]: p["c_end"] for p in tune["parameters"]},
+                         {"TmOptMult": 7.4114, "TmFallAverage": 77.4081, "TmFallMost": 102.9363,
+                          "TmSettleTo": 102.9363, "TmChanges": 23.0577, "TmBehind": 4.1174, "TmDeepen": 4.1174})
+        run = tomllib.loads(outputs[surface.COLOSSEUM / "d1.run.toml"])
+        self.assertEqual(run["extend"], "../../colosseum/spsa-tune.toml")
+        self.assertEqual(run["options"], {"tune": "d1.rule7c.tune.toml",
+                                          "option": ["Hash=64", "Threads=1", "TmForm=1", "TmFallScore=144",
+                                                     "TmFallBase=2165"]})
+        self.assertEqual(len(report), 1)
+        self.assertIn("TmBehind", report[0])
+        self.assertIn("room 1.67 steps", report[0])
+
+    def test_d1_surface_refuses_each_planted_fault(self):
+        cases = {
+            "unclassified": ("FIXED TmInstability ", "# "),
+            "unknown": ("FIXED TmInstability ", "FIXED TmInstabilities "),
+            "listed twice": ("FIXED TmSettleFrom ", "FIXED TmMaxMult "),
+            "seed 310 outside": ("TmOptMult      110    50   200", "TmOptMult      310    50   200"),
+            "not a range inside the header's": ("TmDeepen        50    20   100", "TmDeepen        50    10   100"),
+            "SET value 900 outside": ("TmFallScore  144", "TmFallScore  900"),
+            "is the header's default": ("TmFallScore  144", "TmFallScore  244"),
+            "a FIXED line a name alone": ("FIXED TmMaxMult ", "FIXED TmMaxMult 100 "),
+        }
+        for message, (old, new) in cases.items():
+            with self.subTest(message), self.assertRaisesRegex(ValueError, message):
+                self.d1(old, new)
+
+    def test_d1_refuses_a_clock_option_the_header_gains(self):
+        header = surface.HEADER.read_text(encoding="utf-8")
+        text = surface.D1_SURFACE.read_text(encoding="utf-8")
+        for kind in "XSF":
+            grown = header + f"\n    {kind}(tm_new, TmNew, 1, 0, 9)\n"
+            with self.assertRaisesRegex(ValueError, "unclassified.*TmNew"):
+                surface.d1_parameters(grown, text)
+
+    def test_d1_check_fails_on_either_stale_file(self):
+        script = str(ROOT / "tools" / "generate_spsa_surface.py")
+        with tempfile.TemporaryDirectory() as scratch:
+            run = lambda *extra: subprocess.run(  # noqa: E731
+                [sys.executable, script, "--rule7c", "d1", "--ceiling", "60", "--output-dir", scratch, *extra],
+                capture_output=True, text=True).returncode
+            self.assertEqual(run("--check"), 1)
+            self.assertEqual(run(), 0)
+            self.assertEqual(run("--check"), 0)
+            for name in ("d1.rule7c.tune.toml", "d1.run.toml"):
+                path = pathlib.Path(scratch) / name
+                kept = path.read_text(encoding="utf-8")
+                path.write_text(kept.replace("1", "2", 1), encoding="utf-8")
+                self.assertEqual(run("--check"), 1, name)
+                path.write_text(kept, encoding="utf-8", newline="")
+            self.assertEqual(run("--check"), 0)
+        # A short ceiling never replaces the committed pair.
+        refused = subprocess.run([sys.executable, script, "--rule7c", "d1", "--ceiling", "60"], capture_output=True)
+        self.assertEqual(refused.returncode, 2)
 
     def test_c6_surface_is_the_registered_53(self):
         parameters = surface.c6_parameters(surface.EVAL_STRUCTURE.read_text(encoding="utf-8"),

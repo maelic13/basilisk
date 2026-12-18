@@ -1,0 +1,26 @@
+# The clock's fit surface, read by tools/generate_spsa_surface.py --rule7c d1.
+# One option a line. A surface line is a name, its seed and its range. SET holds
+# an option at a value off the header's default, on both arms. FIXED holds one at
+# the header's default. Every Tm option of src/search_params.h is here once.
+
+TmOptMult      110    50   200
+TmFallAverage  301     0  1500
+TmFallMost    1728  1000  3000
+TmSettleTo    1879   900  2900
+TmChanges      223    50   500
+TmBehind        90     0   100   # at 100 or below the cut never passes the whole optimum
+TmDeepen        50    20   100
+
+SET   TmForm         1           # the clock under fit
+SET   TmFallScore  144           # held at its converted seed: the replays read no effect at either end
+SET   TmFallBase  2165           # held at its converted seed: the replays read no effect at either end
+FIXED TmSettleFrom               # held at its seed: the replays read no effect at either end
+FIXED TmMaxMult                  # the maximum, which binds on few searches at this control
+FIXED TmStability                # the head's clock, unread at TmForm 1; deleted after the gate
+FIXED TmScoreDropThr             # the head's clock, unread at TmForm 1; deleted after the gate
+FIXED TmScoreDropDiv             # the head's clock, unread at TmForm 1; deleted after the gate
+FIXED TmEffortHi                 # the head's clock, unread at TmForm 1; deleted after the gate
+FIXED TmEffortLo                 # the head's clock, unread at TmForm 1; deleted after the gate
+FIXED TmEffortHiMult             # the head's clock, unread at TmForm 1; deleted after the gate
+FIXED TmEffortLoMult             # the head's clock, unread at TmForm 1; deleted after the gate
+FIXED TmInstability              # the head's clock, unread at TmForm 1; deleted after the gate
