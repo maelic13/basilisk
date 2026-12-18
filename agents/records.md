@@ -94,6 +94,12 @@ model tags may remain unchanged.
 - Before opening the PR, merge `master` into the branch if `master` moved, so
   the PR shows only the branch's own change. After the merge the branch is
   deleted (PROCESS *Delivery*).
+- The clean-up before a PR empties `build/`, once the last checks that need it
+  have run and nothing is building or running from it: every CMake tree, PGO
+  profile folder and log, `dist/`, and review clones with nothing uncommitted
+  or unpushed. First copy any binary a record cites to `tools/test_engines/`
+  or `tools/results/`. Anything else there is not a build product: keep it and
+  name it in the report, with the space freed.
 - The squash message -- the PR title and description, which is all that
   reaches `master` -- has a fixed shape: the title is short and imperative
   and says what changed ("Rebuild king safety"), with no results and no
