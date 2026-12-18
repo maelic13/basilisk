@@ -129,7 +129,8 @@ class SurfaceTests(unittest.TestCase):
         text = surface.HEADER.read_text(encoding="utf-8")
         lines = [surface.LINE_RE.match(line) for line in surface.split_tables(text)[surface.CLOCK_TABLE]]
         clock = {m.group(2) for m in lines if m}
-        self.assertEqual(clock, {"TmForm", "TmFallAverage", "TmFallScore", "TmChanges", "TmBehind", "TmDeepen"})
+        self.assertEqual(clock, {"TmForm", "TmFallAverage", "TmFallScore", "TmFallBase", "TmFallMost",
+                                 "TmSettleFrom", "TmSettleTo", "TmChanges", "TmBehind", "TmDeepen"})
         for arm in ({}, {"core": True}, {"b3": True}, {"b4": True}, {"b5": True}):
             self.assertFalse({item[0] for item in surface.parse_parameters(text, **arm)} & clock)
 
