@@ -38,6 +38,11 @@
     gain and games, read at 2,000, 4,000 and 6,000 over windows of 2,000
     iterations, and no quiet stop before 4,000.
 
+    -RunFile names the run file, whose `option` list both arms play; the default
+    sets Hash and Threads alone. A surface that holds options off their defaults
+    has its own. The engine must advertise every option the list sets, and the
+    resolved engine options must equal the list.
+
     -AllowShortRun exists only for instrument smoke on a separately generated
     temporary surface: it lifts the production shape (ceiling, checkpoints,
     games per iteration, concurrency). -DryRun plays nothing.
@@ -65,6 +70,7 @@ param(
     [switch]$DryRun,
     [double]$MaxHostBusyPercent = 15,
     [string]$ExpectRevision = '',
+    [string]$RunFile = "$PSScriptRoot\spsa_configs\colosseum\search.run.toml",
     [string]$CliPath = "$PSScriptRoot\bin\colosseum-cli.exe",
     [string]$PinPath = "$PSScriptRoot\colosseum\colosseum.pin.json",
     [string]$Python = ''
@@ -74,7 +80,6 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\harness_common.ps1')
 if (-not $Python) { $Python = Resolve-HarnessPython }
 
-$runFile = Join-Path $PSScriptRoot 'spsa_configs\colosseum\search.run.toml'
 $reader = Join-Path $PSScriptRoot 'spsa_read.py'
 $production = @{ Ceiling = 6000; REnd = 0.00155; FirstCheckpoint = 2000; CheckpointEvery = 1000; Window = 1000; QuietFrom = 0; GamesPerIteration = 30; Concurrency = 15 }
 if ($Shape -eq 'joint') {
@@ -96,8 +101,15 @@ if (-not $AllowShortRun) {
 if ($Ceiling -lt $FirstCheckpoint -or $FirstCheckpoint -lt $Window -or $CheckpointEvery -lt 1 -or $Window -lt 1) {
     throw "Checkpoints must satisfy window <= first checkpoint <= ceiling, with a positive spacing."
 }
-foreach ($path in @($Engine, $Tune, $runFile, $reader)) {
+foreach ($path in @($Engine, $Tune, $RunFile, $reader)) {
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Required file not found: $path" }
+}
+$RunFile = (Resolve-Path -LiteralPath $RunFile).Path
+$optionsJson = & $Python -c 'import json, sys, tomllib; print(json.dumps(tomllib.load(open(sys.argv[1], ''rb'')).get(''options'', {}).get(''option'', [])))' $RunFile
+if ($LASTEXITCODE -ne 0) { throw "The run file is not readable TOML: $RunFile" }
+$runOptions = @($optionsJson | ConvertFrom-Json)
+foreach ($fixed in 'Hash=64', 'Threads=1') {
+    if ($runOptions -cnotcontains $fixed) { throw "The run file does not set ${fixed}: $RunFile" }
 }
 $tuneText = Get-Content -LiteralPath $Tune -Raw
 if ($tuneText -notmatch 'rule 7c ceiling N = (\d+);' -or [int]$Matches[1] -ne $Ceiling) {
@@ -127,7 +139,7 @@ $surfaceNames = @(
     }
 )
 if (-not $surfaceNames.Count) { throw "No parameter names found in $tunePath" }
-Assert-AdvertisedOptions -Advertised $advertised -Wanted @('Hash=64', 'Threads=1') -Label $enginePath
+Assert-AdvertisedOptions -Advertised $advertised -Wanted $runOptions -Label $enginePath
 Assert-AdvertisedOptions -Advertised $advertised -Wanted $surfaceNames -Label $enginePath
 
 $Dir = [IO.Path]::GetFullPath($Dir, (Get-Location).Path)
@@ -140,7 +152,7 @@ if (Test-Path -LiteralPath $storedConfig) {
 $Seed = New-HarnessSeed -Requested $Seed
 $baseArgs = @(
     'spsa',
-    '--run-file', $runFile,
+    '--run-file', $RunFile,
     $enginePath,
     '--tune', $tunePath,
     '--iterations', "$Ceiling",
@@ -183,6 +195,10 @@ if ("$($resolved.engine_processes)" -ne 'per-slot') { $violations.Add("engine pr
 foreach ($rule in @('draw', 'resign', 'max_moves')) {
     if ($null -ne $resolved.adjudication.$rule) { $violations.Add("adjudication.$rule is set") }
 }
+$resolvedOptions = @($resolved.engine.options.PSObject.Properties | ForEach-Object { "$($_.Name)=$($_.Value.value)" } | Sort-Object)
+if (($resolvedOptions -join ', ') -cne (@($runOptions | Sort-Object) -join ', ')) {
+    $violations.Add("engine options are '$($resolvedOptions -join ', ')', expected the run file's '$($runOptions -join ', ')'")
+}
 # No stored overlap is the synchronous tune, as an earlier runner's directory is.
 $resolvedOverlap = if ($null -ne $resolved.settings.overlap) { [int]$resolved.settings.overlap } else { 0 }
 $resuming = Test-Path -LiteralPath $storedConfig
@@ -205,6 +221,9 @@ $lines = [Collections.Generic.List[string]]::new()
     "bench:            $($manifest.Bench)"
     "tune:             $tunePath"
     "tune_sha256:      $(Get-HarnessSha256 $tunePath)"
+    "run_file:         $RunFile"
+    "run_file_sha256:  $(Get-HarnessSha256 $RunFile)"
+    "engine_options:   $($resolvedOptions -join ', ')"
     "ceiling:          $Ceiling iterations"
     "r_end:            $REnd"
     "shape:            $Shape"

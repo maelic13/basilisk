@@ -2,6 +2,7 @@
 param(
     [string]$EngineA = "tools/test_engines/basilisk-b12-fix-pext-pgo.exe",
     [string]$EngineB = "tools/test_engines/basilisk-b12-base-pext-pgo.exe",
+    [string]$EngineTune = "tools/test_engines/basilisk-d1-fit-pext-tune-pgo.exe",
     [switch]$KeepScratch
 )
 
@@ -335,6 +336,25 @@ try {
     $externalSprt.Mode = 'sprt'; $externalSprt.MaxPairs = 10; $externalSprt.Remove('Games')
     $externalSprt.Dir = Join-Path $scratch 'external-sprt'
     Invoke-Case 'external arm B in an SPRT' 'fixed-match form' { & $wrapper @externalSprt | Out-Null }
+    # Every bracket's resolved bounds are the ones its name promises.
+    foreach ($bracket in 'default', 'removal', 'repair', 'wide', 'notworse') {
+        $sprt = $base.Clone()
+        $sprt.Remove('Games'); $sprt.Mode = 'sprt'; $sprt.MaxPairs = 10; $sprt.Bracket = $bracket
+        $sprt.Dir = Join-Path $scratch "sprt-$bracket"
+        Invoke-Case "control: SPRT bracket $bracket" '' { & $wrapper @sprt | Out-Null }
+    }
+    $otherBounds = $base.Clone()
+    $otherBounds.Remove('Games'); $otherBounds.Mode = 'sprt'; $otherBounds.MaxPairs = 10; $otherBounds.Bracket = 'notworse'
+    $otherBounds.RunFile = Join-Path $repo 'tools\colosseum\sprt-removal.toml'
+    $otherBounds.Dir = Join-Path $scratch 'sprt-other-bounds'
+    Invoke-Case 'run file of other SPRT bounds' "SPRT elo0 is '-5', expected -10" { & $wrapper @otherBounds | Out-Null }
+    $looseRunFile = Join-Path $scratch 'sprt-notworse.toml'
+    @("extend = ""$((Join-Path $repo 'tools\colosseum\sprt-notworse.toml').Replace('\', '/'))""", '', '[options]', 'alpha = 0.1') |
+        Set-Content -LiteralPath $looseRunFile -Encoding utf8
+    $otherAlpha = $otherBounds.Clone()
+    $otherAlpha.RunFile = $looseRunFile
+    $otherAlpha.Dir = Join-Path $scratch 'sprt-other-alpha'
+    Invoke-Case 'run file of another SPRT alpha' "SPRT alpha is '0.1', expected 0.05" { & $wrapper @otherAlpha | Out-Null }
 
     $gauntletExtra = @(
         '--format', 'gauntlet', '--seeds', '1', '--cycles', '1', '--games-per-pair', '2', '--max-engine-faults', '0',
@@ -380,6 +400,36 @@ try {
     $loose.ExtraArgs = Set-GauntletArgs '1' '1'
     $loose.Dir = Join-Path $scratch 'gauntlet-loose'
     Invoke-Case 'fault cap beyond the rate' 'engine faults, expected 0' { & $wrapper @loose | Out-Null }
+
+    # A tune whose surface holds options off their defaults brings its own run
+    # file: both arms play its list, so a list that lost a line plays another engine.
+    $tuneEngine = Join-Path $repo $EngineTune
+    if (-not (Test-Path -LiteralPath $tuneEngine)) { throw "Required staged engine missing: $tuneEngine" }
+    $tuneDir = Join-Path $repo 'tools\spsa_configs\colosseum'
+    $tuneBase = @{
+        Engine = $tuneEngine; Tune = (Join-Path $tuneDir 'd1.rule7c.tune.toml'); Seed = 9; DryRun = $true
+        ExpectBench = [long](Read-BasiliskBuildManifest ([IO.Path]::ChangeExtension($tuneEngine, '.manifest.txt'))).Bench
+    }
+    $tuneWrapper = Join-Path $repo 'tools\spsa_colosseum.ps1'
+    $runText = Get-Content -LiteralPath (Join-Path $tuneDir 'd1.run.toml') -Raw
+    $policy = (Join-Path $repo 'tools\colosseum\spsa-tune.toml').Replace('\', '/')
+    function New-TuneRunFile([string]$Name, [string]$Old, [string]$New) {
+        if (-not $runText.Contains($Old)) { throw "the committed run file has no '$Old'" }
+        $path = Join-Path $scratch $Name
+        $runText.Replace('../../colosseum/spsa-tune.toml', $policy).Replace($Old, $New) | Set-Content -LiteralPath $path -Encoding utf8
+        $path
+    }
+    function Invoke-TuneDryRun([string]$RunFile, [string]$Name) {
+        $case = $tuneBase + @{ RunFile = $RunFile; Dir = (Join-Path $scratch $Name) }
+        & $tuneWrapper @case | Out-Null
+    }
+    Invoke-Case 'control: tune on its own run file' '' { Invoke-TuneDryRun (Join-Path $tuneDir 'd1.run.toml') 'tune-own' }
+    Invoke-Case 'run file option not advertised' 'does not advertise: TmNoSuch' {
+        Invoke-TuneDryRun (New-TuneRunFile 'unknown.run.toml' 'TmForm=1' 'TmNoSuch=1') 'tune-unknown'
+    }
+    Invoke-Case 'run file without Threads' 'does not set Threads=1' {
+        Invoke-TuneDryRun (New-TuneRunFile 'threads.run.toml' '"Threads=1", ' '') 'tune-threads'
+    }
 
     # Datagen's node-budget audit, on synthetic run records of both signs.
     $budgetRecord = {
