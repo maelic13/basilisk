@@ -403,6 +403,7 @@ try {
 
     # A tune whose surface holds options off their defaults brings its own run
     # file: both arms play its list, so a list that lost a line plays another engine.
+    $python = Resolve-HarnessPython
     $tuneEngine = Join-Path $repo $EngineTune
     if (-not (Test-Path -LiteralPath $tuneEngine)) { throw "Required staged engine missing: $tuneEngine" }
     $tuneDir = Join-Path $repo 'tools\spsa_configs\colosseum'
@@ -429,6 +430,15 @@ try {
     }
     Invoke-Case 'run file without Threads' 'does not set Threads=1' {
         Invoke-TuneDryRun (New-TuneRunFile 'threads.run.toml' '"Threads=1", ' '') 'tune-threads'
+    }
+    Invoke-Case 'launcher: run file without TmForm=1' 'RUN FILE MISMATCH' {
+        $lost = New-TuneRunFile 'noform.run.toml' '"TmForm=1", ' ''
+        $output = & $python (Join-Path $repo 'tools\run_d1_fit.py') --check-run-file $lost 2>&1
+        if ($LASTEXITCODE -ne 0) { throw ($output -join ' ') }
+    }
+    Invoke-Case 'control: launcher takes the committed run file' '' {
+        $output = & $python (Join-Path $repo 'tools\run_d1_fit.py') --check-run-file (Join-Path $tuneDir 'd1.run.toml') 2>&1
+        if ($LASTEXITCODE -ne 0) { throw ($output -join ' ') }
     }
 
     # Datagen's node-budget audit, on synthetic run records of both signs.
