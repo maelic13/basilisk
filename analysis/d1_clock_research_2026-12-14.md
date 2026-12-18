@@ -1525,3 +1525,415 @@ The step shows wiring and direction, as §13.7 says, and no more.
 `TmOptMult` 110 and the other seeds above; three constants are held at their
 seeds. §13.11 is next: the tune's shape on colosseum-cli 0.6.0, with
 §13.14's items for it.
+
+### 13.18 Amendment 4: the tune's shape, its surface and its launchers (2026-12-18)
+
+Research, zero games. It settles what §13.11 owes, with §13.14's items 2 to
+6. Step 1's seeds, L and §13.17's verdict stand, and §13.9's acceptance is
+applied as frozen. Scripts and outputs are in the ignored
+`tools/results/d1-fit/shape/` (`first_search.py` f3a71d0f…,
+`first_search.txt` f6db2650…, `schedule.py` 138993fc…, `schedule.txt`
+88706f88…, `d1.draft.tune.toml` 0e27934c…, `plan.txt` 300913d0…), run with
+`.venv/Scripts/python.exe` from the repository root. Rarog was read at
+`8085987`, as §13.14 read it: its card and its clock surface's files, as data.
+
+**In one paragraph.** The runner is the one §13.1 waited for. The tune is
+rule 7c's shape, unchanged, on its overlapped `spsa`: seven coordinates, 30
+games an iteration on 15 slots, read first at 2,000 iterations (60,000 games,
+about 10.4 hours), and run on by the rule if that read is live. Theta goes to
+§13.9's gate in the same queue, with no hand between. No engine source
+changes before the bake: the tune's binary is the replays'.
+
+**Decisions (maintainer, 2026-12-18).**
+1. **The start is not measured in games** (§13.14 item 4). The tune starts
+   from §13.17's seeds.
+   - *The question:* a match of the seeds against the donor's vector (511,
+     244, 1148, `TmOptMult` 100), both at `TmForm` 1, before the tune. No game
+     has compared them, and BAS-S73's +5.7 was read on 0.5.0, whose games are
+     not comparable (D.0).
+   - *Its cost:* 2,000 games, about 25 minutes, resolve ±8.6 Elo; 6,000,
+     about 70 minutes, ±5.0. Each needs a ledger entry and a launcher mode.
+   - *Why not:* the two vectors spend the same on own moves 1–20 by L's
+     construction. At or past the donor's values of the two held constants step 3
+     read no change (`TmFallScore` 244: time 1.003 [0.946, 1.062];
+     `TmFallBase` 1040: 1.012 [0.969, 1.059]). The plausible difference is
+     within about 3 Elo, which neither match resolves.
+   - *What still reads the start:* §13.9 gates the seeds once if theta fails,
+     and a gradient on `TmFallAverage` pointing back to 511 past the
+     familywise line is §13.13's falsifier.
+   - *The risk accepted:* a mis-seed of 5 to 9 Elo that still clears the gate
+     against the head's clock stays unseen until §13.12's refit.
+2. **A live read runs on.** The stop is rule 7c's, as PLAN writes it: quiet
+   at a checkpoint stops the tune, and live plays the next 1,000 iterations,
+   to the ceiling of 6,000. §13.8's night is the tune's expected length (a
+   quiet read at 2,000, 0.8 below), not its limit: each further 1,000 costs
+   about 5.2 hours, and the ceiling about 31 hours in all.
+
+**1. The runner: it is the faster one.** §13.11's fallback clause does not
+fire. The schedule it names is chosen all the same, on its own argument
+(part 2).
+- **The mode exists in 0.6.0 and not before.** The pinned binary (SHA-256
+  8d24e00e…, `colosseum.pin.json`) lists `--overlap` under `spsa`: the next
+  iterations' games start while one is still playing, "so no slot waits for
+  an iteration's slowest game", and a new tune takes overlap 1 when an
+  iteration has at least twice as many games as there are slots. `spsa plan`
+  on this surface reports overlap 1, two iterations in flight (`plan.txt`).
+  The 0.5.0 binary left in `tools/bin`, the SMT prototype, lists no such
+  option.
+- **Measured here.** D.0's smoke tune ran 1,800 games in 1,124 seconds, by
+  the runner's own record: **5,767 games an hour**, overlap 1, no fault. On
+  0.5.0 the same surface's tune (C.6.4) took 12.28 hours for 60,000 games,
+  4,886 an hour, and B.6.7's 12.21 hours. **The ratio is 1.18.** It rests on
+  60 iterations of another head. Rarog's card gives about 11 hours to its
+  first checkpoint on 0.6.0, which is 5,450 an hour.
+- **The read is unchanged.** Iteration k's arms stand on the centres after
+  k − 1 updates, and the tuner still draws every sign, so z keeps its exact
+  null. D.0 read the 60-iteration overlapped tune with `spsa read` and with
+  `spsa_read.py`.
+- **What it buys:** 60,000 games in about 10.4 hours where the old runner
+  took 12.2, so the gate fits behind the tune in one night.
+
+**2. The shape.** Rule 7c's production shape, the one `spsa_colosseum.ps1`
+enforces, with nothing lifted.
+
+| | |
+|---|---|
+| Iterations | ceiling 6,000; first read at 2,000, then every 1,000 |
+| Games | 30 an iteration, 15 slots, overlap 1 (the runner's default) |
+| Perturbation | twice the generator's step where the seed has the room; c at iteration k is c0 × k^−0.102 |
+| Gain | a at iteration k is a0 / (600 + k)^0.601, with a/c² 0.00155 at 6,000 (`r_end`) |
+| Read | at each checkpoint, the last 1,000 iterations, by `spsa_read.py` |
+| Line | any \|z\| past 2.68 (familywise 5% for 7), or Σz² − 7 of 7.48 or more: live |
+| Stop | quiet, or the ceiling, or the maintainer's `STOP` file at a checkpoint |
+| Theta | that checkpoint's rounded centres, all seven, as `theta-<k>.txt` |
+
+- **Theta is never** a centre between checkpoints, a choice among
+  checkpoints, a subset of coordinates, or a run extended after its stop
+  (§13.8). A rail or a fault stops the tune with no theta.
+- **Why this schedule and not one declared for 2,000.** Held at 2,000 it
+  carries a convergence of 0.92 (`schedule.txt`, by
+  `analysis/b56_spsa_method_2026-11-12.md` §5's measure), 1.20 at 3,000 and
+  1.85 at the ceiling. A coordinate one step from its optimum, at a curvature
+  of 1 Elo a step squared, has 40% of the distance left at 2,000. A live read
+  can continue only on a schedule declared to the ceiling.
+- **Per coordinate** (`schedule.txt`; the runner's own `plan.txt` agrees on
+  the first and last values):
+
+| Coordinate | Seed | Range | Step | c: first; at 2,000; at 6,000 | a: first; at 2,000 | Dead walk by 2,000 |
+|---|---:|---|---:|---|---|---:|
+| `TmOptMult` | 110 | 50–200 | 9 | 18; 8.3; 7.4 | 0.359; 0.149 | 3.3 |
+| `TmFallAverage` | 301 | 0–1500 | 94 | 188; 86.6; 77.4 | 39.2; 16.3 | 35 |
+| `TmFallMost` | 1728 | 1000–3000 | 125 | 250; 115; 103 | 69.3; 28.7 | 46 |
+| `TmSettleTo` | 1879 | 900–2900 | 125 | 250; 115; 103 | 69.3; 28.7 | 46 |
+| `TmChanges` | 223 | 50–500 | 28 | 56; 25.8; 23.1 | 3.48; 1.44 | 10 |
+| `TmBehind` | 90 | 0–**100** | 6 | 10; 4.6; 4.1 | 0.111; 0.046 | 1.9 |
+| `TmDeepen` | 50 | 20–100 | 5 | 10; 4.6; 4.1 | 0.111; 0.046 | 1.9 |
+
+- **The walk.** A centre moves a × D / c an iteration, D the plus arm's wins
+  less its losses (checked on D.0's tune). D's spread is 3.2 (C.6.4's and
+  C.8.6's journals), so a coordinate with no gradient stands 0.37 of a step
+  from its seed at 2,000, one standard deviation. A full step is then 2.7 of
+  them: about 1 in 150.
+- **What a read can see.** Over a window of 1,000 the line needs a mean 3.1
+  Elo between a coordinate's two arms, and a z of 2 needs 2.3. Over the whole
+  2,000 they need 2.2 and 1.7. A gradient of 1 Elo a step moves a centre 0.92
+  of a step by 2,000.
+- **Length.** 10.4 hours to the first read; the gate after it runs 1.0 hour
+  at a true zero and 2.0 at its cap (§13.9).
+
+**3. The surface.** Seven coordinates, at §13.17's seeds and §13.4's ranges,
+but for `TmBehind`'s upper end. The step is the generator's, a sixteenth of
+the range, and the table above carries it.
+
+- **The three unproven coordinates stay** (`TmSettleTo`, `TmChanges`,
+  `TmBehind`). *The rule:* a coordinate leaves the surface only on a read
+  that could have seen it and saw nothing at either end. A read that can only
+  err toward "live" removes nothing. *The reason* is what each error costs. A
+  dead coordinate costs the other six almost nothing (§13.3: 0.86 Elo of
+  error at 8 coordinates, 0.92 at 170), and its own walk, 0.37 of a step,
+  changes no game. A live coordinate left off keeps the donor's value and
+  loses what it holds. Each of the three is wired by §13.4's tests.
+  `TmChanges` scales the factor that directs the most time (38.1% of the
+  variance, §13.2), and its lower end read 0.966 [0.923, 1.007]. A quiet z
+  does not show any of them dead, and before the bake their movement is
+  called a walk unless its whole-run z reaches 2. A pinned re-read in one
+  wave would take minutes and is not owed: neither outcome removes one.
+- **§13.14 item 2: `TmBehind`'s range ends at 100.** The cut's scale is
+  1 − `TmBehind`/100 × share, and the share, (other − own) / (1 + own +
+  other), is always under 1. At 100 or below the scale is above zero for
+  every pair of clocks. Above 100 the cut passes the whole optimum and the
+  1 ms floor makes the move.
+  - Under 0–150 the first arms reach 108, where a clock a twenty-sixth of
+    the opponent's is already enough. Those games would read the floor, not
+    the cut.
+  - An audit against 100 could only clip one coordinate of a theta that
+    §13.8 takes whole. The range decides it instead, and no audit is owed.
+  - *Cost:* the seed has 1.67 steps of room, so its perturbation is 10, not
+    18, and its convergence at 2,000 is 0.64, not 0.92. Its centre starts
+    within a perturbation of the bound. An outward z past the line there
+    stops the tune by rule 7c's rail with no theta (0.01 below). That stop
+    would be a finding: the cut wants to pass the optimum.
+  - Only the surface narrows. The header's range becomes 0–100 at the bake.
+- **§13.14 item 3: `TmFallMost` keeps its range; its reading changes.**
+  Rarog's reading is not Basilisk's. In the seed runs of step 3 a game's
+  first search takes 3.7% of the thinking time (152 ms against a later
+  median of 33), and later searches at the ceiling take 17.8% and 19.6%, on
+  14.6% of searches (`first_search.txt`). The first search is about a sixth
+  of what the coordinate governs, not most of it.
+  - The replay's games are Basilisk's against a stronger engine, where
+    scores fall more often. On its own games the ceiling is rarer (7.0% of
+    searches, §13.16), so the first search's part is larger there, perhaps a
+    third. That is an estimate, not a measurement.
+  - **The reading:** a move of `TmFallMost` is two things at once, a falling
+    score's time and the first move's. Before the bake the gate's games give
+    the first search's time over a later move's at theta, and the move is
+    not called "a falling score buys more" without it.
+  - Parting the two would be a new constant and a form of Basilisk's own. It
+    is a candidate for §13.12, not for this tune.
+- **§13.14 item 5: `TmOptMult` alone carries the level; every budget
+  constant is named fixed.** They are literals of §8, not options.
+
+  | Class | Constants | Why fixed |
+  |---|---|---|
+  | A slope across controls | `control_scale`'s 0.3272 and −0.4141; the optimum's 0.00033554; the maximum's 3.0608 | at one control a slope and its offset are one number, and where a tune stopped on their line would set every other control unplayed |
+  | The shape over the ply | 0.012112, 0.0029869, 3.22713, 0.46866 | identifiable in a game, and held: see below |
+  | Dead at this control | the cap 0.004905; the share 0.19404 × own / left | neither binds at `3+0.03`: on clocks from 40 ms to 3.6 s and plies to 396 the share's cap is never under 1.6 times the optimum |
+  | The maximum | 6.873, 3.3744, 3.1441, 12.352, 0.8097, `TmMaxMult` | binds on 3.6% of searches (§13.2) |
+  | A regime | the horizon 50, and 0.05 × own under one second | acts only under a second; fitted here it reaches no longer clock |
+  | Not played | the ponder 1.25 | no game ponders |
+
+  - **§13.5 was too coarse on one point.** It held the whole formula as "not
+    identifiable at one control". The slopes are not. The growth with the ply
+    is: it varies inside every game.
+  - **Why the shape over the ply stays held all the same.**
+    - Opening it is an engine step, with §13.4's kind of tests, and a new
+      read of what acts, before any tune: a day, and a second binary.
+    - `TmOptMult` already moves earlier against later: a higher level spends
+      the base sooner. What it cannot change is how the share grows with the
+      ply.
+    - The evidence that the growth is misfit is Rarog's, on another engine's
+      seeds (+17.6 ± 6.1 for three budget constants on 0.5.0), and 0.6.0's
+      move counters took a third to a half of that by themselves. Basilisk's
+      own figure, 0.69 of the base after twenty moves against 0.74 to 0.81,
+      is from 0.5.0 too.
+    - Decision 6 of §13.1 holds these constants for now.
+  - **What reads it at no cost:** §13.9 item 2's census on the gate's games
+    gives the base spent after 20 and 40 moves at theta, on 0.6.0.
+  - **Trigger:** theta's `TmOptMult` a full step or more above 110, with the
+    base spent after twenty moves still under 0.74. The three constants of
+    the growth are then §13.12's first candidate, or sooner at the
+    maintainer's word.
+  - **The counter-argument** is RAR-R50's size. If Basilisk's budget is as
+    misfit as Rarog's was, this tune leaves most of the clock's gain
+    unfitted, and the level will show it by moving up.
+
+**4. Specification for implementation.** Nothing here is built by this
+amendment. No file under `src/` changes.
+
+*The binary.* `tools/test_engines/basilisk-d1-fit-pext-tune-pgo.exe`, SHA-256
+9bba3c8b…, the clean PGO Tune build of `fc81bba`, `bench 13` 3,175,461, with
+its manifest. `git diff fc81bba -- src/` is empty at this amendment. The
+launcher pins the hash, the revision and the bench, and refuses another.
+
+*The surface file,* `tools/spsa_configs/d1_surface.txt`, one option a line.
+A surface line is a name, its seed and its range. `SET` holds an option at a
+value off the header's default, on both arms. `FIXED` holds one at the
+header's default.
+
+```
+TmOptMult      110    50   200
+TmFallAverage  301     0  1500
+TmFallMost    1728  1000  3000
+TmSettleTo    1879   900  2900
+TmChanges      223    50   500
+TmBehind        90     0   100
+TmDeepen        50    20   100
+SET   TmForm         1
+SET   TmFallScore  144
+SET   TmFallBase  2165
+FIXED TmSettleFrom
+FIXED TmMaxMult
+FIXED TmStability
+FIXED TmScoreDropThr
+FIXED TmScoreDropDiv
+FIXED TmEffortHi
+FIXED TmEffortLo
+FIXED TmEffortHiMult
+FIXED TmEffortLoMult
+FIXED TmInstability
+```
+
+Each `SET` and `FIXED` line carries its reason as a comment: the clock under
+fit; held at its seed by §13.17 (three); the maximum (§13.5); the head's
+clock, unread at `TmForm` 1 and deleted after the gate (eight).
+
+*The generator,* `generate_spsa_surface.py --rule7c d1`:
+- **The check, as Rarog's:** every line of `src/search_params.h` whose option
+  name begins `Tm`, of any kind, is in the file exactly once. It fails naming
+  an option that is unclassified, unknown or listed twice. The literals of
+  part 3's table are not options and no check can see them; this section
+  names them.
+- It also fails on a seed outside its range, a range outside the header's, a
+  `SET` value outside the header's range or equal to its default, and a
+  `FIXED` name with a value.
+- It writes `tools/spsa_configs/colosseum/d1.rule7c.tune.toml` (rule 7c's
+  graded perturbation, from the file's seeds and ranges) and `d1.run.toml`,
+  which extends `spsa-tune.toml` and sets `option` to `Hash=64`, `Threads=1`
+  and the three `SET` lines. Its room report names `TmBehind`, 1.67 steps.
+- `--rule7c d1 --ceiling 6000 --check` fails when either committed file
+  differs from a fresh render.
+- **Tests,** in `tools/diag/test_spsa_surface.py`: the surface is these seven
+  at these seeds and ranges; the tune file's `c_end` values are part 2's;
+  the run file's options are the three; and one planted fault for each
+  refusal above, each caught. `test_the_second_clock_stays_off_every_surface`
+  names six clock lines and has failed since §13.4 added four. It is
+  corrected to the table's ten in its own commit, before the surface's
+  (`agents/implementation.md`, *Code and commits*).
+
+*The tune wrapper,* `spsa_colosseum.ps1`: a `-RunFile` parameter (default
+`search.run.toml`). Every option the run file sets must be advertised by the
+engine, and the dry run's resolved engine options must equal the run file's
+list. Guard-suite cases: the generated run file passes; one without
+`TmForm=1` is refused by the launcher; an option the engine does not
+advertise is refused by the wrapper.
+
+*The gate's run file,* `tools/colosseum/sprt-notworse.toml`: it extends
+`sprt-default.toml` with `elo0 = -10` and `elo1 = 0`. `colosseum.ps1` takes
+`-Bracket notworse`, and its README gains the row.
+- **A gap found:** the wrapper checks an SPRT's model and cap in the resolved
+  configuration and not its bounds, α or β. It checks all four against the
+  bracket from now on, for every bracket, with a guard-suite case in which a
+  run file of other bounds under that name is refused.
+
+*The launcher,* `tools/run_d1_fit.py` (Python, on the pattern of
+`run_d1_form.py`), each run with `--dry-run`. A finished run is never
+extended or replaced; an interrupted one resumes by the same command.
+
+| `--run` | What it plays | Refuses unless |
+|---|---|---|
+| `ends` | 16 matches at `3+0.03`: each coordinate at each end of its range against the seeds, 30 games each; then the corner that spends most and the one that spends least, 100 games each | – |
+| `tune-smoke` | 60 iterations with `-AllowShortRun`, on a temporary surface generated for a ceiling of 60 | – |
+| `wire` | the two proofs below | – |
+| `tune` | the registered tune | `ends`, `tune-smoke` and `wire` passed on this binary and surface |
+| `gate` | §13.9 item 1: arm A `TmForm=1`, the `SET` lines and theta; arm B the defaults | guard 1 |
+| `gate-seeds` | the same gate with the seeds in theta's place | guard 2 says H0 |
+| `queue` | `tune`, then `gate`, then `gate-seeds` if owed | each guard in turn |
+| `beside` | §13.9 items 2 to 4 | an adoption is recorded |
+
+- **`ends` passes** when every game ends by the rules of chess, with no
+  crash, illegal move or time loss by either side, and the wrapper's recount
+  agrees. Both arms carry `TmForm=1` and the `SET` lines. The corner that
+  spends most is `TmOptMult` 200, `TmFallAverage` 1500, `TmFallMost` 3000,
+  `TmSettleTo` 2900, `TmChanges` 500, `TmBehind` 0 and `TmDeepen` 100; the
+  other is the opposite ends. A time loss at an end stops for research on
+  that range.
+- **`tune-smoke` passes** on zero faults, the reader's verdict at its
+  checkpoint, no arm clamped at a bound on any iteration, and resolved engine
+  options equal to the run file's.
+- **`wire`, the live proofs** (an absurd value must move the numbers):
+  - *the gate's path:* 30 pairs, arm A the seeds with `TmOptMult` 50, arm B
+    the seeds. Arm A's time on own moves 1–20 must be under 0.75 of arm B's,
+    from the PGN's clocks (§13.7 read 0.579).
+  - *the tune's path:* a 20-iteration smoke tune from a temporary surface
+    file in which `TmOptMult` is a `SET` line at 50. Its time on own moves
+    1–20 must be under 0.75 of `tune-smoke`'s.
+  - If no census tool gives time by own move number from a PGN, that read is
+    added with its test.
+- **Guard 1, the tune to the gate.** It proceeds only when the last recorded
+  read's verdict is `STOP_QUIET`, `STOP_CEILING` or `STOP_MAINTAINER`, the
+  wrapper exited 0, `theta-<k>.txt` exists for that read's checkpoint, and it
+  holds exactly the seven names, each a whole number inside its range. It
+  halts on `STOP_RAIL`, `FAULT`, a paused or interrupted run, a missing or
+  partial theta, or a value outside a range. It writes theta's SHA-256 into
+  the gate's manifest before the first game.
+- **Guard 2, the gate onward.** Read from the run's durable result, never
+  from an exit code alone. H1, or the cap without a decision: `ADOPT theta`,
+  and the queue ends. H0: `gate-seeds` runs. A crash, illegal move or time
+  loss by arm A, an infrastructure fault, or an unfinished run: halt (§13.9
+  item 5).
+- **Guard 3, the seeds' gate.** H1 or the cap: `ADOPT seeds`. H0: `RETURN TO
+  RESEARCH`. Faults as guard 2.
+- The queue writes one line, `queue-verdict.txt`: the step it ended at and
+  why.
+- **The guards are tested on synthetic results before any unattended run**
+  (`tools/diag/test_run_d1_fit.py`), from fixture directories shaped as the
+  runner writes them, with no engine:
+  - the tune: a quiet stop, a ceiling stop and the maintainer's stop
+    (proceed); a rail, a fault, a pause, a theta short of a name, a theta
+    past a range (halt);
+  - the gate, both signs: H1 with a positive estimate and H0 with a negative
+    one; the cap with an estimate of each sign (both adopt, as §13.9 says); a
+    time loss by arm A; a killed run's lone crash record; an unfinished
+    directory;
+  - arm A's options, built from a theta fixture, are exactly `TmForm=1`, the
+    two `SET` values and the seven; arm B's are empty;
+  - **planted faults, each caught:** H0 read as an adoption; the cap read as
+    H0; the arms exchanged; a `SET` line dropped from arm A; the gate started
+    after a rail; `gate-seeds` started after H1.
+
+*Registration,* before the first game of each (the ledger, by
+`agents/records.md`): the tune, and the gate with its seeds' leg.
+- The tune's entry names the surface file and the generated files with their
+  hashes, the binary, 15 slots, 30 games, overlap 1, the ceiling, `r_end`,
+  the checkpoints, the estimator, the seed, and this section's prediction.
+- The gate's entry is written before the queue starts and so before theta
+  exists. It freezes the bracket, the cap, the seed, the binary, the book and
+  the arms' rule; theta's hash is the launcher's line in the manifest. This
+  is the one place §13.9's "with its hashes" is met by the launcher, and an
+  unattended queue is why.
+
+*The hand-over.* One command, in the maintainer's console:
+`.venv/Scripts/python.exe tools/run_d1_fit.py --run queue`.
+- **Windows Update is paused first, for seven days:** the tune may run 31
+  hours, and a restart after active hours kills a run.
+- No other pinned harness runs meanwhile, Rarog's included.
+- A file named `STOP` in the tune's directory stops it at its next
+  checkpoint, and the queue gates that checkpoint's theta.
+- The three smokes load the host for about 45 minutes. They are asked for
+  and run on an idle host before the hand-over.
+
+*Before the bake,* §13.8's analysis, with part 3's two readings. §13.9's
+"the ten defaults become theta" reads: theta's seven and the three held
+seeds, 144, 2165 and 496.
+
+**5. Prediction, frozen 2026-12-18.** Exposure: §13.15 to §13.17; D.0's smoke
+tune, on another surface; Rarog's card and its own prediction (+9 at
+`3+0.03`), with no result of its tune. No game of this tune, its smokes or
+its gate has been seen. §13.13 stands as frozen and is scored beside this.
+
+- **The read.** Quiet at 2,000 (0.80); stopped by 3,000 (0.93). A fault at a
+  checkpoint, from a time loss in a perturbed arm (0.05). A rail (0.01).
+  2,000 iterations take 10 to 11.5 hours (0.8).
+- **A full step from its seed at the stop:**
+
+  | `TmOptMult` | `TmChanges` | `TmDeepen` | `TmFallMost` | `TmFallAverage` | `TmSettleTo` | `TmBehind` |
+  |---:|---:|---:|---:|---:|---:|---:|
+  | 0.30 | 0.20 | 0.20 | 0.15 | 0.12 | 0.10 | 0.05 |
+
+  None moves a full step (0.30); exactly one (0.40); two or more (0.30).
+- **`TmOptMult` lands at 114,** 80% interval [104, 124]; above 110 (0.65); a
+  full step up (0.25), down (0.05). `TmChanges`, if it moves, moves down
+  (0.6): Basilisk's root changes its move more often than the donor's.
+- **Near a bound** (a centre within one perturbation of it at the stop): none
+  (0.94). The likeliest is `TmBehind` at 100 (0.04).
+- **The whole run's z** passes 2.68 for some coordinate (0.30), most likely
+  `TmOptMult`. `TmFallAverage`'s points back to 511 past the line (0.04).
+- **Theta over the seeds: +1.5 Elo,** 80% interval [−1.5, +5]; nothing
+  measurable (0.4).
+- **The gate,** given a theta: adopts (0.93), as H1 before the cap (0.90) or
+  at the cap (0.03); H0 (0.07). Its estimate at the stop **+6 Elo**, 80%
+  interval [−3, +15]. The queue ends with theta adopted and no hand (0.87),
+  or with the seeds adopted after an H0 (0.03).
+- **Most likely failure:** the movement is the tune's own walk, no whole-run
+  z reaching 2 (0.4), and the values are Basilisk's by that walk alone.
+  Next: a time loss stops the tune at its first checkpoint with no theta.
+- **Falsifiers:** H0 at the gate; `TmFallAverage` back toward 511 past the
+  line; a time loss at a range's end in `ends`.
+
+**What could measure this section's inferences.** The pace: the tune's own
+rate. The first search's part of `TmFallMost`, and the base spent after
+twenty moves: `clock_census.py` on the gate's games. The three unproven
+coordinates: the tune's z, or a pinned replay in one wave.
+
+**READY_FOR_IMPLEMENTATION.** Next: part 4, built and dry-run, then the
+smokes, then the hand-over.

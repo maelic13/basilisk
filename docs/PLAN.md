@@ -648,7 +648,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| D.1 | READY_FOR_IMPLEMENTATION | R2 | Stockfish master's clock whole, behind `TmForm`, default off; unfitted it read +5.7 [−2.9, +14.4] over the head's (BAS-S73). Its constants are fitted (maintainer 2026-12-15; `analysis/d1_clock_research_2026-12-14.md` §13): a conversion from recordings, one self-play tune over ten constants, a not-worse gate, then the head's clock is deleted. The four literals are opened and the recorder is built (packet §13.14). Step 1 is settled by amendment 3 (§13.16), after its first read stopped by its own check (§13.15): the falling factor's seeds become `TmFallAverage` 301, `TmFallScore` 144 and `TmFallBase` 2165, and the settled pair stays. §13.7 is read (§13.17): L 110, seven coordinates act, three held at their seeds. Next: §13.11, the tune's shape on colosseum-cli 0.6.0 |
+| D.1 | READY_FOR_IMPLEMENTATION | R2 | Stockfish master's clock whole, behind `TmForm`, default off; unfitted it read +5.7 [−2.9, +14.4] over the head's (BAS-S73). Its constants are fitted (maintainer 2026-12-15; `analysis/d1_clock_research_2026-12-14.md` §13): a conversion from recordings, one self-play tune over ten constants, a not-worse gate, then the head's clock is deleted. The four literals are opened and the recorder is built (packet §13.14). Step 1 is settled by amendment 3 (§13.16), after its first read stopped by its own check (§13.15): the falling factor's seeds become `TmFallAverage` 301, `TmFallScore` 144 and `TmFallBase` 2165, and the settled pair stays. §13.7 is read (§13.17): L 110, seven coordinates act, three held at their seeds. §13.11 is settled by amendment 4 (§13.18): rule 7c's shape on 0.6.0's overlapped `spsa`, the seven coordinates with `TmBehind` ending at 100, then the frozen gate in one queue. Next: build §13.18's surface, run file and launcher, then its smokes |
 | D.2 | RESEARCH | R2 | Not started |
 | D.3 | RESEARCH | R2 | Not started |
 | D.4.1 | RESEARCH | R3 | Added 2026-12-16 (maintainer). Not started. Zero games and no engine code, so the maintainer may start it out of its order |
@@ -794,6 +794,30 @@ leaf's tag. Later phases carry only a class until they open.
     `TmSettleTo`, `TmChanges` and `TmBehind` act only across the waves,
     the second of which ran 6% faster, so they are unproven, not dead.
     Next: §13.11.
+  - **The tune is specified** (2026-12-18; packet §13.18, amendment 4), zero
+    games. Ready for implementation; no engine source changes before the
+    bake, and the tune's binary is the replays'.
+    - *The runner:* colosseum-cli 0.6.0's overlapped `spsa` is the faster
+      one §13.1 waited for: 5,767 games an hour in D.0's smoke against
+      4,886 on 0.5.0, 1.18 times.
+    - *The shape:* rule 7c's, unchanged. Ceiling 6,000, 30 games an
+      iteration on 15 slots, first read at 2,000 (60,000 games, about 10.4
+      hours). A live read runs on by the rule (maintainer 2026-12-18).
+    - *The surface:* the seven at their seeds and ranges, with `TmBehind`
+      ending at 100, where the cut cannot pass the whole optimum. The three
+      unproven coordinates stay. `TmOptMult` alone carries the level, and
+      every budget constant is named fixed with its reason.
+    - *The start is not measured in games* (maintainer 2026-12-18).
+    - *Specified, not built:* the surface file and its generator, which
+      fails unless every clock option is on the surface or named fixed; the
+      `[−10, 0]` run file; `run_d1_fit.py` with three smokes and one queue
+      (the tune, the gate, the seeds' gate after an H0), its guards tested
+      on synthetic results of both signs.
+    - *Found beside it, both in the specification:* `colosseum.ps1` does
+      not check an SPRT's resolved bounds, and `test_spsa_surface.py`'s
+      test of the clock table has failed since §13.4 added four lines.
+    - Next: build the specification, then its smokes on an idle host, then
+      the hand-over.
   - **Overridden for this fit** (maintainer 2026-12-15): PROCESS's SPSA
     item 1 (the gain expected, about +2 Elo, is inside any gate's dead zone;
     the purpose is that the values are Basilisk's); BAS-R02's retry
