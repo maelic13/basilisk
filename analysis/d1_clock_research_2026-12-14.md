@@ -1599,7 +1599,7 @@ enforces, with nothing lifted.
 | | |
 |---|---|
 | Iterations | ceiling 6,000; first read at 2,000, then every 1,000 |
-| Games | 30 an iteration, 15 slots, overlap 1 (the runner's default) |
+| Games | 30 an iteration, 15 slots, overlap automatic, which resolves to 1 |
 | Perturbation | twice the generator's step where the seed has the room; c at iteration k is c0 × k^−0.102 |
 | Gain | a at iteration k is a0 / (600 + k)^0.601, with a/c² 0.00155 at 6,000 (`r_end`) |
 | Read | at each checkpoint, the last 1,000 iterations, by `spsa_read.py` |
@@ -1610,6 +1610,11 @@ enforces, with nothing lifted.
 - **Theta is never** a centre between checkpoints, a choice among
   checkpoints, a subset of coordinates, or a run extended after its stop
   (§13.8). A rail or a fault stops the tune with no theta.
+- **The overlap is the runner's automatic one.** The launcher passes no
+  `-Overlap`, and the wrapper then requires the resolved value to be the
+  smallest that keeps the slots full. For 30 games on 15 slots that is 1. A
+  larger one would add no pace, since the slots are already full, and would
+  put each iteration's arms one more update behind the centres.
 - **Why this schedule and not one declared for 2,000.** Held at 2,000 it
   carries a convergence of 0.92 (`schedule.txt`, by
   `analysis/b56_spsa_method_2026-11-12.md` §5's measure), 1.20 at 3,000 and
@@ -1874,7 +1879,8 @@ extended or replaced; an interrupted one resumes by the same command.
 *Registration,* before the first game of each (the ledger, by
 `agents/records.md`): the tune, and the gate with its seeds' leg.
 - The tune's entry names the surface file and the generated files with their
-  hashes, the binary, 15 slots, 30 games, overlap 1, the ceiling, `r_end`,
+  hashes, the binary, 15 slots, 30 games, the overlap as the runner
+  resolved it (automatic, 1), the ceiling, `r_end`,
   the checkpoints, the estimator, the seed, and this section's prediction.
 - The gate's entry is written before the queue starts and so before theta
   exists. It freezes the bracket, the cap, the seed, the binary, the book and
