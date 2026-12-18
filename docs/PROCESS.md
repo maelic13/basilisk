@@ -477,7 +477,9 @@ Rarog's pool. Ratings measured before and after this rule are not comparable.
 B.11.5's HCE frontier field set it on every engine that has one (BAS-M18).
 
 `colosseum.ps1`'s brackets are its run files: `-Bracket default` is `[0,3]`,
-`removal` `[-5,0]`, `repair` `[-5,5]` and `wide` `[0,10]`. `-Mode match -Games
+`removal` `[-5,0]`, `repair` `[-5,5]`, `wide` `[0,10]` and `notworse`
+`[-10,0]`. The wrapper refuses an SPRT whose resolved bounds, α or β are not its
+bracket's, also under `-RunFile`. `-Mode match -Games
 N` is a measurement that decides nothing. `-OptionsA` and `-OptionsB` test a
 UCI option on one binary without a rebuild.
 

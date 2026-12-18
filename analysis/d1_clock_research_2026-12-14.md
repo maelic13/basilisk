@@ -1,6 +1,7 @@
 # D.1: the clock, audited and specified (2026-12-14)
 
-State: READY_FOR_IMPLEMENTATION since 2026-12-17: step 1 of the fit is settled by amendment 3
+State: IMPLEMENTED since 2026-12-18: §13.18's tooling is built and dry-run (§13.19),
+and its three smokes are owed. Step 1 of the fit is settled by amendment 3
 (§13.16), after its first read stopped by its own check (§13.15); §13.4 is built;
 the unfitted form is cleared (BAS-S73). §1 to §5 are the audit and the
 zero-game reads, §6 the direction, §7 to §11 the contract as it was handed
@@ -1943,3 +1944,65 @@ coordinates: the tune's z, or a pinned replay in one wave.
 
 **READY_FOR_IMPLEMENTATION.** Next: part 4, built and dry-run, then the
 smokes, then the hand-over.
+
+### 13.19 Amendment 4's tooling, record (2026-12-18)
+
+Implementation, zero games. Part 4 of §13.18 is built as specified, and no file
+under `src/` changed. Registered: BAS-S74 (the tune) and BAS-S75 (the gate with
+its seeds' leg).
+
+**Built.**
+- `tools/spsa_configs/d1_surface.txt` classes all 20 `Tm` options of the header.
+  `generate_spsa_surface.py --rule7c d1` writes the tune file and its run file,
+  and `--check` fails when either differs from a fresh render. The `c_end`
+  values are part 2's. For a smoke, `--surface` and `--output-dir` name another
+  file and place; the committed pair is written at the ceiling of 6,000 alone.
+- `spsa_colosseum.ps1 -RunFile`, with the resolved engine options held to the
+  file's list. `colosseum.ps1 -Bracket notworse`, and every SPRT's model,
+  bounds, α, β and cap held to its bracket.
+- `tools/run_d1_fit.py`, and its guards' tests in `tools/diag/test_run_d1_fit.py`.
+
+**Choices the specification left open.**
+- *The maintainer's stop.* §13.18 reads `STOP_MAINTAINER` as a recorded read's
+  verdict. The reader never records it: it keeps `CONTINUE` and writes that
+  checkpoint's theta, and only the wrapper's manifest names the stop. Guard 1
+  takes the pair, a `CONTINUE` with its theta beside it, as the wrapper itself
+  does when it refuses to go on. A `CONTINUE` with no theta is a pause, and halts.
+- *Theta's hash* enters the gate's manifest by a new `-ManifestNote` of
+  `colosseum.ps1`.
+- *The smokes' passes* carry the hash of the binary and the surface in their
+  directory's name, so no pass outlives either.
+- *`wire`'s gate leg* plays the gate's own path, an SPRT `[−10, 0]` with a cap of
+  30 pairs, and it needs `tune-smoke`'s games. `clock_census.py` already gives
+  time by own move on 0.6.0's games, so no read was added.
+- *Guard 2* also holds the played bounds, cap and both arms' options to the
+  registration, and recounts the PGN. Arm B's time losses halt it past 0.5% of
+  the games, the wrapper's own ceiling.
+- *Between two runs* the launcher waits up to 30 minutes for an idle host, so a
+  short load does not end a night's queue.
+- *`beside`* plays arm A and arm B against Stockfish 16 on the same openings, and
+  its 4T run at Hash 64, as §10 has it. Its ledger entry is owed after an
+  adoption.
+
+**Checks.**
+- `test_spsa_surface.py` 39 of 39. Its stale list of clock options was corrected
+  first, in its own commit. Each refusal of the generator is tested on a planted
+  fault.
+- `test_run_d1_fit.py`: 34 whole queues on synthetic run directories of both
+  signs, each ending at its stated verdict with its stated runs and arms, and 20
+  planted faults, the specification's six among them, each changing at least one.
+- The guard suite, 74 of 74: the five brackets, a run file of other bounds and
+  one of another α; the tune on its own run file, on one with an unknown option,
+  on one without `Threads`; the launcher on a run file that lost `TmForm=1`.
+- A copy of the tune wrapper that expected one `SET` line less refused the dry
+  run on the resolved options.
+- Every mode of the launcher was dry-run. The tune's dry run resolves to overlap
+  1 and the run file's five options. Both gates' arms resolve to arm A's ten
+  options over an arm B with none.
+
+**A side effect.** `run_a1134_tb_gate.ps1`, finished and closed in BAS-S39, names
+a `[−5, 5]` run file without its bracket. The bounds check would now refuse it.
+It is not run again, and it is left as it is.
+
+**Next:** the three smokes on an idle host, about 45 minutes, then the
+hand-over of the queue.

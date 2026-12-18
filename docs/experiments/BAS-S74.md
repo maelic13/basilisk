@@ -1,0 +1,95 @@
+# BAS-S74
+
+**BAS-S74 — D.1: the clock's tune, seven coordinates of the second clock in self-play, one run under rule 7c**
+
+- Date / owner / category: registered 2026-12-18, before any game of it or of
+  its smokes; maintainer-run; time management, parameter fit. It chooses values
+  and accepts nothing: BAS-S75 is its gate.
+- The argument, the shape and the surface are
+  `analysis/d1_clock_research_2026-12-14.md` §13.8 and §13.18; what is here is
+  what is frozen.
+- **Binary:** `tools/test_engines/basilisk-d1-fit-pext-tune-pgo.exe`, SHA-256
+  `9BBA3C8B00B4B07801DAE51BFA9E6D522662EAFAC6A4A3EE8A048719CA8551AB`, the clean
+  final-PGO PEXT Tune build of `fc81bba`, `bench 13` 3,175,461 at both forms.
+- Research question: which values of the second clock's level and shape does
+  Basilisk's own play prefer at `3+0.03`?
+- Hypothesis: the seeds are a conversion of the donor's (BAS-S73's form) and
+  lie within about a step of Basilisk's optimum.
+- Interacting mechanisms: the fail-high stop, the aspiration window's
+  re-searches, `searched_depth`, the reserve under `Move Overhead` (packet §7).
+- Competing hypotheses: the movement is the tune's own walk; or the level moves
+  because self-play rewards the side that spends more.
+- **Departures,** by the maintainer on 2026-12-15: PROCESS's SPSA item 1 (the
+  gain expected lies inside any gate's dead zone; the purpose is that the values
+  are Basilisk's) and item 6 (no match of theta against the seeds); BAS-R02's
+  retry condition; a tune against an external engine (TT-3). On 2026-12-18: the
+  start is not measured in games.
+
+#### CONDITIONS
+
+- **Surface:** `tools/spsa_configs/d1_surface.txt`, which classes every clock
+  option of the header: `TmOptMult` 110 in 50–200, `TmFallAverage` 301 in
+  0–1500, `TmFallMost` 1728 in 1000–3000, `TmSettleTo` 1879 in 900–2900,
+  `TmChanges` 223 in 50–500, `TmBehind` 90 in 0–100, `TmDeepen` 50 in 20–100.
+  Both arms hold `TmForm` 1, `TmFallScore` 144 and `TmFallBase` 2165; the other
+  ten options stay at their defaults.
+- **Files,** SHA-256 of their text with LF line ends, as git holds it:
+
+  | File | SHA-256 |
+  |---|---|
+  | `tools/spsa_configs/d1_surface.txt` | `5711F66E1358C831E7847EC6FCF42D92EADB9427401E8DA41166EAF1A640C472` |
+  | `tools/spsa_configs/colosseum/d1.rule7c.tune.toml` | `B7886D63994109C54C06A9C4B2E1EB84B170391B21A2A023561658E17BFEE478` |
+  | `tools/spsa_configs/colosseum/d1.run.toml` | `CBBC27FB0812543FC3313EF322B730C5A783F6A7BA96DE3891E0B81456A116C9` |
+
+- **Shape,** rule 7c's: a ceiling of 6,000 iterations, 30 games an iteration on
+  15 slots, `r_end` 0.00155, the perturbation twice a step where the seed has the
+  room (`TmBehind` 1.67 steps), overlap the runner's automatic one, which the
+  dry run resolved to 1. Read at 2,000 iterations and every 1,000 after it, over
+  the last 1,000, by `tools/spsa_read.py`.
+- **Estimator:** the checkpoint's rounded centres, all seven, at the stop.
+- `3+0.03`, margin 20 ms, 1T, Hash 64, `UHO_Lichess_4852_v1.epd` in random order,
+  paired, no adjudication, tablebases off, seed `40110`, colosseum-cli 0.6.0
+  (`colosseum.pin.json`), run directory `tools/results/d1-tune`. Idle host, no
+  other pinned harness, Windows Update paused for seven days.
+- Launcher: `.venv/Scripts/python.exe tools/run_d1_fit.py --run queue`, which
+  plays BAS-S75 behind it. It refuses the tune until its three smokes passed on
+  this binary and this surface:
+  - `ends`: each coordinate at each end of its range against the seeds, 30
+    games each (seeds `40120` to `40133`), and two corners, 100 games each
+    (`40134`, `40135`). No fault and no time loss by either side.
+  - `tune-smoke`: 60 iterations (seed `40113`). No fault, no arm clamped.
+  - `wire`: `TmOptMult` 50 through the gate's path (30 pairs, seed `40114`) and
+    through the tune's (20 iterations, seed `40115`) must spend under 0.75 of the
+    time on own moves 1 to 20.
+- About 10.4 hours to the first read, 5.2 for each 1,000 iterations after it.
+
+#### PRE-REGISTERED PREDICTION — frozen 2026-12-18, before any game
+
+Packet §13.18 part 5, with its exposure. §13.13's stands and is scored beside it.
+
+- Quiet at 2,000 (0.80); stopped by 3,000 (0.93). A fault at a checkpoint (0.05).
+  A rail (0.01). 2,000 iterations take 10 to 11.5 hours (0.8).
+- A full step from its seed at the stop: `TmOptMult` 0.30, `TmChanges` 0.20,
+  `TmDeepen` 0.20, `TmFallMost` 0.15, `TmFallAverage` 0.12, `TmSettleTo` 0.10,
+  `TmBehind` 0.05. None (0.30), exactly one (0.40), two or more (0.30).
+- `TmOptMult` lands at 114, 80% interval [104, 124]. No centre within a
+  perturbation of a bound (0.94).
+- The whole run's z passes 2.68 for some coordinate (0.30).
+- Theta over the seeds +1.5 Elo, 80% interval [−1.5, +5].
+- Most likely failure: no whole-run z reaches 2 (0.4), and the movement is a walk.
+- Falsifiers: `TmFallAverage` back toward 511 past the line; a time loss at a
+  range's end in `ends`.
+
+#### Registered rule
+
+- **Quiet, the ceiling, or the maintainer's `STOP` file at a checkpoint:** theta
+  is that checkpoint's centres, whole, and goes to BAS-S75.
+- **Live:** the next 1,000 iterations, to the ceiling.
+- **A rail or a fault:** no theta. The tune stops, and the queue with it.
+- Theta is never a centre between checkpoints, a choice among checkpoints, a
+  subset of coordinates or a run extended after its stop.
+- Nothing changes after a game is seen.
+
+#### RESULT — append after exposure
+
+#### PREDICTION CALIBRATION — preserve the original prediction above
