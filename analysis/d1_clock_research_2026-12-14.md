@@ -1,7 +1,7 @@
 # D.1: the clock, audited and specified (2026-12-14)
 
-State: IMPLEMENTED since 2026-12-18: §13.18's tooling is built and dry-run (§13.19),
-and its three smokes are owed. Step 1 of the fit is settled by amendment 3
+State: LOCAL_QUALIFIED since 2026-12-18: §13.18's tooling is built (§13.19) and its
+three smokes passed (BAS-S74); the queue is owed. Step 1 of the fit is settled by amendment 3
 (§13.16), after its first read stopped by its own check (§13.15); §13.4 is built;
 the unfitted form is cleared (BAS-S73). §1 to §5 are the audit and the
 zero-game reads, §6 the direction, §7 to §11 the contract as it was handed
@@ -2004,5 +2004,6 @@ its seeds' leg).
 a `[−5, 5]` run file without its bracket. The bounds check would now refuse it.
 It is not run again, and it is left as it is.
 
-**Next:** the three smokes on an idle host, about 45 minutes, then the
-hand-over of the queue.
+**The smokes passed** the same day, maintainer-run; BAS-S74 holds them.
+
+**Next:** the queue, `tools/run_d1_fit.py --run queue`.

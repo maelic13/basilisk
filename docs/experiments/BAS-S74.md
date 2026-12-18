@@ -90,6 +90,28 @@ Packet §13.18 part 5, with its exposure. §13.13's stands and is scored beside 
   subset of coordinates or a run extended after its stop.
 - Nothing changes after a game is seen.
 
+#### THE SMOKES — 2026-12-18, before the tune's first game
+
+Maintainer-run, idle host (busy 0.8% to 6.6% at each start),
+`tools/results/d1-fit/smoke-0c0b5f52`. All three pass, and each was read again
+from its durable files. They are instrument reads, change nothing above and
+accept nothing.
+
+- **`ends`:** 16 matches, 620 games, no fault and no time loss by either side;
+  every game ended by the rules and every recount agrees. §13.18's falsifier, a
+  time loss at a range's end, did not fire.
+- **`tune-smoke`:** 60 iterations, 1,800 games, no fault, no arm clamped, both
+  arms on the run file's five options, overlap 1; `games.pgn` `AF756791…`.
+  6,227 games an hour, which would put 60,000 games at 9.6 hours. The frozen
+  prediction of 10 to 11.5 hours stands as written.
+- **`wire`:** 0.696 of the time on own moves 1 to 20 through the gate's path and
+  0.641 through the tune's, against the limit of 0.75. `games.pgn` `BC70EF33…`
+  and `F4BD49D2…`.
+- **Seen beside them, deciding nothing.** Both corners lost to the seeds: the one
+  that spends most −63 ± 37 Elo at 1.41 times the time on own moves 1 to 20, the
+  one that spends least −119 ± 45 at 0.44 times. Seven coordinates move at once
+  there, so neither says which. The 30-game matches resolve about ±60 Elo.
+
 #### RESULT — append after exposure
 
 #### PREDICTION CALIBRATION — preserve the original prediction above

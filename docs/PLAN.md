@@ -648,7 +648,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| D.1 | IMPLEMENTED | R2 | Stockfish master's clock whole, behind `TmForm`, default off; unfitted it read +5.7 [−2.9, +14.4] over the head's (BAS-S73). Its constants are fitted (maintainer 2026-12-15; `analysis/d1_clock_research_2026-12-14.md` §13): a conversion from recordings, one self-play tune over ten constants, a not-worse gate, then the head's clock is deleted. The four literals are opened and the recorder is built (packet §13.14). Step 1 is settled by amendment 3 (§13.16), after its first read stopped by its own check (§13.15): the falling factor's seeds become `TmFallAverage` 301, `TmFallScore` 144 and `TmFallBase` 2165, and the settled pair stays. §13.7 is read (§13.17): L 110, seven coordinates act, three held at their seeds. §13.11 is settled by amendment 4 (§13.18): rule 7c's shape on 0.6.0's overlapped `spsa`, the seven coordinates with `TmBehind` ending at 100, then the frozen gate in one queue. Built and dry-run (§13.19), BAS-S74 and BAS-S75 registered. Next: the three smokes on an idle host, then the queue |
+| D.1 | LOCAL_QUALIFIED | R2 | Stockfish master's clock whole, behind `TmForm`, default off; unfitted it read +5.7 [−2.9, +14.4] over the head's (BAS-S73). Its constants are fitted (maintainer 2026-12-15; `analysis/d1_clock_research_2026-12-14.md` §13): a conversion from recordings, one self-play tune over ten constants, a not-worse gate, then the head's clock is deleted. The four literals are opened and the recorder is built (packet §13.14). Step 1 is settled by amendment 3 (§13.16), after its first read stopped by its own check (§13.15): the falling factor's seeds become `TmFallAverage` 301, `TmFallScore` 144 and `TmFallBase` 2165, and the settled pair stays. §13.7 is read (§13.17): L 110, seven coordinates act, three held at their seeds. §13.11 is settled by amendment 4 (§13.18): rule 7c's shape on 0.6.0's overlapped `spsa`, the seven coordinates with `TmBehind` ending at 100, then the frozen gate in one queue. Built and dry-run (§13.19), BAS-S74 and BAS-S75 registered, the three smokes passed. Next: the queue, the tune and then its gate, on an idle host |
 | D.2 | RESEARCH | R2 | Not started |
 | D.3 | RESEARCH | R2 | Not started |
 | D.4.1 | RESEARCH | R3 | Added 2026-12-16 (maintainer). Not started. Zero games and no engine code, so the maintainer may start it out of its order |
@@ -825,8 +825,11 @@ leaf's tag. Later phases carry only a class until they open.
       reads beside an adoption.
     - The queue's guards pass 34 synthetic outcomes of both signs and catch
       20 planted faults. Every launcher mode is dry-run.
-    - Next: the three smokes, about 45 minutes of an idle host, then the
-      queue's hand-over.
+    - The three smokes passed (2026-12-18, maintainer-run; BAS-S74): no
+      fault in 620 games at the ranges' ends and 1,800 of a short tune, and
+      both paths proved live.
+    - Next: the queue, the maintainer's:
+      `.venv/Scripts/python.exe tools/run_d1_fit.py --run queue`.
   - **Overridden for this fit** (maintainer 2026-12-15): PROCESS's SPSA
     item 1 (the gain expected, about +2 Elo, is inside any gate's dead zone;
     the purpose is that the values are Basilisk's); BAS-R02's retry
