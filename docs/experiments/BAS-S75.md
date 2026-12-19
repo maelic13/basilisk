@@ -63,4 +63,43 @@ Packet §13.18 part 5.
 
 #### RESULT — append after exposure
 
+2026-12-19, maintainer-run in the queue, 09:14 to 09:27 (752 s), idle host at the
+start (1.1%), `tools/results/d1-gate`, `games.pgn` `9759C5EB…`, theta
+`A4529DAF…`: no fault, no time loss, the PGN recount agrees.
+
+- **H1 at 604 pairs, LLR +2.99: theta is adopted.** `queue-verdict.txt`: "ADOPT
+  theta: the tune STOP_QUIET at 2000; the gate H1, +13.8 Elo over 1208 games".
+  The seeds' leg is not owed.
+- **First-crossing estimate +13.8 ± 10.7 Elo** (nElo +25.2 ± 19.6): 339 wins, 578
+  draws, 291 losses, pentanomial [10, 120, 295, 170, 9]. The bracket asked
+  whether the clock harms, so this is no measurement of a gain.
+- **Both guards were derived again** from the durable files, with both arms'
+  options, and agree.
+
+The census, scores in internal units:
+
+| | Second clock, theta | The head's |
+|---|---:|---:|
+| ms a move | 66.7 | 70.7 |
+| Nodes a move | 127,873 | 137,890 |
+| Base clock spent after 20 and 40 moves | 0.760; 1.210 | 0.769; 1.276 |
+| Moves made under 0.5 s of clock | 25,849 (33%) | 34,635 (44%) |
+| Moves that took half the clock or more | 0 | 1,750 |
+| Decided at 300, not won | 16 of 365 | 26 of 324 |
+| A game's first move, ms; share of the time | 239; 5.6% | 124; 2.7% |
+
+The last three rows count all 1,240 games but for the first move's.
+
+- **It is not a gain from spending more:** the second clock used 6% less time a
+  move, as in BAS-S73.
+- **What the gain, if it is one, belongs to:** the second clock with its
+  converted seeds, not the tune, whose own read is +0.2 Elo.
+- **The trigger for the budget's growth did not fire** (§13.18 part 3):
+  `TmOptMult` moved 0.28 of a step, and 0.760 of the base is spent after twenty
+  moves, over its 0.74.
+
 #### PREDICTION CALIBRATION — preserve the original prediction above
+
+- Adopts, as H1 before the cap (0.90): hit.
+- +6 [−3, +15] at the stop: inside, high. §13.13's +7 [−2, +16]: inside, high.
+- The queue ended with theta adopted and no hand (0.87): hit.

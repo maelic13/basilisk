@@ -1,7 +1,7 @@
 # D.1: the clock, audited and specified (2026-12-14)
 
-State: LOCAL_QUALIFIED since 2026-12-18: §13.18's tooling is built (§13.19) and its
-three smokes passed (BAS-S74); the queue is owed. Step 1 of the fit is settled by amendment 3
+State: GAME_GATE since 2026-12-19: the tune stopped quiet (BAS-S74) and the gate
+adopted its theta (BAS-S75); §13.9's items 2 to 4 (BAS-M43) are owed, then the bake. Step 1 of the fit is settled by amendment 3
 (§13.16), after its first read stopped by its own check (§13.15); §13.4 is built;
 the unfitted form is cleared (BAS-S73). §1 to §5 are the audit and the
 zero-game reads, §6 the direction, §7 to §11 the contract as it was handed
@@ -2006,4 +2006,9 @@ It is not run again, and it is left as it is.
 
 **The smokes passed** the same day, maintainer-run; BAS-S74 holds them.
 
-**Next:** the queue, `tools/run_d1_fit.py --run queue`.
+**The queue ran** that night. BAS-S74 holds the tune, with §13.8's analysis of
+the constants, and BAS-S75 the gate, with §13.18 part 3's two readings. Theta is
+adopted: 113, 308, 1726, 1884, 204, 91 and 49 in §13.18's order.
+
+**Next:** §13.9's items 2 to 4, registered as BAS-M43:
+`tools/run_d1_fit.py --run beside`.

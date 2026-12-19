@@ -114,4 +114,41 @@ accept nothing.
 
 #### RESULT — append after exposure
 
+2026-12-18 to 19, maintainer-run, 23:39 to 09:14, idle host at the start (2.4%),
+`tools/results/d1-tune`, `games.pgn` `B07826EB…`: 60,000 games, no fault, no arm
+clamped.
+
+- **STOP_QUIET at 2,000, the first checkpoint.** Largest |z| 1.54 against 2.68;
+  Σz² − 7 of +0.8 against 7.5. No coordinate holds more than 3.0 Elo across its
+  perturbation.
+- **The tune's own read of its gain: +0.2 Elo** (null SD 1.1).
+- **Theta** (`theta-2000.txt`, SHA-256 `A4529DAF…`), in steps from the seed:
+
+  | Coordinate | Seed | Theta | Steps | z, last 1,000 | z, whole run |
+  |---|---:|---:|---:|---:|---:|
+  | `TmOptMult` | 110 | 113 | +0.28 | −1.18 | +0.46 |
+  | `TmFallAverage` | 301 | 308 | +0.08 | +0.85 | +0.24 |
+  | `TmFallMost` | 1728 | 1726 | −0.02 | −0.56 | −0.20 |
+  | `TmSettleTo` | 1879 | 1884 | +0.04 | −0.29 | +0.04 |
+  | `TmChanges` | 223 | 204 | −0.68 | −1.54 | −1.92 |
+  | `TmBehind` | 90 | 91 | +0.21 | +1.45 | +0.78 |
+  | `TmDeepen` | 50 | 49 | −0.19 | −0.87 | −0.59 |
+
+- **The fitted-constant analysis** (packet §13.8): no coordinate moved a full
+  step and none ended within a perturbation of a bound. `TmFallAverage` moved
+  0.08 of a step toward the donor's 511, which is no signal. No whole-run z
+  reaches 2, so by §13.18 part 3 every movement here is called a walk.
+- **What it says:** near the seeds the surface is flat, to about 3 Elo a
+  coordinate. The tune confirms the seeds. It did not improve them measurably.
+
 #### PREDICTION CALIBRATION — preserve the original prediction above
+
+- Quiet at 2,000 (0.80): hit. No fault, no rail: hit.
+- 10 to 11.5 hours (0.8): **missed,** 9.6 hours. The runner kept 6,258 games an
+  hour against the 5,767 the estimate took from a 60-iteration tune.
+- No coordinate moved a full step (0.30): it happened; one was the likelier.
+- `TmOptMult` at 114 [104, 124]: hit, 113. No centre near a bound: hit.
+- Some whole-run z past 2.68 (0.30): no; `TmChanges` is the largest at 1.92.
+- The most likely failure, a walk with no whole-run z at 2 (0.4): **it is what
+  happened.** Theta over the seeds reads +0.2, inside [−1.5, +5].
+- No falsifier fired.
