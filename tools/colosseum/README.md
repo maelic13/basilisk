@@ -8,7 +8,9 @@ The wrapper refuses a busy host, an unpinned runner, a missing or stale engine
 manifest, dirty or wrong-revision arms, compiler/flavor mismatches, unknown UCI
 options, adjudication, policy drift in the resolved configuration (fresh
 engine processes per game included), a run directory the runner would not
-resume, runner faults, and a PGN recount that disagrees with the runner. In a gauntlet a Basilisk build's fault voids the
+resume, runner faults, and a PGN recount that disagrees with the runner. An SPRT's
+resolved bounds, α and β must be those its `-Bracket` names, also when
+`-RunFile` names another file. In a gauntlet a Basilisk build's fault voids the
 run; a foreign opponent's faults are read up to 1% of its games. `-DryRun` exercises all preflight checks without
 playing. The runner is `colosseum-cli` 0.6.0 (`v0.6.0`, PLAN D.0), pinned by revision,
 SHA-256 and the full `--version` line in `colosseum.pin.json`;
@@ -21,6 +23,7 @@ SHA-256 and the full `--version` line in `colosseum.pin.json`;
 | `sprt-removal.toml` | Removal/simplification `[-5,0]` |
 | `sprt-repair.toml` | Unknown-sign repair `[-5,5]` |
 | `sprt-wide.toml` | Registered large prior `[0,10]` |
+| `sprt-notworse.toml` | Not worse `[-10,0]`: no harm of about 6 Elo or more, and no claim of a gain |
 | `match-fixed.toml` | Fixed measurement at `3+0.03` |
 | `match-fixed-ltc.toml` | Fixed measurement at `10+0.1` |
 | `match-fixed-long.toml` | Fixed measurement at `60+0.6` |

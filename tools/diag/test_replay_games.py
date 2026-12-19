@@ -137,6 +137,13 @@ class SearchRow(unittest.TestCase):
         row = replay_games.parse_row(self.LINES, 40.0)
         self.assertEqual((row["root_effort_hi"], row["root_effort_lo"], row["asp_windows"], row["fhstop_fired"]), (3, 5, 9, 1))
 
+    def test_the_second_clocks_factors_are_the_last_iterations(self):
+        line = "info string tm iter depth={} searched={} score=9 average=9 elapsed_ms=1.0 falling={} reduction=1.613 instability=1.077 effort=0.838 total_ms=9.5"
+        row = replay_games.parse_row([depth(1, "e2e4"), line.format(1, 1, 1.728), line.format(2, 2, 0.576), KV, TM], 1.0)
+        self.assertEqual(row["factors"], {"falling": 0.576, "reduction": 1.613, "instability": 1.077, "effort": 0.838})
+        self.assertEqual(row["optimum"], 75)
+        self.assertNotIn("factors", replay_games.parse_row([depth(1, "e2e4"), KV, TM], 1.0))
+
     def test_a_missing_counter_or_tm_line_stops_the_read(self):
         with self.assertRaisesRegex(SystemExit, "root_effort_lo"):
             replay_games.parse_row([depth(1, "e2e4"), KV.replace("root_effort_lo=5 ", ""), TM], 1.0)

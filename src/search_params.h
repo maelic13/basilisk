@@ -18,6 +18,7 @@
 // The lines are grouped into tables by owner:
 //
 //   BASILISK_ROOT_PARAMS            the driver's: aspiration and time management;
+//   BASILISK_CLOCK_PARAMS           the driver's clock;
 //   BASILISK_CORE_KERNEL_PARAMS     the node kernel's;
 //   BASILISK_B3_PARAMS, _B4_PARAMS, _B5_PARAMS  Clusters 2, 3 and 4's.
 //
@@ -28,31 +29,36 @@
 
 // ---- The driver: aspiration window and time management ----------------------
 //
-// The time-management defaults are hand-tuned. An SPSA bake of the budget
-// multipliers was reverted after a 12,262-game validation read +0.88 +/- 4.03:
-// the manager was at its ceiling for the signals it had. tm_instability then
-// added the missing signal (+10.79 +/- 6.13, the largest single gain of the
-// 1.9 line): a decaying count of root best-move changes (halved per iteration,
-// +1 per flip, capped at 2) scales the soft-limit threshold by
-// 1 + changes * tm_instability / 100, so a thrashing root buys up to +70% time.
-// tm_opt_mult / tm_max_mult are budget multipliers x100; tm_stability is the
-// per-stable-iteration shrink x1000; the scoredrop pair extends on a falling
-// evaluation (threshold in evaluation units, ramp divisor); the effort quartet
-// scales by the best move's share of the iteration's nodes.
+// tm_opt_mult and tm_max_mult scale every move's optimum and maximum, in
+// percent; the rest of the clock's parameters follow in their own table.
 #define BASILISK_ROOT_PARAMS(X)                                          \
     /* Aspiration window */                                              \
     X(aspiration_delta,      AspirationDelta,       19,   10,    60)     \
     /* Time management */                                                \
-    X(tm_opt_mult,           TmOptMult,            100,   50,   200)     \
-    X(tm_max_mult,           TmMaxMult,            100,   50,   200)     \
-    X(tm_stability,          TmStability,           60,    0,   150)     \
-    X(tm_scoredrop_thr,      TmScoreDropThr,        30,    5,   120)     \
-    X(tm_scoredrop_div,      TmScoreDropDiv,       100,   30,   400)     \
-    X(tm_effort_hi,          TmEffortHi,            80,   50,    99)     \
-    X(tm_effort_lo,          TmEffortLo,            25,    1,    50)     \
-    X(tm_effort_hi_mult,     TmEffortHiMult,        80,   50,   100)     \
-    X(tm_effort_lo_mult,     TmEffortLoMult,       120,  100,   200)     \
-    X(tm_instability,        TmInstability,         35,    0,   100)
+    X(tm_opt_mult,           TmOptMult,            113,   50,   200)     \
+    X(tm_max_mult,           TmMaxMult,            100,   50,   200)
+
+// The clock (src/root_clock.h), in Stockfish's form. Its constants started from
+// Stockfish's, converted to Basilisk's scores on its own games, and were tuned
+// in self-play at 3+0.03 with tm_opt_mult. The two falling weights are the last
+// move's average and the score four iterations ago; tm_fall_base is where the
+// falling factor starts, in hundredths of a percent, and tm_fall_most its
+// ceiling in thousandths; tm_settle_from and tm_settle_to are the iterations,
+// in hundredths, over which a settled move goes from spending to saving;
+// tm_changes is hundredths a best-move change, tm_behind the percent of the
+// clocks' relative difference cut when behind (past 100 a small clock would cut
+// the whole optimum), tm_deepen the percent of the move's time past which the
+// next iteration is not deepened.
+#define BASILISK_CLOCK_PARAMS(X)                                         \
+    X(tm_fall_average,       TmFallAverage,        308,    0,  1500)     \
+    X(tm_fall_score,         TmFallScore,          144,    0,   800)     \
+    X(tm_fall_base,          TmFallBase,          2165, -4000,  5000)     \
+    X(tm_fall_most,          TmFallMost,          1726, 1000,  3000)     \
+    X(tm_settle_from,        TmSettleFrom,         496,    0,   800)     \
+    X(tm_settle_to,          TmSettleTo,          1884,  900,  2900)     \
+    X(tm_changes,            TmChanges,            204,   50,   500)     \
+    X(tm_behind,             TmBehind,              91,    0,   100)     \
+    X(tm_deepen,             TmDeepen,              49,   20,   100)
 
 // ---- The node kernel (Cluster 1, the selectivity core) ----------------------
 //
@@ -344,6 +350,7 @@ struct SearchParams {
 #endif
     BASILISK_KERNEL_PARAMS(BASILISK_KERNEL_PARAM_FIELD)
     BASILISK_ROOT_PARAMS(BASILISK_SEARCH_PARAM_FIELD)
+    BASILISK_CLOCK_PARAMS(BASILISK_SEARCH_PARAM_FIELD)
     BASILISK_KERNEL_SWITCHES(BASILISK_SEARCH_PARAM_FIELD)
     BASILISK_B3_PARAMS(BASILISK_KERNEL_PARAM_FIELD, BASILISK_KERNEL_PARAM_FIELD,
                        BASILISK_KERNEL_PARAM_FIELD)

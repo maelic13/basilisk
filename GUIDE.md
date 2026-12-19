@@ -36,7 +36,11 @@ not measured rankings.
 
 <!-- BEGIN GENERATED FROM docs/PLAN.md by `python tools/diag/check_roadmap.py --write-guide`; edit PLAN, not this block -->
 
-**Next step:** **D.1** `[R2]` Time management — Claude Opus
+**Next step:** **D.2** `[R2]` Lazy SMP quality — Claude Opus
+
+**Held `(ANY TIME)` steps**, done between steps when asked:
+
+- **D.5** `[V]` Speed reads on colosseum-cli (ANY TIME) — after its steps 23–25 — Claude Sonnet
 
 ### Phase A — Reset: documents, harness, instruments, baselines (EXTENDED)
 
@@ -66,7 +70,7 @@ eight-stage cluster shape), are in
 ### Phase D — Clock, threads, tablebases, evaluation forms
 
 - [x] **D.0** `[I1]` Colosseum CLI 0.6.0 adopted, fastchess removed
-- [ ] **D.1** `[R2]` Time management
+- [x] **D.1** `[R2]` Time management
 - [ ] **D.2** `[R2]` Lazy SMP quality
 - [ ] **D.3** `[R2]` Tablebase policy
 - [ ] **D.4** The hand-crafted field survey's evaluation forms
@@ -76,6 +80,7 @@ eight-stage cluster shape), are in
     - [ ] **D.4.4** `[I2]` The admitted forms behind one switch
     - [ ] **D.4.5** `[R2]` Independent review
     - [ ] **D.4.6** `[V]` The joint fit, the gate and the aim's meter
+- [ ] **D.5** `[V]` Speed reads on colosseum-cli (ANY TIME) — after its steps 23–25
 
 ### Phase E — Classical checkpoint and release
 

@@ -25,6 +25,21 @@ python tools/generate_spsa_surface.py --rule7c <surface> --ceiling 6000 `
   -Seed <seed> -Dir tools/results/<tune>
 ```
 
+The clock's surface carries its own run file, because its tune holds options off
+their defaults on both arms. `d1_surface.txt` names every clock option of the
+header once, as fitted, `SET` at a value or `FIXED`, and the generator refuses a
+file that leaves one out:
+
+```powershell
+python tools/generate_spsa_surface.py --rule7c d1 --ceiling 6000
+python tools/generate_spsa_surface.py --rule7c d1 --ceiling 6000 --check
+```
+
+It writes `colosseum/d1.rule7c.tune.toml` and `colosseum/d1.run.toml`; the tune
+names the second with `-RunFile`. That fit is finished and its result is in the
+header, so the generator now refuses its surface, as it should:
+`d1_clock_options.h` keeps the options as they were then, for the tests.
+
 The production shape is 15 slots × 30 games per iteration at `r_end` 0.00155,
 read at 2,000 iterations and every 1,000 after it by `tools/spsa_read.py`.
 The generated JSON holds the same surface; the finished

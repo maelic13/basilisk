@@ -112,6 +112,7 @@ struct SearchLimits {
     bool infinite  = false;
     bool clock     = false;   // a clock search even when every clock reads 0
     bool ponder    = false;
+    bool ponder_option = false;   // the GUI lets the engine think on the opponent's time
     int syzygy_probe_depth = 0; // 0 = disabled
     int syzygy_probe_limit = 0;
     bool syzygy_50_move_rule = true;

@@ -42,10 +42,14 @@
     prototype runner's --slot-per-logical-cpu, named by -CliPath and -PinPath;
     the pinned runner has no such option. A registered experiment only
     (BAS-S58).
+
+    -ManifestNote adds its lines to the manifest before the first game: what a
+    launcher fixed that no other line states, such as the hash of the vector an
+    arm's options came from.
 #>
 param(
     [ValidateSet('sprt', 'match', 'calibrate', 'gauntlet')][string]$Mode = 'sprt',
-    [ValidateSet('default', 'removal', 'repair', 'wide')][string]$Bracket = 'default',
+    [ValidateSet('default', 'removal', 'repair', 'wide', 'notworse')][string]$Bracket = 'default',
     [string]$EngineA = '',
     [string]$EngineB = '',
     [string]$NameA = 'New',
@@ -81,6 +85,7 @@ param(
     [double]$OpponentFaultRatePercent = 1.0,
     [string[]]$ExtraArgs = @(),
     [string]$RunFile = '',
+    [string[]]$ManifestNote = @(),
     [string]$Book = "$PSScriptRoot\books\UHO_Lichess_4852_v1.epd",
     [string]$CliPath = "$PSScriptRoot\bin\colosseum-cli.exe",
     [string]$PinPath = "$PSScriptRoot\colosseum\colosseum.pin.json",
@@ -163,6 +168,8 @@ $defaults = @{
     calibrate = Join-Path $PSScriptRoot 'colosseum\calibrate-null.toml'
     gauntlet = Join-Path $PSScriptRoot 'colosseum\gauntlet.toml'
 }
+# The bounds each bracket's name promises, in normalized Elo, whatever run file plays it.
+$brackets = @{ default = @(0, 3); removal = @(-5, 0); repair = @(-5, 5); wide = @(0, 10); notworse = @(-10, 0) }
 if (-not $RunFile) { $RunFile = $defaults[$Mode] }
 if (-not (Test-Path -LiteralPath $RunFile -PathType Leaf)) { throw "Run file not found: $RunFile" }
 $RunFile = (Resolve-Path -LiteralPath $RunFile).Path
@@ -461,6 +468,13 @@ if ([int]$resolved.master_seed -ne $Seed) { Add-Violation "seed is $($resolved.m
 if ($Mode -eq 'sprt') {
     if ("$($resolved.design.parameters.model)" -ne 'normalized') { Add-Violation 'SPRT model is not normalized' }
     if ([int]$resolved.design.max_pairs -ne $MaxPairs) { Add-Violation "cap is $($resolved.design.max_pairs), expected $MaxPairs" }
+    $wanted = [ordered]@{ elo0 = $brackets[$Bracket][0]; elo1 = $brackets[$Bracket][1]; alpha = 0.05; beta = 0.05 }
+    foreach ($bound in $wanted.Keys) {
+        $value = $resolved.design.parameters.$bound
+        if ($null -eq $value -or [Math]::Abs([double]$value - $wanted[$bound]) -gt 1e-9) {
+            Add-Violation "SPRT $bound is '$value', expected $($wanted[$bound]) for the bracket '$Bracket'"
+        }
+    }
 }
 if ($violations.Count) {
     foreach ($violation in $violations) { Write-Host "  POLICY: $violation" -ForegroundColor Red }
@@ -475,6 +489,9 @@ $lines.Add("mode:             $Mode")
 $lines.Add("run_file:         $RunFile")
 $lines.Add("run_file_sha256:  $(Get-HarnessSha256 $RunFile)")
 $lines.Add("run_directory:    $Dir")
+if ($Mode -eq 'sprt') {
+    $lines.Add("sprt:             $Bracket [$($brackets[$Bracket] -join ', ')] nElo, alpha 0.05, beta 0.05, cap $MaxPairs pairs")
+}
 for ($i = 0; $i -lt $engines.Count; $i++) {
     $arm = $engines[$i]; $manifest = $manifests[$arm.Label]
     $lines.Add("engine_$($arm.Label): $($arm.Path)")
@@ -516,6 +533,7 @@ $lines.Add("host_idle_waived: $($hostState.Waived)")
 $lines.Add("dry_run_json:     $dryPath")
 $lines.Add("dry_run_sha256:   $(Get-HarnessSha256 $dryPath)")
 $lines.Add("command:          $($cli.Path) $($commandArgs -join ' ')")
+foreach ($note in $ManifestNote) { $lines.Add($note) }
 $lines.Add("started_utc:      $((Get-Date).ToUniversalTime().ToString('u'))")
 $lines | Set-Content -LiteralPath $manifestPath -Encoding utf8
 

@@ -13,6 +13,13 @@ has two steps of room inside its range, and otherwise the largest from one to
 two steps that the room allows; a coordinate with under one step of room keeps
 one step and is named. Seeds are the values the head runs, its lines'
 defaults. Without --output it prints the room report only.
+
+--rule7c d1 --ceiling N reads the clock's surface file, where every clock option
+of the header is on the surface, set or fixed, exactly once, and writes the tune
+file and its run file into --output-dir (default: the committed pair, for a
+ceiling of 6,000 only). --surface names another file of the same form, for a
+smoke. With --check it writes nothing and fails when either file differs from a
+fresh render.
 """
 
 from __future__ import annotations
@@ -20,6 +27,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import pathlib
 import re
 import sys
@@ -105,10 +113,12 @@ CORE_TABLE = "#define BASILISK_CORE_KERNEL_PARAMS("
 B3_TABLE = "#define BASILISK_B3_PARAMS("
 B4_TABLE = "#define BASILISK_B4_PARAMS("
 B5_TABLE = "#define BASILISK_B5_PARAMS("
+# The clock: fitted on a surface of its own (d1), so on no other.
+CLOCK_TABLE = "#define BASILISK_CLOCK_PARAMS("
 # Every line's default is the value in force: B.8.2 folded the clusters'
 # refits and B.6.7's joint fit into the lines, so each surface starts from
 # what the engine runs.
-TABLES = (CORE_TABLE, B3_TABLE, B4_TABLE, B5_TABLE)
+TABLES = (CORE_TABLE, B3_TABLE, B4_TABLE, B5_TABLE, CLOCK_TABLE)
 
 
 def split_tables(text: str) -> dict[str, list[str]]:
@@ -315,9 +325,10 @@ option = ["Hash=64", "Threads=1"]
     return outputs
 
 
-RULE7C_SURFACES = ("head", "core", "b3", "b4", "b5", "b67", "c6", "c85")
+RULE7C_SURFACES = ("head", "core", "b3", "b4", "b5", "b67", "c6", "c85", "d1")
 # The source a surface other than the search header's is read from.
-RULE7C_SOURCES = {"c6": "src/eval_structure.h", "c85": "tools/spsa_configs/c85_surface.txt"}
+RULE7C_SOURCES = {"c6": "src/eval_structure.h", "c85": "tools/spsa_configs/c85_surface.txt",
+                  "d1": "tools/spsa_configs/d1_surface.txt"}
 
 # B.6.7's surface (BAS-S61): a chosen subset of the head's X lines and of the
 # kernel's literals (src/kernel_literals.h), one name a line in
@@ -490,6 +501,100 @@ def c85_parameters(header_text: str, literal_text: str, structure_text: str, par
     return chosen
 
 
+# The clock's fit surface. Its file classes every option of the header whose
+# name begins "Tm": fitted, SET at a value on both arms, or FIXED at the default.
+D1_SURFACE = ROOT / "tools" / "spsa_configs" / "d1_surface.txt"
+D1_CEILING = 6_000
+D1_TUNE_NAME = "d1.rule7c.tune.toml"
+D1_RUN_NAME = "d1.run.toml"
+SPSA_POLICY = ROOT / "tools" / "colosseum" / "spsa-tune.toml"
+CLOCK_OPTION_RE = re.compile(
+    r"^\s*[A-Z]+\(\s*[a-z][a-z0-9_]*\s*,\s*(Tm[A-Za-z0-9]*)\s*,"
+    r"\s*(-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)\s*\)", re.M)
+
+
+def clock_options(header_text: str) -> dict[str, tuple[int, int, int]]:
+    """Every clock option of the header, of any kind: its default and range."""
+    options = {}
+    for name, *values in CLOCK_OPTION_RE.findall(header_text):
+        if name in options:
+            raise ValueError(f"{name}: the header has it twice")
+        options[name] = tuple(map(int, values))
+    if not options:
+        raise ValueError("the header has no clock option")
+    return options
+
+
+def d1_parameters(header_text: str, surface_text: str) -> tuple[list[tuple[str, int, int, int]], list[tuple[str, int]]]:
+    """The clock's surface and its SET values, in the file's order; a file that
+    does not class every clock option of the header exactly once is refused."""
+    header = clock_options(header_text)
+    chosen: list[tuple[str, int, int, int]] = []
+    held: list[tuple[str, int]] = []
+    seen: set[str] = set()
+    for raw in surface_text.splitlines():
+        fields = raw.split("#", 1)[0].split()
+        if not fields:
+            continue
+        kind = fields.pop(0) if fields[0] in ("SET", "FIXED") else "FIT"
+        if not fields:
+            raise ValueError(f"{raw.strip()}: no option is named")
+        name, values = fields[0], fields[1:]
+        if name not in header:
+            raise ValueError(f"{name}: unknown, not a clock option of the header")
+        if name in seen:
+            raise ValueError(f"{name}: listed twice")
+        seen.add(name)
+        default, low, high = header[name]
+        if len(values) != {"FIT": 3, "SET": 1, "FIXED": 0}[kind]:
+            raise ValueError(f"{name}: a surface line is a name, a seed and a range, "
+                             "a SET line a name and a value, and a FIXED line a name alone")
+        numbers = [int(v) for v in values]
+        if kind == "FIT":
+            seed, minimum, maximum = numbers
+            if not (low <= minimum < maximum <= high):
+                raise ValueError(f"{name}: [{minimum}, {maximum}] is not a range inside the header's [{low}, {high}]")
+            if not minimum <= seed <= maximum:
+                raise ValueError(f"{name}: seed {seed} outside [{minimum}, {maximum}]")
+            chosen.append((name, seed, minimum, maximum))
+        elif kind == "SET":
+            if not low <= numbers[0] <= high:
+                raise ValueError(f"{name}: SET value {numbers[0]} outside the header's [{low}, {high}]")
+            if numbers[0] == default:
+                raise ValueError(f"{name}: SET value {numbers[0]} is the header's default; the line is FIXED")
+            held.append((name, numbers[0]))
+    if missing := [name for name in header if name not in seen]:
+        raise ValueError(f"unclassified clock options, neither on the surface nor SET nor FIXED: {', '.join(missing)}")
+    if not chosen:
+        raise ValueError("the surface is empty")
+    return chosen, held
+
+
+def render_d1(header_text: str, surface_text: str, ceiling: int,
+              directory: pathlib.Path) -> tuple[dict[pathlib.Path, str], list[str], int]:
+    """The tune file and the run file for `directory`, the room report and the
+    surface's size."""
+    parameters, held = d1_parameters(header_text, surface_text)
+    tune, report = render_rule7c(parameters, ceiling, "d1")
+    try:
+        policy = pathlib.Path(os.path.relpath(SPSA_POLICY, directory)).as_posix()
+    except ValueError:  # another drive has no relative path
+        policy = SPSA_POLICY.as_posix()
+    options = ", ".join(f'"{option}"' for option in
+                        ["Hash=64", "Threads=1", *(f"{name}={value}" for name, value in held)])
+    run = "\n".join([
+        f"# Generated by tools/generate_spsa_surface.py --rule7c from {RULE7C_SOURCES['d1']}.",
+        "# Supply the engine, horizon, seed and evidence directory through the wrapper.",
+        "",
+        f'extend = "{policy}"',
+        "",
+        "[options]",
+        f'tune = "{D1_TUNE_NAME}"',
+        f"option = [{options}]",
+    ]) + "\n"
+    return {directory / D1_TUNE_NAME: tune, directory / D1_RUN_NAME: run}, report, len(parameters)
+
+
 def head_parameters(text: str, surface: str = "head") -> list[tuple[str, int, int, int]]:
     """A surface's X lines at the seeds the head runs, its lines' defaults.
     "head" is the core, B3, B4 and B5 tables."""
@@ -569,6 +674,43 @@ def render_all(text: str, iterations: int) -> dict[pathlib.Path, str]:
     return outputs
 
 
+def print_room(surface: str, size: int, report: list[str]) -> None:
+    under = sum("under one step" in line for line in report)
+    print(f"{surface}: {size} coordinates; {len(report)} lack two steps of room, {under} of them under one step")
+    for line in report:
+        print(f"  {line}")
+
+
+def main_d1(args: argparse.Namespace) -> int:
+    directory = (args.output_dir or COLOSSEUM).resolve()
+    surface = args.surface or D1_SURFACE
+    if directory == COLOSSEUM.resolve() and (args.ceiling != D1_CEILING or surface.resolve() != D1_SURFACE.resolve()):
+        print(f"the committed pair is {D1_SURFACE.name} at a ceiling of {D1_CEILING}; another needs --output-dir",
+              file=sys.stderr)
+        return 2
+    try:
+        outputs, report, size = render_d1(HEADER.read_text(encoding="utf-8"), surface.read_text(encoding="utf-8"),
+                                          args.ceiling, directory)
+    except (ValueError, OSError) as error:
+        print(error, file=sys.stderr)
+        return 2
+    if args.check:
+        stale = [path for path, wanted in outputs.items()
+                 if not path.is_file() or path.read_text(encoding="utf-8").replace("\r\n", "\n") != wanted]
+        for path in stale:
+            print(f"stale or missing: {path}", file=sys.stderr)
+        if stale:
+            return 1
+        print(f"{len(outputs)} generated files current ({size} coordinates)")
+        return 0
+    print_room("d1", size, report)
+    directory.mkdir(parents=True, exist_ok=True)
+    for path, content in outputs.items():
+        path.write_text(content, encoding="utf-8", newline="")
+        print(f"wrote {path}")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--iterations", type=int, default=DEFAULT_ITERATIONS)
@@ -577,9 +719,19 @@ def main() -> int:
                         help="write a rule 7c tune file for one run (see the module docstring)")
     parser.add_argument("--ceiling", type=int, default=0, help="rule 7c: the run's registered ceiling in iterations")
     parser.add_argument("--output", type=pathlib.Path, default=None, help="rule 7c: the tune file to write")
+    parser.add_argument("--output-dir", type=pathlib.Path, default=None,
+                        help="rule 7c, d1: the directory for the tune file and its run file")
+    parser.add_argument("--surface", type=pathlib.Path, default=None,
+                        help="rule 7c, d1: another surface file of the same form, for a smoke")
     args = parser.parse_args()
     if args.iterations < 1:
         parser.error("--iterations must be positive")
+    if args.rule7c == "d1":
+        if args.ceiling < 1 or args.output:
+            parser.error("--rule7c d1 needs a positive --ceiling, and --output-dir in place of --output")
+        return main_d1(args)
+    if args.output_dir or args.surface:
+        parser.error("--output-dir and --surface belong to --rule7c d1")
     if args.rule7c:
         if args.check or args.ceiling < 1:
             parser.error("--rule7c needs a positive --ceiling and is not a --check")
@@ -603,11 +755,7 @@ def main() -> int:
             print(error, file=sys.stderr)
             return 2
         tune, report = render_rule7c(parameters, args.ceiling, args.rule7c)
-        under = sum("under one step" in line for line in report)
-        print(f"{args.rule7c}: {len(parameters)} coordinates; {len(report)} lack two steps of room, "
-              f"{under} of them under one step")
-        for line in report:
-            print(f"  {line}")
+        print_room(args.rule7c, len(parameters), report)
         if args.output:
             args.output.write_text(tune, encoding="utf-8", newline="")
             print(f"wrote {args.output}")

@@ -58,6 +58,20 @@ stages (maintainer decision 2026-09-28: Rarog's targets):
        C.3.6's refit it is −28.4 (BAS-M31), and +33.2 when both engines
        search the same nodes a move. With the evaluation frozen (C.9) it is
        −15.6 head to head (BAS-M36) and 2.5 in the field (BAS-M37).
+   - **First place is read against two engines** (maintainer, 2026-12-19):
+     Rarog's strongest build of the day and Stockfish 16 HCE, head to head.
+     BAS-M44 reads the other nine of the field beaten, each with its
+     interval above zero: Sirius, Stockfish 11, Berserk 4.7.0, Weiss,
+     Houdini 6.03, Ethereal 14.40, Komodo 14.1, Lynx and Clockwork. One
+     returns only with a newer hand-crafted version shown to stand near
+     the first three.
+     - Where it stands: Rarog leads 1.12.0 by 20.0 ± 9.6 in 2,000 games
+       (RAR-M99), and 1.12.0 reads 11.3 [+0.9, +22.4] above Stockfish 16
+       HCE in the field (BAS-M44). Neither is settled for the head, which
+       has D.1's clock.
+     - A claim needs both matches at `3+0.03` and `10+0.1`, and at four
+       threads, and one match against the last classical Stockfish master
+       (E.1).
 2. **NNUE stage.** Train networks on Basilisk's own data only, then reach the
    **CCRL top 100**, and later the top 50.
 
@@ -648,7 +662,6 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| D.1 | RESEARCH | R2 | Next: opens Phase D |
 | D.2 | RESEARCH | R2 | Not started |
 | D.3 | RESEARCH | R2 | Not started |
 | D.4.1 | RESEARCH | R3 | Added 2026-12-16 (maintainer). Not started. Zero games and no engine code, so the maintainer may start it out of its order |
@@ -657,6 +670,7 @@ leaf's tag. Later phases carry only a class until they open.
 | D.4.4 | RESEARCH | I2 | Opens only on a cluster D.4.3 admits |
 | D.4.5 | RESEARCH | R2 | Opens on D.4.4's build |
 | D.4.6 | RESEARCH | V | Opens on D.4.5's acceptance |
+| D.5 | RESEARCH | V | Added 2026-12-17 (maintainer). Waits for colosseum-cli's steps 23 to 25, probably 0.7.0; the current reads stay until then |
 
 ## Phase D — Clock, threads, tablebases, evaluation forms
 
@@ -688,7 +702,8 @@ leaf's tag. Later phases carry only a class until they open.
     host sampler for step 23; `ponder_match.py`, because the runner neither
     faults a bestmove sent while pondering nor counts how often an instant
     reply was offered (requests P1 and P2 to the CLI); profiling and the
-    wall-clock trials, outside its scope.
+    wall-clock trials, outside its scope. D.5 moves the speed and host
+    reads once the runner ships those steps.
   - **For D.1:** 0.6.0 sends the book's move counters, and the clock reads
     the game ply from them, so clock and spending figures read on 0.5.0's
     games are not comparable with 0.6.0's; D.1's tune and gate run on 0.6.0.
@@ -721,11 +736,161 @@ leaf's tag. Later phases carry only a class until they open.
 
     Basilisk kept to the 8,000-node budget, at most 7,999 nodes on any move.
     Evidence: `tools/results/d0/`, local.
-- [ ] **D.1** `[R2]` Time management
-  From C.10.1 (2026-12-13): the engine prints the win-rate scale, so the
-  score limits of `replay_read.py`, `pgn_time_census.py` and `won_battery.py`
-  (300, 800, 1,500) no longer mean what they did in B.5 and B.16. Set them
-  anew before a read compares with those.
+- [x] **D.1** `[R2]` Time management
+  Contract written 2026-12-14 (`analysis/d1_clock_research_2026-12-14.md`:
+  the audit, then §8 to §11 for the implementation, its checks and games).
+  - **The direction** (maintainer, 2026-12-14): one candidate, the clock of
+    Stockfish's master at `84eda064`, whole, under Basilisk's guards.
+    Stockfish 16's budget is not a source.
+  - **Built 2026-12-14** behind `TmForm`, off by default; `bench 13` is the
+    same at both forms. A replay of 60 stored games set its level at the
+    donor's own and changed the fail-high stop under it (packet §12,
+    amendment 1).
+  - **The unfitted form is cleared** (BAS-S73, 2026-12-14): +5.7 [−2.9,
+    +14.4] Elo over the head's clock in 2,000 games, with 6% less time a
+    move. The wall-clock re-read is still owed.
+  - **The fit is decided** (maintainer 2026-12-15; packet §13, amendment
+    2). It replaces the packet's §10 from its step 2 on:
+    - four literals opened, ten constants on the surface, the level among
+      them;
+    - two factors re-seeded first from recordings of Stockfish 19 and of
+      Basilisk playing themselves (about 15 minutes, no strength games);
+    - one tune in self-play at `3+0.03`, about a night. It is run on the
+      next colosseum-cli, whose `spsa` mode is to be faster; its shape and
+      launchers are written after that runner is adopted (packet §13.11);
+    - the gate asks "not worse": SPRT `[−10, 0]` nElo, cap 6,000 pairs,
+      against the head's clock. Beside it: both clocks against Stockfish 16
+      HCE, 2,000 games at `10+0.1`, and the two safety runs;
+    - then the bake, and the head's clock with `TmForm` and its eight
+      parameters is deleted in its own commit.
+  - **Prepared in part** (2026-12-17; packet §13.14): the four literals are
+    opened at bench 3,175,461 and the recorder `clock_signals.py` is built
+    and smoked. Its four recordings and §13.7's replays wait for an idle
+    host. Rarog's fit of the same clock (RAR-R51, RAR-R52) was read beside
+    it; §13.14 lists what carries over, two items of it for §13.11.
+  - **Step 1 stopped, back to research** (2026-12-17; packet §13.15). The
+    four recordings ran clean (540 games, no time loss). The stand-in for
+    the last move's average agreed with Basilisk's printed factor on 89.8%,
+    under the frozen 90%, so no seed moves. Rule F's `c` reads 0.52 to 0.62
+    at every pairing; rule S's verdict reverses at one control. §13.15 lists
+    four options for the amendment.
+  - **Step 1 settled** (2026-12-17; packet §13.16, amendment 3), zero
+    games, on the same four recordings. Both rules are read with both
+    engines at one control, and Basilisk's drop is taken from the factor
+    it printed, not from a stand-in. Frozen before it was computed; no
+    stop fired.
+    - Seeds: `TmFallAverage` 301, `TmFallScore` 144, `TmFallBase` 2165,
+      about two steps each. `TmSettleFrom` and `TmSettleTo` stay: at one
+      control the engines do not differ.
+    - The gain is firm: `c` 0.59 [0.53, 0.65], and 0.63 at `10+0.1`. The
+      base is not: two readings of it are 1.8 steps apart, against a
+      line of 2, and the seed is their mean.
+    - The 90% line was the wrong check, and it did not fire falsely: the
+      stand-in mis-places Basilisk's own onset by two steps of the base.
+    - Next: §13.7's two replays on an idle host (the level is owed, since
+      a seed moved), then §13.11.
+  - **Step 2 prepared** (2026-12-17; packet §13.17): the replays use the
+    Tune build of `fc81bba` (9bba3c8b…), and `clock_replay.py` reads L and
+    what acts.
+  - **Step 2 read: L is 110** (2026-12-17; packet §13.17). The new seeds
+    spend 0.901 of the cleared vector's time on own moves 1–20 at
+    `TmOptMult` 100, 1.027 at 115 and 1.092 at 130; no stop. Step 3's 23
+    runs do not fit the host at once: the dry run's engines ran at 1.03 to
+    1.60 Mnps, with both seed runs among the slowest, which would make
+    every coordinate act by depth. It ran instead as two waves, each run
+    pinned to its own core (maintainer).
+  - **Step 3 read** (2026-12-17; packet §13.17). Both checks held. Seven
+    coordinates act and stay on the surface: `TmOptMult` (seed 110),
+    `TmFallAverage`, `TmFallMost`, `TmSettleTo`, `TmChanges`, `TmBehind`
+    and `TmDeepen`. `TmFallScore` 144, `TmFallBase` 2165 and
+    `TmSettleFrom` 496 act at neither end and leave it at their seeds.
+    `TmSettleTo`, `TmChanges` and `TmBehind` act only across the waves,
+    the second of which ran 6% faster, so they are unproven, not dead.
+    Next: §13.11.
+  - **The tune is specified** (2026-12-18; packet §13.18, amendment 4), zero
+    games. Ready for implementation; no engine source changes before the
+    bake, and the tune's binary is the replays'.
+    - *The runner:* colosseum-cli 0.6.0's overlapped `spsa` is the faster
+      one §13.1 waited for: 5,767 games an hour in D.0's smoke against
+      4,886 on 0.5.0, 1.18 times.
+    - *The shape:* rule 7c's, unchanged. Ceiling 6,000, 30 games an
+      iteration on 15 slots, first read at 2,000 (60,000 games, about 10.4
+      hours). A live read runs on by the rule (maintainer 2026-12-18).
+    - *The surface:* the seven at their seeds and ranges, with `TmBehind`
+      ending at 100, where the cut cannot pass the whole optimum. The three
+      unproven coordinates stay. `TmOptMult` alone carries the level, and
+      every budget constant is named fixed with its reason.
+    - *The start is not measured in games* (maintainer 2026-12-18).
+    - *Specified:* the surface file and its generator, which
+      fails unless every clock option is on the surface or named fixed; the
+      `[−10, 0]` run file; `run_d1_fit.py` with three smokes and one queue
+      (the tune, the gate, the seeds' gate after an H0), its guards tested
+      on synthetic results of both signs.
+    - *Found beside it, both in the specification:* `colosseum.ps1` does
+      not check an SPRT's resolved bounds, and `test_spsa_surface.py`'s
+      test of the clock table has failed since §13.4 added four lines.
+  - **The tune's tooling is built** (2026-12-18; packet §13.19), zero games,
+    no file under `src/` changed. BAS-S74 (the tune) and BAS-S75 (its gate)
+    are registered.
+    - `d1_surface.txt` classes all 20 clock options; the tune wrapper takes
+      `-RunFile`; `colosseum.ps1` has `-Bracket notworse` and checks every
+      SPRT's bounds; `run_d1_fit.py` holds the smokes, the queue and the
+      reads beside an adoption.
+    - The queue's guards pass 34 synthetic outcomes of both signs and catch
+      20 planted faults. Every launcher mode is dry-run.
+    - The three smokes passed (2026-12-18, maintainer-run; BAS-S74): no
+      fault in 620 games at the ranges' ends and 1,800 of a short tune, and
+      both paths proved live.
+  - **The tune and the gate are read** (2026-12-19; BAS-S74, BAS-S75): theta
+    is adopted by its rule.
+    - The tune stopped quiet at 2,000 iterations. Its own gain read is +0.2
+      Elo (null SD 1.1), and no coordinate moved a full step: it confirms
+      the converted seeds.
+    - The gate took H1 at 1,208 games, first-crossing +13.8 ± 10.7 Elo, with
+      no fault and 6% less time a move. It shows no harm, not a gain.
+    - The runs beside the adoption are cut to one (maintainer 2026-12-19;
+      BAS-M43, amendment 1): 2,000 games at `10+0.1`, which can only hold
+      the adoption. Those against Stockfish 16, at 4T and at `40/10` are
+      dropped, so this leaf's 4T check is D.2's, whose games play this clock.
+    - Added the same day (maintainer; amendment 2): 1,000 games at `40/1`,
+      read for time losses alone, since the clock had played no
+      `movestogo` game.
+    - **Both are read** (2026-12-19; BAS-M43) and nothing holds the
+      adoption: +12.2 ± 7.9 Elo at `10+0.1`, no fault, 1% less time a move;
+      no time loss at `40/1`. At `10+0.1` the second clock takes half its
+      clock on 4.4% of moves, the head's on 1.3%; at `3+0.03` it never did.
+  - **The clock is the default and the head's is removed** (2026-12-19; packet
+    §13.20): `TmForm` and eight settings are gone, `bench 13` is unchanged.
+    Compared from stored games with Rarog's port of the same clock, theirs
+    fitted spends 4 to 5% more of the base over the first twenty moves.
+    Rarog gained by spending earlier at `3+0.03` and not at `10+0.1`, so it
+    gives no reason to move this one.
+  - **The wall-clock re-read passes** (BAS-R14): the slowest trial costs
+    1.76 ms against a reserve of 20, and every median is under 1 ms at one
+    thread and at four.
+  - **Closed 2026-12-19.** The clock is the donor's whole, so the only test
+    inside an iteration stays the maximum and the fail-high stop (A-47). At
+    `3+0.03` no move took half its clock; at `10+0.1` 4.4% did, as in
+    Rarog's port. The four-thread check is D.2's.
+  - **Overridden for this fit** (maintainer 2026-12-15): PROCESS's SPSA
+    item 1 (the gain expected, about +2 Elo, is inside any gate's dead zone;
+    the purpose is that the values are Basilisk's); BAS-R02's retry
+    condition (it read the head's clock, which is not fitted again); and the
+    tune against an external engine asked for below (TT-3), which costs at
+    least four times the games and has no runner. Stockfish 16 checks the
+    result instead.
+  - **The donor's fail-high pair is H.3's** (maintainer 2026-12-15), not
+    this leaf's.
+  - **Score limits settled.** 1.12.0 prints the win-rate scale. The readers
+    turn it back to internal units by the position's material
+    (`tools/diag/score_unit.py`), so 300, 800 and 1,500 mean what they did
+    in B.5 and B.16. `won_battery.py` draws only from its registered PGN,
+    which is in internal units.
+  - **The census is read** (BAS-M41): 27.8% of the time past the optimum,
+    1.8% of moves at three times it, and 0.71 of the base clock spent in
+    twenty moves against Stockfish 16's 0.81.
+  - **The loss read is withdrawn** unrun (BAS-M42, maintainer 2026-12-14): it
+    was to order two candidates, and there is one.
   From C.4.1 (2026-11-28; `analysis/c511_residual_2026-11-27.md` §11.4;
   BAS-M31), a candidate with its own read here: against Stockfish 16
   HCE at `3+0.03` the head spends 43% of its thinking time at phase
@@ -737,10 +902,10 @@ leaf's tag. Later phases carry only a class until they open.
   instability extension, helper handling) audited against Stockfish's shape
   and against Manta's ADR-0065 checklist; SPRT `[0,3]` at STC, a `10+0.1`
   direction check and a 4T zero-forfeit run (archived 9.7).
-  The fail-high depth reduction (`B5FailHighReduce`, B.6.6 row 17) is
-  this leaf's. Its switch leaves in B.8.2 and is rebuilt here from
-  `55e3010` (`search_worker.cpp:608`; `analysis/b82_switch_inventory_2026-11-14.md`
-  §3).
+  The fail-high depth reduction (`B5FailHighReduce`, B.6.6 row 17) was
+  this leaf's and is H.3's since 2026-12-15. Its switch left in B.8.2 and
+  is rebuilt there from `55e3010` (`search_worker.cpp:608`;
+  `analysis/b82_switch_inventory_2026-11-14.md` §3).
   Stockfish's shape: optimum and maximum from clock and increment, with the
   total scaled by falling eval, best-move stability, best-move instability
   across threads and best-move node effort.
@@ -814,7 +979,8 @@ leaf's tag. Later phases carry only a class until they open.
   `analysis/triumviratus_review_2026-11-03.md`; IDs are its items):
   - Instruments, built in B.16 and read here first: the loss analysis by
     cell (B.16.3, TT-1; `tools/diag/loss_by_cell.py`, BAS-M14's method)
-    says which clock situations lose games. It is run here, first, on the
+    says which clock situations lose games. Withdrawn unrun, 2026-12-14
+    (BAS-M42). It was to be run here, first, on the
     clock- and node-annotated games of C.9's pool gauntlet, the play of
     this leaf's entry head against stronger engines (nothing after the
     freeze changes a move or the speed);
@@ -885,8 +1051,9 @@ leaf's tag. Later phases carry only a class until they open.
     moves against 0.75) cost far more than a null horizon read suggested.
   - **The pieces a partial port misses** are the ones Rarog's hybrid
     lacked: Stockfish's per-control scale, its cut when behind on the
-    clock, and `increaseDepth`. The audit above ticks them beside the
-    factors.
+    clock, and `increaseDepth`. The audit ticks them beside the factors.
+    The cut is not in `sf_19`: Stockfish added it later, and it is in
+    `84eda064`, this leaf's donor (packet §1).
   - **A zero-game census before the arms:** the share of time spent past
     the optimum and the share of moves at three times the optimum or more,
     on the entry head's games. Rarog's hybrid read 30% and 6.1%, past D.1's
@@ -924,6 +1091,8 @@ leaf's tag. Later phases carry only a class until they open.
     lever closes the gap to Stockfish 16 HCE. This candidate is one of
     three unpriced ones, with C.6's fit in games and C.8's.
 - [ ] **D.2** `[R2]` Lazy SMP quality
+  From D.1 (2026-12-19; BAS-M43, amendment 1): the new clock's 4T
+  zero-forfeit check is this leaf's, read on its first 4T games.
   Self-relative scaling before any design: each engine against itself at
   4T against 1T, and against twice its time at 1T, so that four threads
   are priced in the engine's own doublings. Stockfish 18's and Reckless's
@@ -1175,6 +1344,44 @@ leaf's tag. Later phases carry only a class until they open.
       both arms. Then BAS-M36's recipe against Stockfish 16 HCE, the
       aim's meter, which accepts nothing. The maintainer runs the games.
 
+- [ ] **D.5** `[V]` Speed reads on colosseum-cli (ANY TIME) — after its steps 23–25
+  Added 2026-12-17 (maintainer). The reads D.0 kept outside the runner move
+  onto it once it can serve them all, probably with 0.7.0. Until then they
+  stay as they are, and every speed read in between uses the current
+  method.
+  - **Waits for** these steps of the runner's plan:
+    - step 24, more than two NPS arms;
+    - step 25, a read on a loaded host with process CPU time;
+    - step 23, busy cores per engine.
+
+    Step 26, raised priority, is not needed (maintainer).
+  - **Moves:**
+    - **The pooled NPS read** (`nps_read.ps1`, `nps_pool.ps1`,
+      `diag/nps_read.py`) moves onto `colosseum-cli nps`: pooled builds,
+      the bench positions, a fixed node count. Its gain, no-regression and
+      extend decision is kept over the runner's JSON, as `spsa_read.py`
+      keeps its verdict over `spsa read`.
+    - **The loaded cohort read** (`cohort_read.py`) moves onto step 25.
+    - **The host sampler** and `smp_read.py placement` move onto step 23.
+    - **The three-engine rates** move onto step 24.
+  - **Qualifies** by reading both methods on the same pools:
+    - a null read, one pool on both arms, inside its intervals;
+    - on the next real speed read, the runner's ratio and verdict against
+      `bench`'s, inside the reads' intervals.
+
+    Where they disagree, the bench read stays and the difference goes to
+    the runner's maintainer as a request with its numbers. The first
+    suspect is the runner's timing from outside the engine (the command to
+    `bestmove`). The reads wait for an idle PC the maintainer grants.
+  - **Adopts** the colosseum-cli release that carries those steps, with
+    D.0's checks: the two digests, the guard suite, a dry run of every mode
+    and the live smokes.
+  - **Not in it:** the ponder referee (`ponder_match.py`), which waits on
+    the runner's requests P1 and P2.
+  - **Closes** when the moved reads pass their tests and that
+    qualification, and the tools they replace are removed with a HISTORY
+    note.
+
 ## Phase E — Classical checkpoint and release
 
 - [ ] **E.1** `[V]` Attribution checkpoint
@@ -1189,13 +1396,19 @@ leaf's tag. Later phases carry only a class until they open.
     the search probes on its own (A.8.14, A.13.4, D.3's policy) and CCRL's
     testers use tables; conversion and threefold counts beside it (BAS-S39's
     game 4965).
-  - The aim's meter in the field (2026-12-16, the survey's F8;
-    `analysis/hce_survey_placement_2026-12-16.md` §5): Weiss, Lynx,
-    Clockwork and Sirius, built in `D:\chess\engines` and seeded in
-    Colosseum, join BAS-M18's field before the head's read. First a
-    `3+0.03` smoke of each for time losses and faults (Lynx's runtime,
-    Clockwork's fixed 50 ms reserve), then a gauntlet against the field's
-    fixed ratings that rates the four, then the head's field read.
+  - The aim's meter (§1, maintainer 2026-12-19): the head against Rarog's
+    strongest build and against Stockfish 16 HCE, head to head, at
+    `3+0.03`, `10+0.1` and four threads, its sizes set at the registration.
+    It replaces the field read of 2026-12-16 (the survey's F8), whose four
+    added engines BAS-M44 has rated and read beaten, without a fault or a
+    time loss.
+  - One match against the last classical Stockfish master (maintainer
+    2026-12-19): tag `SF_classical`, `9587eeeb`, which has played in no
+    field as an engine. The head plays it once, 2,000 games at `3+0.03`,
+    1T (about ±9.6), registered with the meter above. Its interval above
+    zero, the engine is beaten and leaves; otherwise it joins the two of
+    §1. It is built locally first, by the recipe of the Stockfish 16 HCE
+    file, its evaluation checked to be the classical one.
 - [ ] **E.2** `[V]` Classical target gate
   Target gate: the pool measurement of section 1 at 1T and 4T. Met, or not met
   with the measured shortfall per engine recorded. The 4T arm is
@@ -1787,6 +2000,19 @@ already repairing or a form it must choose anyway, and says so.
   - A guard against saving time on an unconfirmed score jump, a graded
     surprise, more time when the PV trades into another bucket, a time
     share by phase (TT-10).
+  From D.1 (2026-12-15, maintainer; `analysis/d1_clock_research_2026-12-14.md`
+  §13.10):
+  - The donor's fail-high pair: no stop on a fail high past the optimum,
+    and each re-search a ply shallower, against Basilisk's stop and
+    full-depth re-search. Against it: WAC 137 to 119 (BAS-D17) and −10.9 ±
+    9.4 (BAS-S53). For it: the re-search after a fail high is 30.6% of the
+    nodes under the fitted clock's form, and BAS-S53's retry condition,
+    `increaseDepth`, is met. Read on the network head, or sooner if a
+    gate's census shows the fail-high stop ending more than 15% of
+    searches.
+  - A tune against an external engine in colosseum-cli, if D.1's run
+    against Stockfish 16 disagrees with its self-play gate by more than its
+    interval (packet §13.11).
 - [ ] **H.4** `[R2]` Throughput at an identical tree on the network head
   Added 2026-11-11 (Rarog's H.4; `analysis/rarog_import_2026-11-11.md`).
   B.8.5 and C.4.2 profile the classical engine, and F.5 covers the

@@ -11,10 +11,10 @@ order, one position a game and stratum, judged by the mover's own reported score
      one, any material
   six  the packet's six won endings, in this file
 
-These limits are in the unit the PGN's engine printed, and were set on internal
-units. Basilisk's builds after 2026-12-13 print the win-rate scale, where +100 wins
-half the games (`src/win_rate.h`): on their games 1,500 asks for about 3,400 units
-at material 17 or less. Draw E and W from such games only with limits set anew.
+These limits are in Basilisk's internal units. `positions` takes only the
+registered PGN, whose engines printed them, so the strata hold for every later
+build. A PGN of a build after 2026-12-13, which prints the win-rate scale, would
+need its scores turned back first (`score_unit.py`).
 
 A fresh process a search, Threads 1, Hash 64, `TM_Debug` on, options by `--option`:
 the packet's conditions and the review's, so the clock read is of the search that

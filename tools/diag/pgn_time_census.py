@@ -18,13 +18,14 @@ number counts as unparsed and is in no band; the clock still falls by its time.
 A game with a side on a fixed time a move, nodes or depth has no clock to halve
 and is refused.
 
-The limits are in the unit each engine printed. Basilisk's builds up to 2026-12-13
-printed internal units; later ones print the win-rate scale, where +100 wins half
-the games (`src/win_rate.h`), and 300 there is a larger advantage: about 415 units
-at material 58. Never compare bands across the two.
+The limits are in Basilisk's internal units, which its builds up to 2026-12-13
+printed. Later builds print the win-rate scale (`src/win_rate.h`): name each such
+engine with `--win-rate`, and its scores are turned back by the position's material
+before any limit is applied, so the bands compare with the earlier reads. Any other
+engine's scores are taken in its own unit.
 
 Usage:
-  python tools/diag/pgn_time_census.py games.pgn [--out census.json]
+  python tools/diag/pgn_time_census.py games.pgn [--win-rate ENGINE ...] [--out census.json]
 """
 
 from __future__ import annotations
@@ -41,6 +42,8 @@ import chess.pgn
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from replay_games import disagreements, game_control, trace_clocks
+from score_unit import SOURCE, WinRateScale
+from wdl_fit import material_count
 
 THRESHOLDS = (300, 800, 1500)
 BANDS = ("won", "even", "lost")
@@ -59,8 +62,10 @@ def blank() -> dict:
             "unparsed_scores": 0}
 
 
-def census(handle) -> dict:
-    """The report of every game the handle holds."""
+def census(handle, scales: dict[str, WinRateScale] | None = None) -> dict:
+    """The report of every game the handle holds; `scales` names the engines
+    whose printed scores are on the win-rate scale."""
+    scales = scales or {}
     stats: dict[str, dict] = collections.defaultdict(blank)
     games = 0
     disagreeing: list[dict] = []
@@ -93,6 +98,8 @@ def census(handle) -> dict:
                 except ValueError:
                     score = None
                     s["unparsed_scores"] += 1
+                if score is not None and names[side] in scales:
+                    score = scales[names[side]].internal(score, material_count(board))
                 if score is not None:
                     b = band(score)
                     s["moves"][b] += 1
@@ -114,7 +121,10 @@ def census(handle) -> dict:
                 s["decided"][threshold] += 1
                 s["unconverted"][threshold] += p < 1.0
                 s["unconverted_draw"][threshold] += p == 0.5
-    report: dict = {"games": games, "clock_disagreements": disagreeing, "engines": {}}
+    if absent := sorted(set(scales) - set(stats)):
+        raise ValueError(f"no game of {', '.join(absent)}")
+    report: dict = {"games": games, "win_rate_engines": sorted(scales), "clock_disagreements": disagreeing,
+                    "engines": {}}
     for name, s in sorted(stats.items()):
         report["engines"][name] = {
             "games": s["games"], "wins": s["wins"], "draws": s["draws"], "losses": s["losses"],
@@ -146,10 +156,19 @@ def print_report(report: dict) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("pgn", type=pathlib.Path)
+    parser.add_argument("--win-rate", action="append", default=[], metavar="ENGINE",
+                        help="an engine that printed the win-rate scale (Basilisk 1.12.0 on), by its PGN name")
+    parser.add_argument("--win-rate-source", type=pathlib.Path, default=SOURCE,
+                        help="the src/win_rate.cpp those engines were built from")
     parser.add_argument("--out", type=pathlib.Path)
     args = parser.parse_args()
-    with args.pgn.open(encoding="utf-8", errors="replace") as handle:
-        report = census(handle)
+    scales = {name: WinRateScale(args.win_rate_source) for name in args.win_rate}
+    try:
+        with args.pgn.open(encoding="utf-8", errors="replace") as handle:
+            report = census(handle, scales)
+    except ValueError as error:
+        print(error, file=sys.stderr)
+        return 2
     report["pgn"] = str(args.pgn)
     print_report(report)
     if args.out:

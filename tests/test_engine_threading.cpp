@@ -18,6 +18,7 @@
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <future>
 #include <iostream>
 #include <memory>
@@ -861,20 +862,28 @@ void test_tablebase_extension_start_rule() {
 
 // A won ending whose score keeps rising: past the optimum, a fail-high on the
 // move the last iteration chose ends the search instead of re-searching to the
-// hard maximum (15.7 s here; the optimum is 2.3 s). Only an optimised build
-// searches fast enough for the clock this test sets.
+// hard maximum. The bound is a share of that maximum, as the engine prints it,
+// so that it holds for any budget. Only an optimised build searches fast enough
+// for the clock this test sets.
 void test_won_ending_does_not_sink_the_clock() {
     begin_section("engine clock: a rising won ending is played well before the maximum");
 #ifdef NDEBUG
     EngineSession session;
+    session.set_option("name TM_Debug value true");
     session.position("fen 7r/5R2/8/2k1PB2/8/4K3/8/8 w - - 0 86");
     session.sync();
     const auto start = std::chrono::steady_clock::now();
     session.go("wtime 30000 btime 30000 winc 300 binc 300");
     EXPECT(session.wait_for_bestmoves(1, 20000));
     const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
-    std::fprintf(stderr, "  rec1 at 30000+300 took %.2f s\n", seconds);
-    EXPECT(seconds < 8.0);
+    // The budget's line can follow `bestmove`.
+    EXPECT(session.wait_for_fragment(" hard_ms=", 2000));
+    const std::string out = session.output();
+    const auto at = out.find(" hard_ms=");
+    const double maximum = at == std::string::npos ? 0.0 : std::strtod(out.c_str() + at + 9, nullptr) / 1000.0;
+    std::fprintf(stderr, "  rec1 at 30000+300 took %.2f s of at most %.2f\n", seconds, maximum);
+    EXPECT(maximum > 10.0);
+    EXPECT(seconds < 0.75 * maximum);
     // The move must keep the win: of the 28 legal moves only f7f8 and f5h3
     // throw it away (6-man Syzygy WDL; f7d7 and e5e6 are both wins). Which
     // winning move a search prefers is not this test's contract.

@@ -77,6 +77,7 @@ SearchLimits Engine::build_limits() const {
     limits.overhead  = parameters_.move_overhead;
     limits.multipv   = parameters_.multipv;
     limits.ponder    = parameters_.ponder;
+    limits.ponder_option = parameters_.ponder_enabled;
     limits.root_moves = parameters_.search_moves;
     limits.syzygy_probe_depth = Syzygy::enabled() ? parameters_.syzygy_probe_depth : 0;
     limits.syzygy_probe_limit = Syzygy::enabled() ? parameters_.syzygy_probe_limit : 0;

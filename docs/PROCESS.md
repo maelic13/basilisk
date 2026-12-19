@@ -253,7 +253,8 @@ Donors (maintainer decision 2026-09-28; PLAN rule 1 points here):
 - **Modern Stockfish**, pinned by B.0 (2026-10-06) at the `sf_19` release tag
   `edb0d9db` (2026-09-05), for search, TT, histories, move ordering, time
   management, threads and the later NNUE runtime. A later revision enters
-  only through a new dated pin recorded in the search programme packet.
+  only through a new dated pin recorded in the search programme packet. The
+  clock has one: master at `84eda064` (2026-12-13; maintainer 2026-12-14).
 - **Classical Stockfish** for the evaluation: `9587eeeb`'s classical
   evaluation is the reference of the whole rebuild (maintainer decision
   2026-11-25, PLAN C.3) and the deficit oracle (`oracle/hybrid`).
@@ -476,7 +477,9 @@ Rarog's pool. Ratings measured before and after this rule are not comparable.
 B.11.5's HCE frontier field set it on every engine that has one (BAS-M18).
 
 `colosseum.ps1`'s brackets are its run files: `-Bracket default` is `[0,3]`,
-`removal` `[-5,0]`, `repair` `[-5,5]` and `wide` `[0,10]`. `-Mode match -Games
+`removal` `[-5,0]`, `repair` `[-5,5]`, `wide` `[0,10]` and `notworse`
+`[-10,0]`. The wrapper refuses an SPRT whose resolved bounds, α or β are not its
+bracket's, also under `-RunFile`. `-Mode match -Games
 N` is a measurement that decides nothing. `-OptionsA` and `-OptionsB` test a
 UCI option on one binary without a rebuild.
 
@@ -595,7 +598,8 @@ UCI option on one binary without a rebuild.
     186,000 nodes) is `colosseum-cli nps --dir <run> --positions-file <set>
     --state cold --cold-init-depth 1` with each pool as `--a-build` /
     `--b-build`; it reports and decides nothing here until it has passed its
-    own null. `tools/nps_ab.ps1` left on 2026-12-16 (PLAN D.0); its rows are
+    own null. PLAN D.5 moves this read onto the runner once it ships more
+    than two arms (its step 24), and qualifies it against `bench` then. `tools/nps_ab.ps1` left on 2026-12-16 (PLAN D.0); its rows are
     comparable only with each other.
   - **A memory item** (a prefetch, an entry's size, a probe saved) is read
     on the game's workload (`tools/cohort_read.py`, the timed-game cohort at

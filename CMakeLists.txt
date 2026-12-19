@@ -373,6 +373,9 @@ target_link_libraries(test_b4_qsearch PRIVATE basilisk_engine)
 add_executable(test_b5_root tests/test_b5_root.cpp
                src/parameters.cpp src/bench.cpp src/wac.cpp)
 target_link_libraries(test_b5_root PRIVATE basilisk_engine)
+# The clock's second form: its formulas and its rules in whole searches.
+add_executable(test_root_clock tests/test_root_clock.cpp src/parameters.cpp src/bench.cpp src/wac.cpp)
+target_link_libraries(test_root_clock PRIVATE basilisk_engine)
 # Perft through the search's own pickers, make and unmake.
 add_executable(test_search_path tests/test_search_path.cpp)
 target_link_libraries(test_search_path PRIVATE basilisk_engine)
@@ -497,6 +500,7 @@ add_test(NAME test_stack_unwind     COMMAND test_stack_unwind)
 add_test(NAME test_b3_proof         COMMAND test_b3_proof)
 add_test(NAME test_b4_qsearch       COMMAND test_b4_qsearch)
 add_test(NAME test_b5_root          COMMAND test_b5_root ${CMAKE_SOURCE_DIR}/tools/diag/suite_v2.epd)
+add_test(NAME test_root_clock       COMMAND test_root_clock)
 add_test(NAME test_search_path      COMMAND test_search_path)
 # The microbenchmark's preflight alone: its work is repeatable and the
 # search's path finds the board's perft.
@@ -761,7 +765,7 @@ set(_ALL_TARGETS
     basilisk board_performance_test board_micro_bench
     test_board test_board_v2 test_move test_tt test_fatal_report test_eval test_search test_engine_ponder test_engine_threading test_allocation_guard test_uci_protocol test_cpu_features
     test_endgames test_tb_root_rank test_native_thread endgame_verdicts eval_hash test_same_colour_bishops test_wac test_invariants test_magics test_threats test_move_order
-    test_history_core test_win_rate test_move_picker_core test_stack_unwind test_b3_proof test_b4_qsearch test_b5_root
+    test_history_core test_win_rate test_move_picker_core test_stack_unwind test_b3_proof test_b4_qsearch test_b5_root test_root_clock
     basilisk_engine_child_log test_search_path test_kernel_pins
 )
 if(SANITIZE_THREAD)

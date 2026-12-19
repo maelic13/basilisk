@@ -1,0 +1,7 @@
+# Not worse: [-10,0] normalized Elo. It shows no harm of about 6 Elo or more and
+# no gain, so the registration says why that is the question.
+extend = "sprt-default.toml"
+
+[options]
+elo0 = -10
+elo1 = 0

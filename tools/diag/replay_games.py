@@ -10,6 +10,8 @@ row holds the budget the engine set, what the search spent and the counters of
 the fail-high stop's firing read (the aspiration counters, `fhstop_fired`, the
 ply-cap counters, the time manager's effort counters, the longest window's start
 and length), and the root's best-move changes over its completed iterations.
+It also holds the last iteration's time factors (after 1.12.0),
+which `clock_replay.py` reads.
 `replay_read.py` turns the rows into the firing read's outputs.
 
 The game is replayed, not played: the engine's own move is thrown away and the
@@ -45,11 +47,15 @@ except ImportError:  # pragma: no cover
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from won_battery import completed_iterations, root_changes
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+from wdl_fit import material_count
 
 INFO_SCORE = re.compile(r"\bscore (cp|mate) (-?\d+)")
 INFO_DEPTH = re.compile(r"^info depth (\d+)\b")
 TM_LINE = re.compile(r"soft_ms=(-?\d+) hard_ms=(-?\d+) elapsed_ms=(-?\d+) dispatch_ms=(-?\d+)"
                      r" longest_window_start_ms=(-?\d+) longest_window_ms=(-?\d+)")
+# The clock prints its factors after every iteration.
+TM_ITERATION = re.compile(r"tm iter .* falling=(\S+) reduction=(\S+) instability=(\S+) effort=(\S+) total_ms=")
 KV_TOKEN = re.compile(r"(\w+)=(-?\d+)")
 COUNTERS = ("asp_windows", "asp_fail_low", "asp_fail_high", "asp_researches", "asp_giveup",
             "asp_nodes_windowed", "asp_nodes_failed", "asp_nodes_giveup",
@@ -307,7 +313,8 @@ def rebuild_clocks(game: chess.pgn.Game) -> list[dict]:
         if clock[chess.WHITE] is None or clock[chess.BLACK] is None:
             raise ValueError(f"move {len(moves)} of round {game.headers.get('Round')}: a clock is unknown")
         rows.append({"side": side, "moves": list(moves), "san": board.san(node.move), "spent": step["spent"],
-                     "book": step["book"], "wtime": clock[chess.WHITE], "btime": clock[chess.BLACK],
+                     "book": step["book"], "material": material_count(board),
+                     "wtime": clock[chess.WHITE], "btime": clock[chess.BLACK],
                      "winc": controls[chess.WHITE].inc_ms, "binc": controls[chess.BLACK].inc_ms,
                      "movestogo": step["movestogo"], "clock_disagreement": step["disagreement"]})
         clock[side] = step["after"]
@@ -397,6 +404,9 @@ def parse_row(lines: list[str], wall_ms: float) -> dict:
                 out["score"] = f"{score.group(1)} {score.group(2)}"
         if "tm soft_ms=" in line:
             tm = TM_LINE.search(line)
+        elif iteration := TM_ITERATION.search(line):
+            out["factors"] = dict(zip(("falling", "reduction", "instability", "effort"),
+                                      map(float, iteration.groups())))
         elif "kv " in line:
             for name, value in KV_TOKEN.findall(line):
                 counters[name] = int(value)
@@ -442,7 +452,7 @@ def replay(args: argparse.Namespace) -> int:
                 searched = search_row(engine, root_fen, row)
                 is_white = row["side"] == chess.WHITE
                 sink.write(json.dumps({
-                    "game": round_no, "ply": len(row["moves"]), "san": row["san"],
+                    "game": round_no, "ply": len(row["moves"]), "san": row["san"], "material": row["material"],
                     "clock": row["wtime"] if is_white else row["btime"],
                     "increment": row["winc"] if is_white else row["binc"],
                     "game_spent": row["spent"], **searched}) + "\n")

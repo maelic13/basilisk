@@ -2043,6 +2043,8 @@ RootMove* Searcher::root_record_find(Move m) {
 
 void Searcher::root_record_searched(RootMove& rm, int value, int64_t nodes, bool first,
                                     int alpha, int beta) {
+    if (!first && value > alpha && state_.root_line == 0)
+        ++state_.root_best_changes;
     const b5::EmaWeights w = b5::ema_weights(nodes, rm.effort);
     rm.effort += nodes;
     rm.average = b5::blend_average(rm.average, value, w.average);

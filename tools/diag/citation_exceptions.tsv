@@ -161,9 +161,14 @@ e564c17	external	Manta development snapshot for the cross-engine review
 477afce	external	Rarog: the commit that began its second board, read for C.10.8
 a70e0b5	external	Rarog: the second board's return to the order its search was fitted on, read for C.10.8
 feb944e2	external	Stockfish: the commit whose move order C.10.9 follows
+84eda064	external	Stockfish: the 2026-12-13 master whose clock cuts time when behind, read for D.1's audit
+ea65970	external	Rarog: the head whose clock fits (RAR-R15, RAR-R35) D.1's amendment 2 read, at the maintainer's request
 6674023bea	external	Rarog: the field survey of 2026-12-16 that D.4's placement read, at the maintainer's request
 c735b8f	external	Weiss: the master commit the field survey read and built, an idea source for D.4
 85f0be30	external	Lynx: the main commit the field survey read and built, an idea source for D.4
 4194bd68	external	Clockwork: the main commit the field survey read and built, an idea source for D.4
 c2abbc57	external	Sirius: the main commit the field survey read and built, an idea source for D.4
 3ae2fd2d0b43	external	colosseum-cli: the v0.6.0 release commit pinned by D.0
+8a246f9	external	Rarog: the head at which the pruned clock gates were read (BAS-M43, amendment 1)
+0ba0402	external	Rarog: the rebuilt engine that played the hand-crafted field (BAS-M44)
+132f42b	external	Rarog: the head at which its record of that field was read (BAS-M44)
