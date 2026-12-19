@@ -1,21 +1,12 @@
 #pragma once
 
-// The rebuilt evaluation's structure coordinates: the magnitudes no Texel
-// stage fits, and the king-danger and space knobs it freezes. This table is
-// their one source. A release build reads each structure coordinate as a
-// compile-time constant at its seed; a Tune build reads it at run time and
-// advertises it, with the knobs, as a UCI option `Eval<Name>` with the range
-// the tune may move it in. The surface, its ranges and the reasons are
-// `analysis/c61_hce_surface_2026-12-04.md` (Amendment 1).
-//
-// Some coordinates are written in a finer unit than the form they replace,
-// so that one tune step resolves; each re-gauge was exact when it was made:
-// the complexity weights and the scale-factor bases and weights in eighths,
-// the mate drive's weights in eighths, the pawnless scaler's steps in 256ths
-// and king danger's endgame scale in 1024ths.
-//
-// E(field, UciName, value, min, max): the values are C.6's tune's theta
-// (BAS-E69), the ranges its registration's.
+// The evaluation's structure: magnitudes a fit on positions cannot price,
+// because the score is not linear in them. E(field, UciName, value, min, max).
+// A release build folds each to a constant; a Tune build advertises it as
+// `Eval<Name>`.
+// Finer units let one tune step resolve: eighths for the complexity,
+// scale-factor and mate-drive weights, 256ths for the pawnless scale, 1024ths
+// for king danger's endgame scale.
 
 #define BASILISK_EVAL_STRUCTURE(E)                                                  \
     /* The phase: non-pawn material at or above the first is all middlegame,  */  \
@@ -86,11 +77,9 @@
     KS(EvalKdOffset,          kd_offset,            -100,  200)                     \
     KS(EvalSpaceWeight,       space_weight,            7,   30)
 
-// What the search's margins are measured against: the conversion from the
-// form's units to centipawns, in 1024ths, and the side to move's value. They
-// are options for a tune of the search, not part of the evaluation's own
-// surface above, so they have their own letters.
-// J(field, UciName, value, min, max) and JS(UciName, field, min, max).
+// The conversion to centipawns in 1024ths and the side to move's value: what
+// the search's margins are measured against, so a tune of the search moves
+// them. J(field, UciName, value, min, max) and JS(UciName, field, min, max).
 #define BASILISK_EVAL_JOINT(J, JS)                                                  \
     J(conversion_s,          EvalScale,                   620,   465,   775)        \
     JS(EvalTempo,             tempo,                   8,   72)

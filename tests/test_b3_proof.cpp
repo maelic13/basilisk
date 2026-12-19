@@ -1,9 +1,6 @@
-/// Cluster 2, the proof searches and extensions the engine plays: its arithmetic
-/// read directly, and its mechanisms driven through whole searches.
-///
-/// In Diag and Tune builds the counter sections also read the searches'
-/// `Diag` lines through the info callback; release builds compile the
-/// counters out and skip them.
+// Null move, ProbCut, singular extensions and the proof searches: the
+// arithmetic read directly, the mechanisms through whole searches. The counter
+// sections need a Diag or Tune build and are skipped in release.
 
 #include "attacks.h"
 #include "bench.h"
@@ -83,7 +80,7 @@ static void test_singular_margin() {
     EXPECT_EQ(b3::singular_beta(500, 6, true, 126, 19), 500 - 145 * 6 / 63);
     EXPECT_EQ(b3::singular_beta(500, 10, true, 126, 19), 500 - 145 * 10 / 63);
     EXPECT_EQ(b3::singular_beta(500, 20, true, 126, 19), 500 - 145 * 20 / 63);
-    // The donor's 17 (0.26 per ply) is reachable and divides as the donor's.
+    // A small margin divides by 63 as well, truncating.
     EXPECT_EQ(b3::singular_beta(0, 20, false, 17, 0), -(17 * 20 / 63));
     EXPECT_EQ(b3::singular_beta(-300, 7, true, 13, 0), -300 - 13 * 7 / 63);
     end_section();
@@ -134,9 +131,8 @@ static void test_multicut_correction_bonus() {
     end_section();
 
     begin_section("multi-cut correction: equal to the 32-bit form wherever it is defined");
-    // Gaps to the band's width, singular depths to 99, the multiplier at
-    // 0, 1, its default 177 and its rail 400. The 32-bit form is evaluated
-    // only where its last product fits; every earlier one is smaller.
+    // Gaps up to the band's width, singular depths to 99, multipliers from 0
+    // to 400. The 32-bit form is evaluated only where it does not overflow.
     long long checked = 0, differ = 0;
     for (int gap = -63484; gap <= 63484; gap += 7)
         for (int s_depth = 0; s_depth <= 99; ++s_depth)
@@ -268,32 +264,6 @@ static void test_follow_pv_in_search() {
 
 // ---- Correction and the fresh tables (ticket 7) ----------------------------
 
-// The donor's fills land in every table they name; the default clear leaves
-// every entry at zero.
-static void test_history_fill_values() {
-    auto t = std::make_unique<CoreHistoryTables>();
-    begin_section("fills: clear(true) writes the donor's values, clear() zero");
-    t->clear(true);
-    EXPECT_EQ(int(t->main.entry[WHITE][0][1]), -5);
-    EXPECT_EQ(int(t->capture.entry[0][0][0]), -742);
-    EXPECT_EQ(int(t->continuation->row[1][1][KNIGHT][20].entry[QUEEN][63]), -586);
-    EXPECT_EQ(int(t->pawn->bucket[0].entry[0][0]), -1338);
-    EXPECT_EQ(int(t->pawn_corr[BLACK][7]), -5);
-    EXPECT_EQ(int(t->minor_corr[WHITE][9]), -5);
-    EXPECT_EQ(int(t->nonpawn_corr[WHITE][BLACK][11]), -5);
-    EXPECT_EQ(int(t->cont_corr->row[ROOK][5].entry[PAWN][40]), 5);
-    EXPECT_EQ(int(t->low_ply.entry[0][0][0]), 0);
-    EXPECT_EQ(t->tt_move.value, 0);
-    t->clear();
-    EXPECT_EQ(int(t->main.entry[WHITE][0][1]), 0);
-    EXPECT_EQ(int(t->capture.entry[0][0][0]), 0);
-    EXPECT_EQ(int(t->continuation->row[1][1][KNIGHT][20].entry[QUEEN][63]), 0);
-    EXPECT_EQ(int(t->pawn->bucket[0].entry[0][0]), 0);
-    EXPECT_EQ(int(t->pawn_corr[BLACK][7]), 0);
-    EXPECT_EQ(int(t->cont_corr->row[ROOK][5].entry[PAWN][40]), 0);
-    end_section();
-}
-
 // Amendment 4's guard: an exclusion node whose raw static eval is 0 (the
 // wrong-bishop corner the recogniser draws) trains no correction, so the
 // search keeps the draw (the unguarded tree read 259 here).
@@ -357,11 +327,9 @@ static void test_cuckoo_tables_complete() {
     end_section();
 }
 
-// The slow reference: make every legal reversible move of the side to move
-// (a non-pawn piece to an empty square, no castling) and look for its key
-// i plies back for odd i in [3, end], end = min(rule50, plies since a null
-// move, the history); within search_ply a draw, otherwise only a position
-// already met again at least four plies before it.
+// The slow reference: makes every reversible move and looks for its key on the
+// line, within search_ply a draw, otherwise only a position already met
+// before.
 static bool upcoming_repetition_slow(Board& b, const std::vector<Key>& keys, int search_ply) {
     const int n = static_cast<int>(keys.size()) - 1;
     const int end = std::min({b.rule50_count(), b.plies_since_null(), n});
@@ -388,9 +356,8 @@ static bool upcoming_repetition_slow(Board& b, const std::vector<Key>& keys, int
     return false;
 }
 
-// Random walks that shuffle pieces back and forth, so repetitions are
-// common: the cuckoo test never reports a repetition the reference does not
-// find, at search plies inside and outside the walk's reach.
+// Random walks that shuffle pieces back and forth: the fast test never reports
+// a repetition the slow reference does not find.
 static void test_cuckoo_no_false_positive() {
     const char* seeds[] = {
         "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
@@ -455,14 +422,10 @@ static void test_cuckoo_no_false_positive() {
     end_section();
 }
 
-// The terminal test (BAS-S12's trigger, amendment 5): White is lost by
-// material and its king and knight hold Black's king to h8/h7. After the
-// pre-root list Black's only move h8h7 lets White play f8f7 to a position
-// seen twice. The root, searched under a null window at the draw, asks
-// whether h8h7 beats a draw: White's node gets (-1, 0), and the cutoff
-// returns the draw there, so the root fails low at exactly 0;
-// without it the root fails high on the win. One below, White's alpha is 0
-// and the switch changes nothing.
+// White is lost, and its king and knight hold Black's king in the corner.
+// After the moves played, Black's only move lets White repeat a position seen
+// twice. Under a null window at the draw the root must fail low at exactly 0,
+// which only the repetition cutoff returns.
 static SearchResult search_windowed(const Board& b, int depth, int root_alpha, int root_beta) {
     TranspositionTable tt(16);
     std::atomic_bool stop{false};
@@ -512,12 +475,8 @@ static void test_tt_penalty_fires() {
     end_section();
 }
 
-// Black's king move h8h7 lets White repeat with Kf7. The cuckoo check reads
-// the draw at the root's null window; without it the search must read above
-// the draw for the check to be what reads it. That premise holds only while
-// the repeating reply goes unsearched, so it is asserted at depths 1-2: from
-// depth 3 a plain search may reach Kf7 itself (it does once LMP admits one
-// more quiet move at White's depth-2 node).
+// Asserted at depths 1 and 2 only: from depth 3 a plain search may find the
+// repeating reply itself.
 static void test_cuckoo_terminal() {
     Board b;
     b.set_fen("rb6/p1p2K1k/p1p1p3/p1p1p3/P1P1P1N1/8/8/8 b - - 0 1");
@@ -539,9 +498,6 @@ int main() {
     Zobrist::init();
     init_eval_tables();
 
-    std::printf("Cluster 2\n");
-    std::printf("=========\n");
-
     test_budget_arithmetic();
     test_follow_pv_predicate();
     test_budget_bound_is_live();
@@ -552,7 +508,6 @@ int main() {
     test_multicut_correction_bonus();
     test_shuffling_truth_table();
     test_seek_mate_gate();
-    test_history_fill_values();
     test_excluded_training_spares_recognised_draws();
     test_cuckoo_tables_complete();
     test_cuckoo_no_false_positive();

@@ -1,31 +1,13 @@
 #pragma once
 
-// One search thread. A worker is two halves with one seam between them:
-//
-//   the driver (search_worker.cpp)  iterative deepening, aspiration, time,
-//                                   the root and tablebase helpers, info lines
-//                                   and the pool interplay;
-//   the node kernel (search_kernel_core.cpp, search_history_core.cpp,
-//                    move_picker_core.cpp, history_core.cpp)  quiescence, negamax, the
-//                                   per-ply stack, the move picker, the history
-//                                   and correction tables and their policy.
-//
-// The driver reaches the kernel only through root_search(),
-// kernel_begin_search() and kernel_new_game(); the kernel hands results back
-// through SearchState (the PV table, selective depth, root effort, node count,
-// diagnostics). A worker's state falls into three lifetimes:
-//
-//   SearchConfig  fixed for one `go`: the caller's limits and this thread's
-//                 place in the pool;
-//   SearchShared  owned elsewhere and borrowed: the engine's table, flags and
-//                 output callback, and the pool's per-`go` counters and root
-//                 table;
-//   SearchState   mutable, owned by this worker for one search: the board,
-//                 counters, time, root state, diagnostics, stacks and buffers.
-//
-// Evaluator, history tables and the LMR table persist across searches.
-// Recursive search reads all of them through the worker; nothing large is
-// copied into a call.
+// One search thread: the driver (search_worker.cpp: iterative deepening,
+// aspiration, time, root and tablebase helpers, output) and the node kernel
+// (search_kernel_core.cpp and the history and picker files). The driver enters
+// the kernel only through root_search(), kernel_begin_search() and
+// kernel_new_game(), and reads SearchState back.
+// SearchConfig is fixed for one `go`; SearchShared is borrowed from the engine
+// and the pool; SearchState is this worker's for one search. The evaluator,
+// the histories and the LMR table persist across searches.
 
 #include "board.h"
 #include "eval.h"
@@ -61,12 +43,9 @@ enum class NodeType { Root, PV, NonPV };
 #define PRICE_PROBING() false
 #endif
 
-// Node checks: invariants of the per-ply record verified at every node
-// entry, and the width bounds of the history updates. Live in the Diag
-// flavour and in builds without NDEBUG (the sanitizer suite runs them);
-// compiled out of release. A failure aborts with the condition, so a field
-// a search forgets to reset, or a bonus that would wrap, cannot go
-// unnoticed.
+// Node checks: the per-ply record's invariants at every node entry, and the
+// width bounds of the history updates. Live in the Diag flavour and in builds
+// without NDEBUG. A failure aborts with the condition.
 #if defined(BASILISK_DIAGNOSTIC) || !defined(NDEBUG)
 #define CORE_NODE_CHECK(cond)                                                   \
     do {                                                                        \
@@ -115,11 +94,9 @@ struct SearchState {
     int64_t  nodes = 0;
     int64_t  tb_hits = 0;
     int64_t  nodes_limit = 0;  // 0 = unlimited
-    // The pool's node total is published in blocks of sharedNodeBatch rather
-    // than with one atomic add per node on a line every thread shares. The
-    // last published total is kept so the node-limit check and current_nodes()
-    // see a sane figure between flushes; a single-thread search has no pool
-    // counter and never enters that path.
+    // The pool's node total is published in blocks of sharedNodeBatch. The
+    // last published total keeps the node limit sane between flushes; a
+    // single-thread search has no pool counter.
     int64_t  shared_nodes_flushed = 0;  // local nodes already published
     int64_t  shared_nodes_total = 0;    // pool total as of the last publish
     int      sel_depth = 0;
@@ -141,7 +118,7 @@ struct SearchState {
     // search can repeat the result's line when `bestmove` names another move.
     Move last_line_move = MOVE_NONE;
     // In-search tablebase probes: off when the root was ranked by DTZ, or by
-    // WDL and not winning (Stockfish's rule); on otherwise.
+    // WDL and not winning.
     bool tb_probe_in_search = true;
     // The root's move-ordering inputs, set at the start of each search.
     RootOrdering root_ordering;
@@ -158,14 +135,13 @@ struct SearchState {
     // while TM_Debug is on: a stop tests the clock only as a window returns.
     double  longest_window = 0.0;
     double  longest_window_start = 0.0;
-    // Cluster 4's record of the root moves: the line being searched, as an index into it, and the iterations
-    // completed, of which the record's lines are the last.
+    // The record of the root moves, the line being searched as an index into
+    // it, and the iterations completed.
     std::vector<RootMove> root_moves;
     int root_line = 0;
     int root_iterations = 0;
-    // The last completed iteration, which Cluster 2 reads: its first line's
-    // PV (empty before one completes and while a MultiPV line after the first
-    // is searched) and its raw root score (0 before one completes).
+    // The last completed iteration: its first line's PV (empty while a later
+    // MultiPV line is searched) and its raw root score.
     Move prev_pv[MAX_PLY];
     int  prev_pv_len = 0;
     int  prev_root_score = 0;
@@ -198,10 +174,8 @@ public:
     SearchResult search(Board board, SearchConfig config, const PoolResources& pool);
     void clear(); // Reset all history (e.g., on ucinewgame)
 
-    // The pool's diagnostic aggregate, printed by thread 0 after the join
-    // because the info callback is thread 0's and the helpers' counters are
-    // complete only then. Takes the pool itself so each helper's private
-    // counters are read directly and DiagCounters stays private.
+    // The pool's diagnostic total, printed by thread 0 after the join, when
+    // the helpers' counters are complete.
     void print_pool_diag(const std::vector<LargePagePtr<Searcher>>& pool,
                          int thread_count,
                          const std::vector<int>& completed_depths) const;
@@ -216,19 +190,18 @@ private:
     // What the clock remembers between the moves of a game.
     root_clock::Memory clock_memory_;
 
-    // ---- The driver's view of the kernel ---------------------------------
-    // Searches the root at `depth` inside [alpha, beta] and returns its score;
-    // the line, selective depth and root effort land in state_.
-    // `searched_depth` is how deep this root search goes; `depth` is the iteration's,
-    // which is what the kernel's own depth tests read.
+    // The driver's entry to the kernel: searches the root inside [alpha, beta]
+    // and returns its score, leaving the line, selective depth and root effort
+    // in state_. `searched_depth` is how deep this search goes, `depth` the
+    // iteration's.
     int  root_search(int depth, int alpha, int beta, int searched_depth);
     // The kernel's root loop: the record of a root move the search
     // may play (null when the limits forbid it), and its bookkeeping after a
     // search that cost `nodes`, the line taken from the child's table.
     [[nodiscard]] RootMove* root_record_find(Move m);
     void root_record_searched(RootMove& rm, int value, int64_t nodes, bool first, int alpha, int beta);
-    // Prepares the kernel's tables and stack for one `go`: the LMR table from
-    // the parameters, history ageing, a clean stack.
+    // Prepares the kernel for one `go`: the LMR table, history ageing, a clean
+    // stack.
     void kernel_begin_search();
     // Forgets everything learned across searches (ucinewgame).
     void kernel_new_game();
@@ -264,22 +237,13 @@ private:
     void   root_record_init(const Board& board);
     void   root_record_begin_iteration();
 
-    // ---- Node kernel -------------------------------------------------------
-    // Everything from here to the end of the class belongs to the node kernel
-    // and is defined in search_kernel_core.cpp and search_history_core.cpp.
-    // The driver never names any of it: a kernel may change its tables, its
-    // stack record and its recursive signatures without touching the driver,
-    // and a cluster built behind an umbrella option replaces this section and
-    // those files while the driver stays shared.
+    // The node kernel's own state and functions, from here to the end of the
+    // class. The driver never names any of them.
 
-    // History tables persist across searches and age between them; storage
-    // and whole-table lifecycle live in CoreHistoryTables, the update policy
-    // (bonus shapes, what a cutoff trains) in search_history_core.cpp.
+    // History tables persist across searches and age between them. Storage
+    // lives in CoreHistoryTables, the update policy in
+    // search_history_core.cpp.
     CoreHistoryTables hist_;
-    // True from a clear until the next search starts, when Cluster 2's arm
-    // fills the fresh tables with the donor's values if CoreHistoryFills asks
-    // (the option is read from the search's own parameters).
-    bool hist_fresh_ = true;
     // Pawn-history buckets in use, as an index mask (set per search).
     Key pawn_hist_mask_ = PawnHistory::MAX_BUCKETS - 1;
 
@@ -292,8 +256,8 @@ private:
     int root_depth_ = 1;
     // The last completed iteration's raw root score, as root_search() found it.
     int root_score_ = 0;
-    // Cluster 2's null-move verification region: while a verification runs,
-    // nodes above this ply try no null move (0 outside a verification).
+    // While a null-move cut is being verified, nodes above this ply try no
+    // null move (0 otherwise).
     int nmp_min_ply_ = 0;
     // The ply at which a line ends: MAX_PLY, or a test's cap below it.
     int ply_cap_ = MAX_PLY;
@@ -342,18 +306,10 @@ private:
     int quiescence(int alpha, int beta, int ply, int qply, SearchStack* ss,
                    bool checked = false);
 
-    // The single make/unmake seam. Every search-side move execution goes
-    // through this pair (negamax, quiescence, evasions, ProbCut, null move),
-    // so per-ply bookkeeping, and later an NNUE accumulator push/pop, attaches
-    // in exactly one place. Do not call board.make_move directly from search.
-    // A move also selects the continuation row its successors read: by
-    // whether it was made in check, whether it is from the capture stage, its
-    // piece and its destination. The null move selects the sentinel row.
-    //
-    // The node count is the donor's: one count per move made here, so a
-    // re-search, the exclusion search, the null move and the hand-off to
-    // quiescence add none. `counted` false is a move made only to read the
-    // table one ply down, which the donor makes without counting.
+    // The one make/unmake pair: every move of the search goes through it, so
+    // per-ply bookkeeping attaches in one place. A move also selects the
+    // continuation row its successors read. `counted` false is a move made
+    // only to read the table one ply down.
     void do_move(SearchStack* ss, Move m, bool counted = true) {
         const Square to = Square(to_sq(m));
         const bool capture_stage = is_capture_stage(*state_.board, m);
@@ -368,11 +324,9 @@ private:
         if (counted)
             count_node();
     }
-    // Counts the position a move reached, then looks for a reason to stop:
-    // the node limit, another thread's stop at every count, the clock every
-    // 2048. The main thread waits for every helper before `bestmove`, so a
-    // helper reads the stop at its next move. A reason to stop sets
-    // `stopped`, which every node reads on entry.
+    // Counts the position a move reached and looks for a reason to stop: the
+    // node limit and another thread's stop at every count, the clock every
+    // 2048.
     void count_node() {
         record_node();
         if ((state_.nodes & 2047) == 0 || shared_.stop.load(std::memory_order_relaxed))
@@ -410,20 +364,17 @@ private:
     }
 #endif
 
-    // Training: of the quiet histories by a quiet move made from `ss`; of the
-    // continuation histories alone (e.g. the parent's move, from `ss - 1`); of
-    // the capture history by a capture.
+    // Training of the quiet histories by a quiet move made from `ss`, of the
+    // continuation histories alone, and of the capture history by a capture.
     void update_quiet_histories(SearchStack* ss, Move m, int bonus);
     void update_continuation_histories(SearchStack* ss, Piece piece, Square to, int bonus);
     void update_capture_history(Move m, int bonus);
-    // The parent's quiet move, by how far it moved the static eval in the
-    // mover's favour (`eval_diff`), in the main and, without a TT hit, the
-    // pawn history.
+    // Trains the parent's quiet move by how far it moved the static eval in
+    // its favour.
     void update_parent_by_eval_difference(SearchStack* ss, int eval_diff, bool tt_hit);
 
-    // Continuation history of a (piece, to) pair one, two and four plies on
-    // from the moves at (ss - 1), (ss - 2) and (ss - 4), the last at half
-    // weight.
+    // Continuation history of a (piece, to) pair one, two and four plies on,
+    // the last at half weight.
     int  cont_hist_score(const SearchStack* ss, int piece, Square to) const;
 
     // At node exit: the training by a move that raised alpha, against the
@@ -435,13 +386,11 @@ private:
     void update_fail_low_parent(SearchStack* ss, int depth, int best_score);
 
     // Correction history: the weighted correction of the node at `ss` in
-    // 131072ths of an evaluation unit, and its training by `bonus`.
+    // 131072ths of an evaluation unit, and its training.
     int  correction_value(const SearchStack* ss) const;
     void update_correction_history(SearchStack* ss, int bonus);
-    // The evaluator's draw verdicts take no correction: a classification has
-    // no error to correct, and the shared keys' training would overwrite it.
-    // A verdict is a 0, so only a 0 is asked about (a TT-stored evaluation
-    // carries no verdict); an ordinary evaluation of 0 keeps its correction.
+    // A drawn-position verdict of the evaluator takes no correction: it has no
+    // error to correct. A verdict is a 0, so only a 0 is asked about.
     int corrected_eval(int raw_eval, int correction) {
         if (raw_eval == 0 && evaluator_.draw_verdict(*state_.board)) return 0;
         return std::clamp(raw_eval + correction / 131072,

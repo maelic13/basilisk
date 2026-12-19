@@ -163,14 +163,8 @@ else()
 endif()
 _basilisk_check_training_log("${_train_log}")
 
-# Training input is the 40-position `bench` suite only (depth 13). That suite is
-# diverse enough on its own — openings, quiet and tactical middlegames, a broad
-# range of endgames, mates, and fortresses (30 pieces down to 8) — to be a
-# representative PGO profile, matching the Stockfish convention of training PGO
-# straight from `bench`. The older per-position EPD loop (cmake/pgo-train.epd,
-# depth 7) was dropped when bench grew from 16 to 40 positions: with a
-# well-spread bench it was redundant (it mostly re-sampled the same hot search
-# loop). See docs/PLAN.md / GUIDE.md.
+# The training run is `bench 13`: its 40 positions spread over openings,
+# middlegames and endgames, so they profile the whole search.
 
 if(PGO_COMPILER_ID STREQUAL "GNU")
     file(GLOB_RECURSE _gcda_files "${_prof_dir}/*.gcda")

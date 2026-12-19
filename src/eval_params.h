@@ -4,17 +4,11 @@
 #include <span>
 #include <type_traits>
 
-// Tunable evaluation weights for Basilisk's HCE eval.
-//
-// Defaults are byte-for-byte equivalent to the inline constants they replace
-// in eval.cpp. init_eval_tables(p) must be called again whenever p changes
-// (it bakes material + PST values into the runtime MG_TABLE / EG_TABLE).
-//
-// X-macro registry (for the Step 2.1 loader and Step 2.2 tuner):
-//   EVAL_PARAM_LIST(X) expands X(display_name, member, length)
-//   - For array members (length > 1): p.member is int[length]; iterate p.member[i].
-//   - For scalar members (length == 1): p.member is int; access as (&p.member)[0].
-//   - For PST sub-rows (e.g. pst_mg[0]): p.pst_mg[0] decays to int* of length 64.
+// The evaluation's fitted weights. init_eval_tables(p) must run again whenever
+// p changes: it bakes material and piece-square values into the run-time
+// tables.
+// EVAL_PARAM_LIST(X) expands X(display_name, member, length). An array member
+// is int[length]; a scalar is int, read as (&p.member)[0].
 
 #include "eval_rb_params.h"
 
@@ -33,10 +27,8 @@ inline const int* eval_param_cptr(const T& v) {
     else return &v;
 }
 
-// Span forms. The X-macro already knows each field's length, so carrying it
-// alongside a bare pointer -- in a std::pair, or as a second loop bound -- is
-// an invitation to pass the wrong one. A span makes the length intrinsic and
-// bounds-checkable, and compiles to the same code.
+// Span forms: the length travels with the pointer, so a caller cannot pass the
+// wrong one.
 template<typename T>
 inline std::span<int> eval_param_span(T& v, size_t len) {
     return std::span<int>(eval_param_ptr(v), len);
@@ -81,12 +73,9 @@ constexpr int eval_param_offset(int g) {
 // Total flat element count across all groups.
 constexpr int EVAL_PARAM_FLAT_SIZE = eval_param_offset(EPG_COUNT);
 
-// Per-trace record populated by Evaluator::evaluate() when TEXEL_TRACE is
-// defined. mg[i] / eg[i] hold the signed count contribution of flat param i
-// to the middlegame / endgame accumulator (positive = white favoured).
-// phase is the computed game phase [0..24]. What the score holds beyond the
-// traced terms -- the frozen additions, the endgame step, the damping and the
-// lazy checkpoint -- is recorded in g_rest (EvalRestTrace below).
+// One position's trace: mg[i] and eg[i] are how often parameter i counts in
+// each half, positive for White, and phase is 0 to 24. What else the score
+// holds is in g_rest (EvalRestTrace below).
 struct EvalTrace {
     int16_t mg[EVAL_PARAM_FLAT_SIZE];
     int16_t eg[EVAL_PARAM_FLAT_SIZE];
@@ -101,13 +90,9 @@ extern thread_local EvalTrace g_trace;
 // Returns (mg_dot * phase + eg_dot * (24 - phase)) / 24.
 int reconstruct(const EvalTrace& tr, const EvalParams& w);
 
-// What `rest` is made of, recorded beside the trace so that it can be
-// reported by source. The untraced additions to the running sum, by the term
-// that made them; the sum the final taper read; that taper; and the score
-// apply_endgame returned from it. All in White's view. evaluate() writes it;
-// the caller zeroes it with g_trace.
-// The rebuilt evaluation's untraced additions: the terms its knobs enter
-// through truncating or squaring arithmetic.
+// What the score holds beyond the traced terms, by source: the untraced
+// additions, the sum the final taper read, that taper, and what the endgame
+// step returned. White's view; the caller zeroes it with g_trace.
 enum EvalRestSource : int {
     REST_IMBALANCE,    // (White's polynomial - Black's) / 16, both halves
     REST_KING_DANGER,  // the danger index's square over 4096 and sixteenth
@@ -123,12 +108,10 @@ struct EvalEndgameStep {
     int num, den;
     bool verdict;
 };
-// The rebuilt evaluation's record of how it served its value, in the
-// classical form's units until `t`, then centipawns; White's view except
-// `served`. The traced build evaluates past both lazy exits: `mg`/`eg` and
-// g_trace hold every family, and `lazy_mg`/`lazy_eg` and g_lazy_trace what
-// they held at the exit a release build takes (`lazy` 1 or 2), the families
-// that build serves from.
+// How the evaluation served its value: in the families' units until `t`, then
+// centipawns, White's view except `served`. The traced build evaluates past
+// both lazy exits, so the lazy fields hold what a release build would have
+// served from.
 struct EvalRestTrace {
     int mg[REST_SOURCE_NB];
     int eg[REST_SOURCE_NB];

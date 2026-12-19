@@ -1,20 +1,9 @@
-/// WAC tactical-suite tests (Rarog-mirrored feature; SaberTooth CI pattern).
-///
-/// 1. Parse/matcher correctness: all 300 suite positions parse and every
-///    accepted SAN matches exactly one legal move — guards both the matcher
-///    and the suite against typos/ambiguity.
-/// 2. `--floor`: runs the full suite at a shallow fixed depth and asserts a
-///    conservative pass-count floor (a floor, not all-pass, so normal search
-///    evolution doesn't flap the suite — only a collapse, i.e. a real
-///    tactical regression, fails it). It measures search strength and carries
-///    the CTest label `strength`. `wac [depth]` (the engine command) is the
-///    fine-grained per-step diagnostic; this is the tripwire.
-/// 3. `--count`: the same run, printing the solved count without a floor.
-///    Used to read the count for a recalibration.
-///
-/// Build:
-///   cmake --build --preset release --target test_wac
-///   ./build/release/test_wac [--floor | --count]
+// The Win At Chess suite. By default: all 300 positions parse and each
+// accepted move names exactly one legal move.
+// --floor searches the suite at depth 6 and fails when too few are solved,
+// which means that tactics broke. It measures strength, so CTest labels it
+// `strength`.
+// --count prints the count alone.
 
 #include "board.h"
 #include "wac.h"
@@ -36,30 +25,8 @@
 #include <vector>
 
 static const int TEST_DEPTH = 6;
-// Calibrated 2026-10-27: solved 188/300 at depth 6 on the KR-K repair
-// (bench 8,913,394) and 182/300 with fail-soft quiescence on it (bench
-// 16,092,165). The floor leaves headroom for benign search-shape drift; only
-// a real tactical regression fails it. A count more than STALE_HEADROOM above
-// the floor fails too, until the floor is moved to the new rate: the old
-// floor of 130 sat 57 below the count and guarded nothing.
-// Cluster 2's arm turns nodes into depth, so its depth-6 tree is a different
-// budget: its floor is its own count (132 at bench 6,723,172) less the same
-// 13 of headroom. Cluster 3's arm is likewise its own budget: its final tree
-// solves 149 at depth 6 (bench 4,003,560), above the stale bound of the floor
-// before it, and its floor is that count less 13.
-// Cluster 4 is its own budget too: root reduction lets a later root move search
-// past the first move's depth, with the PV ply and a negative reduction, so its
-// depth 6 searches further. Its unfitted tree solved 199 (bench 3,920,652), and
-// the floor is that count less 13; the fitted tree with one negative-reduction
-// extension a line solves 189 (bench 3,783,135).
-// C.2.8's whole-surface refit is a new evaluation on the same search: it solves
-// 181 at depth 6 (bench 3,359,329) where the head before it solved 186, and
-// fewer at depths 7 to 9 too (191/212/217 against 206/216/226), for +85 Elo in
-// games. The floor is that count less 13.
-// The rebuilt evaluation is its own evaluation on the same search: at its
-// seed vector it solved 195 at depth 6 (bench 3,717,775) where the refit
-// before it solved 181, and the floor is that count less 13. The fitted
-// vector (bench 3,880,333) holds it.
+// The last count less 13, room for a benign change of the tree. A count far
+// above the floor fails too, until the floor is moved up to it.
 static const int FLOOR = 182;
 static const int STALE_HEADROOM = 20;
 

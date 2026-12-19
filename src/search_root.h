@@ -50,12 +50,10 @@ private:
 inline constexpr int kRootScoreNone = -INF_SCORE;
 inline constexpr int64_t kRootMeanSqNone = -int64_t(INF_SCORE) * INF_SCORE;
 
-// One thread's record of a root move the limits allow, sized at the root once
-// per `go`. The kernel's root loop writes it after each search of the move; the
-// driver reads it between searches. `score` is the last search's when the move
-// was searched first or raised alpha, otherwise "none"; `average` and `mean_sq`
-// run over every search of the move, whatever it proved; `effort` is the nodes
-// those searches took. `tb_rank` is the tablebase ordering score (0 without one).
+// One thread's record of a root move. `score` is the last search's when the
+// move came first or raised alpha, otherwise "none"; `average` and `mean_sq`
+// run over every search of the move; `effort` is its nodes; `tb_rank` its
+// tablebase ordering score.
 struct RootMove {
     Move move = MOVE_NONE;
     int score = kRootScoreNone;

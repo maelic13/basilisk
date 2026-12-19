@@ -323,9 +323,7 @@ static void usage(const char* exe) {
         << "  Every mode also takes --init FILE (a complete `name index value` vector to\n"
         << "  start from) and --surface FILE (the surface manifest; --tune surface fits its\n"
         << "  free linear slots, --tune-kingsafety its king-safety knobs).\n"
-        << "  " << exe << " --feature-support <dataset.csv> [--max-positions N]\n"
         << "  " << exe << " --dump-eval <dataset.csv> [limit]\n"
-        << "  " << exe << " --audit-coverage\n"
         << "  " << exe << " --tune-kingsafety <train.csv> <holdout.csv> [out.txt] [--epochs N] [--max-positions N] [--step S] [--K K | --K-phase K_eg,K_mg]\n"
         << "  " << exe << " --tune <group> <train.csv> <holdout.csv> [out/eval_params.txt] [options]\n"
         << "\n"
@@ -2131,8 +2129,7 @@ static void cmd_tune(const TuneOptions& opts) {
 // King-safety finite-difference tuner (Step 4.0).
 //
 // The KS funnel knobs shape the integer danger index that looks up
-// safety_table, so the linear trace is structurally blind to them
-// (feature-support confirms 0 activation). This path re-evaluates the dataset
+// safety_table, so the linear trace cannot see them. This path re-evaluates the dataset
 // with perturbed weights and does integer coordinate descent on the sigmoid
 // MSE, keeping safety_table non-decreasing. evaluate() reads only the position
 // fields snapshotted below (pawn_key is used only in the non-TEXEL cache path,
@@ -2487,29 +2484,12 @@ int main(int argc, char* argv[]) {
             return 1;
         }
         cmd_played_hash(argv[2]);
-    } else if (mode == "--feature-support") {
-        if (argc < 3) {
-            usage(argv[0]);
-            return 1;
-        }
-        int maxpos = 0;
-        for (int a = 3; a + 1 < argc; ++a)
-            if (std::string(argv[a]) == "--max-positions")
-                maxpos = parse_int_arg(argv[a + 1], "--max-positions");
-        (void)maxpos;
-        std::cerr << "--feature-support was the retired evaluation's; use "
-                     "test_eval --coverage.\n";
-        return 1;
     } else if (mode == "--tune") {
         TuneOptions opts = parse_tune_options(argc, argv);
         cmd_tune(opts);
     } else if (mode == "--dump-eval") {
         if (argc < 3) { usage(argv[0]); std::exit(1); }
         cmd_dump_eval(argv[2], argc > 3 ? std::atoi(argv[3]) : 0);
-    } else if (mode == "--audit-coverage") {
-        std::cerr << "--audit-coverage was the retired evaluation's; the "
-                     "surface manifest classes every slot.\n";
-        return 1;
     } else if (mode == "--tune-kingsafety") {
         cmd_tune_kingsafety(argc, argv);
     } else {

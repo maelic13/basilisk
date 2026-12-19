@@ -61,17 +61,15 @@ void Searcher::compute_time_limit(const SearchLimits& limits, bool ponder, Color
         return;
     }
 
-    // Stockfish's budget: an optimum to aim at and a maximum never to pass,
-    // from the clocks, the increment and the game's ply.
+    // The budget: an optimum to aim at and a maximum never to pass, from the
+    // clocks, the increment and the game's ply.
     const double time     = std::max(0, (side == WHITE) ? limits.wtime : limits.btime);
     const double inc      = (side == WHITE) ? limits.winc : limits.binc;
     const double overhead = limits.overhead;
 
     // Clock play is on when the `go` named a clock, or either side has a clock
-    // or an increment, as in Stockfish; without one, a depth, node or mate
-    // limit bounds the search. An own clock of zero with no increment takes
-    // the formula below, whose floors give it a budget of one millisecond,
-    // not an unbounded one.
+    // or an increment. An own clock of zero still takes the formula below,
+    // whose floors give it a millisecond and not an unbounded search.
     if (!limits.clock && limits.wtime <= 0 && limits.btime <= 0 && limits.winc <= 0
         && limits.binc <= 0)
         return;
@@ -80,7 +78,7 @@ void Searcher::compute_time_limit(const SearchLimits& limits, bool ponder, Color
 
     double time_left, opt_scale, max_scale;
     if (explicit_mtg) {
-        // Explicit movestogo branch (SF timeman.cpp)
+        // Moves to the next control
         const double mtg = std::min(limits.movestogo, 50);
         const double ply = static_cast<double>(std::max(0, game_ply));
         time_left = std::max(1.0, time + inc * (mtg - 1.0) - overhead * (2.0 + mtg));
@@ -96,7 +94,7 @@ void Searcher::compute_time_limit(const SearchLimits& limits, bool ponder, Color
     }
 
     double optimum_ms = std::max(opt_scale * time_left, 1.0);
-    // SF: maximum = max(optimum, min(0.8097*time - overhead, maxScale*optimum))
+    // The maximum never passes 81% of the clock less the move overhead.
     double maximum_ms = std::max(
         std::min(0.8097 * time - overhead, max_scale * optimum_ms),
         optimum_ms);
@@ -109,17 +107,10 @@ void Searcher::compute_time_limit(const SearchLimits& limits, bool ponder, Color
     optimum_ms *= limits.params.tm_opt_mult / 100.0;
     maximum_ms *= limits.params.tm_max_mult / 100.0;
 
-    // Time-safety reserve. The maximum above leaves only about 19% of the
-    // clock plus one move overhead unused, a few milliseconds when time is
-    // short, while the wall time the GUI charges also includes the dispatch
-    // latency before our clock starts and the latency of bestmove reaching
-    // it. Two move overheads cover that at one thread, where the stop poll
-    // (every 2048 nodes) lands within a millisecond. Under multi-thread
-    // scheduler contention the poll stretches to tens of milliseconds and the
-    // hard cap can be overrun by the difference: Rarog measured 10 forfeits in
-    // 240 games at four threads, and a flat extra 30 ms took it to 0 in 103
-    // (a finer timer was measured not to be the fix). The reserve binds only
-    // in a low-time scramble; at one thread the budget is unchanged.
+    // Time-safety reserve: two move overheads cover the latency the GUI
+    // charges at one thread. With helpers the stop poll can stretch to tens of
+    // milliseconds under load, and without a further 30 ms games were lost on
+    // time. It binds only on a short clock.
     const double smp_reserve  = (config_.thread_count > 1) ? 30.0 : 0.0;
     const double reserve      = 2.0 * overhead + smp_reserve;
     const double hard_ceiling = std::max(time - reserve, 1.0);
@@ -142,11 +133,9 @@ double Searcher::elapsed_seconds() const {
     return duration<double>(steady_clock::now() - state_.start_time).count();
 }
 
-// The shared node count is published in batches instead of one atomic add
-// per node per thread on a single cache line. The batch is a power of two so
-// the test is a mask; the node limit's granularity across threads is the
-// batch, which every engine that batches accepts. A single-thread search has
-// no pool counter and never enters this path.
+// The shared node count is published in batches, not with an atomic add per
+// node on a line every thread shares. The batch is a power of two so that the
+// test is a mask.
 static constexpr int64_t sharedNodeBatch = 1024;
 static_assert((sharedNodeBatch & (sharedNodeBatch - 1)) == 0,
               "sharedNodeBatch must be a power of two (the flush test is a mask)");
@@ -168,14 +157,9 @@ int64_t Searcher::record_node() {
     if (shared_.pool.nodes) {
         if ((state_.nodes & (sharedNodeBatch - 1)) == 0)
             flush_shared_nodes();
-        // The node LIMIT is still checked every node, against the last
-        // published pool total plus this thread's unpublished nodes. That
-        // estimate is a lower bound on the true total (other threads hold
-        // unpublished nodes of their own) and is exact immediately after a
-        // flush — so `go nodes N` keeps roughly its old accuracy, which
-        // checking only at batch boundaries would NOT: a limit smaller than
-        // one batch would have been missed entirely and overshot ~10x.
-        // The comparison is local arithmetic; the atomic is what got batched.
+        // The node limit is checked at every node, against the last published
+        // total plus this thread's own. Checked only at batch boundaries, a
+        // limit smaller than a batch would be overshot tenfold.
         const int64_t estimate = state_.shared_nodes_total + (state_.nodes - state_.shared_nodes_flushed);
         if (state_.nodes_limit > 0 && estimate >= state_.nodes_limit && state_.first_iteration_done)
             state_.stopped = true;
@@ -259,15 +243,10 @@ void Searcher::send_info(int depth, int multipv, int score, const std::vector<Mo
                          int64_t total_nodes, double elapsed) {
     std::vector<Move> pv_moves = legal_line(*state_.board, line);
 
-    // Stockfish-style tablebase PV extension. With no clock or movetime it
-    // runs on every line, unbounded, as in Stockfish's analysis mode. Under
-    // time control only the final line is extended (Engine), once per move and
-    // within half the Move Overhead, because Basilisk prints a line at every
-    // depth. A line that ends in a fifty-move draw shows the draw.
-    //
-    // Only at one thread: the extension's root probes are documented as not
-    // thread safe (Fathom's tb_probe_root), and helpers probe WDL in search
-    // meanwhile. With helpers the final line is extended after they join.
+    // Extends a decided line to the end of the game through the tablebases.
+    // Without a clock on every line; under one only on the final line, within
+    // half the Move Overhead. Only at one thread, since the root probes are
+    // not thread safe.
     if (!pv_moves.empty() && is_tablebase_decisive(score) && Syzygy::enabled()
         && config_.thread_count == 1
         && config_.limits.movetime <= 0 && !config_.limits.clock
@@ -443,11 +422,9 @@ SearchResult Searcher::search(Board board, SearchConfig config, const PoolResour
         shared_.info("info string price error requires Threads=1 and no DecisionTrace");
 #endif
 
-    // The clock starts at the `go`-receipt instant the protocol captured, not
-    // at the worker's entry, so elapsed_seconds() counts the dispatch and
-    // thread-handoff latency the GUI already charges (measured up to about
-    // 20 ms at bullet under load). Internal callers leave go_recv_time unset
-    // and the clock starts now, so bench is unaffected.
+    // The clock starts when `go` was received, so the hand-off latency the GUI
+    // charges counts as used. Internal callers leave go_recv_time unset and
+    // start now.
     state_.start_time = (limits.go_recv_time.time_since_epoch().count() != 0)
                 ? limits.go_recv_time
                 : std::chrono::steady_clock::now();
@@ -491,9 +468,8 @@ SearchResult Searcher::search(Board board, SearchConfig config, const PoolResour
     int max_depth = limits.infinite ? MAX_SEARCH_DEPTH
                   : std::min(limits.depth, MAX_SEARCH_DEPTH);
 
-    // A root with no legal move is decided: report it once, as Stockfish does,
-    // and search nothing. `bestmove` (0000) still waits for `stop` under
-    // `infinite` or `ponder`; that is the caller's.
+    // A root with no legal move is reported once and not searched. `bestmove`
+    // (0000) still waits for `stop` under `infinite` or `ponder`.
     {
         MoveList root_legal;
         board.gen_legal(root_legal);
@@ -579,10 +555,9 @@ SearchResult Searcher::search(Board board, SearchConfig config, const PoolResour
         int score;
         [[maybe_unused]] bool windowed = false;
 
-        // A long iteration whose window fails reports the bound it proved,
-        // with the line that failed high, or the previous line on a fail low.
-        // At a tablebase root the line's move shows its tablebase score,
-        // without a bound, as the depth lines do.
+        // A long iteration whose window fails prints the bound it proved, with
+        // the line that failed high or the previous line on a fail low. At a
+        // tablebase root the line shows its tablebase score.
         auto bound_line = [&](int bound_score, bool lower) {
             if (!shared_.info || elapsed_seconds() <= config_.limits.bound_line_after)
                 return;
@@ -601,12 +576,9 @@ SearchResult Searcher::search(Board board, SearchConfig config, const PoolResour
             if (!line.empty())
                 state_.last_line_move = line.front();
         };
-        // Past the optimum, a fail-high on the move the last iteration chose
-        // only proves that move better than the window expected: play it rather
-        // than spend the rest of the budget measuring by how much. A rising
-        // score in a won ending otherwise re-searches at full depth until the
-        // hard maximum. The iteration is discarded as on any stop, so the move
-        // played is that iteration's, and it is this one.
+        // Past the optimum, a fail high on the move already chosen only proves
+        // it better than expected, so it is played. In a won ending with a
+        // rising score, searching on would run to the hard maximum.
         auto fail_high_stop = [&]() {
             if (state_.soft_limit > 0.0 && !state_.pondering && config_.thread_id == 0
                 && state_.pv_len[0] > 0 && state_.pv_table[0][0] == result.bestmove
@@ -620,10 +592,9 @@ SearchResult Searcher::search(Board board, SearchConfig config, const PoolResour
             return false;
         };
 
-        // The window of the line's own record: around its average, as wide as
-        // its scores are large. There is no give-up hatch: a window wide enough
-        // to give up on is open from its first search. Only line 1 prints its
-        // bounds and can end the search on a fail high.
+        // The line's window: around its average, as wide as its scores are
+        // large. Only line 1 prints its bounds and can end the search on a
+        // fail high.
         auto search_line_window = [&]() {
             const bool line_one = state_.root_line == 0;
             const RootMove& line = state_.root_moves[static_cast<size_t>(state_.root_line)];
@@ -688,11 +659,8 @@ SearchResult Searcher::search(Board board, SearchConfig config, const PoolResour
             while (true) {
                 DIAG_COUNT(diag_root_tt(last_window, result.bestmove));
                 [[maybe_unused]] const int64_t window_nodes = state_.nodes;
-                // Full depth on every re-search. Stockfish re-searches
-                // shallower after each fail high; here that read WAC 137 -> 119
-                // against a floor of 130 and raised re-searches 1305 -> 1450,
-                // because a root failing high is often a tactical shot that a
-                // shallower search misses (BAS-D17).
+                // Full depth on every re-search: a root failing high is often
+                // a tactical shot that a shallower search misses.
                 score = search_window(depth, asp_a, asp_b, searched_depth);
                 if (state_.stopped) break;
                 DIAG_COUNT(state_.diag.asp_nodes_windowed += state_.nodes - window_nodes);
@@ -706,11 +674,7 @@ SearchResult Searcher::search(Board board, SearchConfig config, const PoolResour
                     DIAG_COUNT(++state_.diag.asp_fail_low);
                     DIAG_COUNT(++state_.diag.asp_researches);
                     // Only alpha moves, and delta grows by half. Pulling beta
-                    // to the window's midpoint on a fail low, as Stockfish does,
-                    // raised re-searches 1305 -> 1342 here because the tighter
-                    // window fails again (18 positions deeper, 19 shallower);
-                    // its slower growth, delta/4 + 5, measured -0.243 ply
-                    // (BAS-D16).
+                    // in as well makes the tighter window fail again.
                     asp_a  = std::max(score - delta, -INF_SCORE);
                     delta += delta / 2;
                 } else if (score >= asp_b) {
@@ -802,10 +766,9 @@ SearchResult Searcher::search(Board board, SearchConfig config, const PoolResour
             state_.sel_depth = state_.root_moves.front().sel_depth;
         result.seldepth = state_.sel_depth;
 
-        // The table is given the raw `score`, not the tablebase-corrected
-        // `reported_score` that goes out over UCI: its scores order root moves
-        // for the next iteration and the helper threads, and a tablebase
-        // verdict carries no ordering information. The asymmetry is deliberate.
+        // The table gets the raw score, not the tablebase-corrected one: its
+        // scores order root moves, and a tablebase verdict carries no ordering
+        // information.
         if (shared_.pool.root_table && result.bestmove != MOVE_NONE)
             shared_.pool.root_table->update(result.bestmove, result.pondermove, depth, score);
 
@@ -846,8 +809,8 @@ SearchResult Searcher::search(Board board, SearchConfig config, const PoolResour
         }
         state_.root_line = 0;
         if (finished > 1) {
-            // Line 1 is now the best of the lines, and what the next
-            // iteration reads of this one.
+            // Line 1 is the best of the lines, and what the next iteration
+            // reads of this one.
             const RootMove& best = state_.root_moves.front();
             prev_score = best.score;
             state_.sel_depth = best.sel_depth;
@@ -889,8 +852,8 @@ SearchResult Searcher::search(Board board, SearchConfig config, const PoolResour
 
         ++state_.root_iterations;
 
-        // The answer as this iteration left it: what the clock judges now and
-        // remembers for the next move.
+        // What the clock judges after this iteration and remembers for the
+        // next move.
         const bool recorded = !state_.root_moves.empty() && state_.root_moves.front().score != kRootScoreNone;
         const int  root_score   = recorded ? state_.root_moves.front().score : score;
         const int  root_average = recorded ? state_.root_moves.front().average : score;
@@ -952,11 +915,9 @@ SearchResult Searcher::search(Board board, SearchConfig config, const PoolResour
     }
 
     result = sanitize_search_result(board, result);
-    // A stop can discard an iteration whose lines already named another move
-    // (a long fail-high on a new move prints its bound line). The last line
-    // before `bestmove` names the move played, so the result's line repeats.
-    // It goes through send_info like every line, so in analysis it gets the
-    // same tablebase extension; under a clock send_info extends nothing.
+    // A stop can discard an iteration whose lines already named another move.
+    // The last line before `bestmove` must name the move played, so the
+    // result's line is printed again.
     if (shared_.info && config_.thread_id == 0 && result.bestmove != MOVE_NONE
         && state_.last_line_move != MOVE_NONE && state_.last_line_move != result.bestmove)
         send_info(result.depth, 1, result.score, result.pv, current_nodes(), elapsed_seconds());

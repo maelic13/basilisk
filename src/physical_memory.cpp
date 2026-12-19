@@ -15,10 +15,8 @@
 #include <unistd.h>
 #endif
 
-// One query per platform, each a single system call with no allocation:
-// GlobalMemoryStatusEx on Windows, the `hw.memsize` sysctl on macOS, the
-// physical page count times the page size elsewhere on POSIX. A failed or
-// missing query reports 0, which keeps the protocol maximum.
+// One system call per platform and no allocation. A failed or missing query
+// reports 0, which keeps the protocol maximum.
 std::uint64_t query_physical_memory_bytes() {
 #if defined(_WIN32)
     MEMORYSTATUSEX status{};

@@ -1,16 +1,8 @@
-/// Per-node search code never allocates (agents/implementation.md, *Per-node
-/// code*).
-///
-/// A counting global operator new watches whole searches of the same
-/// positions at two depths, at Threads 1 and 4. Search setup and each
-/// iteration may allocate a little: the root's records, the reported line.
-/// Nothing per node may, so going deeper may add only a small fixed number of
-/// allocations per extra iteration while the node count grows by more than an
-/// order of magnitude. An allocation at every node, or at one node in a
-/// few hundred, breaks that bound.
-///
-/// The counter is process-wide, so this binary runs its searches one after
-/// another and holds no other test.
+// Per-node search code never allocates. Whole searches of the same positions
+// run at two depths, on one and four threads, under a counting operator new:
+// going deeper may add a few allocations an iteration, while the nodes grow
+// more than tenfold.
+// The counter is process-wide, so this binary holds no other test.
 
 #include "attacks.h"
 #include "bitboard.h"
@@ -48,6 +40,10 @@ void* counted_aligned(std::size_t size, std::align_val_t alignment) {
 #endif
 }
 
+// Out of line: inlined into a delete expression, GCC would see free() given
+// memory from an operator new it did not look into, and warn.
+[[gnu::noinline]] void counted_release(void* p) noexcept { std::free(p); }
+
 void aligned_release(void* p) noexcept {
 #ifdef _WIN32
     _aligned_free(p);
@@ -83,12 +79,12 @@ void* operator new(std::size_t size, std::align_val_t alignment, const std::noth
 void* operator new[](std::size_t size, std::align_val_t alignment, const std::nothrow_t&) noexcept {
     return counted_aligned(size, alignment);
 }
-void operator delete(void* p) noexcept { std::free(p); }
-void operator delete[](void* p) noexcept { std::free(p); }
-void operator delete(void* p, std::size_t) noexcept { std::free(p); }
-void operator delete[](void* p, std::size_t) noexcept { std::free(p); }
-void operator delete(void* p, const std::nothrow_t&) noexcept { std::free(p); }
-void operator delete[](void* p, const std::nothrow_t&) noexcept { std::free(p); }
+void operator delete(void* p) noexcept { counted_release(p); }
+void operator delete[](void* p) noexcept { counted_release(p); }
+void operator delete(void* p, std::size_t) noexcept { counted_release(p); }
+void operator delete[](void* p, std::size_t) noexcept { counted_release(p); }
+void operator delete(void* p, const std::nothrow_t&) noexcept { counted_release(p); }
+void operator delete[](void* p, const std::nothrow_t&) noexcept { counted_release(p); }
 void operator delete(void* p, std::align_val_t) noexcept { aligned_release(p); }
 void operator delete[](void* p, std::align_val_t) noexcept { aligned_release(p); }
 void operator delete(void* p, std::size_t, std::align_val_t) noexcept { aligned_release(p); }
@@ -98,25 +94,17 @@ void operator delete[](void* p, std::align_val_t, const std::nothrow_t&) noexcep
 
 namespace {
 
-// Plies between the two searches; each extra ply is one more iteration. At
-// Threads 4 the shallow search's size varies with the helpers' timing: from
-// depth 5 the deep one grew as little as 7.6 times in twelve runs, so the
-// shallow search is at depth 4.
+// Plies between the two searches. Depth 4, because on four threads the shallow
+// search's size varies with the helpers' timing.
 constexpr int SHALLOW_DEPTH = 4;
 constexpr int DEEP_DEPTH = 13;
 
-// Allocations one iteration may add, per searching thread. Measured at most
-// 15 at Threads 1 and 17 at Threads 4 over these positions (2026-11-15, six
-// runs; the helpers' timing varies the second). The bound is nearly twice
-// that and still catches an allocation at one node in about 650 in the least
-// sensitive case (the start position at Threads 1, 88,410 deep nodes).
+// Allocations one iteration may add per thread: nearly twice the most measured
+// (17), and still enough to catch an allocation at one node in about 650.
 constexpr uint64_t ALLOCATIONS_PER_ITERATION_PER_THREAD = 32;
 
-// The deep search must add many more nodes than the budget allows
-// allocations, or a per-node allocation could hide inside the budget. Read
-// against the budget, not the shallow search's own size: at Threads 4 the
-// helpers search on while the main thread finishes a shallow search, which
-// made its count vary from about 2,000 to 29,000 nodes on a 3-core runner.
+// The deep search must add many more nodes than the budget allows allocations,
+// or one per node could hide inside it.
 constexpr int64_t MIN_NODE_GROWTH = 10;
 
 // Bench positions of different kinds: the start, two middlegames, an ending.
@@ -133,7 +121,7 @@ struct Measured {
 };
 
 // One search from a cleared state, so an earlier search's table cannot shrink
-// the tree. The board is built and the state cleared before the window opens.
+// the tree.
 Measured measured_search(SearchThreadPool& pool, TranspositionTable& tt, std::atomic_bool& stop,
                          const char* fen, int depth, int threads) {
     Board board;

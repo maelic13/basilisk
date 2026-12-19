@@ -4,10 +4,10 @@
 #include <algorithm>
 #include <cmath>
 
-// Stockfish's win-rate model: a score v wins 1 / (1 + exp((a - v) / b)) of the
-// games and loses the same at -v, with a and b cubics in the material. The
-// constants are Basilisk's, highest power first, fitted on its own games by
-// tools/wdl_fit.py, whose --check compares them with a fit.
+// A score v wins 1 / (1 + exp((a - v) / b)) of the games and loses the same at
+// -v, with a and b cubics in the material, highest power first. Fitted on
+// Basilisk's own games by tools/wdl_fit.py, whose --check compares them with a
+// fit.
 static constexpr double kWinRateA[4] = {-344.69988689, 977.21149533, -913.33160462, 418.89711849};
 static constexpr double kWinRateB[4] = {-23.55823663, 125.29100992, -133.34028715, 93.31633172};
 

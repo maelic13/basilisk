@@ -1,16 +1,11 @@
 #pragma once
 
-// The rebuilt evaluation's registry: every value its score reads, in the
-// classical form's own units (a pawn is 124 in the middlegame and 206 in the
-// endgame), with the reference's constants as the seed vector. Included by
-// eval_params.h alone; the loader, the dumper and the trace read it through
-// EVAL_PARAM_LIST.
-//
-// A slot the score is linear in is a fitted value. A knob enters through
-// arithmetic the reference truncates (the imbalance's sixteenth), so the
-// score is not linear in it. The structure constants no static fit prices
-// (the phase limits, the lazy thresholds, the fixed non-pawn values) are not
-// here: they live beside the code that reads them (eval_rb_common.h).
+// Every value the evaluation's score reads, in its own units (a pawn is 124 in
+// the middlegame and 206 in the endgame). Included by eval_params.h alone; the
+// tuner reads it through EVAL_PARAM_LIST.
+// The score is linear in a slot, so slots are fitted; a knob enters through
+// truncating arithmetic. Constants no fit can price live beside the code that
+// reads them.
 
 struct EvalParams {
 
@@ -18,10 +13,8 @@ struct EvalParams {
     int mg_val[7] = { 0, 139, 852, 927, 1333, 2565, 0 };
     int eg_val[7] = { 0, 234, 829, 877, 1419, 2696, 0 };
 
-    // ---- Piece-square tables: [PieceType - 1][square], White's view --------
-    // Squares a1 = 0 to h8 = 63; init_eval_tables mirrors them for Black. The
-    // reference's tables are file-symmetric for the pieces; these hold all 64
-    // squares, so the seed is a point of the larger space.
+    // ---- Piece-square tables: [PieceType - 1][square], White's view ----
+    // Squares a1 = 0 to h8 = 63; init_eval_tables mirrors them for Black.
     int pst_mg[6][64] = {
         // PAWN
         {    0,    0,    0,    0,    0,    0,    0,    0,
@@ -158,9 +151,7 @@ struct EvalParams {
     int blocked_pawn_mg[2] = { -43, -5 };
     int blocked_pawn_eg[2] = { -10, -54 };
     // A connected pawn by rank, phalanx, opposition and supporters
-    // (rb::connected_index). Seeded with the reference's products: the
-    // middlegame value Connected[r] * (2 + phalanx - opposed) + 21 * support,
-    // the endgame value that times (r - 2) / 4, truncated.
+    // (rb::connected_index).
     int connected_mg[72] = { 14, 35, 56, 7, 28, 49, 22, 42, 63, 16, 35, 56, 16, 76, 146, 8, 61, 126, 37, 117, 9, 26, 84, 210, 24, 81, 132, 12, 46, 73, 49, 108, -146, 30, 76, -7, 58, 108, 197, 29, 49, 66, 63, 190, 129, 49, 82, 100, 96, 190, 125, 48, 70, -8, 233, -67, 186, -82, 117, 138, 172, 173, 214, 86, 107, 128, 53, 279, 300, 172, 193, 214 };
     int connected_eg[72] = { -3, -8, -14, -1, -7, -12, -9, -10, -15, -3, -8, -14, 0, 9, 9, 0, 8, 16, -4, 14, -59, -4, 22, -70, 6, 16, 13, 3, 7, -12, 19, 49, -59, -2, 15, 12, 29, 56, 68, 14, 15, 22, 36, 88, 64, 11, 36, 50, 72, 124, 143, 36, 51, 106, 165, 173, 139, -127, 87, 103, 172, 295, 214, 86, 107, 128, 239, 279, 300, 172, 193, 214 };
 
@@ -268,17 +259,14 @@ struct EvalParams {
     int passed_rank_eg[8] = { 0, 49, 50, 96, 134, 182, 260, 0 };
     int passed_file_mg = 10;  // per file from the edge, subtracted
     int passed_file_eg = 12;
-    // By relative rank 3 to 6 and the king's distance to the block square
-    // (or to the square after it), capped at 5 (rb::passer_distance_index).
-    // Seeded with the reference's truncated products, the rank weight
-    // w = 5r - 13 times (d * 19 / 4), 2d and d.
+    // By relative rank 3 to 6 and the king's distance to the block square (or
+    // to the square after it), capped at 5 (rb::passer_distance_index).
     int passed_their_king_eg[24] = { 25, 10, 2, 3, 31, 68, 27, 22, 33, 78, 141, 184, -16, 18, 71, 170, 276, 311, -35, 15, 82, 301, 382, 427 };
     int passed_our_king_eg[24] = { 25, -4, -2, 7, 17, 16, 13, -4, -1, 36, 69, 97, -16, -54, 25, 87, 147, 170, -278, 37, 20, 204, 264, 263 };
     int passed_our_king_next_eg[24] = { -44, -50, 4, 22, 40, 57, -43, -78, 33, 65, 65, 61, 91, -80, -23, 71, 70, 51, 0, 17, 34, 51, 68, 85 };
-    // A passer with a free block square, by relative rank 3 to 6 and the
-    // path's case * 2 + whether we hold the block square
-    // (rb::passer_path_index). Seeded with k * w, k = 35, 20, 9, 0, plus 5
-    // when held.
+    // A passer with a free block square, by relative rank 3 to 6, what
+    // controls its path, and whether we hold the block square
+    // (rb::passer_path_index).
     int passed_path_mg[32] = { -219, -168, -200, -142, -13, 18, -19, 10, -280, -197, -90, -35, -20, 37, -16, 36, -106, 61, 226, 322, 0, 160, 1, 73, 358, 518, 322, 537, 153, 238, 181, 183 };
     int passed_path_eg[32] = { 88, 53, 65, 49, 16, 30, 0, 9, 215, 170, 95, 118, 50, 87, 9, 38, 513, 361, 147, 234, 89, 140, 9, 78, 812, 729, 602, 905, 153, 238, 90, 337 };
 

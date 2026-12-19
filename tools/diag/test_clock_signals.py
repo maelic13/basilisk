@@ -3,6 +3,8 @@ against synthetic populations."""
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import pathlib
 import sys
@@ -17,6 +19,16 @@ import clock_signals  # noqa: E402
 
 FAKE = str(HERE / "clock_signals_fake_engine.py")
 
+# Both openings have White to play its fourth move.
+OPENINGS = ("r1bqkbnr/1ppp1ppp/p1n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 4",
+            "rnbqkb1r/ppp2ppp/4pn2/3p4/2PP4/2N5/PP2PPPP/R1BQKBNR w KQkq - 2 4")
+
+
+def book(directory: pathlib.Path) -> str:
+    path = directory / "openings.epd"
+    path.write_text("\n".join(OPENINGS) + "\n", encoding="utf-8")
+    return str(path)
+
 
 class Identity:
     def internal(self, printed: int, material: int) -> float:
@@ -27,7 +39,7 @@ def recorded(directory: pathlib.Path, *extra: str, games: int = 2, base: int = 6
     out = directory / "rows.jsonl"
     status = clock_signals.main(["record", "--engine", FAKE, "--base-ms", str(base), "--inc-ms", "0",
                                  "--games", str(games), "--workers", "2", "--max-plies", "10",
-                                 "--out", str(out), *extra])
+                                 "--book", book(directory), "--out", str(out), *extra])
     if status:
         raise AssertionError(f"record exited {status}")
     return clock_signals.load(out)
@@ -47,7 +59,7 @@ class Recording(unittest.TestCase):
         searches = [r for r in self.rows if r["kind"] == "search"]
         self.assertEqual(len(searches), 20)
         self.assertEqual({r["reason"] for r in self.rows if r["kind"] == "game"}, {"plies"})
-        # The book's move counters reach the engine: UHO's first line is move 4.
+        # The book's move counters reach the engine: White's fourth move is ply 6.
         first = min((r for r in searches if r["game"] == 0), key=lambda r: r["ply"])
         self.assertEqual(first["ply"], 6)
 
@@ -91,9 +103,16 @@ class Recording(unittest.TestCase):
         self.assertEqual(sorted(r["side"] for line in kept for r in line), ["b", "w"])
 
     def test_never_appends(self) -> None:
-        out = pathlib.Path(self.tmp.name) / "rows.jsonl"
-        self.assertEqual(clock_signals.main(["record", "--engine", FAKE, "--base-ms", "1000", "--inc-ms", "0",
-                                             "--games", "1", "--out", str(out)]), 2)
+        directory = pathlib.Path(self.tmp.name)
+        out = directory / "rows.jsonl"
+        before = out.read_bytes()
+        errors = io.StringIO()
+        with contextlib.redirect_stdout(errors), contextlib.redirect_stderr(errors):
+            status = clock_signals.main(["record", "--engine", FAKE, "--base-ms", "1000", "--inc-ms", "0",
+                                         "--games", "1", "--book", book(directory), "--out", str(out)])
+        self.assertEqual(status, 2)
+        self.assertIn(out.name, errors.getvalue())
+        self.assertEqual(out.read_bytes(), before)
 
 
 W = (5.11, 2.44)

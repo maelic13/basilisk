@@ -27,10 +27,9 @@ struct RootProbeResult {
 struct RootMoveInfo {
     Move bestmove = MOVE_NONE;
     int score = 0;
-    // What the root reports for this move: `score`, except that a win or loss
-    // the rule-50 counter spoils shows Fathom's 1-49 cp by its distance to the
-    // border, as Stockfish shows it, instead of 0. Display only: ordering and
-    // search read `score` and `rank`.
+    // What the root prints for this move: `score`, except that a win or loss
+    // the rule-50 counter spoils shows 1 to 49 centipawns by its distance to
+    // the border. Display only.
     int display = 0;
     int rank = 0;
     bool used_dtz = false;
@@ -66,14 +65,11 @@ struct PvExtension {
     bool timed_out    = false;  // time_abort() cut the extension short
 };
 
-// Stockfish's syzygy_extend_pv (search.cpp, official master 2026-09-22), for
-// a PV whose score is a decisive tablebase score. Step 1 keeps the searched PV
-// for as long as every move keeps the best tablebase rank, and cuts it at the
-// first move that does not, or that reaches a draw. Step 2 extends it towards
-// mate with minimal-DTZ moves, breaking ties by leaving the opponent the least
-// mobility (a capture reply counts 100). The result is a plausible
-// continuation, not a proven mating line. time_abort() is polled throughout;
-// the caller decides the budget.
+// Extends a line whose score is a decisive tablebase score. It keeps the
+// searched line while every move holds the best tablebase rank, then continues
+// toward mate with minimal-DTZ moves, preferring those that leave the opponent
+// few replies. The result is plausible play, not a proven mate. time_abort()
+// is polled throughout.
 PvExtension extend_pv(const Board& root, const std::vector<Move>& pv, bool use_rule50,
                       int probe_limit, const std::function<bool()>& time_abort);
 

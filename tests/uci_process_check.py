@@ -1,14 +1,10 @@
 """The engine as a process, driven over UCI: lifecycle and protocol checks.
 
-    python uci_process_check.py <engine> <case> [--fixtures DIR] [--expect-defect]
+    python uci_process_check.py <engine> <case> [--fixtures DIR]
 
-Each case drives a fresh engine process and decides whether the engine kept
-its contract. Without --expect-defect a case passes (exit 0) when the
-contract holds and fails (exit 1) when it does not. A case registered with
---expect-defect is a known defect waiting for its repair: it passes only when
-it reproduces that defect, printing "KNOWN DEFECT REPRODUCED", and fails once
-the behaviour is correct, so the repair's commit drops the flag. A harness
-error (a missing fixture, an engine that will not start) fails either way.
+Each case drives a fresh engine process. Exit status: 0 when the engine kept
+its contract, 1 when it did not, 2 on a harness error (a missing fixture, an
+engine that will not start).
 """
 
 import argparse
@@ -212,8 +208,7 @@ def case_clock_zero(exe, args):
 
 
 def case_bare_go(exe, args):
-    """A bare `go` searches until `stop`, as Stockfish's does (decided in
-    B.9.1): it does not answer at a default depth."""
+    """A bare `go` searches until `stop`: it does not answer at a default depth."""
     e = Engine(exe)
     try:
         e.send("position startpos", "go")
@@ -230,8 +225,8 @@ def case_bare_go(exe, args):
 
 
 def case_go_mate(exe, args):
-    """`go mate N` searches until it finds a mate in N or less (Stockfish's
-    contract; decided in B.9.1), not to a depth of 2N - 1."""
+    """`go mate N` searches until it finds a mate in N or less, not to a depth
+    of 2N - 1."""
     e = Engine(exe)
     try:
         e.send("position fen 8/8/8/8/8/k7/8/1K1R1N2 w - - 0 1")
@@ -427,7 +422,7 @@ def case_closed_stdout(exe, args):
 
 
 def case_seldepth_qsearch(exe, args):
-    """seldepth counts quiescence plies, as Stockfish's does: a depth-1 search
+    """seldepth counts quiescence plies: a depth-1 search
     whose mate in 3 is proven through quiescence reports at least 5."""
     e = Engine(exe)
     try:
@@ -462,16 +457,16 @@ def case_whitespace(exe, args):
         e.close()
 
 
-# ---- Guards that hold on the head ------------------------------------------
+# ---- Whole sessions --------------------------------------------------------
 
 def case_lifecycle_guards(exe, args):
-    """Behaviour the audit read and found sound, pinned end to end."""
-    # Input before any `position` searches the start position (TR-1).
+    """Starting, stopping and ending a search, end to end."""
+    # Input before any `position` searches the start position.
     e = Engine(exe)
     try:
         if bestmove(e.search("go depth 3"))[1] not in "12":
             return False, "go before position did not play from the start position"
-        # A trailing CR, repeated spaces and a 600-ply move list (TR-2).
+        # A trailing CR, repeated spaces and a 600-ply move list.
         shuffle = " ".join(["g1f3", "g8f6", "f3g1", "f6g8"] * 150)
         e.send("position   startpos  moves  " + shuffle + "\r")
         if not MOVE.match(bestmove(e.search("go depth 2\r"))):
@@ -531,7 +526,7 @@ def case_lifecycle_guards(exe, args):
                 e.proc.wait()
 
     # A rejected `position` during a search: the search answers its stop,
-    # then the engine exits as decided on 2026-09-27.
+    # then the engine exits.
     e = Engine(exe)
     try:
         e.send("position startpos", "go infinite")
@@ -550,7 +545,7 @@ def case_lifecycle_guards(exe, args):
             e.proc.kill()
             e.proc.wait()
 
-    # `go nodes` counts every thread (TP-5): the lines print the pool's
+    # `go nodes` counts every thread: the lines print the pool's
     # total, which a limit counted on one thread would let pass far beyond it.
     e = Engine(exe)
     try:
@@ -562,7 +557,7 @@ def case_lifecycle_guards(exe, args):
     finally:
         e.close()
 
-    # 1.2.3's two illegal moves (A-69): replies to a check by a double push,
+    # Two replies to a check by a double push,
     # answered by en passant.
     games = [
         ("8/4Q3/3R4/5k2/6Pp/4P2P/5K2/r7 b - g3 0 51", "h4g3"),
@@ -618,7 +613,7 @@ def case_new_game_resets(exe, args):
 
 def case_multipv_stopped(exe, args):
     """A stopped MultiPV search plays the first move of its last line 1, and
-    every line it printed is legal (D-73)."""
+    every line it printed is legal."""
     for nodes in [3000, 20000, 60000, 150000, 400000]:
         e = Engine(exe)
         try:
@@ -655,7 +650,7 @@ def case_tablebase_threads(exe, args):
 
 def case_fuzz(exe, args):
     """Unknown, malformed and out-of-place commands never crash the engine or
-    cost a `go` its single bestmove (A-67). Seeded."""
+    cost a `go` its single bestmove. Seeded."""
     rng = random.Random(20261116)
     # No `go` whose limit is missing or unreadable: what such a `go` means is
     # case_bare_go's and case_clock_zero's.
@@ -698,7 +693,6 @@ def main():
     parser.add_argument("engine")
     parser.add_argument("case")
     parser.add_argument("--fixtures")
-    parser.add_argument("--expect-defect", action="store_true")
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     check = globals().get("case_" + args.case)
@@ -710,12 +704,6 @@ def main():
     except HarnessError as error:
         print(f"HARNESS ERROR in {args.case}: {error}")
         return 2
-    if args.expect_defect:
-        if holds:
-            print(f"DEFECT GONE in {args.case}: {detail}. Drop --expect-defect for it.")
-            return 1
-        print(f"KNOWN DEFECT REPRODUCED: {args.case}: {detail}")
-        return 0
     print(f"{'ok' if holds else 'FAILED'}: {args.case}: {detail}")
     return 0 if holds else 1
 

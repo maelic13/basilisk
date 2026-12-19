@@ -1,6 +1,6 @@
-// The evaluation's tune options (src/eval_structure.h) in a Tune build: the
-// wire proof, the caches, colour symmetry at moved values, and the
-// invariants of the C.6.1 packet's Amendment 1 (A1.4). Built only with TUNE.
+// The evaluation's tune options (src/eval_structure.h): each is wired to the
+// score, the caches follow a change, and symmetry and the bounds hold at every
+// end of the ranges. Built only with TUNE.
 
 #include "attacks.h"
 #include "bitboard.h"

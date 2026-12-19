@@ -1,25 +1,20 @@
 #pragma once
 
-// The rebuilt evaluation's shared ground: its units and structure constants,
-// the bitboard vocabulary its families are written in, and the evaluation's
-// working state. Every quantity here is in the classical form's units (a
-// pawn is 124 in the middlegame, 206 in the endgame) until the value is
-// converted to centipawns once, at the end (eval_rb.h).
-// Part of the evaluator's single translation unit: included by src/eval.cpp
-// alone. Include it nowhere else.
+// What the evaluation's families share: units, bitboard vocabulary and working
+// state. Every value is in the families' units (a pawn is 124 in the
+// middlegame, 206 in the endgame) until the one conversion at the end
+// (eval_rb.h).
+// Part of one translation unit: included by src/eval.cpp alone.
 
 #include "eval_common.h"
 
-// ---- Structure constants ------------------------------------------------------
-// Fixed, not fitted: no static fit prices them. The non-pawn values below are
-// the reference's middlegame piece values, read wherever the form counts
-// non-pawn material (the phase, the lazy thresholds, the space threshold, the
-// general scale heuristics, complexity); the material slots never move them.
-// ---- The Texel trace ------------------------------------------------------------
-// A traced build (TEXEL_TRACE) counts every linear slot's coefficient, White
-// minus Black, as it enters the score: RB_TR2 for a slot pair XMg/XEg read
-// together, TR_MG or TR_EG for a single half. The knobs' terms go to g_rest
-// by source. It evaluates past the lazy exits (rb::FULL).
+// ---- Structure constants ----
+// Fixed, not fitted. The non-pawn values serve wherever non-pawn material is
+// counted: the phase, the lazy thresholds, space, scale and complexity.
+// ---- The tuner's trace ----
+// A traced build counts every linear slot's coefficient, White minus Black, as
+// it enters the score: RB_TR2 for a slot pair, TR_MG or TR_EG for one half.
+// Other terms go to g_rest by source, and no lazy exit is taken (rb::FULL).
 #ifdef TEXEL_TRACE
 #define RB_TR2(group, idx, n) do { TR_MG(group##Mg, (idx), (n)); TR_EG(group##Eg, (idx), (n)); } while (0)
 #define RB_REST(source, mg_, eg_) do { g_rest.mg[REST_##source] += (mg_); g_rest.eg[REST_##source] += (eg_); } while (0)
@@ -47,10 +42,7 @@ inline constexpr int NPM_QUEEN  = 2538;
 // The phase's limits are EVS(midgame_limit) and EVS(endgame_limit).
 inline constexpr int PHASE_MIDGAME = 128;
 
-// ---- The score pair ---------------------------------------------------------------
-// A family's contribution in White's view, as the reference's packed Score
-// but held as two ints: the game positions never reach the 16-bit halves'
-// range, where the packed form would wrap.
+// A family's contribution in White's view, as a middlegame and an endgame int.
 struct Score {
     int mg = 0;
     int eg = 0;

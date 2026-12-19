@@ -1,9 +1,8 @@
 #pragma once
 
-// The rebuilt evaluation's start: material and the piece-square tables, the
-// material imbalance with its cache, and the game phase.
-// Part of the evaluator's single translation unit: included by src/eval.cpp
-// alone. Include it nowhere else.
+// Material and piece-square values, the material imbalance with its cache, and
+// the game phase.
+// Part of one translation unit: included by src/eval.cpp alone.
 
 #include "eval_rb_common.h"
 
@@ -37,10 +36,9 @@ inline int imbalance_polynomial(const int ours[6], const int theirs[6], const Ev
     return bonus;
 }
 
-// The entry for b's material: the imbalance, added to both halves, and what
-// else the evaluation reads from the ten piece counts (ImbalanceEntry). All
-// are functions of the counts and the parameters alone, so the caller's table
-// caches them under those counts and the parameters' generation.
+// The entry for b's material: the imbalance and what else the ten piece counts
+// decide. A function of the counts and the parameters alone, so it is cached
+// under them.
 inline const ImbalanceEntry& material_entry(const Board& b,
                                             ImbalanceEntry (&table)[1 << IMBALANCE_TABLE_BITS],
                                             int& generation, int tables_generation) {

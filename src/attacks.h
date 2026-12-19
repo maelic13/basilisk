@@ -1,9 +1,9 @@
 #pragma once
 
-// The attack tables. Leapers and empty-board rays are constants; the sliders
-// look their attacks up by the occupancy of their lines, through PEXT where
-// the build has it and through magics elsewhere. Everything a lookup needs of
-// one square, for the bishop and the rook, sits in one cache line.
+// The attack tables. Leapers and empty-board rays are constants; sliders are
+// looked up by the occupancy of their lines, through PEXT where the build has
+// it and magics elsewhere. All of one square's lookup data sits in one cache
+// line.
 
 #include "bitboard.h"
 #include "types.h"

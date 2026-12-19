@@ -1,17 +1,9 @@
 #pragma once
 
-// The search kernel's own literals: the numbers the node kernel, quiescence,
-// the history updates and the root record read that are no search option.
-// Most are the donor's values for its own network and tree. This table is
-// their one source: a release or tune build reads each as a compile-time
-// constant, exactly the literal it replaced; the literal-screen build
-// (CMake LITERAL_SCREEN, on a Tune build) advertises each as a UCI option
-// `Lit<Name>` so that a zero-game read can move it (PLAN B.6.7). The list,
-// each entry's donor line and its read are
-// `analysis/b67_kernel_literals.md`; a literal that joins the tune surface
-// leaves this table for a search parameter.
-//
-// L(field, UciName, value)
+// The search's own constants that are no tunable parameter: L(field, UciName,
+// value). Every build folds each to a compile-time constant, but the
+// literal-screen build (CMake LITERAL_SCREEN, on a Tune build) advertises them
+// as UCI options `Lit<Name>`, so that a read can move them.
 
 #define BASILISK_KERNEL_LITERALS(L)                                         \
     /* LMR and the move loop */                                             \
@@ -183,13 +175,10 @@ BASILISK_KERNEL_LITERALS(BASILISK_KERNEL_LITERAL_CONST)
 #define KLIT_WIDE(x) (x)
 #endif
 
-// A whole table or ratio scaled by a literal in 1/1024, the unit every scale
-// literal was seeded at (1024, the form it replaced). The same in every build:
-// a baked scale is applied at its value, as the tune read it.
+// A whole table or ratio scaled by a constant in 1/1024.
 #define KLIT_SCALED(x, field) ((x) * KLIT(field) / 1024)
 
-// A screen option's range: about half to twice the value (every divisor here
-// is at least 2, so none reaches 0). A history bound is read no further than a
-// signed 16-bit entry holds (`HistoryBound`).
+// A screen option's range: about half to twice the value, so no divisor
+// reaches 0. A history bound stays within a signed 16-bit entry.
 constexpr int kernel_literal_min(int value) { return value > 0 ? value / 2 : value * 2 - 2; }
 constexpr int kernel_literal_max(int value) { return value > 0 ? value * 2 + 2 : (value - 1) / 2; }

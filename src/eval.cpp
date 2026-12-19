@@ -24,8 +24,7 @@
 // its three reads are evaluate_full()'s, at the end of this file.
 #include "eval_common.h"
 #include "eval_endgame.h"
-// The evaluation's families in the classical form, composed with the
-// endgame layer above.
+// The evaluation's families, composed with the endgame layer above.
 #include "eval_rb.h"
 
 #ifdef TEXEL_TRACE
@@ -45,23 +44,21 @@ int reconstruct(const EvalTrace& tr, const EvalParams& w) {
 }
 #endif // TEXEL_TRACE
 
-// Global evaluation parameters (defaults in EvalParams.h).
-// Call init_eval_tables(g_eval_params) again after changing these.
+// Global evaluation parameters (defaults in eval_rb_params.h). Call
+// init_eval_tables(g_eval_params) again after changing these.
 EvalParams g_eval_params;
 
-// Lazy-eval margin (Step 3.11): if the cheap (material/PST/imbalance/pawns/minor)
-// tapered score exceeds this, the expensive positional block is skipped. Tuned
-// under a lazy-on-vs-off SPRT; conservative start.
+// Lazy evaluation: a cheap score beyond this margin skips the expensive
+// positional terms.
 
 // g_eval_tables_generation (psq_table.h, defined with the board) counts
 // init_eval_tables() calls: the parameters a cached value was computed on.
 
 void init_eval_tables(const EvalParams& p) {
     ++g_eval_tables_generation;
-    // Build the KPK bitbase at start-up, not on its first probe: that probe
-    // runs inside whichever search first reaches KPK, late in a game, and the
-    // ~10 ms build was charged to that move's clock. call_once keeps the probe
-    // path safe for callers that never ran this.
+    // Build the KPK bitbase at start-up: on its first probe the build would be
+    // charged to a move's clock. call_once keeps the probe path safe for
+    // callers that never ran this.
     std::call_once(g_kpk_once, kpk_init);
 
     for (int pt = PAWN; pt <= KING; pt++) {
@@ -114,10 +111,9 @@ int Evaluator::evaluate_full(const Board& b, bool& verdict, [[maybe_unused]] boo
     const int served = e.value(verdict);
 #if !defined(TEXEL_TRACE) && (defined(BASILISK_TUNE) || defined(BASILISK_DIAGNOSTIC))
     if (diag_lazy && !query && e.exit_taken()) {
-        // The lazy audit: the whole function evaluated on the side, its counters
-        // kept out of the search's, and the exit's value served either way, so
-        // the audit is bench-identical. The caches it reads hold functions of
-        // their keys, so what it stores changes no later value.
+        // The lazy audit evaluates the whole function on the side and serves
+        // the exit's value either way. The caches it fills hold functions of
+        // their keys, so no later value changes.
         int64_t clamps = 0, probes = 0, hits = 0, queenless = 0, passers = 0;
         bool full_verdict = false;
         rb::Evaluation<false, false> full(b, pawn_table_->entries, imbalance_table_, imbalance_generation_,

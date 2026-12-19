@@ -75,8 +75,8 @@ struct Player {
     }
 };
 
-// Stockfish's constants, for which the numbers here are worked out, whatever
-// the engine's own are.
+// Constants for which the numbers here are worked out, whatever the engine's
+// own are.
 static SearchParams reference_constants() {
     SearchParams params;
     params.tm_opt_mult     = 100;
@@ -154,7 +154,7 @@ static void test_budget_formula() {
     end_section();
 }
 
-// The falling factor at Stockfish's base and ceiling.
+// The falling factor at that base and ceiling.
 static double falling_at_seeds(int score, int average, int earlier, int average_weight, int score_weight) {
     return root_clock::falling(score, average, earlier, average_weight, score_weight, 1148, 1728);
 }
@@ -452,7 +452,7 @@ static void test_engine_rules() {
     begin_section("engine: a late iteration goes no deeper");
     // The iteration that passes 20% of the move's time is late, and the search
     // goes on to the whole of it, so at least one more follows.
-    SearchLimits quick = clock_limits(20000, 20000, 0, MAX_SEARCH_DEPTH);
+    SearchLimits quick = clock_limits(6000, 6000, 0, MAX_SEARCH_DEPTH);
     quick.params.tm_deepen = 20;
     run = one(quick);
     bool was_late = false;

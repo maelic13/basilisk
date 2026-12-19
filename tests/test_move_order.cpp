@@ -1,16 +1,8 @@
-/// The order of the generators' lists (src/movegen.cpp), which the picker's
-/// ties and unsorted tail inherit, against an independent statement of it.
-///
-/// The expected list is the test oracle's pseudo-legal moves that is_legal
-/// accepts, each given a sort key spelled out from the contract: the piece's
-/// group, the free pieces before the pinned ones, then the squares. Pins are
-/// found here by walking the king's lines. On random walks:
-///
-///   - captures, quiets and the full list are exactly the expected ones, in
-///     and out of check, and so is the split of the promotions;
-///   - the list a caller passes is appended to, not replaced;
-///   - an attack map handed to the quiet stage changes nothing;
-///   - count_legal() is the full list's length.
+// The order of the generated moves (src/movegen.cpp) against an independent
+// statement of it, on random walks: captures, quiets and the full list are the
+// oracle's legal moves sorted by the contract's key, in and out of check.
+// A list passed in is appended to, an attack map changes nothing, and
+// count_legal() is the list's length.
 
 #include "attacks.h"
 #include "bitboard.h"

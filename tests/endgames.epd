@@ -1,4 +1,4 @@
-# Permanent endgame regression suite (Step 3.5).
+# Endgame knowledge, read by test_endgames.
 #
 # Format:  <FEN> ; <verdict>
 # Verdicts:
@@ -8,8 +8,8 @@
 #   mate_w  White delivers checkmate from the board within the move budget
 #   mate_b  Black delivers checkmate from the board within the move budget
 #
-# These positions are too rare for self-play to measure, so this suite — not
-# SPRT — is the correctness gate for the endgame-knowledge functions.
+# These positions are too rare for games to measure, so this suite decides
+# whether the endgame functions are correct.
 
 # ---- Insufficient / dead-drawn material (scale -> 0) ----
 8/8/8/4k3/8/8/3NN3/4K3 w - - 0 1 ; draw

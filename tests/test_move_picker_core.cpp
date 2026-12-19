@@ -1,14 +1,6 @@
-/// The selectivity core's move picker, on a random-walk corpus
-/// with randomised histories so every stage and the partial sort are
-/// exercised:
-///   - every legal move is delivered exactly once;
-///   - a legal TT move comes first and never again;
-///   - an illegal or foreign TT move is never delivered;
-///   - skip_quiets() at the start leaves exactly the capture stage (captures
-///     and promotions); after the first quiet, that quiet and the capture
-///     stage, and no other quiet; with direct checks kept, the capture stage
-///     and exactly the quiets whose moved piece checks from its destination;
-///   - the excluded move is never delivered.
+// The move picker on random walks with random histories: every legal move
+// once, a legal TT move first, a foreign one never, the excluded move never,
+// and after skip_quiets() the capture stage alone.
 
 #include "attacks.h"
 #include "bitboard.h"

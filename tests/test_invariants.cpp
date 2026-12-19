@@ -1,26 +1,11 @@
-/// Invariant, property, differential and fuzz tests (Phase 8.8).
-///
-/// This is the class of testing that would have caught the 8.1/8.2 bugs while
-/// 253/253 curated board tests still passed: it exercises millions of states
-/// rather than a fixed handful.
-///
-///  1. Random-walk make/unmake with `Board::assert_ok()` after every move and
-///     a full-unwind check that the root is bit-for-bit restored.
-///  2. Differential perft: the legal generator (`gen_legal`) vs the
-///     pseudo-legal generator filtered by `is_legal` must agree, and both must
-///     match the published node counts.
-///  3. SEE fuzz: reference-free threshold invariants of `see_ge()` — strict
-///     monotonicity in the threshold plus material bounds — over hundreds of
-///     thousands of moves (curated ground-truth SEE cases live in test_board).
-///  4. FEN round-trip fuzz: get_fen -> try_set_fen reproduces the position.
-///  5. Parser robustness fuzz: malformed FEN never crashes and leaves the
-///     board unchanged.
-///
-/// All randomness is a fixed-seed mt19937_64, so a failure is reproducible.
-///
-/// Build:
-///   cmake --build --preset release --target test_invariants
-///   ./build/release/test_invariants
+// Properties over millions of states, with fixed seeds:
+// 1. a random walk of make and unmake keeps Board::assert_ok() and restores
+// the root exactly;
+// 2. the legal generator and the filtered pseudo-legal oracle agree with the
+// published perft counts;
+// 3. see_ge() is monotone in its threshold and bounded by the material;
+// 4. a position's FEN reads back to the same position;
+// 5. a malformed FEN never crashes and leaves the board unchanged.
 
 #include "board.h"
 #include "attacks.h"
@@ -46,9 +31,7 @@ static uint64_t fuzz_seed_offset() {
     return s ? std::strtoull(s, nullptr, 10) : 0ULL;
 }
 
-// ---------------------------------------------------------------------------
-// Shared helpers
-// ---------------------------------------------------------------------------
+// ---- Shared helpers --------------------------------------------------------
 
 static const char* const SEED_FENS[] = {
     "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",           // startpos
@@ -96,14 +79,11 @@ static void seed_piece_square_table() {
     ++g_eval_tables_generation;
 }
 
-// ---------------------------------------------------------------------------
-// 1. Random-walk make/unmake + assert_ok + full unwind
-// ---------------------------------------------------------------------------
+// ---- Random-walk make/unmake + assert_ok + full unwind ---------------------
 
-// Recursively walk to `depth` plies, choosing random legal moves (and an
-// occasional null move when not in check). After each make the board must be
-// internally consistent; after each unmake it must be bit-identical to the
-// pre-move snapshot. `bad` accumulates failure descriptions.
+// Walks random legal moves, sometimes a null move, checking consistency after
+// each make and exact restoration after each unmake. `bad` names the first
+// failure.
 static void random_walk(Board& b, std::mt19937_64& rng, int depth,
                         int& states, const char*& bad) {
     if (bad || depth == 0) return;
@@ -179,9 +159,7 @@ static void test_random_walk_make_unmake() {
     end_section();
 }
 
-// ---------------------------------------------------------------------------
-// 2. Differential perft (two independent generators) + published counts
-// ---------------------------------------------------------------------------
+// ---- Differential perft (two independent generators) + published counts ----
 
 // Perft via the legal generator.
 static uint64_t perft_legal(Board& b, int depth) {
@@ -241,22 +219,13 @@ static void test_differential_perft() {
     }
 }
 
-// ---------------------------------------------------------------------------
-// 3. SEE fuzz — see_ge() threshold invariants
-//
-// A hand-rolled make/unmake "oracle" is NOT a reliable SEE reference: a correct
-// one must model promotion and en-passant *recaptures* mid-exchange and the
-// exact LVA-with-stand-pat minimax, which is as hard as SEE itself. (The
-// curated, hand-verified oracle cases live in test_board.cpp, where each value
-// is checked by chess reasoning.) Here we fuzz the properties that must hold
-// for ANY correct threshold SEE, needing no external reference:
-//   * Monotonicity: see_ge(m, t) is non-increasing in t, so a single cut point
-//     V exists with see_ge true for t <= V and false for t > V.
-//   * Material bounds: no capture beats winning every enemy piece, and every
-//     capture beats losing more than the whole board.
-// This is what actually guards the pruning-critical function; a violation is a
-// real, reference-free bug.
-// ---------------------------------------------------------------------------
+// ---- see_ge(): what must hold for any correct exchange test
+// -------------------
+// - Monotone: one value separates the thresholds it meets from those it does
+//   not.
+// - Bounded: no capture wins more than every enemy piece or loses more than
+//   the board.
+// Exact values are in test_board_v2's corpus.
 
 static constexpr int SEE_PIECE[PIECE_TYPE_NB] = {0, 100, 300, 300, 500, 900, 20000};
 
@@ -314,9 +283,7 @@ static void test_see_ge_invariants() {
     end_section();
 }
 
-// ---------------------------------------------------------------------------
-// 4. FEN round-trip fuzz
-// ---------------------------------------------------------------------------
+// ---- FEN round-trip fuzz ---------------------------------------------------
 
 static void fen_walk(Board& b, std::mt19937_64& rng, int depth,
                      int& checked, const char*& bad) {
@@ -356,15 +323,11 @@ static void test_fen_roundtrip_fuzz() {
     end_section();
 }
 
-// ---------------------------------------------------------------------------
-// 5. Parser robustness fuzz — malformed FEN must never crash or corrupt
-// ---------------------------------------------------------------------------
+// ---- Parser robustness fuzz — malformed FEN must never crash or corrupt ----
 
 static void test_parser_robustness_fuzz() {
-    // 8.6.3c: mutate all seven structurally diverse SEED_FENS, not just
-    // startpos — a mutation of a castling/EP/promotion-race/endgame position
-    // reaches parser paths a mutated startpos never touches (Rarog fuzzes 22
-    // diverse roots for the same reason).
+    // Mutates every seed position, since castling, en-passant and promotion
+    // fields reach parser paths the start position does not.
     begin_section("malformed FEN never crashes and never yields a bad board");
     const char alphabet[] = "0123456789pnbrqkPNBRQK/wb KQkq-abcdefgh ";
     std::mt19937_64 rng(0x0BADF00DULL + fuzz_seed_offset());

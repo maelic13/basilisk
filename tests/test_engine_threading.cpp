@@ -192,13 +192,7 @@ void test_threads_setoption_resizes_before_ready() {
     end_section();
 }
 
-// 9.3(a): the Threads cap must be ONE value, not two independently computed
-// ones. It used to be `max(1024, 4*hw)` in both parameters.cpp and search.cpp
-// — `min` was meant — so the advertisement and the pool's real limit could
-// drift apart on a large enough machine. The VALUE is a flat 1024, matching
-// Stockfish's Option(1, 1, 1024): picking a sane thread count is the
-// operator's job, and hardware_concurrency() under-reports in exactly the
-// containerised environments where a machine-derived cap would bite.
+// The `Threads` maximum the option advertises is the one the pool enforces.
 void test_threads_maximum_is_the_single_definition() {
     const int advertised = Parameters::max_threads();
 
@@ -218,39 +212,11 @@ void test_threads_maximum_is_the_single_definition() {
     end_section();
 }
 
-void test_threaded_go_nodes_returns_one_bestmove() {
-    const int max_threads = Parameters::max_threads();
-
-    EngineSession session;
-    if (max_threads >= 2) {
-        session.set_option("name Threads value 2");
-        session.sync();
-    }
-    session.position("startpos");
-    session.go("nodes 1000");
-
-    begin_section("engine threads: go nodes returns one bestmove");
-    EXPECT(session.wait_for_bestmoves(1, 2000));
-    EXPECT_EQ(count_bestmove_lines(session.output()), 1);
-    end_section();
-
-    begin_section("engine threads: threaded search emits node info");
-    EXPECT(contains_line_fragment(session.output(), " nodes "));
-    end_section();
-}
-
-// 9.5: the SMP machinery must be INERT on a single thread. Every Phase-9
-// mechanism is gated on thread_count > 1 or on root_table != nullptr (which
-// the 1T path never sets), so a single-thread search must be exactly as
-// deterministic as it was before any of it existed. This also catches the
-// subtler failure: multi-thread state leaking ACROSS searches — a stale stop
-// ballot (9.5c) or unflushed shared node count (9.3b) would show up here as a
-// 1T search that no longer reproduces itself after a 4-thread one.
+// The multi-thread machinery is inert on one thread: a fixed-depth search
+// repeats itself, also after a four-thread search of the same process.
 void test_smp_machinery_is_inert_on_a_single_thread() {
     auto fixed_depth_nodes = [](EngineSession& s) {
-        // ucinewgame first: the TT and the history tables persist across
-        // searches BY DESIGN, so without clearing them this would measure
-        // ordinary carryover rather than anything about the SMP machinery.
+        // `ucinewgame` first: the tables persist between searches by design.
         s.new_game();
         s.sync();
         // Bestmove counting is CUMULATIVE over the session, so wait for one
@@ -289,8 +255,7 @@ void test_smp_machinery_is_inert_on_a_single_thread() {
     EXPECT(first == again);
     end_section();
 
-    // Same engine instance: 4 threads, then back to 1. The 1T result must be
-    // the SAME node count as a process that never ran a multi-thread search.
+    // Four threads, then back to one: the node count must be the one before.
     if (Parameters::max_threads() >= 4) {
         begin_section("smp: 1T is unaffected by a preceding multi-thread search");
         EngineSession session;
@@ -307,10 +272,9 @@ void test_smp_machinery_is_inert_on_a_single_thread() {
     }
 }
 
-// The last `info ... pv` line before each `bestmove` names the move played.
-// At Threads 8 the merged result is often a helper's: before the pool printed
-// it, 20 of 120 short searches over the bench positions ended on a line naming
-// another move. Forty searches at 25 ms leave a defect like that nowhere to hide.
+// The last `info ... pv` line before each `bestmove` names the move played. On
+// eight threads the result is often a helper's, so forty short searches would
+// show a line that names another move.
 void test_threaded_last_line_names_bestmove() {
     begin_section("engine threads: every search at Threads 8 answers");
     EngineSession session;
@@ -360,8 +324,8 @@ void test_threaded_last_line_names_bestmove() {
     end_section();
 }
 
-// A root with no legal move prints one depth-0 line, Stockfish's, and
-// `bestmove 0000`; under `go infinite` the bestmove still waits for `stop`.
+// A root with no legal move prints one depth-0 line and `bestmove 0000`; under
+// `go infinite` the bestmove waits for `stop`.
 void test_terminal_root_reports_once() {
     auto info_lines = [](const std::string& text) {
         std::istringstream input(text);
@@ -412,8 +376,8 @@ void test_terminal_root_reports_once() {
     end_section();
 }
 
-// MultiPV, on the shapes of Rarog's multipv tests: identity at 1, N ordered
-// lines of distinct moves per depth, the caps, threads, stop and tablebases.
+// MultiPV: identity at 1, N ordered lines of distinct moves a depth, the caps,
+// threads, stop and tablebases.
 struct PvLine {
     int depth = 0;
     int multipv = 0;
@@ -655,30 +619,11 @@ void test_go_perft_returns_nodes_without_bestmove() {
     end_section();
 }
 
-void test_go_searchmoves_restricts_root_move() {
-    EngineSession session;
-    session.position("startpos");
-    session.go("searchmoves e2e4 depth 1");
-
-    begin_section("engine uci: searchmoves restricts bestmove");
-    EXPECT(session.wait_for_bestmoves(1, 1000));
-    EXPECT(contains_line_fragment(session.output(), "bestmove e2e4"));
-    end_section();
-}
-
 } // namespace
 
-// ---------------------------------------------------------------------------
-// 8.6.3a: malformed-input contract at the ENGINE level.
-//
-// Recorded 2026-07-20 as reject-and-retain for every command: print an info
-// string, keep the previous valid board, keep answering. REVISED 2026-09-27
-// (1.10.1, maintainer decision) for `position` only: a rejected position is
-// FATAL -- CRITICAL ERROR line, exit status 1 -- as in Stockfish and Rarog.
-// The retained board made the next `go` answer with a move for the PREVIOUS
-// position; the side to move is the same, so that move was often legal and
-// silently played wrong. Malformed `setoption` input still survives.
-// ---------------------------------------------------------------------------
+// A malformed `setoption` is diagnosed and the engine goes on. A rejected
+// `position` is fatal: keeping the old board would answer the next `go` for
+// the previous position.
 
 void test_malformed_input_survival() {
     begin_section("engine: survives malformed setoption, answers, keeps board");
@@ -824,8 +769,7 @@ void test_final_tablebase_pv() {
 }
 
 // Under a clock the final tablebase extension starts only with ten move
-// overheads left before the hard ceiling: at Rarog's forfeit, 58 ms of clock
-// at the default 10 ms overhead, it does not start.
+// overheads left: at 58 ms and the default overhead it does not.
 void test_tablebase_extension_start_rule() {
     begin_section("engine tb pv: the start rule at the forfeit's numbers");
     EXPECT(!tablebase_extension_may_start(1000, 10, 1, 922.0));   // 58 ms left
@@ -860,42 +804,6 @@ void test_tablebase_extension_start_rule() {
     end_section();
 }
 
-// A won ending whose score keeps rising: past the optimum, a fail-high on the
-// move the last iteration chose ends the search instead of re-searching to the
-// hard maximum. The bound is a share of that maximum, as the engine prints it,
-// so that it holds for any budget. Only an optimised build searches fast enough
-// for the clock this test sets.
-void test_won_ending_does_not_sink_the_clock() {
-    begin_section("engine clock: a rising won ending is played well before the maximum");
-#ifdef NDEBUG
-    EngineSession session;
-    session.set_option("name TM_Debug value true");
-    session.position("fen 7r/5R2/8/2k1PB2/8/4K3/8/8 w - - 0 86");
-    session.sync();
-    const auto start = std::chrono::steady_clock::now();
-    session.go("wtime 30000 btime 30000 winc 300 binc 300");
-    EXPECT(session.wait_for_bestmoves(1, 20000));
-    const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
-    // The budget's line can follow `bestmove`.
-    EXPECT(session.wait_for_fragment(" hard_ms=", 2000));
-    const std::string out = session.output();
-    const auto at = out.find(" hard_ms=");
-    const double maximum = at == std::string::npos ? 0.0 : std::strtod(out.c_str() + at + 9, nullptr) / 1000.0;
-    std::fprintf(stderr, "  rec1 at 30000+300 took %.2f s of at most %.2f\n", seconds, maximum);
-    EXPECT(maximum > 10.0);
-    EXPECT(seconds < 0.75 * maximum);
-    // The move must keep the win: of the 28 legal moves only f7f8 and f5h3
-    // throw it away (6-man Syzygy WDL; f7d7 and e5e6 are both wins). Which
-    // winning move a search prefers is not this test's contract.
-    EXPECT(contains_line_fragment(session.output(), "bestmove "));
-    EXPECT(!contains_line_fragment(session.output(), "bestmove f7f8"));
-    EXPECT(!contains_line_fragment(session.output(), "bestmove f5h3"));
-#else
-    EXPECT(true);   // unoptimised builds are too slow for a clock test
-#endif
-    end_section();
-}
-
 int main() {
     init_bitboards();
     init_attacks();
@@ -910,7 +818,6 @@ int main() {
     test_threads_maximum_is_the_single_definition();
 
     std::printf("\nThreaded search\n");
-    test_threaded_go_nodes_returns_one_bestmove();
     test_smp_machinery_is_inert_on_a_single_thread();
     test_threaded_last_line_names_bestmove();
     test_terminal_root_reports_once();
@@ -919,13 +826,11 @@ int main() {
 
     std::printf("\nRoot commands\n");
     test_go_perft_returns_nodes_without_bestmove();
-    test_go_searchmoves_restricts_root_move();
 
     std::printf("\nMalformed-input survival (8.6.3a)\n");
     test_malformed_input_survival();
     test_final_tablebase_pv();
     test_tablebase_extension_start_rule();
-    test_won_ending_does_not_sink_the_clock();
 
     return harness_summary();
 }

@@ -1,20 +1,11 @@
-/// Board contract corpus: the board checked against an oracle that shares no
-/// code with it.
-///
-/// tests/data/board_v2_oracle.tsv is written by python-chess
-/// (tools/diag/board_v2_oracle.py): canonical FEN, checkers, legal moves,
-/// captures, checking moves, perft and divide for every profile position.
-/// tests/data/see_v1.tsv is python-chess's legal same-square exchange tree
-/// (tools/diag/see_oracle.py). This test compares the board with both, then
-/// walks every position to its perft depth and checks, at every node:
-///   - make leaves a consistent board (assert_ok recomputes every key);
-///   - unmake, and a null move and its unmake, restore every field;
-///   - gives_check agrees with playing the move;
-///   - a position's FEN reads back to the same keys (one position, one key).
-/// Clones, long unwinds, the staged generators' partition, the Zobrist key
-/// set's rank, FEN robustness, the clock's absence from the position
-/// identity and the history's capacity contract follow. Negative controls
-/// show each comparison can fail.
+// The board against an oracle that shares no code with it: files written by
+// python-chess (tools/diag/board_v2_oracle.py and see_oracle.py) with each
+// position's legal moves, checks, perft and exchange values.
+// Every position is also walked to its perft depth, checking at each node that
+// make leaves a consistent board, unmake and null moves restore every field,
+// gives_check agrees with playing the move, and the FEN reads back to the same
+// keys.
+// Negative controls show that each comparison can fail.
 
 #include "board.h"
 #include "attacks.h"
@@ -538,8 +529,7 @@ void test_zobrist_rank() {
     EXPECT(std::adjacent_find(sorted.begin(), sorted.end()) == sorted.end());
     end_section();
 
-    // A 32-bit generator's keys (the defect that cost Triumviratus a game to a
-    // false hash hit) read rank 32: the test sees it.
+    // Keys from a 32-bit generator read rank 32: the test sees the defect.
     begin_section("negative control: 32-bit keys read rank 32");
     std::vector<Key> narrow;
     for (Key k : keys) narrow.push_back(k & 0xFFFFFFFFULL);
@@ -656,8 +646,8 @@ void test_history_capacity() {
     EXPECT(game.assert_ok());
     end_section();
 
-    // Every copy a search starts from holds the game history plus a full
-    // search line, so no node grows it.
+    // Every copy a search starts from holds the game's history plus a full
+    // search line.
     begin_section("copies reserve a search line past the game history");
     const Board copy = game;
     EXPECT(copy.history_capacity() >= copy.history_size() + Board::SEARCH_HEADROOM);

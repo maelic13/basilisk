@@ -1,8 +1,7 @@
 #pragma once
 
-// The 300-position Win At Chess suite (standard public EPD, bm in SAN).
-// Kept byte-identical to sibling engine Rarog's src/wac.epd. The two chunks
-// stay below MSVC's maximum string-literal size.
+// The 300 Win At Chess positions (public EPD, best moves in SAN), in two
+// chunks below MSVC's largest string literal.
 inline constexpr const char* WAC_EPD[] = {R"WACEPD(
 2rr3k/pp3pp1/1nnqbN1p/3pN3/2pP4/2P3Q1/PPB4P/R4RK1 w - - bm Qg6; id "WAC.001";
 8/7p/5k2/5p2/p1p2P2/Pr1pPK2/1P1R3P/8 b - - bm Rxb2; id "WAC.002";

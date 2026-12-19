@@ -4,7 +4,7 @@ These files are base64 encodings of canonical three- and four-piece Syzygy table
 `http://tablebase.sesse.net/syzygy/3-4-5/`. Each table set is decoded into its
 own unique temporary directory (`tests/syzygy_fixture.h`): `KQvK` by
 `test_search` and `test_engine_threading`, `KPvK` by `test_endgames`'s KPK
-truth test, which probes every legal KPK position. Production builds never
+truth test, which samples the legal KPK positions. Production builds never
 embed them.
 
 | Decoded file | Bytes | SHA-256 |
@@ -24,8 +24,7 @@ embed them.
 
 The seven four-man WDL tables listed after KPvK are the hard-verdict instrument's
 (`tests/endgame_verdicts.cpp`, `verdict_fixture_path`): one small table for
-each three- and four-man site it reads, the sites over B.9.3's line among
-them. They are the same canonical tables, 82 KB together.
+each three- and four-man rule it reads. They are the same canonical tables, 82 KB together.
 
 The fixture is deliberately the smallest WDL+DTZ pair that exercises real
 Fathom initialization, probing, rule-50 normalization, root move metadata,

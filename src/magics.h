@@ -1,12 +1,9 @@
 #pragma once
 #include <cstdint>
 
-// Baked magic bitboard constants for the non-PEXT tiers. These are the
-// DETERMINISTIC output of find_magic's seeded (1234567890123) splitmix64
-// search — the baked values ARE what the search computes, so init_attacks uses
-// them directly and skips the ~1e8-attempt-per-square random search at launch.
-// If any baked value ever fails verification (compiler/ISA change), init falls
-// back to the live search for that square: a stale constant costs startup time,
+// Magic constants for builds without PEXT: the output of find_magic's seeded
+// search, stored so that start-up skips it. A constant that fails verification
+// falls back to the search for that square, so a stale one costs time and
 // never correctness. Regenerate with a -DBASILISK_DUMP_MAGICS portable build.
 
 static constexpr uint64_t BAKED_BISHOP_MAGICS[64] = {

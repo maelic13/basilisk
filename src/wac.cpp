@@ -12,9 +12,8 @@
 #include "tt.h"
 #include "output_sink.h"
 
-// ---------------------------------------------------------------------------
-// EPD parsing (mirrors Rarog's src/wac.rs parse_epd_line)
-// ---------------------------------------------------------------------------
+// --- EPD parsing
+// --------------------------------------------------------------
 
 static bool parse_epd_line(const std::string& raw, WacPosition& out) {
     // Trim.
@@ -26,8 +25,8 @@ static bool parse_epd_line(const std::string& raw, WacPosition& out) {
     const size_t bm = line.find(" bm ");
     if (bm == std::string::npos) return false;
 
-    // The board description is exactly 4 fields; some entries carry extra EPD
-    // opcodes (e.g. WAC.274's "am Rd6;") between them and `bm` — drop those.
+    // The board description is 4 fields; some entries carry other EPD opcodes
+    // between them and `bm`, which are dropped.
     std::istringstream fields(line.substr(0, bm));
     std::string f1, f2, f3, f4;
     if (!(fields >> f1 >> f2 >> f3 >> f4)) return false;
@@ -66,9 +65,8 @@ std::vector<WacPosition> wac_positions() {
     return positions;
 }
 
-// ---------------------------------------------------------------------------
-// SAN matching (mirrors Rarog's san_matches)
-// ---------------------------------------------------------------------------
+// --- SAN matching
+// -------------------------------------------------------------
 
 bool wac_san_matches(const Board& board, Move mv, const std::string& raw_san) {
     std::string san = raw_san;
@@ -122,8 +120,7 @@ bool wac_san_matches(const Board& board, Move mv, const std::string& raw_san) {
     if (san[san.size() - 2] != char('a' + file_of(to))) return false;
     if (san[san.size() - 1] != char('1' + rank_of(to))) return false;
 
-    // Leftover leading chars are disambiguation hints on the origin square
-    // (for pawns, the file of a capturing pawn, e.g. "exd5").
+    // What is left names the origin square, or a capturing pawn's file.
     const Square from = from_sq(mv);
     for (size_t i = 0; i + 2 < san.size(); ++i) {
         const char hint = san[i];

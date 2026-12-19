@@ -1,10 +1,8 @@
 #pragma once
 
-// The squares the side not to move attacks, graded by the cheapest attacker
-// class, for move ordering: a quiet move that takes a piece off a square a
-// lesser piece attacks is an escape, and one that steps onto such a square
-// walks into a threat. Computed on demand from the attack tables; the board
-// keeps no state for it.
+// The squares the side not to move attacks, by the cheapest attacker class,
+// for ordering quiet moves: leaving a square a lesser piece attacks is an
+// escape, stepping onto one walks into a threat.
 
 #include "board.h"
 #include "types.h"

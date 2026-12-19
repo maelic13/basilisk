@@ -3,11 +3,10 @@
 #include <string>
 #include <string_view>
 
-// The name the engine reports, in Stockfish's form. A release reads
-// "Basilisk 1.11.0". A development build (an engineVersion ending in "-dev")
-// reads "Basilisk dev-<commit date>-<8 hash characters>", with "-m" after the
-// date when the working tree differed from the commit, and "nogit" in place
-// of the hash, after the compile date, when git was not available.
+// The name the engine reports: "Basilisk 1.11.0" for a release, "Basilisk
+// dev-<commit date>-<8 hash characters>" for a development build, with "-m"
+// after the date when the tree had changes, and "nogit" when git was not
+// available.
 std::string engine_version_info();
 
 // The formatting itself, separate so it can be tested without a build's git

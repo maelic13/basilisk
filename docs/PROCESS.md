@@ -183,8 +183,8 @@ structures hide.
    (`agents/measurement.md` *Gating*).
 3. **Implement** — the smallest dependency-complete cluster, behind its
    umbrella switch (below).
-4. **Prove correctness** — release and ASan/UBSan CTest on both arms, the
-   invariant tests, `bench 13` exact on the off arm at every commit, and
+4. **Prove correctness** — the `check` and ASan/UBSan CTest on both arms,
+   `bench 13` exact on the off arm at every commit, and
    ThreadSanitizer when threading or shared state is touched.
 5. **Review** — a separate session accepts it against the handoff.
 6. **Explain** — the rule-8 screens at fixed depth and nodes against the
@@ -517,12 +517,12 @@ UCI option on one binary without a rebuild.
   `-DBASILISK_DEV_ID=<date>-<hash>`, since the name is part of `.rdata`.
 - **The Windows compiler's LLVM major is pinned** in
   `.github/windows-clang-version`.
-  - Every Windows cell of CI and Release refreshes MSYS2, prints its clang
-    and `llvm-profdata` versions, and fails on another major. Shipped assets
+  - Every Windows cell of the release workflow refreshes MSYS2, prints its
+    clang and `llvm-profdata` versions, and fails on another major. Shipped assets
     therefore come from the compiler measurements use.
   - `build_test.ps1` warns when this machine's clang is on another major.
   - Patch releases (MSYS2 ships several a month) pass.
-  - A new major fails CI until the pin moves. Moving it is a commit that
+  - A new major fails the release workflow until the pin moves. Moving it is a commit that
     owes a pooled NPS read under `agents/measurement.md`'s compiler rule, as
     BAS-P19 read 22.1.8 to 23.1.3.
   - Linux and macOS use the newest GitHub images (`ubuntu-26.04`,
@@ -539,13 +539,17 @@ UCI option on one binary without a rebuild.
     the static binary carries the C++ library, and `ubuntu-26.04`'s
     `libstdc++.a` holds AVX2 code outside any runtime dispatch, which the
     portable ISA check rejects. 24.04's is built for the baseline CPU.
-- CTest runs two kinds of test. The correctness suite (`ctest -LE
-  strength`) checks rules, invariants, protocol and endgame knowledge in a few
-  seconds and is what an edit-compile loop and the sanitizer run use. The
-  `strength` label marks the search-strength floors (the WAC solved count and
-  the endgame conversion floors), which run in release CTest and at every
-  qualification. Every test section prints its wall time; a section that
-  grows past a second should earn it.
+- CTest runs two kinds of test, both on the `check` preset: optimised, with the
+  assertions and the standard library's bounds checks on and no link-time
+  optimisation. `ctest --preset check` is the correctness suite, about ten
+  seconds. `ctest --preset strength` holds the WAC solved count and the endgame
+  conversion floors, for every qualification. Every section prints its time.
+- What CI asks is written at the head of `.github/workflows/ci.yml`: the tests
+  on three systems, the sanitizers, the other builds, and the documents and
+  tools. The release workflow builds, checks and benches the shipped binaries
+  of all platforms on the same pull request, so CI benches nothing. Both skip
+  the engine's jobs when only documents and scripts changed
+  (`.github/engine-changed.sh`).
 - `bench 13` is the fingerprint: 40 positions, single-threaded, identical on
   every platform. `bench 13 1 N` is for multi-thread speed only.
 - `tools/build_test.ps1 -Suffix <s> -Flavor <Release|Tune|Diag>` builds a
@@ -856,9 +860,9 @@ small book collapsed 200,000 games into 31,880 unique positions.
    protection requires two checks, which gather the rest:
    - `CI complete` gathers every CI job;
    - `Verify the complete matrix` gathers every Release build.
-   Each always runs, and fails unless every job it gathers succeeded:
-   GitHub reports a job skipped after a failed dependency as passing, so a
-   required check must never be skipped. The protection also requires the
+   Each always runs, and fails unless every job it gathers succeeded, or was
+   skipped because no engine file changed. GitHub reports a skipped job as
+   passing, so a required check must never be skipped itself. The protection also requires the
    branch to be up to date with `master`.
 5. **After the merge**, delete the branch locally and on `origin`.
 6. **Citations.** A document cites only commits that stay reachable: on

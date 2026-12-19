@@ -1,12 +1,9 @@
 #pragma once
 
 // Diagnostic builds only: how much of what the search reads from the
-// colourless history tables was trained by the other colour. The capture,
-// continuation and pawn histories and the continuation correction index a
-// move by piece type, so White's NxB on f6 and Black's share one entry. A
-// shadow cell per entry counts the updates each colour made; a read by the
-// side to move then records whether the entry it got was trained by its own
-// colour, the other one, or both. Never an input to a decision.
+// colourless history tables was trained by the other colour. A shadow cell
+// counts each colour's updates of an entry, and a read records who trained it.
+// Never an input to a decision.
 
 #include "types.h"
 #include <array>

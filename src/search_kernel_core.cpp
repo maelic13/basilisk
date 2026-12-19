@@ -1,9 +1,6 @@
-// The selectivity core's node kernel: quiescence, negamax
-// and the helpers only they call. The driver in search_worker.cpp reaches the
-// kernel through root_search(), kernel_begin_search() and kernel_new_game()
-// alone. The kernel owns the per-ply stack, the reduction table and the
-// history tables, and writes the driver-visible results into SearchState: the
-// PV table, selective depth, root effort, node counts and diagnostics.
+// The node kernel: quiescence, negamax and their helpers. The driver enters it
+// only through root_search(), kernel_begin_search() and kernel_new_game(), and
+// reads its results from SearchState.
 
 #include "search_worker.h"
 #include "constants.h"
@@ -36,10 +33,10 @@ ChildLog& child_log() {
 #define TRACE_DECISION(...) ((void)0)
 #endif
 
-// A probed WDL as a search value and the bound it proves (Stockfish's form):
-// a win is at least `tablebaseValue - ply`, a loss at most its negation, and a
-// result the rule-50 counter spoils is an exact +/-2. With the rule off a
-// spoiled result counts in full.
+// A tablebase result as a search value and the bound it proves: a win is at
+// least `tablebaseValue - ply`, a loss at most its negation, and a result the
+// rule-50 counter spoils is an exact +/-2. With the rule off a spoiled result
+// counts in full.
 struct TablebaseProbe { int value; TTFlag bound; };
 
 static TablebaseProbe tablebase_probe(Syzygy::Wdl wdl, int ply, bool rule50) {
@@ -155,11 +152,9 @@ static inline void set_negext(SearchStack* ss, int taken) {
     return board.count_legal() == 0;
 }
 
-// Fail-soft throughout, in Stockfish's form: every return is the node's best
-// value, which may lie outside the window, and the table stores it as the
-// bound it proves -- a lower bound at a fail high, otherwise an upper bound,
-// never an exact score. A PV node takes no table cutoff, so a depth-0 bound
-// never stands in for its value on the principal variation.
+// Fail-soft: every return is the node's best value, stored as the bound it
+// proves, never as exact. A PV node takes no table cutoff, so a depth-0 bound
+// never stands in for its value.
 template<NodeType NT>
 int Searcher::quiescence(int alpha, int beta, int ply, int qply, SearchStack* ss,
                          bool checked) {
@@ -195,9 +190,8 @@ int Searcher::quiescence(int alpha, int beta, int ply, int qply, SearchStack* ss
 
     bool in_check = state_.board->is_in_check();
     ss->in_check = in_check;
-    // The selective depth counts the principal variation's quiescence plies,
-    // as Stockfish's does: a mate proven through quiescence's evasions
-    // otherwise reports the nominal depth. Display only.
+    // Selective depth counts the principal variation's quiescence plies.
+    // Display only.
     if constexpr (is_pv)
         state_.sel_depth = std::max(state_.sel_depth, ply);
     DIAG_COUNT(state_.diag.qs_nodes++);
@@ -261,12 +255,10 @@ int Searcher::quiescence(int alpha, int beta, int ply, int qply, SearchStack* ss
 
     const auto& kp = config_.limits.params;
 
-    // A check is answered through the node kernel's own picker: the
-    // table move first when it is a legal evasion, then the picker's stages,
-    // so the history a node has learned orders its evasions. Once one evasion
-    // holds a value that is not a loss, the quiets stay undelivered and a
-    // capture that loses material is skipped; while the best is a loss every
-    // evasion is searched, so a mate score here is a proven mate.
+    // Check evasions: the table move first when it is legal, then the picker's
+    // stages. Once one evasion holds a value that is not a loss, quiets and
+    // losing captures are skipped; until then every evasion is searched, so a
+    // mate score here is proven.
     if (in_check) {
         int best = -INF_SCORE;
         Move best_move = MOVE_NONE;
@@ -332,10 +324,9 @@ int Searcher::quiescence(int alpha, int beta, int ply, int qply, SearchStack* ss
             return -(MATE_SCORE - ply);
         }
 #if defined(BASILISK_TUNE) || defined(BASILISK_DIAGNOSTIC)
-        // What the rule left unsearched at a node that found no cutoff. It
-        // costs a generation of the quiets, so it runs only for its readers:
-        // the counters and the trace under Diag, the prices under Pricing.
-        // Unread, it would make a tune build's rule dearer than its switch.
+        // Counts what the rule left unsearched. It generates the quiets again,
+        // so it runs only for a reader: the counters, the trace or the
+        // pricing.
         bool accounted = config_.limits.diag;
 #ifdef BASILISK_PRICING
         accounted = accounted || state_.price.enabled();
@@ -379,10 +370,9 @@ int Searcher::quiescence(int alpha, int beta, int ply, int qply, SearchStack* ss
     const int correction = stand_pat - raw_eval;
 #endif
 
-    // A TT score whose bound proves it a better estimate than the evaluation
-    // replaces it as the stand-pat; the stored evaluation (tt_eval) is
-    // unchanged. Never a mate or tablebase score: one proven at another
-    // window would leave the evaluation band as a value no capture searched.
+    // A TT score whose bound proves it a better estimate replaces the
+    // evaluation as the stand-pat. Never a mate or tablebase score, which no
+    // capture here has searched.
     if (tt_found && tt_score != VALUE_NONE
         && !is_decisive(tt_score)
         && (tt_score > stand_pat ? proves_lower(tt_flag) : proves_upper(tt_flag))) {
@@ -406,13 +396,9 @@ int Searcher::quiescence(int alpha, int beta, int ply, int qply, SearchStack* ss
         return value;
     }
 
-    // The pruning below reads a capture's gain as the piece it takes. Not
-    // when the opponent holds a known win: a capture there can end the
-    // ending, as Kxh8 ends a KBB-K in a dead draw, and the stand-pat says
-    // nothing about what it leaves (the oracle's futilityBase > -KNOWN_WIN).
-    // The gain is read against the static eval, not the table's tighter
-    // stand-pat: a bound proved for this node says nothing about what a
-    // capture leaves.
+    // Futility reads a capture's gain as the piece it takes, against the
+    // static eval and not the table's tighter bound. Off when the opponent
+    // holds a known win: the capture may be what draws.
     const int futility_base = static_eval + kp.b4_qs_fut_base;
     const bool prune_by_gain = futility_base > -KNOWN_WIN;
 
@@ -459,10 +445,9 @@ int Searcher::quiescence(int alpha, int beta, int ply, int qply, SearchStack* ss
         const int move_class = price_class(capture_victim(*state_.board, m),
                                            b4::is_recapture(m, (ss - 1)->move));
 #endif
-        // A static margin is nearly exact for a capture that starts an
-        // exchange and often wrong for one that finishes it, so a
-        // recapture, like a check or a promotion, is not judged by what
-        // it takes. Every capture must still clear the plain SEE.
+        // Recaptures, checks and promotions are not judged by what they take:
+        // a static margin is often wrong for a capture that ends an exchange.
+        // Every capture must still clear the plain SEE.
         ++move_count;
         const bool recapture = b4::is_recapture(m, previous_move);
         DIAG_COUNT(state_.diag.qs_recapture_exempt
@@ -546,9 +531,9 @@ int Searcher::quiescence(int alpha, int beta, int ply, int qply, SearchStack* ss
         }
     }
 
-    // A side with only king and pawns that has just lost a piece may have no
-    // move at all, which the stand-pat cannot see. The value is the draw, exact,
-    // so it takes no blend and may lie on either side of the window.
+    // Stalemate: a side left with king and pawns that has just lost a piece
+    // may have no move, which the stand-pat cannot see. The value is an exact
+    // draw, so it takes no blend.
     if (nm == 0 && type_of(state_.board->captured_piece()) >= KNIGHT
         && !state_.board->has_non_pawn_material(state_.board->turn())) {
         if (state_.board->count_legal() == 0) {
@@ -635,7 +620,7 @@ int Searcher::negamax(int depth, int alpha, int beta, int ply,
                                   state_.prev_pv, state_.prev_pv_len);
     ss->ext_taken = 0;
 
-    // The donor's policy extends no in-check node.
+    // No check extension.
     if (in_check) DIAG_COUNT(state_.diag.in_check_nodes++);
 
     if (depth <= 0)
@@ -657,10 +642,9 @@ int Searcher::negamax(int depth, int alpha, int beta, int ply,
     (ss - 1)->reduction = 0;
 
 #ifdef BASILISK_PRICING
-    // A node rule's decision: the node searched again from its entry, with
-    // the reduction its parent gave it, and judged against the bound the
-    // rule's value claims (a fail high at or above beta, a fail low at or
-    // below alpha). Returns VALUE_NONE when the search stopped.
+    // Pricing a node rule: the node is searched again from its entry and
+    // judged against the bound the rule claims. Returns VALUE_NONE when the
+    // search stopped.
     auto node_probe = [&]() {
         int64_t probe_nodes = 0;
         const int v = isolated_probe(ss, ply, probe_nodes, [&] {
@@ -760,9 +744,9 @@ int Searcher::negamax(int depth, int alpha, int beta, int ply,
     int raw_static_eval = VALUE_NONE;
     int tt_static_eval = INF_SCORE;
     if (in_check) {
-        // The record carries the eval from two plies up, so `improving` reads
-        // across the check; only capture futility, the donor's form, prunes
-        // on it here.
+        // In check the record carries the eval from two plies up, so
+        // `improving` reads across the check; only capture futility prunes on
+        // it here.
         ss->eval = (ss - 2)->eval;
         static_eval = VALUE_NONE;
     } else if (ss->excluded != MOVE_NONE) {
@@ -786,14 +770,10 @@ int Searcher::negamax(int depth, int alpha, int beta, int ply,
         ss->raw_eval = raw_static_eval;
     }
 
-    // Value used for PRUNING decisions only. When a TT entry's bound
-    // proves its score a tighter estimate than the (corrected) static eval —
-    // exact, or a fail-high above it, or a fail-low below it — prune on that
-    // instead. ss->eval / static_eval stay the raw corrected value, so
-    // `improving` and correction-history are unaffected.
-    // A TT mate/TB-range score must NOT drive this: RFP returns `eval` directly
-    // (unlike SF, which dampens + guards it), so a shallow mate bound would leak
-    // out as an unverified mate cutoff — clamp the refinement to normal scores.
+    // The estimate pruning uses: a TT score whose bound proves it tighter
+    // replaces the static eval, which `improving` and the corrections keep.
+    // Never a mate or tablebase score: reverse futility returns this value,
+    // and an unproven mate would leak out.
     int eval = static_eval;
     if (tt_found && static_eval != VALUE_NONE && tt_score != VALUE_NONE
         && !is_decisive(tt_score)
@@ -820,11 +800,9 @@ int Searcher::negamax(int depth, int alpha, int beta, int ply,
     bool improving = ss->eval > (ss - 2)->eval;
     const bool opponent_worsening = ss->eval > -(ss - 1)->eval;
 
-    // ---- Hindsight depth adjustment ------------------------------------------
-    // A child searched at a reduced depth gets a ply back when the reduction
-    // was large and the opponent's position did not worsen, and loses one
-    // when the reduction was moderate and the two static evals sum high (a
-    // quiet node both sides rate well for themselves).
+    // Hindsight depth adjustment: a ply back after a large reduction when the
+    // opponent's position did not worsen, a ply off after a moderate one when
+    // both static evals are high.
     if (prior_reduction >= KLIT(hind_up_reduction) && !opponent_worsening) {
         ++depth;
         DIAG_COUNT(++state_.diag.hindsight_up);
@@ -838,11 +816,10 @@ int Searcher::negamax(int depth, int alpha, int beta, int ply,
     }
 
 
-    // ---- Early TT cutoff -----------------------------------------------------
-    // A non-PV node takes the TT score when the entry is deep enough and its
-    // bound proves the side of the window the score lies on; a fail-low entry
-    // may be one ply shallower. A shallow node only cuts where the score
-    // agrees with its expected type.
+    // TT cutoff: a non-PV node takes a score that is deep enough and whose
+    // bound proves its side of the window. A fail-low entry may be one ply
+    // shallower; a shallow node cuts only where the score agrees with its
+    // expected type.
     if (!is_pv && ss->excluded == MOVE_NONE && tt_score != VALUE_NONE
         && tt_depth > depth - (tt_score <= beta)
         && (tt_score >= beta ? proves_lower(tt_flag) : proves_upper(tt_flag))
@@ -862,10 +839,8 @@ int Searcher::negamax(int depth, int alpha, int beta, int ply,
                     ss - 1, state_.board->piece_on(to_sq(prev)), Square(to_sq(prev)), KLIT(tt_prev_malus));
         }
 
-        // Near the rule-50 limit the stored score may not hold, so no cutoff.
-        // Deep enough, a cutoff is checked one ply down: the TT move's child
-        // entry must agree that the move fails high (or low), against
-        // graph-history errors.
+        // No cutoff near the rule-50 limit. Deep enough, the TT move's child
+        // entry must agree, against graph-history errors.
         bool cut = b3::tt_cutoff_rule50_allows(state_.board->rule50_count());
         if (cut && depth >= KLIT(tt_graph_depth) && !is_decisive(tt_score) && tt_move_playable(tt_move)) {
             do_move(ss, tt_move, false);
@@ -891,8 +866,7 @@ int Searcher::negamax(int depth, int alpha, int beta, int ply,
                && tt_score != VALUE_NONE && tt_depth > depth - (tt_score <= beta)
                && tt_flag == (tt_score >= beta ? TT_ALPHA : TT_BETA) && depth > KLIT(tt_penalty_depth)) {
         // Deep enough to cut, but the bound lies on the wrong side of beta:
-        // the entry no longer answers this window, so it gives up a ply of
-        // depth to the next store (the donor's penalty).
+        // the entry gives up a ply of depth to the next store.
         if (!PRICE_PROBING())
             shared_.tt.penalize(hash);
         DIAG_COUNT(++state_.diag.tt_penalized);
@@ -902,12 +876,9 @@ int Searcher::negamax(int depth, int alpha, int beta, int ply,
                        .reduction = 0, .margin = tt_depth, .result = tt_score);
     }
 
-    // ---- In-search tablebase probe ------------------------------------------
-    // After the TT cutoff, as in Stockfish, so a TT hit pays no tablebase
-    // read and the store takes this node's PV flag. A result that decides the
-    // node returns and is stored as the bound it proves; otherwise a PV node
-    // keeps searching inside it: a win raises the floor, a loss caps the
-    // result.
+    // In-search tablebase probe, after the TT cutoff so that a hit pays no
+    // read. A result that decides the node returns; otherwise a PV node
+    // searches on, a win raising the floor and a loss capping the result.
     int tb_floor = -INF_SCORE;
     int tb_cap   = INF_SCORE;
     if (!is_root && ss->excluded == MOVE_NONE && state_.tb_probe_in_search
@@ -986,11 +957,10 @@ int Searcher::negamax(int depth, int alpha, int beta, int ply,
             return q;
         }
 
-        // Reverse futility pruning: an estimate this far above beta returns a
-        // value between the two. The margin shrinks when this side improves
-        // or the opponent's position worsens, and grows with the size of the
-        // correction (off at a multiplier of 0). Not near a PV, not when the
-        // table suggests a quiet move, and never on a decisive bound.
+        // Reverse futility: an estimate far enough above beta returns a value
+        // between the two. The margin shrinks when this side improves or the
+        // opponent worsens and grows with the correction; off near a PV, with
+        // a quiet table move and on decisive bounds.
         if (!bare && !ss->tt_pv && depth <= kp.rfp_depth_cap && eval >= beta
             && (tt_move == MOVE_NONE || tt_capture)
             && beta > -tablebaseWinInMaxPly && eval < tablebaseWinInMaxPly) {
@@ -1025,11 +995,10 @@ int Searcher::negamax(int depth, int alpha, int beta, int ply,
             }
         }
 
-        // Null-move pruning, the donor's form: at an expected cut
-        // node whose static eval clears a depth-scaled margin. The null child
-        // is an all node, and a win is never returned unproven. A deep cut
-        // outside a verification is verified at this ply with null moves
-        // barred above a region of plies below it.
+        // Null-move pruning at an expected cut node whose static eval clears a
+        // depth-scaled margin. A win is never returned unproven, and a deep
+        // cut is verified at this ply with null moves barred for a region
+        // below it.
         if (!bare && cut_node
             && (ss - 1)->move != MOVE_NULL
             && static_eval >= beta - kp.b3_nmp_per_ply * depth
@@ -1109,8 +1078,8 @@ int Searcher::negamax(int depth, int alpha, int beta, int ply,
     if (!in_check)
         improving = improving || ss->eval >= beta;
 
-    // IIR, the donor's form: a PV or cut node off the previous
-    // iteration's PV, not in check, without a TT move loses a ply.
+    // Internal iterative reduction: without a TT move a PV or cut node loses a
+    // ply.
     if (b3::iir_applies(is_pv, cut_node, in_check, ss->follow_pv, depth, kp.b3_iir_min_depth,
                         tt_move != MOVE_NONE)) {
         TRACE_DECISION(.event = TraceEvent::IirReduction, .ply = ply, .depth = depth,
@@ -1123,10 +1092,9 @@ int Searcher::negamax(int depth, int alpha, int beta, int ply,
         depth--;
     }
 
-    // ProbCut, the donor's form, after IIR and at PV nodes too:
-    // a capture or queen promotion that holds a margin above beta in
+    // ProbCut: a capture or queen promotion that holds a margin above beta in
     // quiescence and at a reduced depth proves the node, which returns the
-    // value less the margin; a valid TT score below the margin says none will.
+    // value less the margin. A TT score below the margin says none will.
     const int pc_beta = beta + kp.b3_probcut_base - kp.b3_probcut_improving * improving;
     if (!bare && !is_root && !in_check
         && depth >= kp.b3_probcut_min_depth && !is_decisive(beta)
@@ -1197,8 +1165,7 @@ int Searcher::negamax(int depth, int alpha, int beta, int ply,
     bool immediate_return = false;
     int immediate_score = 0;
 
-    // The history-pruning and LMR-stat paths below read these node-invariant
-    // rows for every quiet move.
+    // The history rows every quiet move reads, the same for the whole node.
     const auto& main_hist = hist_.main.entry[state_.board->turn()];
     const auto& pawn_hist = pawn_bucket().entry;
     // The decision trace also reads the low-ply history.
@@ -1216,10 +1183,8 @@ int Searcher::negamax(int depth, int alpha, int beta, int ply,
                           state_.move_buffers[ply][0]);
 
 #ifdef BASILISK_PRICING
-    // A move searched as a rule denied it, at `child_depth` with the node's
-    // window, as a later move's child (`made`: the move is already on the
-    // board). Those that beat alpha are judged against the node's final best
-    // when its move loop ends.
+    // Pricing a move rule: the move searched as the rule denied it. Those that
+    // beat alpha are judged against the node's final best when its loop ends.
     PricePending pending[8];
     int pending_count = 0;
     auto probe_move = [&](int cell, Move m, int child_depth, bool made) {
@@ -1300,11 +1265,10 @@ int Searcher::negamax(int depth, int alpha, int beta, int ply,
         }
 #endif
 
-        // ---- Move-loop pruning ---------------------------------------------
-        // Not at the root or before a move was searched, not while
-        // the best score is a proven loss, and not for a side left with king
-        // and pawns. Each test reads the depth the move's reduced search
-        // would have, adjusted by the quiet move's history (`lmr_depth`).
+        // Move-loop pruning: not at the root, before a move was searched,
+        // while the best score is a proven loss, or for a side left with king
+        // and pawns. Each test reads the depth the reduced search would have
+        // (`lmr_depth`).
         if (!is_root && searched > 0
             && best_score > -tablebaseWinInMaxPly
             && state_.board->has_non_pawn_material(state_.board->turn())) {
@@ -1384,10 +1348,9 @@ int Searcher::negamax(int depth, int alpha, int beta, int ply,
                     return false;
                 }
             } else if (!is_pv || !ss->follow_pv) {
-                // Quiets are also pruned at a PV node off the previous
-                // iteration's PV, as the donor does.
                 // Continuation-history pruning: the two nearest continuations
-                // and the pawn history rate the move this far below zero.
+                // and the pawn history rate the quiet this far below zero.
+                // Also at PV nodes off the previous iteration's PV.
 #ifdef BASILISK_DIAGNOSTIC
                 for (int back : {1, 2})
                     hist_.shadow->read(ShadowTable::Continuation,
@@ -1464,18 +1427,14 @@ int Searcher::negamax(int depth, int alpha, int beta, int ply,
 
         // ---- Extensions -------------------------------------------------------
         int extension = 0;
-        // The singular extension also deepens the node by a ply for
-        // the moves after this one (the donor's form); this move's own depth
-        // is not raised by it.
+        // A singular extension also deepens the node by a ply for the moves
+        // after this one.
         int depth_bump = 0;
 
-        // ---- Singular extension, the donor's form -------------------------
-        // The TT move is searched alone against a bound just below its score:
-        // when every other move falls below it, the move is extended one to
-        // three plies by how far they fell, within the line's budget, and the
-        // node deepens; when they clear the node's beta it is a multi-cut;
-        // otherwise a move the table says fails high, or one at an expected
-        // cut node, is searched shallower.
+        // Singular extension: the TT move is searched alone against a bound
+        // just below its score. When every other move falls below it, it is
+        // extended one to three plies within the line's budget; when they
+        // clear beta the node is cut; otherwise it may be searched shallower.
         if (!is_root && m == tt_move && ss->excluded == MOVE_NONE
             && ply < MAX_PLY - 2 && depth >= kp.b3_sing_min_depth + int(ss->tt_pv)
             && tt_score != VALUE_NONE && !is_decisive(tt_score) && proves_lower(tt_flag)
@@ -1548,8 +1507,8 @@ int Searcher::negamax(int depth, int alpha, int beta, int ply,
                 } else if (!bare && b3::multicut_admits(s_val, beta, is_decisive(s_val))) {
                     // Priced before the multi-cut's training.
                     PRICE(price_node(PriceRule::MultiCut, s_val));
-                    // The node fails high without its TT move too: the
-                    // TT move's history learns it was not needed, and the
+                    // Multi-cut: the node fails high without its TT move, so
+                    // that move's history learns it was not needed and the
                     // correction learns the static eval was low.
                     if (!PRICE_PROBING())
                         TTMoveHistory::update(hist_.tt_move.value,
@@ -1621,21 +1580,18 @@ int Searcher::negamax(int depth, int alpha, int beta, int ply,
 
         int new_depth = depth - 1 + extension - depth_bump;
 
-        // ---- The move's reduction (1024ths of a ply) ------------------------
-        // Less near a PV the table knows, more at expected cut and all nodes,
-        // after a capture TT move and when the children keep failing high;
-        // less for the TT move, with a good history and the later the move
-        // comes, and when the estimate is below alpha only by a little.
+        // The move's reduction, in 1024ths of a ply: less near a PV the table
+        // knows, for the TT move and with a good history; more at expected cut
+        // and all nodes, after a capture TT move and when the children keep
+        // failing high.
         if (ss->tt_pv)
             r -= kp.lmr_tt_pv_base + kp.lmr_tt_pv_pv_node * is_pv
                + kp.lmr_tt_pv_above_alpha * (tt_score > alpha)
                + (tt_depth >= depth) * (kp.lmr_tt_pv_depth_ok + KLIT(lmr_tt_pv_cut) * cut_node);
         r += KLIT(lmr_base);
         r -= move_count * KLIT(lmr_move_count);
-        // The donor's slope in this engine's evaluation units (26310 x 0.282),
-        // capped at the donor's largest value of the term: its correction
-        // tables saturate at (15341 + 10569 + 2*12906 + 2*8761) * 1024, and
-        // ours, keeping that limit, would otherwise reach 3.5 times further.
+        // A large correction means an uncertain static eval, so it reduces
+        // less, up to a cap.
         r -= std::min(std::abs(correction_raw) / KLIT(lmr_corr_div), KLIT(lmr_corr_cap));
         if (cut_node)
             r += kp.lmr_cut_node + kp.lmr_cut_node_no_tt * (tt_move == MOVE_NONE);
@@ -1676,7 +1632,7 @@ int Searcher::negamax(int depth, int alpha, int beta, int ply,
             score = -negamax<PvChild>(new_depth - step, -beta, -alpha, ply + 1, ss + 1,
                                       !is_pv && !cut_node);
         } else {
-            // The root reduces as any PV node, and in-check nodes as the donor's.
+            // The root reduces like any PV node.
             DIAG_COUNT(++state_.diag.lmr_eligible);
             if (depth < KLIT(lmr_min_depth)) DIAG_COUNT(++state_.diag.lmr_blocked_depth);
             if (depth >= KLIT(lmr_min_depth)) {
@@ -1729,10 +1685,7 @@ int Searcher::negamax(int depth, int alpha, int beta, int ply,
 #endif
 
                 // A reduced search that fails high is searched again at full
-                // depth, a ply deeper when it beat the best by a margin. (The
-                // donor's ply shallower when it barely reached it is not
-                // kept: best_score <= alpha < score, so at Basilisk's margin
-                // of one it never fired.)
+                // depth, a ply deeper when it beat the best by a margin.
                 if (score > alpha && !state_.stopped) {
                     const bool deeper = d < new_depth && score > best_score + kp.research_deeper;
                     if (deeper) DIAG_COUNT(++state_.diag.lmr_research_deeper);
@@ -1801,14 +1754,11 @@ int Searcher::negamax(int depth, int alpha, int beta, int ply,
             state_.root_depth_nodes += std::max<int64_t>(0, move_nodes);
         }
 
-        // A rook or bishop promotion at the root counts as better than the
-        // queen promotion on the same squares only by a clear margin. A queen
-        // makes every move either piece can, so one wins only by avoiding a
-        // stalemate, a difference of a draw against a win; a few points more
-        // is a shallower subtree that has not yet met the reply that works
-        // only against the weaker piece. Only an exact score is judged: a
-        // fail high is a lower bound, and capping it would keep the window
-        // from widening to the win it hides.
+        // A rook or bishop promotion counts as better than the queen promotion
+        // on the same squares only by a clear margin: one wins only by
+        // avoiding a stalemate, and a few points are a shallower subtree. Only
+        // exact scores are judged, since capping a lower bound would hide a
+        // win.
         if (is_root && move_type(m) == PROMOTION && score < beta) {
             if (promo_type(m) == QUEEN) {
                 if (root_queen_count < 8) {
@@ -1827,11 +1777,9 @@ int Searcher::negamax(int depth, int alpha, int beta, int ply,
             root_record_searched(*root_record, score, std::max<int64_t>(0, move_nodes),
                                  searched == 1, alpha, beta);
 
-        // A move equal to the best, deep in the tree, sometimes replaces it
-        // as though it had just exceeded alpha. Never at the root: there a
-        // later move is searched with a null window at alpha, so an equal
-        // score is usually a fail-low bound, and the move played must have
-        // proved itself, as Stockfish's root moves must exceed alpha.
+        // A move equal to the best, deep in the tree, sometimes replaces it as
+        // though it had just exceeded alpha. Never at the root, where an equal
+        // score is usually a fail-low bound.
         const int inc = !is_root && score == best_score && ply + KLIT(tie_promo_plies) >= root_depth_
                      && (int(state_.nodes) & 14) == 0
                      && std::abs(score) + 1 < tablebaseWinInMaxPly;
@@ -1874,13 +1822,8 @@ int Searcher::negamax(int depth, int alpha, int beta, int ply,
                            .improving = improving, .correction = correction, .history = stat_score,
                            .move_count = searched, .reduction = ss->reduction, .margin = VALUE_NONE,
                            .result = score, .cutoff_count = ss->cutoff_cnt);
-            // Ordering quality (BAS-O03) at the point it costs something.
-            // `searched` was incremented above, so the cutting move's index is
-            // searched - 1. A cutoff on index 0 costs one move's search; on
-            // index n it costs n+1, so the mean index is a direct multiplier on
-            // tree width — the quantity separating our 2.20 EBF from ~1.61.
-            // cutoff_src says which picker stage to fix rather than merely that
-            // ordering is imperfect.
+            // Move-ordering quality: the cutting move's index (`searched` is
+            // already past it) and the picker stage that delivered it.
             DIAG_COUNT(++state_.diag.fail_highs);
             DIAG_COUNT(state_.diag.fail_high_index_sum += searched - 1);
             if (searched == 1) DIAG_COUNT(++state_.diag.fail_high_first);
@@ -1967,13 +1910,9 @@ int Searcher::negamax(int depth, int alpha, int beta, int ply,
     best_score = std::min(best_score, tb_cap);
 
 
-    // Correction training: never in check, and never where a capture raised
-    // alpha. It takes the error only where its sign agrees with the bound:
-    // above the static eval exactly when a move raised alpha. It trains on
-    // decisive scores and under exclusion, as the donor does, except at an
-    // exclusion node whose raw static eval is 0: that is the evaluator's
-    // verdict (a recognised draw), and the value without the only move is no
-    // error of it. The bonus is clamped either way.
+    // Correction training: never in check or where a capture raised alpha, and
+    // only where the error's sign agrees with the bound. Not at an exclusion
+    // node whose raw static eval is 0, a recognised draw rather than an error.
     const bool raised_alpha = best_score > orig_alpha;
     if (!in_check && (ss->excluded == MOVE_NONE || ss->raw_eval != 0)
         && static_eval != VALUE_NONE
@@ -1995,10 +1934,8 @@ int Searcher::negamax(int depth, int alpha, int beta, int ply,
     TTFlag flag = (best_score >= beta)    ? TT_BETA
                 : (best_score > orig_alpha) ? TT_EXACT
                 :                             TT_ALPHA;
-    // A later MultiPV line searched the root without its best moves; its
-    // result is not the root's, so it is not stored (Stockfish skips it too).
-    // No move is stored after a fail low: no move proved itself, and the entry
-    // keeps the move it had. Quiescence's stores follow the same rule.
+    // A later MultiPV line is not the root's result, so it is not stored.
+    // After a fail low no move is stored, and the entry keeps the one it had.
     const Move stored_move = flag == TT_ALPHA ? MOVE_NONE : best_move;
     if (ss->excluded == MOVE_NONE
         && !(is_root && state_.root_line > 0))
@@ -2012,11 +1949,9 @@ int Searcher::negamax(int depth, int alpha, int beta, int ply,
 
 void Searcher::kernel_new_game() {
     hist_.clear();
-    hist_fresh_ = true;
 }
 
 void Searcher::kernel_begin_search() {
-    hist_fresh_ = false;
     nmp_min_ply_ = 0;
     ply_cap_ = config_.limits.ply_cap > 0 ? std::min(config_.limits.ply_cap, MAX_PLY) : MAX_PLY;
     reductions_[0] = 0;

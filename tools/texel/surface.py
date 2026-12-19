@@ -40,7 +40,6 @@ registration's Amendment 1):
   ``--min-support`` is frozen, and its reason gives the count and the rows
   counted. Counted on a sample, the same threshold would be a far stricter
   one: 200 rows of 30,000 froze 240 slots that the whole split supports.
-  ``--feature-support`` counts something else, raw traces on every row.
 * **The rank sample**, the first ``--rank-positions`` rows: the dense
   coefficient matrix (``--dump-coeffs``) and the rank of the free columns
   under the mean anchors. It fails when a direction the data cannot see

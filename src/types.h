@@ -5,15 +5,9 @@
 #include <cassert>
 #include <string>
 
-// ---- Platform contract ------------------------------------------------------
-// Basilisk is 64-bit-only, and always has been in practice: the bitboard
-// primitives call the unconditional 64-bit builtins (no 32-bit SWAR fallback
-// was ever written), every shipped asset is x86-64 or aarch64, and the TT's
-// `mb * 1024 * 1024` byte math would overflow a 32-bit size_t at Hash >= 4096.
-// Making the assumption explicit turns a would-be silent miscompile into a
-// build failure, and retroactively proves the `Key & (SIZE - 1)` table indices
-// lossless. There is no 32-bit code path to maintain — this is the contract,
-// not a portability aspiration.
+// The engine is 64-bit only: the bitboard primitives and the table's byte
+// arithmetic assume it, and this makes a 32-bit build fail instead of
+// miscompiling.
 static_assert(sizeof(std::size_t) >= 8, "Basilisk requires a 64-bit target (x86-64 or aarch64)");
 static_assert(sizeof(void*) >= 8, "Basilisk requires 64-bit pointers");
 
@@ -110,15 +104,9 @@ inline constexpr Direction pawn_push(Color c) {
     return c == WHITE ? NORTH : SOUTH;
 }
 
-// ---- Square arithmetic ------------------------------------------------------
-// Square/direction maths is written as arithmetic, not `Square(int(s) + off)`
-// casts at each site. The enums stay plain `enum : int` deliberately — bitboard and index
-// maths wants the implicit int conversion, and enum class would ADD casts rather
-// than remove them — but the offset arithmetic deserves to read as arithmetic.
-// These are the Stockfish-style incremental operators; all constexpr, so codegen
-// is unchanged. Results are NOT range-checked: an offset that leaves the board is
-// caught by sq_bb()'s debug assert at the point of use, which is where the
-// meaningful context is.
+// Square arithmetic as operators. The enums stay plain, since bitboard and
+// index arithmetic wants the conversion to int. Results are not range-checked
+// here: sq_bb() asserts where a square is used.
 inline constexpr Square operator+(Square s, int d) noexcept { return Square(int(s) + d); }
 inline constexpr Square operator-(Square s, int d) noexcept { return Square(int(s) - d); }
 inline constexpr Square operator+(Square s, Direction d) noexcept { return Square(int(s) + int(d)); }

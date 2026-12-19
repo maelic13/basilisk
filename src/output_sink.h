@@ -1,9 +1,7 @@
 #pragma once
 
-// The process's one stdout sink. The protocol, the engine, bench and the WAC
-// runner write through it, so lines from different threads never interleave.
-// It knows nothing of UCI: the engine layer may use it without depending on
-// the protocol above it.
+// The process's one stdout sink: everything writes through it, so lines from
+// different threads never interleave. It knows nothing of UCI.
 
 #include <cstdlib>
 #include <exception>
@@ -17,10 +15,9 @@ inline std::mutex& output_mutex() {
     return mutex;
 }
 
-// A write that fails means the reader is gone (a GUI that closed our stdout,
-// a closed pipe): nothing the engine does can be seen any more, so it ends
-// here, on every platform, rather than search on unread. The caller holds the
-// output mutex; other threads are still running, hence _Exit.
+// A failed write means the reader is gone, so the engine ends here and does
+// not search on unread. The caller holds the output mutex and other threads
+// are running, hence _Exit.
 inline void end_if_output_lost() {
     if (std::cout)
         return;
@@ -42,11 +39,9 @@ inline void write_output_line(std::string_view line) {
     end_if_output_lost();
 }
 
-// An exception that leaves any thread but the UCI thread (the engine thread,
-// a search helper) ends in std::terminate, which by default aborts with
-// nothing on stdout, where GUIs and harnesses look. This handler reports it
-// there and exits. The dying thread may hold the output mutex, so the report
-// does not wait for it.
+// Reports an uncaught exception on stdout, where GUIs look, and exits;
+// std::terminate alone would abort in silence. The dying thread may hold the
+// output mutex, so the report does not wait for it.
 [[noreturn]] inline void report_terminate() {
     std::string what = "std::terminate without an exception";
     if (const std::exception_ptr error = std::current_exception()) {

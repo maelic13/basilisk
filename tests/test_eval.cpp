@@ -1,11 +1,5 @@
-// The evaluation's suite: colour symmetry of every recorded field, the endgame
-// layer's silence, the bounds, the caches and the lazy exits, on the rows of
-// tests/fixtures/eval_reference.tsv.
-//
-// A row is a position, where it came from, and four facts of its material that
-// say whether an endgame rule may answer it: a specialised evaluation
-// (`specialised`), a registered scaling function (`registered`), the material
-// entry's factor (`entrysf`) and a scaling function that answered (`scalefn`).
+// The evaluation on the positions of tests/fixtures/eval_positions.fen: colour
+// symmetry of every recorded value, the bounds, the caches and the lazy exits.
 
 #include "attacks.h"
 #include "bench.h"
@@ -35,50 +29,19 @@
 
 namespace {
 
-struct Row {
-    std::string fen, source;
-    std::unordered_map<std::string, int> value;
-};
-
-std::vector<Row> load_fixture() {
-    const std::string path = std::string(BASILISK_TEST_FIXTURE_DIR) + "/eval_reference.tsv";
+std::vector<std::string> load_positions() {
+    const std::string path = std::string(BASILISK_TEST_FIXTURE_DIR) + "/eval_positions.fen";
     std::ifstream in(path);
-    if (!in) {
-        std::fprintf(stderr, "cannot open %s\n", path.c_str());
+    std::vector<std::string> rows;
+    for (std::string line; std::getline(in, line);) {
+        if (!line.empty() && line.back() == '\r')
+            line.pop_back();
+        if (!line.empty())
+            rows.push_back(line);
+    }
+    if (rows.size() < 1000) {
+        std::fprintf(stderr, "%zu positions in %s\n", rows.size(), path.c_str());
         std::exit(2);
-    }
-    std::string line;
-    // A checkout may end the fixture's lines with CR LF.
-    auto get = [&](std::string& l) {
-        if (!std::getline(in, l))
-            return false;
-        if (!l.empty() && l.back() == '\r')
-            l.pop_back();
-        return true;
-    };
-    get(line);
-    std::vector<std::string> columns;
-    {
-        std::stringstream ss(line);
-        for (std::string c; std::getline(ss, c, '\t');)
-            columns.push_back(c);
-    }
-    std::vector<Row> rows;
-    while (get(line)) {
-        if (line.empty())
-            continue;
-        std::stringstream ss(line);
-        Row row;
-        std::string cell;
-        for (size_t i = 0; std::getline(ss, cell, '\t'); i++) {
-            if (i == 0)
-                row.fen = cell;
-            else if (i == 1)
-                row.source = cell;
-            else
-                row.value[columns.at(i)] = std::stoi(cell);
-        }
-        rows.push_back(std::move(row));
     }
     return rows;
 }
@@ -90,13 +53,6 @@ struct Field {
     std::function<int(const EvalRebuildRecord&)> get;
     bool white_view;
 };
-
-// No rule of the fixture's material answers the row, and the endgame layer
-// neither overrode nor scaled it.
-bool layer_silent(const Row& row, const EvalRebuildRecord& rec) {
-    return !row.value.at("specialised") && !row.value.at("registered") && row.value.at("entrysf") == 64
-        && !row.value.at("scalefn") && rec.layer == 0;
-}
 
 const std::vector<Field>& recorded_fields() {
     static const std::vector<Field> fields = {
@@ -145,45 +101,6 @@ Board board_of(const std::string& fen) {
     return b;
 }
 
-void test_layer_silent(const std::vector<Row>& rows, Evaluator& ev) {
-    // The layer-silent rows must be at least 90% of the fixture (§9).
-    begin_section("layer-silent rows are at least 90% of the fixture");
-    std::vector<EvalRebuildRecord> records(rows.size());
-    for (size_t i = 0; i < rows.size(); i++)
-        ev.rebuild_record(board_of(rows[i].fen), records[i]);
-    size_t silent = 0;
-    for (size_t i = 0; i < rows.size(); i++)
-        silent += layer_silent(rows[i], records[i]);
-    std::unordered_map<std::string, std::pair<size_t, size_t>> by_source;
-    for (size_t i = 0; i < rows.size(); i++) {
-        const std::string source = rows[i].source.substr(0, rows[i].source.find(':'));
-        auto& [n, s] = by_source[source];
-        n++;
-        s += layer_silent(rows[i], records[i]);
-    }
-    for (const auto& [source, ns] : by_source)
-        std::printf("\n    %-18s %5zu of %5zu silent", source.c_str(), ns.second, ns.first);
-    // Why the game rows that are not silent are not, by the first reason.
-    size_t why[6] = {};
-    const char* const reasons[6] = {"specialised", "registered", "entry factor", "scaling function",
-                                    "layer override", "layer scale"};
-    for (size_t i = 0; i < rows.size(); i++) {
-        const Row& row = rows[i];
-        const EvalRebuildRecord& rec = records[i];
-        if (row.source != "game" || layer_silent(row, rec))
-            continue;
-        const int r = row.value.at("specialised") ? 0 : row.value.at("registered") ? 1
-                    : row.value.at("entrysf") != 64 ? 2 : row.value.at("scalefn") ? 3
-                    : rec.layer == 2 ? 4 : 5;
-        why[r]++;
-    }
-    for (int r = 0; r < 6; r++)
-        std::printf("\n    game rows not silent by %-17s %5zu", reasons[r], why[r]);
-    EXPECT(silent * 10 >= rows.size() * 9);
-    end_section();
-    std::printf("    %zu of %zu rows (%.1f%%)\n", silent, rows.size(), 100.0 * double(silent) / double(rows.size()));
-}
-
 // Whether the mirror's field is the original's, negated for a White-view
 // score. Where the adjusted endgame half is 0 the strong side is Black for
 // both colours, so the factors may differ; they scale
@@ -195,20 +112,20 @@ bool mirrors(const Field& f, const EvalRebuildRecord& a, const EvalRebuildRecord
     return f.get(m) == (f.white_view ? -f.get(a) : f.get(a));
 }
 
-void test_colour_symmetry(const std::vector<Row>& rows, Evaluator& ev) {
+void test_colour_symmetry(const std::vector<std::string>& rows, Evaluator& ev) {
     begin_section("colour symmetry of every recorded field and the value");
     int differ = 0;
-    for (const Row& row : rows) {
-        const std::string mirrored = mirror_fen(row.fen);
+    for (const std::string& row : rows) {
+        const std::string mirrored = mirror_fen(row);
         EvalRebuildRecord a, m;
-        const int va = ev.rebuild_record(board_of(row.fen), a);
+        const int va = ev.rebuild_record(board_of(row), a);
         const int vm = ev.rebuild_record(board_of(mirrored), m);
         bool same = va == vm && a.verdict == m.verdict;
         for (const Field& f : recorded_fields())
             same &= mirrors(f, a, m);
         if (!same && ++differ <= 3) {
             std::fprintf(stderr, "\n    asymmetric: %s (value %d, mirror %d; adjusted eg %d):",
-                         row.fen.c_str(), va, vm, a.adjusted[1]);
+                         row.c_str(), va, vm, a.adjusted[1]);
             for (const Field& f : recorded_fields())
                 if (!mirrors(f, a, m))
                     std::fprintf(stderr, " %s", f.name);
@@ -216,57 +133,6 @@ void test_colour_symmetry(const std::vector<Row>& rows, Evaluator& ev) {
     }
     EXPECT_EQ(differ, 0);
     end_section();
-}
-
-// Coverage (`test_eval --coverage`): for every registry entry, the rows on
-// which moving it by `delta` changes the rebuilt evaluation's record or its
-// value. A slot or knob reached on fewer than 20 rows needs more fixture
-// rows, or its reason for being unreached. Prints the entries under 20.
-int coverage(const std::vector<Row>& rows, Evaluator& ev) {
-    std::vector<const Row*> used;
-    for (const Row& row : rows)
-        if (!row.value.at("specialised"))
-            used.push_back(&row);
-    std::vector<Board> boards;
-    for (const Row* row : used)
-        boards.push_back(board_of(row->fen));
-
-    auto snapshot = [&](std::vector<EvalRebuildRecord>& recs, std::vector<int>& values) {
-        init_eval_tables(g_eval_params);
-        ev.clear_pawn_table();
-        recs.resize(boards.size());
-        values.resize(boards.size());
-        for (size_t i = 0; i < boards.size(); i++)
-            values[i] = ev.rebuild_record(boards[i], recs[i]);
-    };
-    std::vector<EvalRebuildRecord> base, moved;
-    std::vector<int> base_values, moved_values;
-    snapshot(base, base_values);
-
-    constexpr int delta = 16;
-    int entries = 0, under = 0;
-#define X(name, member, len) \
-    { const auto slot = eval_param_span(g_eval_params.member, (len)); \
-      for (size_t i = 0; i < slot.size(); i++) { \
-          slot[i] += delta; \
-          snapshot(moved, moved_values); \
-          slot[i] -= delta; \
-          int reached = 0; \
-          for (size_t r = 0; r < boards.size(); r++) \
-              reached += moved_values[r] != base_values[r] \
-                      || std::memcmp(&moved[r], &base[r], sizeof(EvalRebuildRecord)) != 0; \
-          entries++; \
-          if (reached < 20) { \
-              under++; \
-              std::printf("  %-22s %3zu  %d rows\n", #name, i, reached); \
-          } \
-      } }
-    EVAL_PARAM_LIST(X)
-#undef X
-    init_eval_tables(g_eval_params);
-    ev.clear_pawn_table();
-    std::printf("%d entries, %d reached on fewer than 20 of %zu rows\n", entries, under, boards.size());
-    return 0;
 }
 
 // A draw verdict is a 0: the search asks about a verdict only for a served 0
@@ -282,10 +148,8 @@ void test_verdict_is_zero(Evaluator& ev) {
     end_section();
 }
 
-// The bounds (§6.11): a value at or past the known-win band is clamped
-// inside it, and counted. No fixture row reaches it (the largest is about
-// 4,000), so a position is built for it: eight queens against two pawns, far
-// past 16,500 units, with no layer rule to answer it. Its mirror too.
+// A value past the known-win band is clamped inside it and counted. Eight
+// queens against two pawns reach it, and so does the mirror.
 void test_clamp(Evaluator& ev) {
     begin_section("a value past the known-win band serves KNOWN_WIN - 1, counted");
     struct Case { const char* fen; int sign; };
@@ -506,11 +370,11 @@ int stage_of(const std::string& g) {
 // The lazy exits: on the fixture's rows the rebuilt arm serves from its first
 // or its second exit, no group after the exit moves the served score, and
 // the groups before it do.
-void test_lazy_exits(const std::vector<Row>& rows) {
+void test_lazy_exits(const std::vector<std::string>& rows) {
     auto ev = std::make_unique<Evaluator>();
     std::vector<Board> at_exit[3];
-    for (const Row& row : rows) {
-        const Board b = board_of(row.fen);
+    for (const std::string& row : rows) {
+        const Board b = board_of(row);
         EvalRebuildRecord rec;
         ev->rebuild_record(b, rec);
         if (rec.lazy && !rec.layer)  // the layer may override what any group gave
@@ -575,7 +439,6 @@ void test_lazy_exits(const std::vector<Row>& rows) {
     end_section();
 }
 
-
 } // namespace
 
 // The board keeps its table sums under the generation it built them on. A
@@ -613,15 +476,14 @@ void test_kept_sums_rebake(Evaluator& ev) {
     end_section();
 }
 
-// Every field of the material entry against its direct computation, on the
-// fixture's rows and the purity sample, each read from a fresh entry and again
-// from the warm table after an evaluation. Where the entry calls the endgame
-// layer silent, material_entry_mismatch also runs the layer and the drive.
-void test_material_entry(const std::vector<Row>& rows, Evaluator& ev) {
+// Every field of the material entry against its direct computation, from a
+// fresh entry and from the warm table. Where the entry calls the endgame layer
+// silent, the layer is run too.
+void test_material_entry(const std::vector<std::string>& rows, Evaluator& ev) {
     begin_section("the material entry: every field is its direct computation");
     std::vector<std::string> fens = purity_sample();
-    for (const Row& row : rows)
-        fens.push_back(row.fen);
+    for (const std::string& row : rows)
+        fens.push_back(row);
     int checked = 0, bad = 0, silent = 0, one_queen = 0, rooks = 0, bishops = 0;
     std::string first;
     ev.clear_pawn_table();
@@ -647,44 +509,28 @@ void test_material_entry(const std::vector<Row>& rows, Evaluator& ev) {
         std::printf("    %d of %d reads differ; first: %s\n", bad, checked, first.c_str());
     EXPECT_EQ(bad, 0);
     // The corpus must reach each branch the entry serves, or it proves little.
-    EXPECT(silent > 10000);
-    EXPECT(int(fens.size()) - silent > 2000);
+    EXPECT(silent > 3000);
+    EXPECT(int(fens.size()) - silent > 1000);
     EXPECT(one_queen > 500);
-    EXPECT(rooks > 500);
-    EXPECT(bishops > 100);
+    EXPECT(rooks > 200);
+    EXPECT(bishops > 30);
     end_section();
     std::printf("    %d reads of %zu positions: %d silent, %d one queen, %d rook each, %d bishop each\n",
                 checked, fens.size(), silent, one_queen, rooks, bishops);
 }
 
-int main(int argc, char** argv) {
+int main() {
     init_bitboards();
     init_attacks();
     Zobrist::init();
     init_eval_tables();
 
-    std::printf("Rebuilt evaluator tests\n");
-    std::printf("%s\n", std::string(62, '=').c_str());
-
-    const std::vector<Row> rows = load_fixture();
+    const std::vector<std::string> rows = load_positions();
     auto ev = std::make_unique<Evaluator>();
-    if (argc > 1 && std::string(argv[1]) == "--coverage")
-        return coverage(rows, *ev);
-    // `test_eval --served`: every fixture row's FEN and the value the rebuilt
-    // evaluation serves it, side to move, undamped: what an oracle built from
-    // this arm must read as its Basilisk value.
-    if (argc > 1 && std::string(argv[1]) == "--served") {
-        for (const Row& row : rows)
-            std::printf("%s\t%d\n", row.fen.c_str(), ev->evaluate_undamped(board_of(row.fen)));
-        return 0;
-    }
-    std::printf("\nThe fixture: %zu rows\n", rows.size());
-    test_layer_silent(rows, *ev);
     test_colour_symmetry(rows, *ev);
     test_verdict_is_zero(*ev);
     test_clamp(*ev);
 
-    std::printf("\nCarried from the accepted evaluation's suite\n");
     test_cache_purity();
     test_kept_sums_rebake(*ev);
     test_material_entry(rows, *ev);

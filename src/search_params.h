@@ -1,31 +1,12 @@
 #pragma once
 
-// Search tuning parameters. Under the BASILISK_TUNE build flag each field is
-// exposed as a UCI spin option so an external SPSA tool can tune it. Outside a
-// Tune build the kernel's lines are compile-time constants that fold where
-// they are read; the comment after `BASILISK_SEARCH_PARAMS` below names the
-// lines that stay run-time fields.
-//
-// One X-macro line per tunable generates the three sites that used to be
-// hand-synced: the struct field with its compiled-in default (this header),
-// the TUNE-build UCI option advertisement and the setoption clamp arm (both
-// parameters.cpp). A default or range therefore cannot drift between them,
-// which once left an option advertising a reverted value while compiling
-// another, and a strength-bearing knob registered nowhere. External tune
-// vectors are separate files, regenerated from these lines by
-// tools/generate_spsa_surface.py.
-//
-// The lines are grouped into tables by owner:
-//
-//   BASILISK_ROOT_PARAMS            the driver's: aspiration and time management;
-//   BASILISK_CLOCK_PARAMS           the driver's clock;
-//   BASILISK_CORE_KERNEL_PARAMS     the node kernel's;
-//   BASILISK_B3_PARAMS, _B4_PARAMS, _B5_PARAMS  Clusters 2, 3 and 4's.
-//
-// BASILISK_SEARCH_PARAMS, the table every consumer expands, is the kernel
-// table followed by the root table.
-//
-// X(field, UciName, default, min, max) — one line per tunable.
+// Search parameters, one X(field, UciName, default, min, max) line each. A
+// line generates the struct field, the Tune build's UCI option and its clamp,
+// so they cannot drift apart. Outside a Tune build the kernel's lines fold to
+// compile-time constants.
+// BASILISK_ROOT_PARAMS is the driver's table, BASILISK_CLOCK_PARAMS the
+// clock's, the rest the node kernel's. Tune surfaces are generated from these
+// lines by tools/generate_spsa_surface.py.
 
 // ---- The driver: aspiration window and time management ----------------------
 //
@@ -38,17 +19,14 @@
     X(tm_opt_mult,           TmOptMult,            113,   50,   200)     \
     X(tm_max_mult,           TmMaxMult,            100,   50,   200)
 
-// The clock (src/root_clock.h), in Stockfish's form. Its constants started from
-// Stockfish's, converted to Basilisk's scores on its own games, and were tuned
-// in self-play at 3+0.03 with tm_opt_mult. The two falling weights are the last
-// move's average and the score four iterations ago; tm_fall_base is where the
-// falling factor starts, in hundredths of a percent, and tm_fall_most its
-// ceiling in thousandths; tm_settle_from and tm_settle_to are the iterations,
-// in hundredths, over which a settled move goes from spending to saving;
+// The clock (src/root_clock.h). Falling score: the weights of the last move's
+// average and of the score four iterations ago, the factor's start in
+// hundredths of a percent and its ceiling in thousandths. Settled move: the
+// iterations, in hundredths, between which it goes from spending to saving.
 // tm_changes is hundredths a best-move change, tm_behind the percent of the
-// clocks' relative difference cut when behind (past 100 a small clock would cut
-// the whole optimum), tm_deepen the percent of the move's time past which the
-// next iteration is not deepened.
+// clocks' relative difference cut when behind (past 100 it could cut the whole
+// optimum), tm_deepen the percent of the move's time past which the next
+// iteration is not deepened.
 #define BASILISK_CLOCK_PARAMS(X)                                         \
     X(tm_fall_average,       TmFallAverage,        308,    0,  1500)     \
     X(tm_fall_score,         TmFallScore,          144,    0,   800)     \
@@ -60,54 +38,24 @@
     X(tm_behind,             TmBehind,              91,    0,   100)     \
     X(tm_deepen,             TmDeepen,              49,   20,   100)
 
-// ---- The node kernel (Cluster 1, the selectivity core) ----------------------
-//
-// Each line's default is the value in force: the later clusters' refits and
-// B.6.7's joint fit (BAS-S61) are folded into it (B.8.2), so a tune starts
-// from what the engine runs. Units are evaluation units unless a line says
-// otherwise.
-//
-// Node margins: razoring at depth <= CoreRazorDepthCap returns quiescence
-//   when the estimate is below alpha - margin * depth. Reverse futility at
-//   depth <= its cap returns (w * beta + (1024 - w) * eval) / 1024 when the
-//   estimate clears beta by per_ply * depth - improving - worsening (+ the
-//   correction in evaluation units times corr_mult/1024; 0 turns that term
-//   off).
-// Move-loop pruning reads a move's reduced depth, lmrDepth: quiets stop
-//   after (base + d^2 * square_scale/16) / (2 - improving) moves; captures and
-//   checks are pruned by futility (base + slope * lmrDepth + captured value +
-//   capture history / div, below lmrDepth cap) and by SEE below
-//   -(coeff * depth + capture history / div); quiets at non-PV nodes by
-//   continuation history below -slope * depth, by futility (base + slope *
-//   lmrDepth + alpha_term when the eval is above alpha, below lmrDepth cap)
-//   and by SEE below -coeff * lmrDepth^2.
-// LMR: the base reduction is R[d] * R[moves] with R[i] = table_scale/128 *
-//   ln(i), less 577/1024 of the window's share of the root window, more by
-//   not_improving/512 of the product when not improving, plus the offset;
-//   per-move terms add or subtract in 1024ths (tt_pv, cut node, TT capture,
-//   the children's cutoff count, the history score over 4096/stat_scale,
-//   alpha above the estimate, all nodes). The alpha term is alpha_eval_scale
-//   per unit of (alpha - estimate) scaled to fine units
-//   (x 1000/282), clamped to -64..96 after scaling. A reduced search that
-//   fails high is re-searched a ply deeper above the best by
-//   `research_deeper`.
-// History updates: a move that raises alpha earns min(slope * depth - 81,
-//   cap) (more for the TT move and the parent's history score); the moves
-//   searched before it lose min(slope * depth - 235, cap), each earlier quiet
-//   decay/1024 less than the next. Between searches the main history keeps
-//   main_hist_decay/1024 of each entry.
-// The TT-cutoff bonus trains the quiet histories by slope * depth (history
-//   units per ply) when a quiet TT move's entry cuts.
-// Correction training: the bonus is clamp(error * depth * scale / 128, +/-256)
-//   in 128ths, with scale * 3/2 when no move raised alpha; the continuation
-//   correction's weight is in 131072ths of the summed rows.
-//
-// F lines are coordinates the kernel reads and a tune build advertises but no
-// tune fits: their response is a staircase a tune's step cannot resolve.
-// Every consumer expands them as X (BASILISK_KERNEL_PARAMS passes X twice);
-// tools/generate_spsa_surface.py reads X lines only, so they stay off the
-// SPSA surface. quiet_see_coeff: SEE values here are multiples of 100, so
-// neighbouring coefficients prune the same quiets at every common lmrDepth.
+// The node kernel. Units are evaluation units unless a line says otherwise.
+// - Razoring: to quiescence below alpha - margin * depth.
+// - Reverse futility: returns (w * beta + (1024 - w) * eval) / 1024 when the
+//   estimate clears beta by per_ply * depth - improving - worsening +
+//   correction * corr_mult / 1024.
+// - Late move pruning: quiets stop after (base + d^2 * square_scale / 16) / (2
+//   - improving) moves.
+// - Capture futility: base + slope * lmrDepth + captured value + history /
+//   div; capture SEE below -(coeff * depth + history / div).
+// - Quiets: continuation history below -slope * depth, futility base + slope *
+//   lmrDepth, SEE below -coeff * lmrDepth^2.
+// - Late move reductions: R[d] * R[moves] with R[i] = table_scale / 128 *
+//   ln(i), then terms in 1024ths of a ply.
+// - History: bonus min(slope * depth - 81, cap), malus min(slope * depth -
+//   235, cap), each earlier quiet decay / 1024 less than the next.
+// - Correction: clamp(error * depth * scale / 128, +/-256) in 128ths.
+// F lines are read and advertised but never tuned: their response is a
+// staircase.
 #define BASILISK_CORE_KERNEL_PARAMS(X, F)                                \
     /* Node margins */                                                   \
     X(razor_margin,          CoreRazorMargin,       259,  128,   527)    \
@@ -164,63 +112,26 @@
     X(corr_update_scale,     CoreCorrUpdateScale,    24,    4,    64)     \
     X(corr_cont_weight,      CoreCorrContWeight,  10424, 2000, 16000)
 
-// Cluster 1's small-range lines: S(field, UciName, default, min, max). Tune
-// builds advertise them as options; they are never SPSA coordinates, which is
-// why they use S and not X (tools/generate_spsa_surface.py reads X lines only).
-//
-// razor_depth_cap: the deepest node razoring runs at (1 = the oracle's form,
-//   3 = the legacy reach).
+// Small-range lines S(field, UciName, default, min, max): advertised in Tune
+// builds, never on a tune's surface. razor_depth_cap is the deepest node
+// razoring runs at.
 #define BASILISK_CORE_KERNEL_SWITCHES(S)                                 \
     S(razor_depth_cap,       CoreRazorDepthCap,      1,    1,     3)
 
-// ---- Cluster 2, the proof searches and extensions ---------------------------
-//
-// B(X, F, S): X the coordinates at the values in force, F the donor's fixed
-// terms (read and advertised, never on a surface), S small-range lines. Tune
-// builds advertise them.
-//
-// No in-check node is extended (the donor's policy); in-check nodes are
-// reduced and move-loop pruned as the donor's are (quiet futility excepted);
-// quiets are pruned at PV nodes off the previous PV, as the donor does.
-//
-// Null move, at an expected cut node: tried when the static eval is at least beta - per_ply * depth
-//   - improving + base, and beta is above the floor; R = red_base + depth /
-//   red_depth_div + max((static eval - beta) / red_eval_div, 0) plies. A cut
-//   at depth >= verify_depth outside a verification is verified at the same
-//   ply with null moves barred for 3/4 of the remaining depth below it. The
-//   donor's bare form: no gate on the TT-refined estimate.
-//
-// IIR: a ply off a PV or cut node off the previous PV, not in check, at
-//   depth >= min_depth without a TT move.
-//
-// ProbCut, at PV nodes too: at depth >= min_depth, with beta' = beta + base -
-//   improving, a capture or queen promotion whose SEE clears beta' - static
-//   eval, holding beta' in quiescence and at depth - (improving ?
-//   depth_improving : depth), returns its value less the margin.
-//
-// Singular extension, at depth >= min_depth (+1 near a PV): the bound is the
-//   TT score less (margin + margin_ttpv at a non-PV node near a PV) * depth /
-//   63. Below it, the extension is 1 + (below by more than the double bar) +
-//   (below by more than the triple bar); each bar is base + pv (PV node) +
-//   quiet (a quiet TT move) + deep (ply beyond the root depth) [+ ttpv for the
-//   triple], less min(|correction| / corr_div, corr_cap) and, for the double,
-//   tmh_mult * TT-move history / 114178. A multi-cut trains the TT-move
-//   history by -(mc_tmh_base + mc_tmh_slope * depth) and the correction by
-//   (value - static eval) * 1000/282 * singular depth * mc_corr / 1024; the
-//   negative extension is -negative plies. At root depth >= seek_mate_depth
-//   with a root score of at least seek_mate_score either way, no singular
-//   search runs. The multi-cut is the donor's rule (the value clears beta). A
-//   line's positive singular plies are bounded by the root depth.
-//
-// Correction is trained on decisive scores and at singular-excluded nodes,
-//   except where the node's raw static eval is 0 (a recognised draw).
-//
-// Upcoming repetition: a node (interior or quiescence) whose side to move has
-//   a reversible move to a repetition raises alpha to the draw.
-//
-// TT: no move is stored after a fail low (the entry keeps its own; B-12's
-//   repair, the donor's form). An entry deep enough to cut at a non-PV node of
-//   depth 6 or more whose bound lies on the wrong side of beta loses a ply.
+// Null move, ProbCut, singular extensions and the proof searches. X lines are
+// tunable, F lines fixed terms, S lines small ranges.
+// - Null move: at a cut node, when the static eval is at least beta - per_ply
+//   * depth - improving + base; R = red_base + depth / red_depth_div +
+//   max((static eval - beta) / red_eval_div, 0). Verified from verify_depth.
+// - ProbCut: beta' = beta + base - improving; the capture's SEE must clear
+//   beta' - static eval, and the value returned is less the margin.
+// - Singular: the bound is the TT score less (margin + margin_ttpv) * depth /
+//   63. The double and triple bars are base + pv + quiet + deep, less
+//   min(|correction| / corr_div, corr_cap).
+// - Multi-cut: trains the TT-move history by -(mc_tmh_base + mc_tmh_slope *
+//   depth).
+// - No singular search at root depth >= seek_mate_depth with a root score of
+//   at least seek_mate_score either way.
 #define BASILISK_B3_PARAMS(X, F, S)                                   \
     /* Null move */                                                    \
     X(b3_nmp_per_ply,        B3NmpPerPly,           10,    2,    32)     \
@@ -262,26 +173,11 @@
     F(b3_seek_mate_depth,    B3SeekMateDepth,       12,    8,    64)     \
     F(b3_seek_mate_score,    B3SeekMateScore,      564,  100,  2000)
 
-// ---- Cluster 3, quiescence ---------------------------------------------------
-//
-// B(X, F, S) as Cluster 2's.
-//
-// Quiescence's margins. b4_qs_fut_base is added to the corrected static eval
-// (not the table-tightened stand-pat) to give the futility base. The blends
-// are the value's weight in 1024ths, the rest going to beta, at a stand-pat
-// cut and at any other fail high; 1024 returns the value as it is.
-// b4_qs_move_count: captures after this many, in delivery order and pruned
-//   ones included, are pruned unless a check, promotion or recapture; 64
-//   turns the rule off. An F line: it is a count.
-// b4_qs_see_margin: every capture, and an evasion capture once the node holds
-//   a value that is not a loss, must clear this SEE. An F line: on the
-//   default vector every value from -99 to 0 prunes the same captures.
-//
-// Once an evasion holds a value that is not a loss, quiets and SEE-losing
-// captures are skipped. A recapture on the previous move's square is exempt
-// from the count rule, futility and the alpha-relative SEE. Stalemate is
-// tested where quiescence's cheap conditions hold. The gain rules credit the
-// search's PIECE_VALUE, and no quiet check is searched.
+// Quiescence. b4_qs_fut_base is added to the corrected static eval for
+// futility. The blends are the value's weight in 1024ths, the rest going to
+// beta, at a stand-pat cut and at any other fail high. b4_qs_move_count prunes
+// captures after this many unless a check, promotion or recapture (64 turns it
+// off); b4_qs_see_margin is the SEE every capture must clear.
 #define BASILISK_B4_PARAMS(X, F, S)                                      \
     X(b4_qs_fut_base,        B4QsFutBase,           91,   40,   220)     \
     X(b4_qs_stand_pat_blend, B4QsStandPatBlend,    435,  256,  1024)     \
@@ -289,24 +185,12 @@
     F(b4_qs_move_count,      B4QsMoveCount,          2,    1,    64)     \
     F(b4_qs_see_margin,      B4QsSeeMargin,        -28, -200,     0)
 
-// ---- Cluster 4: the root and the aspiration window ---------------------------
-//
-// The width of a root line's window counts thousandths of a unit:
-// `b5_asp_base + (thread % 8) * 282 + |mean square of the line's scores| * 1000 /
-// b5_asp_msq_div`, rounded up to a whole unit either side of the line's average
-// score, and it grows by b5_asp_growth/128 per failure. These are the donor's 5
-// and 10193 read as fine units (x 0.282 into this engine's units), its 47
-// unchanged.
-//
-// A fail high is re-searched at full depth. A line holds one extension from a
-// negative reduction at most. Root moves after the first are reduced at depth 2
-// or more, as at any PV node. The LMR window term reads a non-PV node's window
-// in fine units (577 * 0.282 = 163). The driver's older loop serves only
-// a root record left empty (a helper whose root filter leaves it no move).
+// The root's aspiration window, in thousandths of a unit: b5_asp_base +
+// (thread % 8) * 282 + |mean square of the line's scores| * 1000 /
+// b5_asp_msq_div, around the line's average score, growing by b5_asp_growth /
+// 128 a failure.
 // b5_fail_high_stop: the percent of the optimum past which a fail high on the
-//   previous best ends the search; 0 never. The cluster's window fails high
-//   more often than the older loop's, and there the stop at the optimum itself
-//   lost to the stop at twice it, so its default is 200.
+// previous best move ends the search; 0 never.
 #define BASILISK_B5_PARAMS(X, F, S)                                      \
     X(b5_asp_base,           B5AspBase,           2391,  500, 40000)     \
     X(b5_asp_msq_div,        B5AspMsqDiv,         3647, 1000, 12000)     \
@@ -320,11 +204,8 @@
     BASILISK_KERNEL_PARAMS(X)     \
     BASILISK_ROOT_PARAMS(X)
 
-// Outside a Tune build nothing sets the kernel's lines (the core kernel's,
-// Cluster 2's and Cluster 3's tables), so there each is a compile-time
-// constant of the struct and `kp.name` folds where it is read; the driver's
-// tables (the root's and Cluster 4's) stay fields. A line a test assigns
-// stays a field in every build; it is named here, one probe each.
+// A kernel line that a test assigns stays a run-time field in every build; it
+// is named here, one probe each.
 #define BASILISK_PARAM_RUNTIME_b3_nmp_verify_depth BASILISK_PARAM_PROBE
 #define BASILISK_PARAM_RUNTIME_b4_qs_fut_base BASILISK_PARAM_PROBE
 #define BASILISK_PARAM_RUNTIME_b4_qs_fail_high_blend BASILISK_PARAM_PROBE

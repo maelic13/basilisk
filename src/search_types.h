@@ -15,12 +15,9 @@
 #include <string_view>
 #include <vector>
 
-// An evaluation difference in fine units, 0.282 of a centipawn each: the unit
-// the search's evaluation-difference terms are written in (the multi-cut
-// bonus, the parent's eval-difference history, LMR's alpha term). The one
-// place the conversion is written, so a product that
-// needs widening is widened by its argument's type (int64_t in, int64_t out);
-// the operations and their order are those of the three sites it replaces.
+// An evaluation difference in fine units, 0.282 of a unit each, which the
+// search's evaluation terms are written in. The argument's type decides the
+// width of the product.
 template <typename T>
 [[nodiscard]] constexpr T to_fine_units(T v) noexcept {
     return v * 1000 / 282;
@@ -56,11 +53,9 @@ struct ScoredMove { Move move; int score; };
 struct PieceToHistory;
 struct PieceToCorrection;
 
-// The selectivity core's per-ply record. The root is the record at
-// STACK_SENTINELS; the records below it are default records, which read as
-// "no move, no piece, no evaluation" to every (ss - n) consumer. The records
-// are shared by all children of one node, so a field written by a child (the
-// cutoff count) accumulates over that node's searched moves.
+// The per-ply record. The root's is at STACK_SENTINELS; the ones below it read
+// as "no move, no piece, no evaluation". All children of a node share one, so
+// a child's count accumulates over them.
 struct SearchStack {
     Move      move        = MOVE_NONE;       // move being searched at this ply
     Move      excluded    = MOVE_NONE;       // excluded move (singular extensions)
@@ -72,8 +67,8 @@ struct SearchStack {
     // sentinel row likewise).
     PieceToCorrection* cont_corr = nullptr;
     int       eval        = VALUE_NONE;      // corrected static eval at this ply
-    // The raw static eval beside it, written by the outer pass and kept by
-    // the exclusion re-entry; only Cluster 2's correction training reads it.
+    // The raw static eval, kept by the exclusion search for the correction's
+    // training.
     int       raw_eval    = VALUE_NONE;
     int       stat_score  = 0;               // history score of the move searched from here
     int       reduction   = 0;               // reduction applied to the move searched from here
@@ -95,8 +90,8 @@ struct SearchStack {
     int       negext_taken = 0;
 };
 
-// A single-PV aspiration failure prints its bound only once a search has run
-// this long, as Stockfish does, so fast games print the same lines as before.
+// A failed aspiration window prints its bound only once the search has run
+// this long, so that fast games stay quiet.
 inline constexpr double kBoundLineAfterSeconds = 3.0;
 
 struct SearchLimits {
@@ -174,24 +169,18 @@ static_assert(tablebaseValue == MATE_SCORE - MAX_PLY - 1,
     return (score < 0 ? -score : score) >= tablebaseWinInMaxPly;
 }
 
-// The value of a node that searched no move: checkmate or stalemate, unless
-// a move was excluded. Then the excluded move was the only legal one, which
-// proves nothing about the others, so the exclusion search fails low by
-// exactly one and a forced move is singular by one ply. Scoring it as mate or
-// stalemate put it far below the singular beta, and forced lines took double
-// extensions that chained.
+// The value of a node that searched no move: mate or stalemate, unless a move
+// was excluded. Then it was the only legal move, so the exclusion search fails
+// low by one and the move is singular by a ply.
 [[nodiscard]] inline int no_move_score(bool excluded, bool in_check, int alpha, int ply) {
     if (excluded)
         return alpha;
     return in_check ? -(MATE_SCORE - ply) : 0;
 }
 
-// One UCI `info` line in Stockfish's field order: depth seldepth multipv
-// score [bound] [wdl W D L] nodes nps hashfull tbhits time pv. `scale` is the
-// root position's: an evaluation prints on it, and `show_wdl` adds its rates.
-// `bound` is empty, "lowerbound" or "upperbound". `pv` must already be legal
-// from the root; the caller owns any tablebase extension. `nps` floors the
-// elapsed time at 1 ms.
+// One UCI `info` line. `scale` is the root position's, `bound` is empty,
+// "lowerbound" or "upperbound", and `pv` must already be legal from the root.
+// `nps` floors the elapsed time at 1 ms.
 [[nodiscard]] std::string format_info_line(const ScoreScale& scale, bool show_wdl,
                              int depth, int seldepth, int multipv, int score,
                              std::string_view bound, int64_t nodes, double elapsed,

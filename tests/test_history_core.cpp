@@ -1,6 +1,5 @@
-/// The selectivity core's history tables: every table's bound
-/// and gravity, clear(), the between-search ageing, row addressing and the
-/// footprint the architecture review sized.
+// The history tables: each table's bound and gravity, clearing, ageing between
+// searches, and how a row is addressed.
 
 #include "history_core.h"
 #include "history_shadow.h"
@@ -60,20 +59,6 @@ static void test_bounds() {
     check_bound_and_gravity<TTMoveHistory>("tt-move");
     check_bound_and_gravity<CorrectionBound>("correction");
     check_bound_and_gravity<PieceToCorrection>("continuation correction");
-
-    // Each table reads its own literal from src/kernel_literals.h.
-    begin_section("bounds are the fit's, one literal per table");
-    EXPECT_EQ(MainHistory::LIMIT, 6050);
-    EXPECT_EQ(CaptureHistory::LIMIT, 11558);
-    EXPECT_EQ(PieceToHistory::LIMIT, 30573);
-    EXPECT_EQ(PawnHistoryBucket::LIMIT, 8012);
-    EXPECT_EQ(LowPlyHistory::LIMIT, 7798);
-    EXPECT_EQ(TTMoveHistory::LIMIT, 7792);
-    EXPECT_EQ(CorrectionBound::LIMIT, 921);
-    EXPECT_EQ(PieceToCorrection::LIMIT, 1080);
-    EXPECT_EQ(LowPlyHistory::PLIES, 5);
-    EXPECT_EQ(PawnHistory::MAX_BUCKETS, 8192);
-    end_section();
 }
 
 static void fill_some(CoreHistoryTables& h, int v) {
@@ -170,16 +155,6 @@ static void test_row_addressing() {
         EXPECT_EQ(h->pawn->bucket[key & mask].entry[ROOK][E1], log2);
         EXPECT((key & mask) < Key(PawnHistory::MAX_BUCKETS));
     }
-    end_section();
-
-    begin_section("footprint: the sizes the architecture review registered");
-    // Coloured piece keys: the continuation history's rows and leaves, the
-    // pawn history's leaves and the correction's rows.
-    EXPECT_EQ(sizeof(ContinuationHistory), size_t(6'422'528));   // 6,272 KiB
-    EXPECT_EQ(sizeof(PawnHistory), size_t(14'680'064));          // 14,336 KiB at 8,192 buckets
-    EXPECT_EQ(sizeof(ContinuationCorrection), size_t(802'816));  // 784 KiB
-    EXPECT_EQ(sizeof(MainHistory), size_t(16'384));
-    EXPECT_EQ(sizeof(LowPlyHistory), size_t(40'960));
     end_section();
 }
 

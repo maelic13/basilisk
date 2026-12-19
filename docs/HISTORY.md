@@ -61,6 +61,17 @@ are read at `b01bfea`. The frozen launchers that called them
 `run_b1_nps_gate.ps1`, `run_b20_nps_gate.ps1`) stay as records and run with
 the tree at that commit.
 
+On 2026-12-19 the tests and CI were cut to what each one tells
+(maintainer). Thirty planted bugs were held against what is left: it catches
+all of them, the three that nothing had caught before among them. Gone are the single-position copies in `test_board`, `test_move`,
+`test_tt` and `test_search`, which the random walks and the oracle's corpus
+cover; `test_same_colour_bishops`, now a section of `test_board`; the timed won
+ending in `test_engine_threading`, which no longer reached the stop it was
+written for and is replaced by a test that does; and 9,000 rows of the
+evaluation's fixture. CI's fifteen test cells became three, and its bench
+agreement and GCC profile jobs went, since the release workflow checks both.
+They are read at `8bc4610`.
+
 ## Preserved commits
 
 Commits kept only because no tracked recipe can replace them. None is

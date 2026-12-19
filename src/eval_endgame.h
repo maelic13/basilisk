@@ -1,25 +1,14 @@
 #pragma once
 
-// Endgame knowledge: the scale factors and known-endgame overrides that
-// endgame_layer() puts on the tapered score (on the lazy path as well as the
-// full one), the KPK bitbase, the bare-king drives, the rook-ending scales,
-// the tune-build endgame census, and the mate drive the full block ends with.
-// Part of the evaluator's single translation unit: included by src/eval.cpp
-// alone, which the engine library, the Texel tuner and the oracle build all
-// compile as one file. Include it nowhere else.
+// Endgame knowledge: known-endgame scores and scale factors applied to the
+// tapered score, the KPK bitbase, the bare-king drives and the mate drive.
+// Part of one translation unit: included by src/eval.cpp alone.
 
 #include "eval_common.h"
 
-// ===========================================================================
-// Step 3.5 - Scale-factor framework + endgame knowledge
-//
-// All terms below are FROZEN (not Texel-traced): like the existing OCB scaling
-// and mate-drive mop-up, they land in the tuner's `rest` term and therefore do
-// not affect `--verify` reconstruction. They fire only on rare, near-dead
-// material patterns absent from the `bench 13` suite, so the search-node
-// fingerprint is unchanged. Correctness is gated by tests/endgames.epd, not by
-// SPRT (these positions are too rare for self-play to measure).
-// ===========================================================================
+// ---- Scale factors ----
+// Frozen, so the tuner sees them in its `rest` term. These patterns are too
+// rare for games to measure; tests/endgames.epd checks them.
 
 static constexpr int SCALE_NORMAL = 64;   // no endgame scaling
 static constexpr int SCALE_DRAW   = 0;    // dead-drawn scale factor
@@ -27,24 +16,12 @@ static constexpr int SCALE_DRAW   = 0;    // dead-drawn scale factor
 // to be converting. The Lucena rules need this -- reading them against
 // SCALE_NORMAL instead turns a won rook ending into a near-draw.
 static constexpr int SCALE_MAX    = 128;
-// The floor under the rook-ending rules, and the reason they are usable at
-// all. Two independent arguments, one of correctness and one of cost.
-//
-// Correctness: these are heuristics with no tablebase behind them. Checked
-// against Syzygy on 3,000 random KRPKR positions, the unfloored draw rules call
-// 1.3% of genuinely WON positions dead draws. A floor means no rule here can
-// ever assert a draw -- it can only discount -- so a misfire costs accuracy
-// instead of throwing a win.
-//
-// Cost: unfloored, the reference's most aggressive scales (9-21 of 64) flatten
-// the evaluation across large regions of rook-ending search space and cost
-// **+79% bench nodes** for KRPKR and +108% for KRPPKRP (BAS-E54). Every floor
-// from 24 up avoids that. 24 is the largest discount that keeps a clear
-// majority of each rule's effect; it is NOT selected by benching the floors,
-// because that curve is chaotic (32 costs +28.5% while 24 and 40 are within
-// 9% of baseline) and picking its minimum would be fitting to noise.
+// The floor under the rook-ending rules, which are heuristics and can misfire
+// on won positions: with it a rule can only discount, never claim a draw.
+// Unfloored, the harshest scales also flatten the evaluation over whole
+// regions and nearly double the search's nodes there.
 static constexpr int SCALE_FLOOR  = 24;
-static constexpr int KPK_PAWN_EG  = 206;   // the donor's PawnValueEg, in a won KPK
+static constexpr int KPK_PAWN_EG  = 206;   // the pawn's value in a won KPK
 
 
 // Rough eg material values, used only for endgame material classification
@@ -53,10 +30,9 @@ static constexpr int EG_MAT[PIECE_TYPE_NB] = {0, 100, 320, 330, 500, 950, 0};
 
 static constexpr Bitboard EG_DARK_SQUARES = 0xAA55AA55AA55AA55ULL;
 
-// ---- KPK bitbase ----------------------------------------------------------
-// Canonical orientation: WHITE is the side with the single pawn, pawn on files
-// A-D (mirror the file when probing E-H). Index space 2*64*64*24 = 196608.
-// Result is relative to the pawn side: WIN means the pawn side wins.
+// ---- KPK bitbase ----
+// White has the pawn, on files A to D (mirrored when probed for E to H):
+// 2*64*64*24 positions. WIN means the pawn's side wins.
 
 enum KpkResult : uint8_t { KPK_INVALID = 0, KPK_UNKNOWN = 1, KPK_DRAW = 2, KPK_WIN = 4 };
 
@@ -207,16 +183,10 @@ static constexpr int kbnk_drive_max(const KbnkDriveWeights& w) {
     return w.base + 7 * w.diagonal + 3 * w.edge + 6 * w.king + 7 * w.knight;
 }
 
-// One constexpr vector serves every build and is checked here at compile
-// time, so no static KBNK score can enter the mate band. The vector (base 15600, diagonal 1900, no edge pull, king 460, no knight
-// pull) converts 98 of 138 held-out KBNK positions; the screen winner with
-// diagonal 1750 and king 340 was rejected because on KBNK0061 it forks its own
-// bishop and knight and draws a DTZ-52 win.
 // Bare-king wins sit in tiers by the winner's strongest piece, so more
-// material never scores lower: a promotion to a queen outranks one to a
-// rook, and either outranks a knight or bishop. Below the rook tier are the
-// minor-piece mates (KBNK and KXK), whose drives span thousands of points.
-// The cap is the highest score that is still an evaluation, not a decisive one.
+// material never scores lower: a queen above a rook, a rook above the
+// minor-piece mates, whose drives span thousands of points. The compile-time
+// check keeps every tier out of the mate band.
 // The tier bases live in eval.h, where the rule-50 damping keeps them.
 static constexpr int BARE_KING_CAP        = 31742;
 static constexpr int BARE_KING_PAWN_STEP  = 3;
@@ -328,14 +298,9 @@ bool material_is(const MaterialCounts& actual, const MaterialCounts& pattern) {
             ++out.kbnk;
             ++out.kxk;
         } else if (strong[0] == 0 && material_is(weak, BARE)) {
-            // Count actual mating material, not Rarog's coarser test: KBK and
-            // KNK are dead draws and must not enter KXK. The bishop pair is
-            // tested by SQUARE COLOUR, exactly as endgame_layer's KXK gate
-            // does, because two same-coloured bishops -- reachable by
-            // promotion -- also cannot force mate. Queen and rook stay in the
-            // family census even though the engine deliberately does not
-            // override their search-solved mates (BAS-E30, BAS-E34); this
-            // instrument measures family frequency, not kxk_score firings.
+            // Mating material: a bishop pair only with bishops on both square
+            // colours, since promotions can give two of one colour, which
+            // cannot mate. KBK and KNK are dead draws.
             const Bitboard bishops = b.piece_bb(Color(orientation), BISHOP);
             const bool bishop_pair =
                 (bishops & EG_DARK_SQUARES) && (bishops & ~EG_DARK_SQUARES);
@@ -360,18 +325,9 @@ static int kbnk_score(const Board& b, Color strong) {
     // The two same-coloured corners as the bishop are a diagonal pair.
     bool dark_bishop = (sq_bb(bsq) & EG_DARK_SQUARES) != 0;
 
-    // The drive uses Manhattan distance to the nearest correct corner, not
-    // Chebyshev, which has large plateaus -- a whole L-shaped band shares one
-    // value -- and leaves no gradient to follow over most of the board. It is
-    // written as the equivalent bishop-colour diagonal formula. For
-    // dark-corner bishops:
-    //
-    //   14 - min(f+r, 14-f-r) == 7 + abs(7-r-f)
-    //
-    // and for light-corner bishops the variable part is abs(r-f). The +7 is a
-    // class-wide constant retained for exact score and bench identity. The
-    // open question is the scale of this drive and its interaction with the
-    // other pulls below.
+    // Manhattan distance to the nearest corner of the bishop's colour, in its
+    // closed form. Chebyshev distance has wide plateaus, which leave no
+    // gradient to follow.
     const int wf = int(file_of(wksq)), wr = int(rank_of(wksq));
     const int diagonal = dark_bishop ? std::abs(7 - wr - wf) : std::abs(wr - wf);
 
@@ -388,25 +344,11 @@ static int kbnk_score(const Board& b, Color strong) {
     return (strong == WHITE) ? v : -v;
 }
 
-// ---- KXK: mate a bare king with Q, R, bishop pair, or B+N ------------------
-// The old generic drive was `5*lk_center + 4*(14 - king_dist)` -- **5 and 4
-// centipawns per step**, an order of magnitude below the 100-500cp futility and
-// razoring margins, so the search pruned the king walk before it could pay off.
-// That is the BAS-E29 defect that held KBNK at 13% conversion.
-//
-// It is why KBB-K converts 3/12 while the far harder KBNK now converts 54.5%.
-// KQ-K and KR-K survive the defect only because their mates sit inside the
-// search horizon (BAS-E30 measured both at 100/100) -- they never needed the
-// gradient, which is exactly why the defect stayed invisible here.
-//
-// An override rather than a bonus added to `eg`, for the same reason KBNK is
-// one: a gradient large enough to beat the pruning margins spans thousands of
-// centipawns, which would swamp material if it were added to a normal score.
-// As an override the whole class sits above KNOWN_WIN and the drive only orders
-// moves *within* it. Dropping below mating material (KBB-K -> KB-K) leaves this
-// function entirely and collapses to the dead-draw scale, so the large weights
-// cannot bribe the engine into a losing simplification. Non-pawn material is
-// carried in the score so that KQ-K still outranks KR-K.
+// ---- KXK: mating a bare king with minor pieces ----
+// An override, not a bonus: a gradient strong enough to survive the search's
+// margins spans thousands of points and would swamp material in an ordinary
+// score. Within the class the drive only orders moves; losing mating material
+// leaves it and falls to the dead-draw scale.
 static int kxk_score(const Board& b, Color strong) {
     const Color  weak = ~strong;
     const Square wksq = b.king_square(weak);
@@ -417,24 +359,17 @@ static int kxk_score(const Board& b, Color strong) {
                   + popcount(b.piece_bb(strong, ROOK))   * EG_MAT[ROOK]
                   + popcount(b.piece_bb(strong, QUEEN))  * EG_MAT[QUEEN];
 
-    // Only minor-piece mates reach here; the caller sends Q and R elsewhere.
-    // That is what makes these weights safe: the attacker's material cannot
-    // vary within the class, exactly as in KBNK, so a drive spanning
-    // thousands of centipawns can never outrank a piece. Edge first, then
-    // corner, then close the kings -- the order the technique is executed in.
-    // Every weight clears the razoring margin so the walk survives pruning,
-    // which is the whole point of the step.
+    // Only minor-piece mates reach here, so the attacker's material cannot
+    // vary and the drive can never outrank a piece. Edge first, then corner,
+    // then the kings together, each weight above the razoring margin.
     constexpr int w_edge   = 900;
     constexpr int w_corner = 250;
     constexpr int w_king   = 300;
 
     const int wf = int(file_of(wksq)), wr = int(rank_of(wksq));
     const int edge_dist = std::min(std::min(wf, 7 - wf), std::min(wr, 7 - wr));
-    // Unlike KBNK, Q/R/BB mate in ALL FOUR corners, so the nearest one is the
-    // target; for a corner set that symmetric, Manhattan distance collapses to
-    // this closed form. Manhattan rather than Chebyshev because Chebyshev has
-    // wide plateaus -- whole L-shaped bands share a value, leaving no gradient
-    // to follow over most of the board.
+    // These mates work in all four corners, so the nearest is the target.
+    // Manhattan distance, since Chebyshev leaves plateaus without a gradient.
     const int corner_md = std::min(wf, 7 - wf) + std::min(wr, 7 - wr);
     const int king_dist = KING_DIST[sk][wksq];
 
@@ -445,17 +380,10 @@ static int kxk_score(const Board& b, Color strong) {
     return (strong == WHITE) ? v : -v;
 }
 
-// ---- KQ-K and KR-K: the top tiers' score -----------------------------------
-// The donor's Endgame<KXK> (classical Stockfish, sf_16's endgame.cpp): the
-// winner's material, a push of the bare king to the edge and a pull of the
-// kings together. Its two tables keep a scale of 208 to the endgame pawn and
-// are converted to centipawns at 100/208.
-//
-// It replaced the winner's ordinary score, which made the fitted PSTs and
-// mobility tables these mates' only gradient. Those rows are overrides that
-// a Texel fit leaves out, so every refit reshaped the gradient blind, and
-// C.2.8's run 2 left KR-K unconverted at 40,000 to 60,000 nodes (the C.2.8
-// registration's Amendment 2). Nothing here reads g_eval_params.
+// ---- KQ-K and KR-K ----
+// The winner's material, a push of the bare king to the edge and a pull of the
+// kings together, in centipawns at 100/208. It reads no fitted parameter, so a
+// refit cannot reshape these mates' only gradient.
 static constexpr int KXK_TABLE_PAWN_EG = 208;
 
 constexpr int kxk_push_to_edge(Square s) {
@@ -488,18 +416,10 @@ static int top_tier_score(const Board& b, Color strong) {
     return material + drive;
 }
 
-// ---- Rook-ending draw scaling: KRPKR and KRPPKRP ---------------------------
-//
-// These are SCALING functions, not verdicts. They do not claim a position is
-// drawn; they shrink a material advantage the defender is known to be able to
-// hold. BAS-E32 measured the defect: on the drawn subset of the 25k holdout we
-// predict 0.802 in KRP-KR and 0.762 in KRPP-KRP where the truth is 0.5, while
-// the symmetric classes KRP-KRP and KPP-KPP are already accurate. The failure
-// is specifically the up-a-pawn case -- the evaluation sees +1 pawn and has no
-// notion that Philidor exists.
-//
-// All squares are taken from the strong side's perspective via
-// relative_square, so the rules below read as if the strong side were White.
+// ---- Rook endings: KRPKR and KRPPKRP ----
+// Scaling, not verdicts: they shrink an advantage the defender is known to be
+// able to hold, such as the third-rank defence. Squares are taken from the
+// strong side's view.
 
 // Passed for `c`, tested against the enemy pawns directly rather than the
 // pawn entry's passed[] bitboard: endgame_layer also runs on the LAZY path,
@@ -518,9 +438,8 @@ static bool eg_pawn_passed(Color c, Square sq, Bitboard enemy_pawns) {
     return true;
 }
 
-// Indexed by the relative rank of the more advanced strong pawn. Ranks 1, 7
-// and 8 are unreachable for a blockaded non-passer and are left at 0, which
-// the caller treats as "do not scale" rather than as a dead draw.
+// By the relative rank of the more advanced strong pawn. The ranks left at 0
+// cannot occur for a blockaded pawn; the caller reads 0 as "do not scale".
 static constexpr int KRPPKRP_SCALE[RANK_NB] = { 0, 9, 10, 14, 21, 44, 0, 0 };
 
 static int krppkrp_scale(const Board& b, Color strong) {
@@ -678,30 +597,20 @@ int krppkrp_scale_unfloored(const Board& b, Color strong) {
     return krppkrp_scale(b, strong);
 }
 
-// ---- Endgame scaling + knowledge -------------------------------------------
-// Receives the white-perspective tapered score and returns it after applying
-// known-endgame overrides and draw scaling.
-// Rule-50 eval damping: drain the static eval toward zero as the 50-move
-// counter grows. A (100 - clock)/100 line retains only 1% at clock 99 --
-// through RFP/null-margin/stand-pat that tells the search nearly every
-// long-clock position is already drawn. The SF-era (1 - clock/199) curve
-// retains ~50% at clock 99.
-// Definition lives in eval.h so the Texel tuner uses the identical
-// curve; see the shared-predicates block there.
+// ---- The endgame layer ----
+// Takes the tapered score in White's view and returns it after the
+// known-endgame overrides and the draw scaling. The rule-50 damping lives in
+// eval.h, where the tuner reads the same curve.
 
 // What the layer did to its score: left it, scaled it, or replaced it.
 enum EndgameLayerKind : int { LAYER_SILENT, LAYER_SCALED, LAYER_OVERRIDE };
 
-// `draw_verdict` is set when the 0 returned is one of the draw verdicts below
-// (KNNK, the drawn KPK, the wrong-corner KBP-K, a pawnless side that cannot
-// mate): a classification, which the search adds no correction to. `kind`
-// says what the layer did. OcbStep runs the opposite-coloured-bishop scale;
-// the rebuilt evaluation leaves it to the classical form's general factors.
-// On a score of exactly 0 the pawnless step names Black as its strong side
-// whatever the colours. The rebuilt evaluation (ScaleZero false) then runs it
-// only where its scale is the same with either colour as the strong side, so
-// a position and its mirror take the same path; the other steps do not read
-// the score's sign.
+// `draw_verdict` is set when the 0 returned classifies the position (KNNK, the
+// drawn KPK, the wrong-corner KBP-K, a pawnless side that cannot mate); the
+// search corrects no such score. `kind` says what the layer did.
+// OcbStep runs the opposite-bishop scale. With ScaleZero false, a score of
+// exactly 0 takes the pawnless step only where both colours would scale alike,
+// so a position and its mirror agree.
 template<bool OcbStep, bool ScaleZero = true>
 static int endgame_layer(const Board& b, int score, bool& draw_verdict, int& kind) {
     auto lone_king = [&](Color c) {
@@ -712,12 +621,9 @@ static int endgame_layer(const Board& b, int score, bool& draw_verdict, int& kin
     kind = LAYER_SILENT;
     TR_ENDGAME_STEP(EG_UNCHANGED, 1, 1);
 
-    // ---- Step 3.10 guard: the known-endgame rules (KNNK / KPK / KBNK / KBP /
-    // no-pawn-<=-minor scaling) all require a lone king or a pawnless side. If
-    // neither holds, skip the whole census + known-endgame block and fall through
-    // to OCB scaling. Behaviour-identical (none of those rules could fire), but it
-    // avoids the per-node 12-popcount census in the opening/middlegame -- the cost
-    // behind 3.5's fast-TC SPRT result.
+    // The known-endgame rules all need a lone king or a pawnless side. Without
+    // one the piece census is skipped, which every middlegame node would
+    // otherwise pay for.
     if (lone_king(WHITE) || lone_king(BLACK)
         || !b.piece_bb(WHITE, PAWN) || !b.piece_bb(BLACK, PAWN)) {
         int cnt[NCOLORS][PIECE_TYPE_NB];
@@ -742,11 +648,9 @@ static int endgame_layer(const Board& b, int score, bool& draw_verdict, int& kin
             return 0;
         }
 
-        // ---- KPK: exact bitbase classification -----------------------------
-        // A won KPK scores as a known win plus the donor's endgame pawn value
-        // and the pawn's rank (Stockfish's Endgame<KPK>). Its tapered score
-        // could favour the bare king, and the pawnless scaler then scaled the
-        // win to 0.
+        // ---- KPK, by the bitbase ----
+        // A won KPK scores as a known win plus the pawn's value and rank. Its
+        // tapered score could favour the bare king.
         if (total_pawns == 1 && npm(WHITE) == 0 && npm(BLACK) == 0) {
             Color strong = cnt[WHITE][PAWN] ? WHITE : BLACK;
             if (lone_king(~strong)) {
@@ -762,13 +666,10 @@ static int endgame_layer(const Board& b, int score, bool& draw_verdict, int& kin
             }
         }
 
-        // ---- Bare king against a queen or rook: the top tiers -------------
-        // A tier holds top_tier_score above its base: the winner's frozen
-        // material and the donor's KXK drive, which the search converts these
-        // mates with. What the tiers add is the order: a queen outranks a
-        // rook, and both outrank every minor-piece mate, so a promotion to a
-        // queen always beats one to a knight or bishop, and shedding never
-        // gains.
+        // ---- Bare king against a queen or a rook ----
+        // Each tier holds top_tier_score above its base. A queen outranks a
+        // rook and both outrank every minor-piece mate, so a promotion to a
+        // queen always wins out and shedding material never gains.
         for (int s = 0; s < NCOLORS; s++) {
             const Color strong = Color(s), weak = ~strong;
             if (!lone_king(weak) || (!cnt[strong][QUEEN] && !cnt[strong][ROOK]))
@@ -842,16 +743,11 @@ static int endgame_layer(const Board& b, int score, bool& draw_verdict, int& kin
             }
         }
 
-        // ---- Winning side has no pawns and at most a minor-piece advantage:
-        // as a rule it cannot force mate (KmK, KmKm, KRKm, ...), in Stockfish's form
-        // (pawnless_scale). The winning side is the one the score favours, as
-        // in Stockfish; by material totals, equal totals always made it White.
-        //
-        // Its 0 is a draw verdict only when neither side has a pawn. Where the
-        // other side has pawns, the side the score favours cannot win, but the
-        // other often can (its pawn runs): the tables call 2.6% to 7.9% of such
-        // positions wins for it, and a verdict would take the search's
-        // correction away from them. The score stays 0, an estimate.
+        // ---- A side without pawns and at most a minor piece ahead cannot
+        // force mate ----
+        // The stronger side is the one the score favours; by material, equal
+        // totals would always name White. The 0 is a draw verdict only when
+        // neither side has a pawn, since an opposing pawn may still win.
         if (ScaleZero || score != 0 || pawnless_scale(b, WHITE) == pawnless_scale(b, BLACK)) {
             const Color strong = (score > 0) ? WHITE : BLACK;
             const int scale = pawnless_scale(b, strong);
@@ -865,12 +761,9 @@ static int endgame_layer(const Board& b, int score, bool& draw_verdict, int& kin
         }
     }
 
-    // ---- Rook endings: KRPKR / KRPPKRP draw scaling -----------------------
-    // KRPKR reaches here through the census block above (the defender is
-    // pawnless); KRPPKRP does NOT, because both sides have pawns, so the test
-    // lives out here. The gate is a few bitboard ORs rather than a popcount
-    // census: this runs on every node, and BAS-E34 measured what a census on
-    // the middlegame path costs (+20.5% bench nodes).
+    // ---- Rook endings: KRPKR and KRPPKRP ----
+    // KRPPKRP has pawns on both sides, so it is tested out here, by a few
+    // bitboard ORs: a census at every node would be dear.
     if (!scaled) {
         const Bitboard minors_queens =
               b.piece_bb(WHITE, KNIGHT) | b.piece_bb(WHITE, BISHOP) | b.piece_bb(WHITE, QUEEN)
@@ -906,13 +799,10 @@ static int mate_drive_eg(const Board& b, int score_approx, int phase) {
         if (std::abs(score_approx) > 200) {
             Color winning = (score_approx > 0) ? WHITE : BLACK;
             Color losing  = ~winning;
-            // Gate the push-to-edge / close-the-kings geometry to
-            // bare-king mating signatures. It is wrong in pawn races, rook-
-            // and-pawn endings, and king-opposition pawn endings (audit
-            // hce_analysis 7). Fire only when the defender has no pawns AND
-            // the attacker holds material that can force mate against a lone
-            // king (Q, R, bishop pair, or B+N). KBNK/KNNK stay handled by
-            // endgame_layer's overrides, so this gate never touches them.
+            // The push to the edge applies only against a pawnless side when
+            // the attacker can force mate (queen, rook, bishop pair, or bishop
+            // and knight). It is wrong in pawn races and in endings about
+            // opposition.
             const bool losing_pawnless = b.piece_bb(losing, PAWN) == 0;
             const bool win_can_mate =
                    b.piece_bb(winning, QUEEN) != 0
@@ -929,15 +819,10 @@ static int mate_drive_eg(const Board& b, int score_approx, int phase) {
                 // The weights in eighths (the form's 5 and 4 were 40 and 32).
                 eg += sign * ((EVS(drive_centre) * lk_center
                                + (14 - king_dist) * EVS(drive_distance)) / 8);
-                // Frozen: not traced; captured in rest by the tuner.
-                // Bare-king positions do not reach this -- they are
-                // overridden by kxk_score in endgame_layer. What is left here
-                // is the case the gate's comment does not describe: the
-                // defender is PAWNLESS but still has material (KQ-KR and
-                // friends). That is a heuristic, not a forced mate, so a
-                // margin-beating weight would make the engine prefer chasing
-                // the king to converting. Those classes need their own drives;
-                // the weights stay small until then.
+                // Here the defender still has material (KQ-KR and the like),
+                // so this is a hint and not a forced mate: a weight above the
+                // search's margins would chase the king instead of converting.
+                // Frozen, not traced.
             }
         }
     }

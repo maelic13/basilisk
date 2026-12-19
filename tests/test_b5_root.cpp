@@ -1,9 +1,6 @@
-/// Cluster 4, the root and the aspiration window: its arithmetic read directly,
-/// its mechanisms driven through whole searches; and the ply cap.
-///
-/// In Diag and Tune builds the counter sections read the search's `Diag` lines
-/// through the info callback; release builds compile the counters out and skip
-/// them.
+// The root, the aspiration window and the ply cap: the arithmetic read
+// directly, the mechanisms through whole searches. The counter sections need a
+// Diag or Tune build and are skipped in release.
 
 #include "bench.h"
 #include "bitboard.h"
@@ -42,8 +39,7 @@ struct Run {
 };
 
 // The counters of a `Diag` line, `name=value` words after its prefix. A plain
-// scan: MinGW GCC 16's LTO build of this test miscompiled std::regex, whose
-// constructor rejected this pattern before any engine code ran (B.8.10).
+// scan, since one compiler miscompiles std::regex here.
 template <class Map>
 static void read_diag_line(const std::string& line, Map& diag) {
     const std::string prefix = "info string diag kv ";
@@ -372,10 +368,8 @@ static void test_the_window_arithmetic() {
     EXPECT_EQ(b5::after_fail_high(first, 80, 100).alpha, 45);   // alpha never falls
     EXPECT_EQ(b5::after_fail_high(first, INF_SCORE - 3, 7).beta, INF_SCORE);
 
-    // LMR's term: at a PV node `LitLmrWindowPv` per unit of the root's width,
-    // whatever the node's window; at a non-PV node, whose window is one unit,
-    // `LitLmrWindowNull`, the donor's unit in ours (the donor's 577 and 163,
-    // 611 and 164 since B.6.7's fit).
+    // LMR's window term: at a PV node a share of the root's width, at a non-PV
+    // node a constant.
     const int pv = KLIT(lmr_window_pv), null_window = KLIT(lmr_window_null);
     EXPECT_EQ(b5::lmr_window_term(true, 38, 38), pv);
     EXPECT_EQ(b5::lmr_window_term(true, 2, 2), pv);
@@ -387,10 +381,8 @@ static void test_the_window_arithmetic() {
     end_section();
 }
 
-// Nothing but the width's growth ends the loop, so on the whole registered surface
-// it has to keep growing: strictly at every failure until it holds the cap, within
-// a bounded number of failures, its whole-unit distance never falling and never
-// standing still for long. Corners and a grid between them, at a level score.
+// Only the width's growth ends the window's loop, so over every range a tune
+// may use it must keep growing until it holds the cap.
 static void test_the_width_grows_everywhere_on_the_ranges() {
     begin_section("the width grows everywhere on the registered ranges");
     const int bases[] = {500, 501, 750, 1000, 1410, 2000, 2820, 4230, 5640, 9870, 19000, 30000, 39999, 40000};
@@ -577,15 +569,9 @@ static void test_a_proven_mate_stands() {
     EXPECT(b5::forgotten_mate(mate_in_8, 2607));
     EXPECT(b5::forgotten_mate(mate_in_8, MATE_SCORE - 19));   // a longer one
     EXPECT(b5::forgotten_mate(-mate_in_8, -2607));      // being mated, likewise
-    // The search proves this mate by depth 19 and keeps it to depth 20: from
-    // the first exact line that reads a mate, every later one reads a mate no
-    // longer. The proof moves with the tree (before B.6.7's fit it came at
-    // depth 15 and read 2607 at depth 16, which the rule kept; with the fit,
-    // in 8 from depth 17; with a return to the root needing a second
-    // occurrence, in 9 from depth 19; with the donor's node count, in 9 at
-    // depth 16 and in 8 from 17), so this pins the property, not a depth.
-    // The tree loses it at no depth after its proof, so this checks the
-    // proof's lines, not the rule's rescue.
+    // The search proves this mate and keeps it: from the first exact line that
+    // reads a mate, every later one reads a mate no longer. The depth of the
+    // proof moves with the tree, so only the property is checked.
     const int mate_in_9 = MATE_SCORE - 17;
     SearchLimits lim;
     lim.depth = 20;
@@ -766,15 +752,41 @@ static void test_root_reduction_counters() {
     end_section();
 }
 
+// Past its time, a fail high on the move already chosen ends the search. On a
+// clock of a few milliseconds most searches reach that point, so over the
+// bench positions the stop must fire, and never when it is switched off.
+static void test_the_fail_high_stop_fires() {
+    if (!kCounters)
+        return;
+    begin_section("the fail-high stop fires, and only when it is on");
+    const auto fired = [](int percent) {
+        long long total = 0;
+        for (std::string_view fen : bench_fens()) {
+            SearchLimits limits;
+            limits.clock = true;
+            limits.wtime = limits.btime = 400;
+            limits.overhead = 10;
+            limits.params.b5_fail_high_stop = percent;
+            total += counter(search_limits(std::string(fen), limits), "fhstop_fired");
+        }
+        return total;
+    };
+    // It fires in about 3 of the 40; ten rounds without one mean it is off.
+    long long on = 0;
+    for (int round = 0; round < 10 && on == 0; ++round)
+        on = fired(100);
+    std::printf("%lld of %zu ", on, bench_fens().size());
+    EXPECT(on > 0);
+    EXPECT_EQ(fired(0), 0);
+    end_section();
+}
+
 int main(int argc, char** argv) {
     const char* const suite = argc > 1 ? argv[1] : "tools/diag/suite_v2.epd";
     init_bitboards();
     init_attacks();
     Zobrist::init();
     init_eval_tables();
-
-    std::printf("Cluster 4\n");
-    std::printf("=========\n");
 
     test_the_cap_in_the_search();
     test_the_cap_in_quiescence();
@@ -794,6 +806,7 @@ int main(int argc, char** argv) {
     test_no_give_up_on_the_arm();
     test_a_reduced_root_move_that_fails_high();
     test_root_reduction_counters();
+    test_the_fail_high_stop_fires();
 
     return harness_summary();
 }

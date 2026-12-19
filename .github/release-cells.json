@@ -1,0 +1,9 @@
+[
+  {"runner": "ubuntu-24.04", "os_name": "linux", "arch": "x86_64", "ext": "", "preset": "universal", "target": "universal", "compiler": "clang", "asset_suffix": "", "asset_arch": "x64", "built": "build/universal/basilisk-universal"},
+  {"runner": "ubuntu-24.04", "os_name": "linux", "arch": "x86_64", "ext": "", "preset": "universal", "target": "universal", "compiler": "gcc", "asset_suffix": "-gcc", "asset_arch": "x64", "built": "build/universal/basilisk-universal"},
+  {"runner": "ubuntu-24.04-arm", "os_name": "linux", "arch": "aarch64", "ext": "", "preset": "release", "target": "pgo", "compiler": "clang", "asset_suffix": "", "asset_arch": "arm64", "built": "build/release-pgo/basilisk"},
+  {"runner": "windows-2025", "os_name": "windows", "arch": "x86_64", "ext": ".exe", "preset": "universal", "target": "universal", "compiler": "clang", "asset_suffix": "", "asset_arch": "x64", "built": "build/universal/basilisk-universal", "msystem": "CLANG64", "mingw_pkg_prefix": "mingw-w64-clang-x86_64", "compiler_pkg": "clang"},
+  {"runner": "windows-2025", "os_name": "windows", "arch": "x86_64", "ext": ".exe", "preset": "universal", "target": "universal", "compiler": "gcc", "asset_suffix": "-gcc", "asset_arch": "x64", "built": "build/universal/basilisk-universal", "msystem": "MINGW64", "mingw_pkg_prefix": "mingw-w64-x86_64", "compiler_pkg": "gcc", "pull_request": false},
+  {"runner": "windows-11-arm", "os_name": "windows", "arch": "aarch64", "ext": ".exe", "preset": "release", "target": "pgo", "compiler": "clang", "asset_suffix": "", "asset_arch": "arm64", "built": "build/release-pgo/basilisk", "msystem": "CLANGARM64", "mingw_pkg_prefix": "mingw-w64-clang-aarch64", "compiler_pkg": "clang"},
+  {"runner": "macos-26", "os_name": "macos", "arch": "aarch64", "ext": "", "preset": "release", "target": "pgo", "compiler": "clang", "asset_suffix": "", "asset_arch": "arm64", "built": "build/release-pgo/basilisk"}
+]

@@ -1,9 +1,8 @@
 #pragma once
 
-// The bundled Syzygy fixtures (tests/fixtures/syzygy, base64), each table set
-// written to its own temporary directory on first use: KQvK (WDL and DTZ) for
-// the tests that need real tablebase probes, KPvK (WDL only) for the KPK
-// truth test, and seven four-man WDL tables for the hard-verdict instrument. The including target must define BASILISK_TEST_SYZYGY_FIXTURE_DIR.
+// The bundled tablebases (tests/fixtures/syzygy, base64), each set unpacked to
+// its own temporary directory on first use: KQvK, KPvK and seven four-man WDL
+// tables. The including target defines BASILISK_TEST_SYZYGY_FIXTURE_DIR.
 
 #include "syzygy.h"
 
