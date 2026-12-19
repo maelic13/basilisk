@@ -40,6 +40,31 @@
 - Beside the first two, deciding nothing: `clock_census.py` on both, for the time
   a move and the base spent after 20 and 40 moves.
 
+#### AMENDMENT 1 — 2026-12-19, maintainer: cut to the one run that can change the decision
+
+The table above is cut to its third row: **A against B, 2,000 games at
+`10+0.1`, seed `40141`, `tools/results/d1-ltc`,** about 65 minutes. Its
+conditions and its rule are unchanged. The launcher's `--run beside` plays it
+alone.
+
+- **The occasion:** the maintainer judged five runs too many. Rarog's fit of the
+  same clock (read live at `8a246f9`) was baked after its gate at `3+0.03` and one
+  run at `10+0.1` that could only veto it (RAR-R53), and its last gate was cut to
+  the reads that decide something (RAR-S151 and RAR-M99, amendments 1).
+- **Dropped, each for what it could still decide:**
+  - *Both runs against Stockfish 16.* They guard against a self-play gain that
+    is one side spending more. Arm A spent 6% less a move in BAS-S73 and in
+    BAS-S75.
+  - *Four threads.* D.2 is next and plays this clock at 4T. The reserve that
+    keeps a move inside the clock is the same code under both forms.
+  - *40 moves in 10 s.* The same reserve caps every move there. This is the
+    weakest of the three drops: the second clock has not played `movestogo` in
+    games, and no later step is scheduled to.
+- **Exposure.** The first run against Stockfish had started. It was stopped at
+  693 games with no fault, and its score was seen in passing at about 110 games,
+  level. It is void and is not read. No game at `10+0.1` had been played.
+- The predictions and rules for the dropped runs are void and never scored.
+
 #### PRE-REGISTERED PREDICTION — frozen 2026-12-19, before any game
 
 Exposure: BAS-S74, BAS-S75 and their census.

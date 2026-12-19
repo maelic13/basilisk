@@ -648,7 +648,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| D.1 | GAME_GATE | R2 | Stockfish master's clock whole, behind `TmForm`, default off; unfitted it read +5.7 [−2.9, +14.4] over the head's (BAS-S73). Its constants are fitted (maintainer 2026-12-15; `analysis/d1_clock_research_2026-12-14.md` §13): a conversion from recordings, one self-play tune over ten constants, a not-worse gate, then the head's clock is deleted. The four literals are opened and the recorder is built (packet §13.14). Step 1 is settled by amendment 3 (§13.16), after its first read stopped by its own check (§13.15): the falling factor's seeds become `TmFallAverage` 301, `TmFallScore` 144 and `TmFallBase` 2165, and the settled pair stays. §13.7 is read (§13.17): L 110, seven coordinates act, three held at their seeds. §13.11 is settled by amendment 4 (§13.18): rule 7c's shape on 0.6.0's overlapped `spsa`, the seven coordinates with `TmBehind` ending at 100, then the frozen gate in one queue. Built and dry-run (§13.19), The tune stopped quiet (BAS-S74) and its theta is adopted by the gate, H1 (BAS-S75). Next: the runs beside the adoption (BAS-M43), then the bake and the removal |
+| D.1 | GAME_GATE | R2 | Stockfish master's clock whole, behind `TmForm`, default off; unfitted it read +5.7 [−2.9, +14.4] over the head's (BAS-S73). Its constants are fitted (maintainer 2026-12-15; `analysis/d1_clock_research_2026-12-14.md` §13): a conversion from recordings, one self-play tune over ten constants, a not-worse gate, then the head's clock is deleted. The four literals are opened and the recorder is built (packet §13.14). Step 1 is settled by amendment 3 (§13.16), after its first read stopped by its own check (§13.15): the falling factor's seeds become `TmFallAverage` 301, `TmFallScore` 144 and `TmFallBase` 2165, and the settled pair stays. §13.7 is read (§13.17): L 110, seven coordinates act, three held at their seeds. §13.11 is settled by amendment 4 (§13.18): rule 7c's shape on 0.6.0's overlapped `spsa`, the seven coordinates with `TmBehind` ending at 100, then the frozen gate in one queue. Built and dry-run (§13.19), The tune stopped quiet (BAS-S74) and its theta is adopted by the gate, H1 (BAS-S75). Next: one run beside the adoption, at `10+0.1` (BAS-M43), then the bake and the removal |
 | D.2 | RESEARCH | R2 | Not started |
 | D.3 | RESEARCH | R2 | Not started |
 | D.4.1 | RESEARCH | R3 | Added 2026-12-16 (maintainer). Not started. Zero games and no engine code, so the maintainer may start it out of its order |
@@ -835,7 +835,11 @@ leaf's tag. Later phases carry only a class until they open.
       the converted seeds.
     - The gate took H1 at 1,208 games, first-crossing +13.8 ± 10.7 Elo, with
       no fault and 6% less time a move. It shows no harm, not a gain.
-    - Next: BAS-M43, the maintainer's, about three hours:
+    - The runs beside the adoption are cut to one (maintainer 2026-12-19;
+      BAS-M43, amendment 1): 2,000 games at `10+0.1`, which can only hold
+      the adoption. Those against Stockfish 16, at 4T and at `40/10` are
+      dropped, so this leaf's 4T check is D.2's, whose games play this clock.
+    - Next: that run, the maintainer's, about 65 minutes:
       `.venv/Scripts/python.exe tools/run_d1_fit.py --run beside`. Then the
       bake and the removal (packet §13.9).
   - **Overridden for this fit** (maintainer 2026-12-15): PROCESS's SPSA
@@ -1057,6 +1061,8 @@ leaf's tag. Later phases carry only a class until they open.
     lever closes the gap to Stockfish 16 HCE. This candidate is one of
     three unpriced ones, with C.6's fit in games and C.8's.
 - [ ] **D.2** `[R2]` Lazy SMP quality
+  From D.1 (2026-12-19; BAS-M43, amendment 1): the new clock's 4T
+  zero-forfeit check is this leaf's, read on its first 4T games.
   Self-relative scaling before any design: each engine against itself at
   4T against 1T, and against twice its time at 1T, so that four threads
   are priced in the engine's own doublings. Stockfish 18's and Reckless's

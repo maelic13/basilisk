@@ -1,7 +1,7 @@
 # D.1: the clock, audited and specified (2026-12-14)
 
 State: GAME_GATE since 2026-12-19: the tune stopped quiet (BAS-S74) and the gate
-adopted its theta (BAS-S75); §13.9's items 2 to 4 (BAS-M43) are owed, then the bake. Step 1 of the fit is settled by amendment 3
+adopted its theta (BAS-S75); §13.9's item 3 (BAS-M43) is owed, then the bake. Step 1 of the fit is settled by amendment 3
 (§13.16), after its first read stopped by its own check (§13.15); §13.4 is built;
 the unfitted form is cleared (BAS-S73). §1 to §5 are the audit and the
 zero-game reads, §6 the direction, §7 to §11 the contract as it was handed
@@ -2010,5 +2010,9 @@ It is not run again, and it is left as it is.
 the constants, and BAS-S75 the gate, with §13.18 part 3's two readings. Theta is
 adopted: 113, 308, 1726, 1884, 204, 91 and 49 in §13.18's order.
 
-**Next:** §13.9's items 2 to 4, registered as BAS-M43:
-`tools/run_d1_fit.py --run beside`.
+**§13.9 is cut** (maintainer 2026-12-19): its item 3, the run at `10+0.1`,
+stays, and items 2 and 4 are dropped. BAS-M43's amendment 1 gives each reason
+and what had been seen. The census item 2 asked for is read on the gate's games
+(BAS-S75).
+
+**Next:** that run, `tools/run_d1_fit.py --run beside`.
