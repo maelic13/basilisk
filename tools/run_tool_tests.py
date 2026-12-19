@@ -3,7 +3,7 @@
 
     python tools/run_tool_tests.py [--jobs N] [NAME ...]
 
-Each file runs in its own process. A failing one prints its output; the slowest
+Each file runs in its own process, one that measures time after the others. A failing one prints its output; the slowest
 are listed, so that a test which grows shows. With BASILISK_TEXEL naming the
 traced tuner the tests that need it run too, and skip without it. Exit status 1
 when any file fails.
@@ -22,6 +22,7 @@ import time
 
 TOOLS = pathlib.Path(__file__).resolve().parent
 TIMEOUT = 300
+ALONE = ("test_wallclock.py",)  # it measures time
 
 
 def run(path: pathlib.Path) -> tuple[pathlib.Path, int, float, str]:
@@ -45,7 +46,8 @@ def main(argv: list[str] | None = None) -> int:
     if not paths:
         parser.error("no test file has such a name")
     with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
-        results = list(pool.map(run, paths))
+        results = list(pool.map(run, [p for p in paths if p.name not in ALONE]))
+    results += [run(p) for p in paths if p.name in ALONE]
     failed = [r for r in results if r[1]]
     for path, code, _, output in failed:
         print(f"==== {path.name}: exit {code}\n{output}")

@@ -20,10 +20,17 @@ FAKE = ROOT / "tools" / "diag" / "wallclock_fake_engine.py"
 TOLERANCE_MS = 1.0
 
 
+POSITIONS = ("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+             "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
+             "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1", "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1")
+
+
 def run(out: pathlib.Path, planted: dict[str, float]) -> dict:
+    book = out.with_suffix(".epd")
+    book.write_text("\n".join(POSITIONS) + "\n", encoding="utf-8")
     argv = [sys.executable, str(TOOL), "--engine", f"honest={FAKE}",
             "--engine", f"planted={FAKE}", "--reference", "honest",
-            "--threads", "1", "--positions", "4", "--nodes-rounds", "12",
+            "--threads", "1", "--book", str(book), "--positions", "4", "--nodes-rounds", "12",
             "--movetimes", "20", "--movetime-rounds", "6", "--ponder-rounds", "6",
             "--ponder-wait", "20", "--out", str(out)]
     for key, value in planted.items():
