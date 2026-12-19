@@ -17,8 +17,9 @@ plays the second clock with theta (arm A) against the defaults, the head's clock
   --run gate-seeds  the same gate with the seeds in theta's place; needs guard 2's H0
   --run queue       tune, gate, then gate-seeds if it is owed; each guard in turn.
                     Writes one line, tools/results/d1-fit/queue-verdict.txt
-  --run beside      the read beside an adoption: the adopted clock against the
-                    head's, 2,000 games at 10+0.1; needs an adoption
+  --run beside      the reads beside an adoption: the adopted clock against the
+                    head's, 2,000 games at 10+0.1, then 1,000 at 40 moves in
+                    one second for time losses; needs an adoption
 
 With --dry-run nothing is played: each wrapper resolves its run, the seeds stand
 in for a theta that does not exist yet, and an unmet condition is printed.
@@ -68,12 +69,12 @@ BUILD = {"path": TOOLS / "test_engines" / "basilisk-d1-fit-pext-tune-pgo.exe",
 CEILING, FIRST_CHECKPOINT, CHECKPOINT_EVERY = 6_000, 2_000, 1_000
 BOUNDS = {"model": "normalized", "elo0": -10.0, "elo1": 0.0, "alpha": 0.05, "beta": 0.05}
 MAX_PAIRS = 6_000
-LTC_GAMES = 2_000
+LTC_GAMES, CYCLIC_GAMES = 2_000, 1_000
 SMOKE_ITERATIONS, WIRE_ITERATIONS, WIRE_PAIRS = 60, 20, 30
 WIRE_LEVEL, WIRE_LIMIT = 50, 0.75
 TIME_LOSS_CEILING = 0.5  # percent of the games, arm B's: colosseum.ps1's own
 SEEDS = {"tune": 40110, "gate": 40111, "gate-seeds": 40112, "tune-smoke": 40113, "wire-gate": 40114, "wire-tune": 40115,
-         "ends": 40120, "ltc": 40141}
+         "ends": 40120, "ltc": 40141, "cyclic": 40143}
 # The corner that spends most; the other one is the opposite end of each range.
 SPENDS_MOST = {"TmOptMult": 200, "TmFallAverage": 1500, "TmFallMost": 3000, "TmSettleTo": 2900, "TmChanges": 500,
                "TmBehind": 0, "TmDeepen": 100}
@@ -134,6 +135,11 @@ def read_json(path: pathlib.Path) -> dict:
         raise Halt(f"unfinished: no {path.name} in {path.parent}") from None
     except (OSError, ValueError) as error:
         raise Halt(f"unreadable: {path}: {error}") from error
+
+
+def finished(run_dir: pathlib.Path) -> bool:
+    """A stopped run also leaves a result, whose status is cancelled; the runner resumes that one."""
+    return (run_dir / "result.json").is_file() and read_json(run_dir / "result.json")["status"] != "cancelled"
 
 
 def engine_options(side: dict) -> list[str]:
@@ -341,7 +347,7 @@ class Launcher:
     def colosseum(self, run_dir: pathlib.Path, options_a: list[str], options_b: list[str], seed: int, name_b: str,
                   *switches: str, **params) -> None:
         """One match or SPRT, unless its directory holds a finished one."""
-        if (run_dir / "result.json").is_file() and not self.dry_run:
+        if not self.dry_run and finished(run_dir):
             print(f"{run_dir.name}: finished; not replayed.")
             return
         call = {"Mode": "match", "Dir": str(run_dir), "Seed": seed, "EngineA": str(BUILD["path"]), "NameA": "d1-second",
@@ -573,23 +579,36 @@ class Launcher:
         return self.surface.seeds
 
     def beside(self) -> None:
-        """The adopted clock against the head's at the control it was not tuned at."""
+        """The adopted clock against the head's at the control it was not tuned at,
+        then under movestogo at the shortest period, where only time losses are read."""
         try:
             vector = self.adopted()
         except Halt as halt:
             self.unmet(f"no adoption is recorded: {halt}")
             vector = self.surface.seeds
-        options, run_dir = self.surface.options(vector), self.results / "d1-ltc"
-        self.colosseum(run_dir, options, [], SEEDS["ltc"], "d1-head", Games=LTC_GAMES, BaseMs=10000, IncrementMs=100,
-                       RunFile=str(RUN_FILES / "match-fixed-ltc.toml"))
+        options = self.surface.options(vector)
+        counted = self.beside_match("d1-ltc", options, SEEDS["ltc"], LTC_GAMES, BaseMs=10000, IncrementMs=100,
+                                    RunFile=str(RUN_FILES / "match-fixed-ltc.toml"))
+        if counted:
+            print(f"d1-ltc: {ltc_verdict(counted)}")
+        counted = self.beside_match("d1-40x1", options, SEEDS["cyclic"], CYCLIC_GAMES, BaseMs=1000, IncrementMs=0,
+                                    MovesPerPeriod=40)
+        if counted:
+            print(f"d1-40x1: SAFE: no time loss by the adopted clock in {CYCLIC_GAMES} games at 40 moves in 1 s "
+                  f"({counted['elo']:+.1f} +/- {counted['elo_error']:.1f} Elo, deciding nothing)")
+
+    def beside_match(self, name: str, options: list[str], seed: int, games: int, **params) -> dict | None:
+        """One of them, complete and with no fault by arm A: its recount, or None in a dry run."""
+        run_dir = self.results / name
+        self.colosseum(run_dir, options, [], seed, "d1-head", Games=games, **params)
         if self.dry_run:
-            return
+            return None
         result = read_json(run_dir / "result.json")
-        if result["status"] != "completed" or result["games_completed"] != LTC_GAMES:
-            raise Halt(f"{run_dir.name}: status {result['status']}, {result['games_completed']} of {LTC_GAMES} games")
-        check_faults(run_dir.name, result["faults"], LTC_GAMES)
+        if result["status"] != "completed" or result["games_completed"] != games:
+            raise Halt(f"{name}: status {result['status']}, {result['games_completed']} of {games} games")
+        check_faults(name, result["faults"], games)
         check_arms(run_dir, options, [])
-        print(f"{run_dir.name}: {ltc_verdict(check_recount(run_dir))}")
+        return check_recount(run_dir)
 
 
 def ltc_verdict(counted: dict) -> str:
@@ -654,19 +673,22 @@ def main(argv: list[str] | None = None) -> int:
         launcher = Launcher(surface, args.dry_run)
         if args.run == "queue":
             return run_queue(launcher)
-        finished = {"gate": launcher.gate_dir, "gate-seeds": launcher.gate_seeds_dir}.get(args.run)
-        if finished and not args.dry_run and (finished / "result.json").is_file():
-            raise Refused(f"STALE RESULT - {finished} holds a finished run; it is not extended or replaced.")
+        gate_dir = {"gate": launcher.gate_dir, "gate-seeds": launcher.gate_seeds_dir}.get(args.run)
+        if gate_dir and not args.dry_run and finished(gate_dir):
+            raise Refused(f"STALE RESULT - {gate_dir} holds a finished run; it is not extended or replaced.")
         getattr(launcher, args.run.replace("-", "_"))()
-        if finished and not args.dry_run:
+        if gate_dir and not args.dry_run:
             vector = launcher.theta()[0] if args.run == "gate" else surface.seeds
-            outcome, estimate = gate_outcome(finished, surface.options(vector))
+            outcome, estimate = gate_outcome(gate_dir, surface.options(vector))
             print(f"{args.run}: {outcome}, {estimate}")
     except Refused as refusal:
         print(refusal, file=sys.stderr)
         return 2
     except Halt as halt:
         print(f"HALT - {halt}", file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        print("\nSTOPPED - the games played are kept; the same command resumes the run.", file=sys.stderr)
         return 1
     return 0
 

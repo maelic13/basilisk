@@ -310,35 +310,53 @@ class ConditionTests(unittest.TestCase):
             with self.assertRaises(launcher_module.Halt):
                 self.launcher(scratch).adopted()
 
-    def beside(self, scratch: str, faults: dict | None = None, games: int = 2000) -> tuple[str, list]:
-        """The read beside an adoption over a fake wrapper's files: what it printed and what it played."""
+    def beside(self, scratch: str, faults: dict | None = None, short: int = 0, where: str = "d1-ltc") -> tuple[str, list]:
+        """The reads beside an adoption over a fake wrapper's files: what they printed and what
+        they played. `faults` and `short`, the games missing, fall on the run named `where`."""
         calls = []
 
         def fake_wrapper(script, params, switches):
             calls.append(params)
             run_dir = pathlib.Path(params["Dir"])
             gate_files(run_dir, {**params, "MaxPairs": 0}, pentanomial=(20, 250, 480, 235, 15))
-            write(run_dir / "result.json", {"status": "completed", "games_completed": games, "faults": {**NO_FAULTS, **(faults or {})}})
+            hit = run_dir.name == where
+            write(run_dir / "result.json", {"status": "completed", "games_completed": params["Games"] - (short if hit else 0),
+                                            "faults": {**NO_FAULTS, **((faults or {}) if hit else {})}})
             return 0
         launcher_module.wrapper, out = fake_wrapper, io.StringIO()
         with contextlib.redirect_stdout(out):
             self.launcher(scratch).beside()
         return out.getvalue(), calls
 
-    def test_beside_is_one_run_of_the_adopted_clock_at_the_longer_control(self):
+    def test_beside_is_the_adopted_clock_at_the_longer_control_and_at_the_shortest_period(self):
         with tempfile.TemporaryDirectory() as scratch:
             with contextlib.redirect_stdout(io.StringIO()):
                 play(launcher_module, "quiet stop, H1 with a gain", pathlib.Path(scratch))
             text, calls = self.beside(scratch)
             self.assertIn("the adoption stands", text)
-            self.assertEqual(len(calls), 1)
-            self.assertEqual((calls[0]["BaseMs"], calls[0]["IncrementMs"], calls[0]["Games"]), (10000, 100, 2000))
-            self.assertEqual((tuple(sorted(calls[0]["OptionsA"])), calls[0]["OptionsB"]), (ARM_THETA, []))
-        for changes in ({"faults": {"engine_a": 1, "time_losses_a": 1}}, {"faults": {"engine_a": 1}}, {"games": 1998}):
+            self.assertIn("SAFE", text)
+            self.assertEqual([(c["BaseMs"], c["IncrementMs"], c.get("MovesPerPeriod"), c["Games"]) for c in calls],
+                             [(10000, 100, None, 2000), (1000, 0, 40, 1000)])
+            for call in calls:
+                self.assertEqual((tuple(sorted(call["OptionsA"])), call["OptionsB"]), (ARM_THETA, []))
+        loss = {"faults": {"engine_a": 1, "time_losses_a": 1}}
+        for changes in (loss, {"faults": {"engine_a": 1}}, {"short": 2}, {**loss, "where": "d1-40x1"},
+                        {"short": 2, "where": "d1-40x1"}):
             with tempfile.TemporaryDirectory() as scratch, contextlib.redirect_stdout(io.StringIO()):
                 play(launcher_module, "quiet stop, H1 with a gain", pathlib.Path(scratch))
                 with self.subTest(changes), self.assertRaises(launcher_module.Halt):
                     self.beside(scratch, **changes)
+
+    def test_a_stopped_run_is_resumed_and_a_finished_one_is_not_replayed(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            with contextlib.redirect_stdout(io.StringIO()):
+                play(launcher_module, "quiet stop, H1 with a gain", pathlib.Path(scratch))
+            stopped = pathlib.Path(scratch) / "d1-ltc" / "result.json"
+            write(stopped, {"status": "cancelled", "games_completed": 700, "faults": NO_FAULTS})
+            _, calls = self.beside(scratch)
+            self.assertEqual([pathlib.Path(c["Dir"]).name for c in calls], ["d1-ltc", "d1-40x1"])
+            _, calls = self.beside(scratch)
+            self.assertEqual(calls, [])
 
     def test_beside_holds_the_adoption_only_below_zero(self):
         for elo, error, held in ((-9.0, 8.5, True), (-8.0, 8.5, False), (0.0, 8.5, False), (9.0, 8.5, False)):
