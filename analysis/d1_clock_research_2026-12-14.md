@@ -1,7 +1,7 @@
 # D.1: the clock, audited and specified (2026-12-14)
 
 State: GAME_GATE since 2026-12-19: the tune stopped quiet (BAS-S74) and the gate
-adopted its theta (BAS-S75); §13.9's item 3 (BAS-M43) is owed, then the bake. Step 1 of the fit is settled by amendment 3
+adopted its theta (BAS-S75); the reads beside it hold nothing (BAS-M43). The bake and the removal are next. Step 1 of the fit is settled by amendment 3
 (§13.16), after its first read stopped by its own check (§13.15); §13.4 is built;
 the unfitted form is cleared (BAS-S73). §1 to §5 are the audit and the
 zero-game reads, §6 the direction, §7 to §11 the contract as it was handed
@@ -2018,4 +2018,9 @@ and what had been seen. The census item 2 asked for is read on the gate's games
 **Amendment 2 of BAS-M43** adds 1,000 games at 40 moves in 1 s, read for time
 losses alone.
 
-**Next:** those two runs, `tools/run_d1_fit.py --run beside`.
+**Both are read** the same day (BAS-M43), and nothing holds the adoption: +12.2 ±
+7.9 Elo at `10+0.1` and no time loss at `40/1`. §13.9 item 6's two reasons from the
+census, no move at half the clock and fewer moves under half a second, are facts
+of `3+0.03` and turn round at `10+0.1`. BAS-M43 has the table.
+
+**Next:** the bake and the removal, §13.9's two engine commits.

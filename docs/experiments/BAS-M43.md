@@ -108,4 +108,53 @@ Exposure: BAS-S74, BAS-S75 and their census.
 
 #### RESULT — append after exposure
 
+2026-12-19, maintainer-run, the binary and arms above. Every check was derived
+again from the durable files: both runs complete, both arms' options as
+registered, the PGN recounts agree, every game ended by the rules. No fault and
+no time loss by either arm in 3,000 games.
+
+| | `10+0.1` | `40/1` |
+|---|---:|---:|
+| Games; directory | 2,000; `d1-ltc` | 1,000; `d1-40x1` |
+| `games.pgn` | `6BCBED06…` | `4A4D4CBB…` |
+| A's wins, draws, losses | 515, 1,040, 445 | 318, 396, 286 |
+| Pentanomial | [8, 197, 525, 257, 13] | [19, 111, 206, 147, 17] |
+| Elo | +12.2 ± 7.9 | +11.1 ± 13.6 |
+| nElo | +23.6 ± 15.2 | +17.6 ± 21.5 |
+
+- **At `10+0.1` nothing holds the adoption:** the interval is not below 0. It
+  lies wholly above it, [+4.3, +20.0], at a length fixed beforehand, so it carries
+  no first-crossing bias. By its rule this run still shows no gain: it could
+  only veto.
+- **At `40/1` the clock is safe:** no time loss. The least clock left after a move
+  was 23 ms for A and 22 ms for B, before the margin of 20.
+- The `10+0.1` run resumed once, from 578 games, in its own directory (`run.log`,
+  event `resumed`).
+
+The census of the `10+0.1` games:
+
+| | Second clock, theta | The head's |
+|---|---:|---:|
+| ms a move | 230.5 | 233.0 |
+| Base clock spent after 20 and 40 moves | 0.820; 1.299 | 0.780; 1.301 |
+| Moves at three times the optimum | 6.22% | 1.06% |
+| Moves made under 0.5 s of clock | 26,100 (20%) | 18,225 (14%) |
+| Moves that took half the clock or more | 5,940 (4.4%) | 1,744 (1.3%) |
+| Least clock left after a move, ms | 135 | 136 |
+
+- **The score is not bought with time:** A used 1% less a move.
+- **Two of §13.9 item 6's reasons do not carry to this control.** At `3+0.03` the
+  second clock never took half its clock and was under 0.5 s less often than the
+  head's. Here both are the other way round. The likely cause, not measured, is
+  its scale, which grows with the control (0.76 to 0.95) and lifts the maximum
+  with the optimum. Those
+  reasons were for adopting a level clock. This one scored above the head's, and
+  its least clock is the same, so they are corrected and nothing is held.
+
 #### PREDICTION CALIBRATION — preserve the original prediction above
+
+- At `10+0.1`, A above 0 (0.65): hit. Not held (0.97): hit.
+- No time loss by arm A (0.95, and 0.95 in amendment 2): hit, over the two runs
+  played.
+- The predictions against Stockfish 16 are void (amendment 1), and so is the
+  failure named as most likely, which only those runs could show.
