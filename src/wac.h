@@ -33,16 +33,14 @@ struct WacPosition {
     std::string id;
 };
 
-// Parses the embedded EPD into positions. EPD carries no move counters, so
-// "0 1" is appended to form a FEN. Malformed lines are skipped (the suite is
-// static; the unit test asserts the full 300 parse).
+// The embedded suite as positions. EPD has no move counters, so "0 1" is
+// appended; a malformed line is skipped, and the test asserts that all 300
+// parse.
 std::vector<WacPosition> wac_positions();
 
-// Whether `mv` matches one SAN token in `board`. Handles castling
-// (O-O/O-O-O), promotions (=Q), piece letters, 'x', '+'/'#' suffixes, and
-// file/rank disambiguation hints. Legality/uniqueness is the suite's
-// responsibility — `mv` comes from the search, so only faithful matching
-// matters here.
+// Whether `mv` is the move a SAN names: castling, promotions, captures, check
+// marks and disambiguation. Legality and uniqueness are the caller's, since
+// `mv` comes from the search.
 bool wac_san_matches(const Board& board, Move mv, const std::string& san);
 
 // Whether `mv` (legal in `board`) is one of the accepted SAN best moves.

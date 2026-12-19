@@ -120,8 +120,7 @@ bool wac_san_matches(const Board& board, Move mv, const std::string& raw_san) {
     if (san[san.size() - 2] != char('a' + file_of(to))) return false;
     if (san[san.size() - 1] != char('1' + rank_of(to))) return false;
 
-    // Leftover leading chars are disambiguation hints on the origin square
-    // (for pawns, the file of a capturing pawn, e.g. "exd5").
+    // What is left names the origin square, or a capturing pawn's file.
     const Square from = from_sq(mv);
     for (size_t i = 0; i + 2 < san.size(); ++i) {
         const char hint = san[i];

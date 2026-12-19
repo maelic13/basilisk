@@ -132,9 +132,9 @@ void run_bench(int depth, int repeats, int threads, const RunControl& control) {
             total_ms    += r.elapsed_ms;
             per_position_nodes.push_back(r.nodes);
 
-            // Per-position effective branching factor: nodes^(1/depth). Skip
-            // positions solved before depth 1 (mates / trivial draws) so they
-            // don't distort the geometric mean.
+            // A position's branching factor is nodes^(1/depth). Positions
+            // solved before any depth are left out, so they do not distort the
+            // mean.
             double ebf = 0.0;
             if (r.depth >= 1 && r.nodes >= 1) {
                 ebf = std::pow(static_cast<double>(r.nodes), 1.0 / r.depth);
