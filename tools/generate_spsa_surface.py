@@ -113,7 +113,7 @@ CORE_TABLE = "#define BASILISK_CORE_KERNEL_PARAMS("
 B3_TABLE = "#define BASILISK_B3_PARAMS("
 B4_TABLE = "#define BASILISK_B4_PARAMS("
 B5_TABLE = "#define BASILISK_B5_PARAMS("
-# The second form of the clock: off by default, so on no surface of the head's.
+# The clock: fitted on a surface of its own (d1), so on no other.
 CLOCK_TABLE = "#define BASILISK_CLOCK_PARAMS("
 # Every line's default is the value in force: B.8.2 folded the clusters'
 # refits and B.6.7's joint fit into the lines, so each surface starts from

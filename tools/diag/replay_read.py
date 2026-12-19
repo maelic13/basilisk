@@ -10,7 +10,7 @@ For each column (a stop arm, or the OFF arm's reference):
   optimum, or at the maximum, without the stop firing);
 - spend, searches over 0.5x the maximum and at it, searches past the optimum;
 - root best-move changes per completed iteration, and the shares of windows whose
-  iteration's effort is at or over `TmEffortHi` and at or under `TmEffortLo`;
+  iteration's effort is at or over 80% and at or under 25%;
 - ply-cap returns per game and their share in check.
 
 `--removed-against` adds the time removed: a column against the stop-removed

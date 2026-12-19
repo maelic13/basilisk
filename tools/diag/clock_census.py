@@ -2,16 +2,18 @@
 """Where the moves of a Colosseum PGN fall against Basilisk's own time budget.
 
     python tools/diag/clock_census.py read <run-dir | games.pgn> [--engine NAME] [--json out.json]
-    python tools/diag/clock_census.py check <engine.exe> [--second-form]
+    python tools/diag/clock_census.py check <engine.exe>
 
 No engine runs for `read`. A PGN holds what each move spent and the control; the
 optimum and the maximum follow from them, because the budget reads only the
 clock, the increment, the overhead, the game's ply and the moves to the control
 (`Searcher::compute_time_limit`, src/search_worker.cpp). `budget` is that
-function again, at one thread and the shipped multipliers; `check` proves it
-against the engine's own `TM_Debug` line on a grid of clocks and plies, and a
-read is worth nothing for an engine that fails it. `budget_second` is the clock's
-second form (TmForm 1, src/root_clock.h), for an engine named by `--second-form`.
+function again, at one thread; `check` proves it against the engine's own
+`TM_Debug` line on a grid of clocks and plies, and a read is worth nothing for
+an engine that fails it. Up to 1.12.0 Basilisk had another clock: name an engine
+that played it with `--first-form`, and its moves are read against
+`budget_first`. `--opt-mult` and `--behind` are the two constants of the budget
+that a tune moves, for games played at other values than the engine's own.
 
 Per engine whose name holds `--engine` (default `basilisk`):
 
@@ -54,19 +56,14 @@ CLOCK_BANDS = (("2 s and more", 2000, 10**9), ("1-2 s", 1000, 1999), ("0.5-1 s",
 TM = re.compile(r"tm soft_ms=(-?\d+) hard_ms=(-?\d+)")
 
 
-def budget(time: float, inc: float, ply: int, overhead: float = OVERHEAD, movestogo: int = 0) -> tuple[float, float]:
-    """The optimum and the maximum in milliseconds, at one thread."""
+def budget_first(time: float, inc: float, ply: int, overhead: float = OVERHEAD) -> tuple[float, float]:
+    """The optimum and the maximum in milliseconds of the clock up to 1.12.0."""
     time = max(0.0, time)
-    mtg = min(movestogo, 50) if movestogo > 0 else 50
-    left = max(1.0, time + inc * (mtg - 1) - overhead * (2 + mtg))
-    if movestogo > 0:
-        opt_scale = min((0.88 + ply / 116.4) / mtg, 0.88 * time / left)
-        max_scale = 1.3 + 0.11 * mtg
-    else:
-        log_t = math.log10(max(left / 1000.0, 1e-9))
-        opt_const = min(0.0029869 + 0.00033554 * log_t, 0.004905)
-        opt_scale = min(0.012112 + (max(ply + 3.22713, 0.0) ** 0.46866) * opt_const, 0.19404 * time / left)
-        max_scale = min(6.873, max(3.3744 + 3.0608 * log_t, 3.1441) + ply / 12.352)
+    left = max(1.0, time + inc * 49 - overhead * 52)
+    log_t = math.log10(max(left / 1000.0, 1e-9))
+    opt_const = min(0.0029869 + 0.00033554 * log_t, 0.004905)
+    opt_scale = min(0.012112 + (max(ply + 3.22713, 0.0) ** 0.46866) * opt_const, 0.19404 * time / left)
+    max_scale = min(6.873, max(3.3744 + 3.0608 * log_t, 3.1441) + ply / 12.352)
     optimum = max(opt_scale * left, 1.0)
     maximum = max(min(0.8097 * time - overhead, max_scale * optimum), optimum)
     maximum = min(maximum, max(time - 2.0 * overhead, 1.0))
@@ -77,10 +74,10 @@ def control_scale(left: float) -> float:
     return 0.3272 * math.log10(left) - 0.4141
 
 
-def budget_second(time: float, other: float, inc: float, ply: int, scale: float | None = None,
-                  overhead: float = OVERHEAD, behind: int = BEHIND, mult: int = OPT_MULT) -> tuple[float, float, float | None]:
-    """TmForm 1's optimum and maximum without moves to a control (src/root_clock.h),
-    and the scale the game keeps: `scale` is the one its first clock set."""
+def budget(time: float, other: float, inc: float, ply: int, scale: float | None = None,
+           overhead: float = OVERHEAD, behind: int = BEHIND, mult: int = OPT_MULT) -> tuple[float, float, float | None]:
+    """The optimum and the maximum in milliseconds, at one thread and without
+    moves to a control (src/root_clock.h), and the scale the game keeps: `scale` is the one its first clock set."""
     time = max(0.0, time)
     horizon = int(time * 0.05) if time < 1000 else 50
     left = max(1.0, time + inc * (horizon - 1) - overhead * (2 + horizon))
@@ -121,8 +118,9 @@ def name_in(bands, value: float) -> str:
     return next(name for name, low, high in bands if low <= value <= high)
 
 
-def read(handle, wanted: str, scales: dict[str, WinRateScale], overhead: float = OVERHEAD, second: str = "") -> dict:
-    """`second` is a substring of the names that played TmForm 1; empty for none."""
+def read(handle, wanted: str, scales: dict[str, WinRateScale], overhead: float = OVERHEAD, first: str = "",
+         behind: int = BEHIND, mult: int = OPT_MULT) -> dict:
+    """`first` is a substring of the names that played the clock up to 1.12.0; empty for none."""
     cells: dict[str, dict[tuple[str, str], Cell]] = collections.defaultdict(lambda: collections.defaultdict(Cell))
     marks: dict[str, dict[int, list[float]]] = collections.defaultdict(lambda: {m: [] for m in MARKS})
     low: dict[str, list[float]] = collections.defaultdict(lambda: [0, 0.0])
@@ -150,11 +148,11 @@ def read(handle, wanted: str, scales: dict[str, WinRateScale], overhead: float =
                 low[name][0] += 1
                 low[name][1] += spent
             if wanted in name:
-                if second and second in name:
-                    optimum, maximum, kept[side] = budget_second(before, clock[not side], increment[side], board.ply(),
-                                                                 kept[side], overhead)
+                if first and first in name:
+                    optimum, maximum = budget_first(before, increment[side], board.ply(), overhead)
                 else:
-                    optimum, maximum = budget(before, increment[side], board.ply(), overhead)
+                    optimum, maximum, kept[side] = budget(before, clock[not side], increment[side], board.ply(),
+                                                          kept[side], overhead, behind, mult)
                 text = match.group(1)
                 if re.fullmatch(r"-?\d+", text):
                     score = int(text)
@@ -170,8 +168,8 @@ def read(handle, wanted: str, scales: dict[str, WinRateScale], overhead: float =
             board.push(node.move)
     if not cells:
         raise ValueError(f"no timed move of an engine named {wanted!r}")
-    if second and not any(second in name for name in cells):
-        raise ValueError(f"no engine named {second!r} for the second form: {', '.join(sorted(cells))}")
+    if first and not any(first in name for name in cells):
+        raise ValueError(f"no engine named {first!r} for the first form: {', '.join(sorted(cells))}")
     return {"schema": "basilisk-clock-census-v1", "games": games, "overhead_ms": overhead,
             "engines": {name: {f"{kind}: {label}": cell.row() for (kind, label), cell in rows.items()}
                         for name, rows in sorted(cells.items())},
@@ -210,18 +208,14 @@ def until(engine: subprocess.Popen, prefix: str) -> list[str]:
     raise ValueError(f"the engine closed its output before {prefix}")
 
 
-def check_second(exe: pathlib.Path) -> list[str]:
-    """The points where an engine's TmForm 1 budget is not `budget_second`'s: two
-    moves of one game at each point, the second on a shorter clock."""
+def check(exe: pathlib.Path) -> list[str]:
+    """The points where the engine's own budget is not `budget`'s: two moves of one
+    game at each point, the second on a shorter clock."""
     grid = [(time, other, inc, ply) for time in (180000, 10000, 3000, 1500, 999, 600, 250, 100, 30, 5)
             for other in (0.5, 1.0, 3.0) for inc in (0, 30, 2000) for ply in (2, 61, 140)]
     with subprocess.Popen([str(exe)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1) as engine:
-        engine.stdin.write("uci\n")
-        if not any("option name TmForm " in line for line in until(engine, "uciok")):
-            engine.kill()
-            raise ValueError("the engine has no TmForm option: check the second form on a Tune build")
-        engine.stdin.write("setoption name TM_Debug value true\nsetoption name TmForm value 1\n"
-                           f"setoption name Move Overhead value {OVERHEAD}\n")
+        engine.stdin.write(f"uci\nsetoption name TM_Debug value true\nsetoption name Move Overhead value {OVERHEAD}\n")
+        until(engine, "uciok")
         wrong, asked = [], 0
         for time, ratio, inc, ply in grid:
             engine.stdin.write("ucinewgame\n")
@@ -237,42 +231,14 @@ def check_second(exe: pathlib.Path) -> list[str]:
                 found = next((m for m in map(TM.search, lines) if m), None)
                 if found is None:
                     raise ValueError("no TM_Debug line: the engine does not print its budget")
-                optimum, maximum, scale = budget_second(own, other, inc, at, scale)
+                optimum, maximum, scale = budget(own, other, inc, at, scale)
                 asked += 1
                 if abs(int(found.group(1)) - optimum) > 1.0 or abs(int(found.group(2)) - maximum) > 1.0:
                     wrong.append(f"{own}/{other}+{inc} ply {at} move {move + 1}: engine {found.groups()}, "
                                  f"here {optimum:.1f} {maximum:.1f}")
         engine.stdin.write("quit\n")
         engine.stdin.flush()
-    print(f"{asked - len(wrong)} of {asked} budgets of the second form agree")
-    return wrong
-
-
-def check(exe: pathlib.Path) -> list[str]:
-    """The grid points where the engine's own budget is not `budget`'s."""
-    grid = [(time, inc, ply) for time in (3000, 2000, 1000, 600, 250, 100, 30, 10000, 180000)
-            for inc in (0, 30, 100, 2000) for ply in (2, 17, 60, 141)]
-    script = ["uci", "setoption name TM_Debug value true", f"setoption name Move Overhead value {OVERHEAD}", "isready"]
-    with subprocess.Popen([str(exe)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1) as engine:
-        engine.stdin.write("\n".join(script) + "\n")
-        until(engine, "readyok")
-        wrong = []
-        for time, inc, ply in grid:
-            side = "w" if ply % 2 == 0 else "b"
-            engine.stdin.write(f"position fen 4k3/4p3/8/8/8/8/4P3/4K3 {side} - - 0 {ply // 2 + 1}\n"
-                               f"go wtime {time} btime {time} winc {inc} binc {inc} depth 1\n")
-            lines = until(engine, "bestmove")
-            engine.stdin.write("isready\n")  # the budget's line can follow bestmove
-            lines += until(engine, "readyok")
-            found = next((m for m in map(TM.search, lines) if m), None)
-            if found is None:
-                raise ValueError("no TM_Debug line: the engine does not print its budget")
-            ours = budget(time, inc, ply)
-            if any(abs(int(theirs) - mine) > 1.0 for theirs, mine in zip(found.groups(), ours)):
-                wrong.append(f"{time}+{inc} ply {ply}: engine {found.groups()}, here {ours[0]:.1f} {ours[1]:.1f}")
-        engine.stdin.write("quit\n")
-        engine.stdin.flush()
-    print(f"{len(grid) - len(wrong)} of {len(grid)} budgets agree")
+    print(f"{asked - len(wrong)} of {asked} budgets agree")
     return wrong
 
 
@@ -287,20 +253,22 @@ def main(argv: list[str] | None = None) -> int:
                          help="an engine that printed the win-rate scale (Basilisk 1.12.0 on), by its PGN name")
     reading.add_argument("--win-rate-source", type=pathlib.Path, default=SOURCE)
     reading.add_argument("--json", type=pathlib.Path)
-    reading.add_argument("--second-form", default="", metavar="ENGINE", help="a substring of the engine that played TmForm 1")
+    reading.add_argument("--first-form", default="", metavar="ENGINE",
+                         help="a substring of the engine that played the clock up to 1.12.0")
+    reading.add_argument("--opt-mult", type=int, default=OPT_MULT, help="the TmOptMult it played with")
+    reading.add_argument("--behind", type=int, default=BEHIND, help="the TmBehind it played with")
     checking = sub.add_parser("check")
     checking.add_argument("engine", type=pathlib.Path)
-    checking.add_argument("--second-form", action="store_true", help="check TmForm 1, on a Tune build")
     args = parser.parse_args(argv)
     try:
         if args.mode == "check":
-            wrong = check_second(args.engine) if args.second_form else check(args.engine)
+            wrong = check(args.engine)
             print("\n".join(wrong), end="\n" if wrong else "")
             return 1 if wrong else 0
         pgn = args.source / "games.pgn" if args.source.is_dir() else args.source
         with pgn.open(encoding="utf-8", errors="replace") as handle:
             report = read(handle, args.engine, {n: WinRateScale(args.win_rate_source) for n in args.win_rate}, args.overhead,
-                          args.second_form)
+                          args.first_form, args.behind, args.opt_mult)
     except (OSError, ValueError) as error:
         print(f"clock_census: {error}", file=sys.stderr)
         return 2

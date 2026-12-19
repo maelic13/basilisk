@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The clock's signals, recorded from self-play and converted between engines.
 
-Two of the second clock's factors read the engine's own search: the falling
+Two of the clock's factors read the engine's own search: the falling
 factor weighs score drops, and the settled factor counts iterations since the
 best move last changed. Their constants were set on the donor's scores and
 depths. `record` plays an engine against itself and keeps every search's
@@ -37,7 +37,9 @@ Usage:
   python tools/diag/clock_signals.py record --engine sf19.exe --base-ms 10000 --inc-ms 100 \
       --games 120 --workers 8 --out donor.jsonl
   python tools/diag/clock_signals.py record --engine tune.exe --base-ms 3000 --inc-ms 30 \
-      --games 300 --workers 8 --out own.jsonl --option TmForm=1 --option TM_Debug=true
+      --games 300 --workers 8 --out own.jsonl --option TM_Debug=true \
+      --option TmFallAverage=511 --option TmFallScore=244 --option TmFallBase=1148
+  (`read` turns the printed factor back at those three values, not the engine's own)
   python tools/diag/clock_signals.py read donor-3s.jsonl own-3s.jsonl --cross-donor donor-10s.jsonl \
       --cross-own own-10s.jsonl --donor-source sf19_uci.cpp [--json out.json]
 """

@@ -1,8 +1,8 @@
 #pragma once
 
-// The second form of the clock (TmForm 1): Stockfish's time manager, as pure
-// functions the driver and the tests share. Times are in milliseconds and
-// scores in internal units from the root mover's side. The constants that are
+// The clock: Stockfish's time manager, as pure functions the driver and the
+// tests share. Times are in milliseconds and scores in internal units from the
+// root mover's side. The constants that are
 // not parameters are Stockfish's.
 //
 // The budget comes before the search: an optimum to aim at and a maximum never

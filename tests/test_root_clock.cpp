@@ -1,5 +1,4 @@
-/// The second form of the clock (TmForm 1): its formulas against values worked
-/// out by hand, and its rules through whole searches, read from the TM_Debug
+/// The clock: its formulas against values worked out by hand, and its rules through whole searches, read from the TM_Debug
 /// lines so that no check depends on how fast the machine is.
 
 #include "bitboard.h"
@@ -352,28 +351,20 @@ static void test_engine_budget() {
     begin_section("engine: moves to the control keep their budget");
     SearchLimits cyclic = clock_limits(5000, 10000, 0);
     cyclic.movestogo = 10;
-    const Run donor = one(cyclic);
-    cyclic.params.tm_form = 0;
-    const Run head = one(cyclic);
-    EXPECT_EQ(donor.soft, head.soft);
-    EXPECT_EQ(donor.hard, head.hard);
-    EXPECT(donor.soft > 0);
+    // 5000 less twelve overheads is 4880 to plan with: 0.88 of a tenth of it,
+    // and a maximum of 2.4 times that. Being behind on the clock costs nothing.
+    run = one(cyclic);
+    EXPECT_EQ(run.soft, 429);
+    EXPECT_EQ(run.hard, 1030);
     end_section();
 
-    begin_section("engine: the defaults are the second form and its tuned constants");
-    EXPECT_EQ(SearchParams{}.tm_form, 1);
+    begin_section("engine: the defaults are the tuned constants");
     SearchLimits own = clock_limits(3000, 3000, 30);
     own.params = SearchParams{};
     // 1.13 times the 52.9 ms above; the maximum is of the optimum before that.
     run = one(own);
     EXPECT_EQ(run.soft, 59);
     EXPECT_EQ(run.hard, 255);
-    EXPECT(!run.iterations.empty());
-    SearchLimits first = clock_limits(3000, 3000, 30);
-    first.params.tm_form = 0;
-    run = one(first);
-    EXPECT_EQ(run.soft, 69);
-    EXPECT(run.iterations.empty());
     end_section();
 }
 
@@ -456,8 +447,6 @@ static void test_engine_rules() {
     const Run mated = one(deep, mate_in_two);
     EXPECT_EQ(mated.result.score, MATE_SCORE - 3);
     EXPECT(mated.result.depth < 24);
-    deep.params.tm_form = 0;
-    EXPECT_EQ(one(deep, mate_in_two).result.depth, 24);
     end_section();
 
     begin_section("engine: a late iteration goes no deeper");
@@ -480,7 +469,7 @@ static void test_engine_rules() {
     EXPECT(held > 0);
     end_section();
 
-    begin_section("engine: searches without a clock are the same");
+    begin_section("engine: a search without a clock reads none of it");
     for (int kind = 0; kind < 2; ++kind) {
         SearchLimits bare;
         if (kind == 0)
@@ -491,13 +480,14 @@ static void test_engine_rules() {
         first.play(slow), second.play(slow);  // both remember a move
         first.tt.clear(1), second.tt.clear(1);
         bare.tm_debug = true;
-        bare.params.tm_form = 0;
         const Run a = first.play(bare);
-        bare.params.tm_form = 1;
+        bare.params.tm_opt_mult = 50;
+        bare.params.tm_fall_most = 1000;
+        bare.params.tm_deepen = 20;
         const Run b = second.play(bare);
         EXPECT_EQ(a.result.nodes, b.result.nodes);
         EXPECT_EQ(a.result.score, b.result.score);
-        EXPECT(b.iterations.empty());
+        EXPECT(a.iterations.empty() && b.iterations.empty());
     }
     end_section();
 }

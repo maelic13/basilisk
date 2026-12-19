@@ -234,7 +234,7 @@ using InfoCallback = std::function<void(const std::string&)>;
        every one of them but the give-up windows);                          \
        fail-high stops that ended a search (denominator asp_fail_high);     \
        completed iterations with a window whose best move's share of the   \
-       nodes reached TmEffortHi and fell to TmEffortLo (denominator         \
+       nodes reached 80% and fell to 25% or under (denominator              \
        asp_windows). */                                                     \
     X(ply_cap_hits) X(ply_cap_in_check)                                    \
     X(qs_ply_cap_hits) X(qs_ply_cap_in_check)                              \

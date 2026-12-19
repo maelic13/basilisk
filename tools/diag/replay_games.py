@@ -10,7 +10,7 @@ row holds the budget the engine set, what the search spent and the counters of
 the fail-high stop's firing read (the aspiration counters, `fhstop_fired`, the
 ply-cap counters, the time manager's effort counters, the longest window's start
 and length), and the root's best-move changes over its completed iterations.
-Under the second clock (`TmForm=1`) it also holds the last iteration's factors,
+It also holds the last iteration's time factors (after 1.12.0),
 which `clock_replay.py` reads.
 `replay_read.py` turns the rows into the firing read's outputs.
 
@@ -54,7 +54,7 @@ INFO_SCORE = re.compile(r"\bscore (cp|mate) (-?\d+)")
 INFO_DEPTH = re.compile(r"^info depth (\d+)\b")
 TM_LINE = re.compile(r"soft_ms=(-?\d+) hard_ms=(-?\d+) elapsed_ms=(-?\d+) dispatch_ms=(-?\d+)"
                      r" longest_window_start_ms=(-?\d+) longest_window_ms=(-?\d+)")
-# The second clock (TmForm 1) prints its factors after every iteration.
+# The clock prints its factors after every iteration.
 TM_ITERATION = re.compile(r"tm iter .* falling=(\S+) reduction=(\S+) instability=(\S+) effort=(\S+) total_ms=")
 KV_TOKEN = re.compile(r"(\w+)=(-?\d+)")
 COUNTERS = ("asp_windows", "asp_fail_low", "asp_fail_high", "asp_researches", "asp_giveup",

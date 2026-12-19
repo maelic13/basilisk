@@ -9,7 +9,7 @@ file that holds other searches than the reference is refused.
 
 For each file: the time spent and its ratio to the reference's, over all moves,
 by the number of the engine's own move and by the clock left. For a file whose
-rows carry the second clock's factors (TmForm 1), the shares of searches that
+rows carry the clock's factors, the shares of searches that
 ended with the score factor at its floor (a level or rising score) and at its
 ceiling, and the mean of the factors' product.
 

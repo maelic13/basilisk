@@ -133,7 +133,7 @@ struct SearchState {
     int      root_game_ply = 0;   // the root's game ply, for the clock at ponderhit
 
     std::chrono::steady_clock::time_point start_time{};
-    double soft_limit = 0.0;  // target time — stop early if best move is stable
+    double soft_limit = 0.0;  // the optimum: each iteration's factors multiply it
     double hard_limit = 0.0;  // absolute maximum
 
     std::vector<Syzygy::RootMoveInfo> root_tb_moves;
@@ -148,10 +148,9 @@ struct SearchState {
     int multipv_lines = 1;
     int64_t root_depth_nodes = 0;
     int64_t root_best_nodes = 0;
-    int     root_best_effort = 0;
     // Later root moves that raised alpha in line 1's searches this iteration.
     int     root_best_changes = 0;
-    // TmForm 1: the product of the last completed iteration's factors, which a
+    // The product of the last completed iteration's time factors, which a
     // ponderhit applies to the budget it sets, and the one-legal-move cap.
     double  clock_factor = 1.0;
     bool    one_legal_move = false;
@@ -214,7 +213,7 @@ private:
 
     Evaluator evaluator_;
 
-    // What TmForm 1 remembers between the moves of a game.
+    // What the clock remembers between the moves of a game.
     root_clock::Memory clock_memory_;
 
     // ---- The driver's view of the kernel ---------------------------------
@@ -241,7 +240,7 @@ private:
     void flush_shared_nodes();
     bool   check_stop();
     double elapsed_seconds() const;
-    // TmForm 1's time for this move after the last completed iteration [s].
+    // The time for this move after the last completed iteration [s].
     double move_time() const;
     void   compute_time_limit(const SearchLimits& limits, bool ponder, Color side, int game_ply);
     void   send_info(int depth, int multipv, int score, const std::vector<Move>& line,

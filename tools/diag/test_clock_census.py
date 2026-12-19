@@ -12,7 +12,7 @@ import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import clock_census  # noqa: E402
-from clock_census import budget  # noqa: E402
+from clock_census import budget_first  # noqa: E402
 
 HEADER = ('[White "basilisk-a"]\n[Black "other"]\n[Result "*"]\n'
           '[TimeControl "white 3000ms+30ms; black 3000ms+30ms"]\n{extra}\n')
@@ -23,69 +23,72 @@ def game(moves, extra=""):
 
 
 def read(*games, engine="basilisk"):
-    return clock_census.read(io.StringIO("".join(games)), engine, {})
+    """As games of the first clock, whose budget needs no earlier move."""
+    return clock_census.read(io.StringIO("".join(games)), engine, {}, first="basilisk")
 
 
-class Budget(unittest.TestCase):
+class FirstForm(unittest.TestCase):
     def test_values_the_engine_printed(self):
         # basilisk-c9-head's own TM_Debug lines, whole milliseconds.
         for (time, inc, ply), printed in ENGINE_PRINTED.items():
-            self.assertEqual(tuple(int(v) for v in budget(time, inc, ply)), printed, (time, inc, ply))
+            self.assertEqual(tuple(int(v) for v in budget_first(time, inc, ply)), printed, (time, inc, ply))
 
     def test_the_maximum_keeps_two_overheads_and_never_falls_under_the_optimum(self):
         for time in (1, 15, 30, 100, 1000, 180000):
             for ply in (0, 40, 200):
-                optimum, maximum = budget(time, 30, ply)
+                optimum, maximum = budget_first(time, 30, ply)
                 self.assertLessEqual(optimum, maximum)
                 self.assertLessEqual(maximum, max(time - 20, 1))
 
 
-def budget_second(*args, **options):
+def at_reference(*args, **options):
     """At Stockfish's constants, which the numbers here are worked out for."""
-    return clock_census.budget_second(*args, **{"behind": 90, "mult": 100, **options})
+    return clock_census.budget(*args, **{"behind": 90, "mult": 100, **options})
 
 
-class SecondForm(unittest.TestCase):
+class Budget(unittest.TestCase):
     def test_the_multiplier_moves_the_optimum_and_not_the_maximum(self):
-        plain, tuned = budget_second(3000, 3000, 30, 40), budget_second(3000, 3000, 30, 40, mult=113)
+        plain, tuned = at_reference(3000, 3000, 30, 40), at_reference(3000, 3000, 30, 40, mult=113)
         self.assertAlmostEqual(tuned[0], 1.13 * plain[0])
         self.assertEqual(tuned[1:], plain[1:])
         # It never passes the maximum.
-        self.assertEqual(*budget_second(100, 100, 2000, 40, mult=1000)[:2])
+        self.assertEqual(*at_reference(100, 100, 2000, 40, mult=1000)[:2])
 
     def test_hand_values(self):
-        optimum, maximum, scale = budget_second(3000, 3000, 30, 40)
+        optimum, maximum, scale = at_reference(3000, 3000, 30, 40)
         self.assertAlmostEqual(optimum, 91.8839, 3)
         self.assertAlmostEqual(maximum, 631.5179, 3)
         self.assertAlmostEqual(scale, 0.762707, 5)
         # Behind two to one the optimum loses 30%; ahead it gains nothing.
-        self.assertAlmostEqual(budget_second(1500, 3000, 30, 40)[0] / budget_second(1500, 1500, 30, 40)[0], 0.700067, 5)
-        self.assertEqual(budget_second(1500, 700, 30, 40), budget_second(1500, 1500, 30, 40))
+        self.assertAlmostEqual(at_reference(1500, 3000, 30, 40)[0] / at_reference(1500, 1500, 30, 40)[0], 0.700067, 5)
+        self.assertEqual(at_reference(1500, 700, 30, 40), at_reference(1500, 1500, 30, 40))
 
     def test_the_scale_of_the_first_clock_is_kept(self):
-        _, _, scale = budget_second(3000, 3000, 30, 0)
-        self.assertAlmostEqual(budget_second(1500, 1500, 30, 40, scale)[0], 55.8885, 3)
-        self.assertAlmostEqual(budget_second(1500, 1500, 30, 40)[0], 50.9151, 3)
-        self.assertIsNone(budget_second(5, 5, 0, 10)[2])
+        _, _, scale = at_reference(3000, 3000, 30, 0)
+        self.assertAlmostEqual(at_reference(1500, 1500, 30, 40, scale)[0], 55.8885, 3)
+        self.assertAlmostEqual(at_reference(1500, 1500, 30, 40)[0], 50.9151, 3)
+        self.assertIsNone(at_reference(5, 5, 0, 10)[2])
 
     def test_read_follows_the_game_for_the_named_engine(self):
         # White is behind from its second move: 3000 - 1500 + 30 against 3000 - 5 + 30.
         moves = "1. d4 {s=0 d=9 t=1500ms} d5 {s=0 d=9 t=5ms} 2. c4 {s=0 d=9 t=100ms}"
-        second = clock_census.budget_second
-        _, _, scale = second(3000, 3000, 30, 0)
-        optima = [second(3000, 3000, 30, 0)[0], second(1530, 3025, 30, 2, scale)[0]]
-        report = clock_census.read(io.StringIO(game(moves)), "basilisk", {}, second="basilisk-a")
+        own = clock_census.budget
+        _, _, scale = own(3000, 3000, 30, 0)
+        optima = [own(3000, 3000, 30, 0)[0], own(1530, 3025, 30, 2, scale)[0]]
+        report = clock_census.read(io.StringIO(game(moves)), "basilisk", {})
         self.assertAlmostEqual(report["engines"]["basilisk-a"]["all: all"]["mean_ratio"],
                                (1500 / optima[0] + 100 / optima[1]) / 2)
-        with self.assertRaisesRegex(ValueError, "second form"):
-            clock_census.read(io.StringIO(game(moves)), "basilisk", {}, second="absent")
-        first = read(game(moves))["engines"]["basilisk-a"]["all: all"]["mean_ratio"]
-        self.assertNotAlmostEqual(first, report["engines"]["basilisk-a"]["all: all"]["mean_ratio"], 2)
+        with self.assertRaisesRegex(ValueError, "first form"):
+            clock_census.read(io.StringIO(game(moves)), "basilisk", {}, first="absent")
+        # Another clock's budget, and another multiplier, are other ratios.
+        for other in (read(game(moves)), clock_census.read(io.StringIO(game(moves)), "basilisk", {}, mult=100)):
+            self.assertNotAlmostEqual(other["engines"]["basilisk-a"]["all: all"]["mean_ratio"],
+                                      report["engines"]["basilisk-a"]["all: all"]["mean_ratio"], 2)
 
 
 class Census(unittest.TestCase):
     def test_a_move_over_the_optimum_is_split_at_it(self):
-        optimum, _ = budget(3000, 30, 0)
+        optimum, _ = budget_first(3000, 30, 0)
         spent = round(4 * optimum)
         report = read(game(f"1. d4 {{s=0 d=9 t={spent}ms}} d5 {{s=0 d=9 t=5ms}} 2. c4 {{s=400 d=9 t=1ms}}"))
         rows = report["engines"]["basilisk-a"]
