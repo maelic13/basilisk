@@ -1,13 +1,10 @@
 #pragma once
 
-// The clock: Stockfish's time manager, as pure functions the driver and the
-// tests share. Times are in milliseconds and scores in internal units from the
-// root mover's side. The constants that are
-// not parameters are Stockfish's.
-//
-// The budget comes before the search: an optimum to aim at and a maximum never
-// to pass. After each iteration the optimum is multiplied by four factors, each
-// of which asks whether more search could still change the move.
+// The clock, as pure functions the driver and the tests share. Times are in
+// milliseconds, scores in internal units from the root mover's side.
+// Before the search comes a budget: an optimum to aim at and a maximum never
+// to pass. After each iteration four factors scale the optimum, each asking
+// whether more search could still change the move.
 
 #include "constants.h"
 #include "search_root.h"
@@ -62,10 +59,8 @@ struct Scales {
 }
 
 // A falling score buys time, a steady or rising one gives it back. `average`
-// and `earlier` are the last move's average and the score four iterations ago;
-// the weights are hundredths of a percent a unit, `base` the factor's start in
-// hundredths of a percent and `most` its ceiling in thousandths. The first move
-// of a game has nothing to compare with and gets the most.
+// and `earlier` are the last move's average and the score four iterations ago.
+// A game's first move has nothing to compare with and gets the most.
 [[nodiscard]] inline double falling(int score, int average, int earlier, int average_weight, int score_weight,
                                     int base, int most) {
     constexpr double kLeast = 0.576;
@@ -102,10 +97,8 @@ struct Scales {
     return std::clamp(0.969 + (0.714 - 0.969) * (share - 0.758) / (1.0451 - 0.758), 0.693, 0.838);
 }
 
-// When a fail high on the chosen move may end the search: past `percent` of the
-// optimum, and not before the time the last iteration granted is used. That time
-// is often more than twice the optimum, and a stop inside it would take back
-// what the factors had just given.
+// When a fail high on the chosen move may end the search: past `percent` of
+// the optimum, and not before the time the last iteration granted is used.
 [[nodiscard]] inline double fail_high_limit(double optimum, double granted, int percent) {
     return std::max(optimum * (percent / 100.0), granted);
 }

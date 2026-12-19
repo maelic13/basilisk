@@ -1,8 +1,7 @@
 #pragma once
 
-// The rebuilt evaluation's threats, passed pawns and space.
-// Part of the evaluator's single translation unit: included by src/eval.cpp
-// alone. Include it nowhere else.
+// Threats, passed pawns and space.
+// Part of one translation unit: included by src/eval.cpp alone.
 
 #include "eval_rb_king.h"
 
@@ -172,7 +171,7 @@ Score space_terms(const Board& b, const PawnEntry& e, const Maps& m, int npm) {
 
     const int bonus = popcount(safe) + popcount(behind & safe & ~m.attacked_by[Them][ALL_PIECES]);
     const int weight = popcount(b.occupancy_bb(Us)) - 3 + std::min(e.blocked_count, 9);
-    // The weight in 256ths: 16 is the reference's sixteenth, exactly.
+    // The weight is in 256ths.
     RB_REST(SPACE, SIGN<Us> * (p.space_weight * bonus * weight * weight / 256), 0);
     return Score{p.space_weight * bonus * weight * weight / 256, 0};
 }

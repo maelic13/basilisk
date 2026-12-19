@@ -1,28 +1,12 @@
 #pragma once
 
-// What the search's pruning rules and reductions hide (tune and diagnostic
-// builds). Each rule's decisions in the engine's own tree are counted per
-// remaining depth, node type and move number, and every N-th one (the
-// `Pricing` option, 0 = off) is searched again as the rule denied it: the
-// node without its node-level shortcuts at its own depth and window, a pruned
-// move at the node's full depth with the node's window, a reduced move that
-// failed low at its full depth with the node's window. A probe that lands on
-// the other side of the bound the rule claimed "beats" it; a pruned or
-// reduced move whose probe also exceeds the node's final best score would
-// have "changed" the node's best move.
-//
-// A probe is isolated, so the engine's own search cannot tell it ran: it
-// reads the transposition table and the histories but writes neither (its
-// stores go to a private table that only probes read), its nodes, counters
-// and stack records are restored afterwards, and no decision inside it is
-// counted or sampled. With pricing on, a search limited by depth or nodes
-// therefore visits exactly the nodes it visits with pricing off; a clock
-// would count the probes' time. The board's and evaluator's work counters
-// and the cross-colour history reads do include the probes. One thread only.
-//
-// Quiescence has no remaining depth to count by, so the cells of its move
-// rules carry the move's class in the depth slot instead (price_class below);
-// tools/diag/pricing.py reads those rules' depth as the class.
+// What the pruning rules and reductions hide (tune and diagnostic builds).
+// Every N-th decision of a rule is searched again as the rule denied it, and
+// counted when the result crosses the bound the rule claimed.
+// A probe is isolated: its table stores are private and its nodes, counters
+// and stack are restored, so a search limited by depth or nodes is unchanged.
+// Quiescence's cells carry the move's class in the depth slot (price_class).
+// One thread only.
 
 #if defined(BASILISK_TUNE) || defined(BASILISK_DIAGNOSTIC)
 #define BASILISK_PRICING 1

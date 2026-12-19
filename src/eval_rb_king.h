@@ -1,19 +1,16 @@
 #pragma once
 
-// The rebuilt evaluation's king family: the pawn shelter and storm, the king
-// danger index from the attack maps, its conversion to a score, and the
-// king's flank.
-// Part of the evaluator's single translation unit: included by src/eval.cpp
-// alone. Include it nowhere else.
+// The king family: pawn shelter and storm, king danger from the attack maps,
+// and the king's flank.
+// Part of one translation unit: included by src/eval.cpp alone.
 
 #include "eval_rb_pieces.h"
 
 namespace rb {
 
-// King danger: at or below EVS(kd_threshold) the index costs nothing; above
-// it the middlegame pays its square over 4096 and the endgame
-// EVS(kd_eg_scale) 1024ths of it (64 is the form's sixteenth). The flank
-// attack's square and the shelter enter over 64, their knobs in that unit.
+// King danger: at or below EVS(kd_threshold) it costs nothing; above it the
+// middlegame pays its square over 4096 and the endgame EVS(kd_eg_scale)
+// 1024ths of it. The flank attack and the shelter enter over 64.
 
 template<Color Us>
 Score king_terms(const Board& b, PawnEntry& e, const Maps& m) {

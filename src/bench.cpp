@@ -15,19 +15,12 @@
 #include "tt.h"
 #include "output_sink.h"
 
-// 40 positions covering openings, middlegames (quiet + tactical), a broad range
-// of endgames, mates, and fortresses. In single-thread mode the final "Nodes
-// searched" total is a deterministic search fingerprint; the per-position spread
-// also feeds the geometric-mean EBF / median / top-share diagnostics below.
-//
-// Positions 1-16 are the original curated suite. Positions 17-40 are legal
-// self-play positions sampled across piece counts (30 down to 8) so no single
-// bushy middlegame dominates the node total — the 16-position suite had one
-// position at ~35% of all nodes, which made the fingerprint lurch ~15% on
-// sub-1-Elo parameter changes. Suite kept identical to sibling engine Rarog's
-// (src/bench.rs) so the two bench harnesses match.
+// 40 positions over openings, middlegames, endgames, mates and fortresses. On
+// one thread the total of nodes searched is a deterministic fingerprint of the
+// search, and the spread feeds the branching-factor figures below.
 static constexpr std::array<std::string_view, 40> BENCH_FENS = {{
-    // --- 1-16: original curated suite -----------------------------------------
+    // --- 1-16: hand-picked
+    // ---------------------------------------------------
     "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
     "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
     "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1",
@@ -73,13 +66,10 @@ static constexpr std::array<std::string_view, 40> BENCH_FENS = {{
 
 const std::array<std::string_view, 40>& bench_fens() { return BENCH_FENS; }
 
-// bench [depth] [repeats] [threads]
-//   depth   : fixed search depth per position (default 13)
-//   repeats : re-run the whole suite N times for a best-of-N NPS reading; the
-//             deterministic fingerprint / EBF / concentration come from run 1
-//             (default 1 -> per-position detail is printed)
-//   threads : search workers (default 1; the fingerprint is only deterministic
-//             single-threaded, as Lazy SMP helpers add non-deterministic work)
+// bench [depth] [repeats] [threads]: the fixed depth of each position (default
+// 13); how often the suite runs, for a best-of-N speed reading (default 1,
+// which prints each position); and the search threads (default 1, the only
+// count with a deterministic total).
 void run_bench(int depth, int repeats, int threads, const RunControl& control) {
     std::atomic_bool stop{false};
     RunWatch watch(control, stop);
@@ -92,12 +82,11 @@ void run_bench(int depth, int repeats, int threads, const RunControl& control) {
     SearchThreadPool search_pool(tt, stop);
     threads = search_pool.ensure_threads(threads);
 
-    // Per-position detail is only printed for a single run; multi-run mode
-    // (best-of-N NPS) prints one compact line per repeat instead.
+    // One run prints every position, several print a line each.
     const bool detailed = (repeats == 1);
 
-    // Fingerprint / EBF / concentration are deterministic across repeats, so
-    // they are captured from run 1; one NPS sample is kept per run.
+    // The fingerprint and the branching factors come from the first run; each
+    // run gives one speed sample.
     int64_t fingerprint_nodes = 0;
     int64_t total_ms_first    = 0;
     double  geomean_ebf       = 0.0;
@@ -108,9 +97,8 @@ void run_bench(int depth, int repeats, int threads, const RunControl& control) {
 
     write_output_line("");
     for (int repeat = 0; repeat < repeats && !stopped; ++repeat) {
-        // Clean, identical starting state each repeat (TT + histories) so every
-        // run is the same deterministic workload — the only NPS variation is
-        // machine noise — and the fingerprint is independent of prior state.
+        // The same clean table and histories before each run, so that runs
+        // differ by machine noise alone.
         tt.clear(threads);
         search_pool.clear();
 

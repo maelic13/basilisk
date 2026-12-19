@@ -268,31 +268,6 @@ static void test_follow_pv_in_search() {
 
 // ---- Correction and the fresh tables (ticket 7) ----------------------------
 
-// The donor's fills land in every table they name; the default clear leaves
-// every entry at zero.
-static void test_history_fill_values() {
-    auto t = std::make_unique<CoreHistoryTables>();
-    begin_section("fills: clear(true) writes the donor's values, clear() zero");
-    t->clear(true);
-    EXPECT_EQ(int(t->main.entry[WHITE][0][1]), -5);
-    EXPECT_EQ(int(t->capture.entry[0][0][0]), -742);
-    EXPECT_EQ(int(t->continuation->row[1][1][KNIGHT][20].entry[QUEEN][63]), -586);
-    EXPECT_EQ(int(t->pawn->bucket[0].entry[0][0]), -1338);
-    EXPECT_EQ(int(t->pawn_corr[BLACK][7]), -5);
-    EXPECT_EQ(int(t->minor_corr[WHITE][9]), -5);
-    EXPECT_EQ(int(t->nonpawn_corr[WHITE][BLACK][11]), -5);
-    EXPECT_EQ(int(t->cont_corr->row[ROOK][5].entry[PAWN][40]), 5);
-    EXPECT_EQ(int(t->low_ply.entry[0][0][0]), 0);
-    EXPECT_EQ(t->tt_move.value, 0);
-    t->clear();
-    EXPECT_EQ(int(t->main.entry[WHITE][0][1]), 0);
-    EXPECT_EQ(int(t->capture.entry[0][0][0]), 0);
-    EXPECT_EQ(int(t->continuation->row[1][1][KNIGHT][20].entry[QUEEN][63]), 0);
-    EXPECT_EQ(int(t->pawn->bucket[0].entry[0][0]), 0);
-    EXPECT_EQ(int(t->pawn_corr[BLACK][7]), 0);
-    EXPECT_EQ(int(t->cont_corr->row[ROOK][5].entry[PAWN][40]), 0);
-    end_section();
-}
 
 // Amendment 4's guard: an exclusion node whose raw static eval is 0 (the
 // wrong-bishop corner the recogniser draws) trains no correction, so the
@@ -552,7 +527,6 @@ int main() {
     test_multicut_correction_bonus();
     test_shuffling_truth_table();
     test_seek_mate_gate();
-    test_history_fill_values();
     test_excluded_training_spares_recognised_draws();
     test_cuckoo_tables_complete();
     test_cuckoo_no_false_positive();

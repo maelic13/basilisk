@@ -9,9 +9,9 @@
 #include "eval_params.h"
 #include "eval_structure.h"
 
-// The rebuilt evaluation's pawn entry: each side's pawn-structure score and
-// what the later families read from the structure, and each king's pawn
-// shelter, valid while the king square and castling rights stay those stored.
+// A pawn structure's entry: each side's score and what the later families read
+// from it, and each king's pawn shelter, valid while the king square and
+// castling rights stay those stored.
 struct PawnEntry {
     Key      key;
     int      score[NCOLORS][2];
@@ -26,10 +26,9 @@ struct PawnEntry {
 
 static constexpr int PAWN_TABLE_SIZE = 16384;
 
-// The material imbalance, and everything else the evaluation derives from the
-// ten piece counts alone, depend on those counts only. A search meets few such
-// sets, so a small table holds them. The key is the counts themselves, six bits
-// each, so an entry can never answer for another position's material.
+// The material imbalance and the rest that depends on the ten piece counts
+// alone, cached under those counts, six bits each, so an entry can never
+// answer for other material.
 struct ImbalanceEntry {
     uint64_t key;
     int      value;            // the imbalance, added to both halves
@@ -41,27 +40,20 @@ struct ImbalanceEntry {
     bool     one_bishop_each;  // each side has one bishop: opposite bishops are possible
     bool     bishop_each_only; // each side's non-pawn material is one bishop
     bool     rook_each_only;   // each side's non-pawn material is one rook
-    // Both sides have a pawn and a knight, bishop or queen is on the board. The
-    // endgame layer is then silent on every position: its known-endgame block
-    // needs a lone king or a pawnless side, its rook-ending step a board
-    // without knights, bishops and queens, and the opposite-bishop step is off
-    // in the rebuilt evaluation. The mate drive is 0, since it needs a pawnless
-    // losing side.
+    // Both sides have a pawn and a knight, bishop or queen is on the board, so
+    // no rule of the endgame layer can fire and the mate drive is 0.
     bool     layer_silent;
 };
 
 static constexpr int IMBALANCE_TABLE_BITS = 10;
 
-// The rebuilt evaluation's one conversion from the classical form's units to
-// centipawns, cp = v * S / 1024 truncated: a gauge, fixed once, not fitted.
-// S is the integer whose K, fitted at the seed on corpus A's validation rows,
-// is nearest the accepted evaluation's there: 2.0027 at 620 (2.0060 at 619)
-// against 2.0043.
+// The one conversion from the evaluation's units to centipawns: v * S / 1024,
+// truncated. A gauge, not a fitted value.
 inline constexpr int EVAL_REBUILD_CONVERSION_S = 620;
 
-// The rebuilt evaluation's intermediates for one position, in the classical
-// form's units and White's view. Pairs are {middlegame, endgame}; families in
-// EvalFamily's order; piece types knights, bishops, rooks, queens.
+// One position's intermediate values, in the families' units and White's view.
+// Pairs are {middlegame, endgame}; families in EvalFamily's order; piece types
+// knights, bishops, rooks, queens.
 struct EvalRebuildRecord {
     int lazy = 0;
     int psq[2] = {}, imbalance[2] = {};
@@ -71,7 +63,7 @@ struct EvalRebuildRecord {
     int ph = 0, strong = 0, general_sf = 64, sf = 64, v = 0;
     // What the endgame layer did (0 silent, 1 scaled, 2 overridden; sf is -1
     // where it acted), whether the mate drive fired, the score the layer read
-    // (centipawns, White's view) and whether it set a draw verdict.
+    // and whether it gave a draw verdict.
     int layer = 0, drove = 0, layer_input = 0, verdict = 0;
 };
 
@@ -87,11 +79,9 @@ static_assert((PAWN_TABLE_SIZE & (PAWN_TABLE_SIZE - 1)) == 0,
               "PAWN_TABLE_SIZE must be a power of two: indexed with & (SIZE - 1)");
 
 #ifdef BASILISK_TUNE
-// Exact search-tree occurrence of the 20 pre-NNUE reference endgame families.
-// This is tune-build-only diagnostic state: release binaries contain neither
-// the counters nor the classifier. `classified` is the denominator (every
-// evaluated position with at most seven men), not a sum of the family fields;
-// KPK also belongs to KPsK, and KBNK also belongs to KXK.
+// How often the search meets each endgame family (tune builds only).
+// `classified` counts every evaluated position of at most seven men; the
+// families overlap, so they do not sum to it.
 struct EndgameOccurrenceCounters {
     int64_t krpkr = 0, krpkb = 0, kpsk = 0, kpk = 0, krkp = 0;
     int64_t kbpsk = 0, kpkp = 0, kqkp = 0, kbpkb = 0, kbppkb = 0;
@@ -113,52 +103,41 @@ public:
     // of the position key alone. This is the value the TT may store and reuse;
     // the damping is applied at the reading node's own clock.
     int evaluate_undamped(const Board& b);
-    // Whether evaluate_undamped(b) is one of the evaluator's draw verdicts
-    // (KNNK, the drawn KPK, the wrong-corner KBP-K, a pawnless side that
-    // cannot mate): a 0 that classifies the position rather than estimating
-    // it. Evaluates b again; meant for positions whose evaluation is 0.
+    // Whether evaluate_undamped(b) is a draw verdict: a 0 that classifies the
+    // position and does not estimate it. Evaluates b again; meant for
+    // positions whose evaluation is 0.
     bool draw_verdict(const Board& b);
     void clear_pawn_table();
-    // Evaluates b and fills `out` with the rebuilt evaluation's intermediates;
-    // returns the value evaluate_undamped(b) serves.
+    // Evaluates b and fills `out` with its intermediate values; returns the
+    // value evaluate_undamped(b) serves.
     int rebuild_record(const Board& b, EvalRebuildRecord& out);
-    // The test of the material entry: probes b's entry in this evaluator's
-    // table and compares each field with its direct computation from b. Where
-    // the entry calls the endgame layer silent, the layer and the mate drive
-    // are run on a spread of scores and must leave each untouched. Returns
-    // nullptr when everything agrees, else the first field that does not.
+    // Checks b's material entry field by field against a direct computation,
+    // and that a silent endgame layer leaves a spread of scores untouched.
+    // Returns nullptr when everything agrees, else the first field that does
+    // not.
     const char* material_entry_mismatch(const Board& b);
 
-    // ---- Lazy dual-eval audit (Tune and Diag builds) ------------------------
-    // When diag_lazy is set, a lazy-margin skip ALSO runs the full positional
-    // tail on the side and records the divergence; the SERVED score is the
-    // lazy value either way, so behaviour (and bench) is identical with the
-    // audit on. Sign flips are the failure the margin promises cannot happen;
-    // crossings are full scores the margin wrongly called decided. Matters
-    // beyond curiosity: datagen labels come from this eval.
+    // ---- Lazy-exit audit (Tune and Diag builds) ----
+    // When diag_lazy is set, a lazy exit also evaluates the whole position on
+    // the side and records how far it was off. The score served is the lazy
+    // one either way. Sign flips are what the margin promises cannot happen.
     bool    diag_lazy = false;
     int64_t lazy_fires = 0, lazy_sign_flips = 0, lazy_margin_crossings = 0;
     int64_t lazy_absdelta_sum = 0, lazy_absdelta_max = 0;
 
-    // ---- Speed telemetry (counted in Tune and Diag builds) -----------------
-    // eval_calls / nodes = the eval RATE: evaluate() is gated behind the TT
-    // static_eval cache and skipped in check, so the share of nodes actually
-    // paying for a full eval is a guess today. pawn_probes/hits size the
-    // 16384-entry direct-mapped pawn cache — the input needed before
-    // resizing it, and the counter Rarog's decisive cache-miss numbers came
-    // from. Reset per `go` alongside the lazy-audit block.
+    // ---- Speed counters (Tune and Diag builds) ----
+    // eval_calls / nodes is the share of nodes that pay for a full evaluation;
+    // pawn_probes and hits size the pawn cache. Reset per `go`.
     int64_t eval_calls = 0;
     int64_t pawn_probes = 0, pawn_hits = 0;
     // Evaluations past the first lazy exit on a board without a queen, and
     // the passers of both sides there.
     int64_t queenless_evals = 0, passers_seen = 0;
-    // Values the rebuilt evaluation clamped inside the known-win band.
-    // Reset per `go` alongside the counters above.
+    // Values clamped inside the known-win band. Reset per `go` alongside the
+    // counters above.
     int64_t rebuild_clamps = 0;
-    // The rebuilt evaluation has two lazy exits; the audit above sums them,
-    // and this splits it by the exit taken ([0] the first, [1] the second).
-    // A crossing here is a full sum whose halves would not pass that exit's
-    // own test: the exit called decided what the whole function did not.
+    // The audit split by the lazy exit taken ([0] the first, [1] the second).
+    // A crossing is a full score that would not pass that exit's own test.
     struct LazyExitAudit {
         int64_t fires = 0, sign_flips = 0, crossings = 0;
         int64_t absdelta_sum = 0, absdelta_max = 0;
@@ -187,25 +166,17 @@ private:
     int evaluate_full(const Board& b, bool& verdict, bool query);
 };
 
-// Draw-scale factor for opposite-coloured-bishop positions. Eases
-// toward normal as pawns are added but is capped at the neutral 48/48: a
-// draw scaler must never amplify the evaluation. (Uncapped, 32 + 4*pawns
-// would reach 96/48 = 2x at 16 pawns.)
-// Shared by the evaluator and the tuner's linear_delta_scale so the
-// --verify trace reconstruction stays exact.
+// The opposite-bishop scale eases toward normal as pawns are added and never
+// passes it: a draw scaler must not amplify. Shared with the tuner.
 inline int ocb_draw_scale(int total_pawns) {
     const int scale = 32 + total_pawns * 4;
     return scale < 48 ? scale : 48;
 }
 
-// ---- Draw-scaling predicates shared with the Texel tuner --------------------
-//
-// The tuner's linear_delta_scale() has to reproduce the evaluator's draw
-// scaling, or the linearisation it fits is not the function the engine
-// actually computes. A silent divergence there does NOT trip --verify (it
-// corrupts the fitted gradients instead, which is worse because nothing fails
-// loudly), so every formula both sides need (the predicates, the dark-square
-// mask, the rule-50 curve) lives here and has exactly one definition.
+// ---- Draw-scaling formulas shared with the tuner ----
+// The tuner must reproduce the evaluator's draw scaling, or it fits a function
+// the engine does not compute and nothing fails loudly. Each formula is
+// defined once, here.
 
 inline constexpr Bitboard EVAL_DARK_SQUARES = 0xAA55AA55AA55AA55ULL;
 
@@ -220,17 +191,16 @@ inline constexpr int BARE_KING_QUEEN_TIER = 28700;
 inline constexpr int BARE_KING_ROOK_TIER  = 26100;
 
 // Rule-50 damping: the evaluation decays toward zero as the halfmove clock
-// grows, retaining ~50% at clock 99 (SF-era curve; a (100-clock)/100 line would
-// keep only 1%, telling the search almost every long-clock position is
-// already drawn).
+// grows, keeping about half at clock 99. A line to zero would tell the search
+// that every long-clock position is already drawn.
 inline constexpr int DAMP_RULE50_DEN = 199;
 [[nodiscard]] inline int damp_rule50_scale_num(int halfmove_clock) {
     return DAMP_RULE50_DEN - halfmove_clock;
 }
 
-// A tier's base is not damped, only the score above it: damped whole, the
-// rook tier lost about 130 points a ply, more than the king-drive gradient
-// the search mates with, and a lower tier could outrank it at a longer clock.
+// A tier's base is not damped, only the score above it: damped whole it would
+// lose more a ply than the king drive gains, and a lower tier could outrank
+// it.
 [[nodiscard]] inline int damp_rule50(int score, int halfmove_clock) {
     const int magnitude = score < 0 ? -score : score;
     const int base = magnitude >= BARE_KING_QUEEN_TIER ? BARE_KING_QUEEN_TIER
@@ -248,16 +218,10 @@ inline int Evaluator::evaluate(const Board& b) {
     return b.rule50_count() > 0 ? damp_rule50(score, b.rule50_count()) : score;
 }
 
-// The pawnless scaler, in Stockfish's form (material.cpp): `strong`, without
-// pawns and at most a minor piece ahead in the donor's middlegame values,
-// as a rule cannot force mate. The scale, of 256: 0 below a rook's worth,
-// pawnless_low against at most a bishop's worth, otherwise
-// pawnless_high; 256 where the rule does not apply. The two steps are
-// one number each for a whole material class, a
-// discount and not a claim of a draw: the tables give the stronger side 6%
-// of quiet KR-KB positions, 19% of KR-KN and 41% of KQ-KRN.
-// Counted in middlegame values, a queen against two minors is not "a minor
-// ahead"; the endgame table would make it one.
+// The pawnless scale, of 256: `strong`, without pawns and at most a minor
+// piece ahead in middlegame values, as a rule cannot force mate. 0 below a
+// rook's worth, pawnless_low against at most a bishop's worth, otherwise
+// pawnless_high. A discount, not a claim of a draw.
 inline constexpr int PAWNLESS_SCALE_NORMAL = 256;
 [[nodiscard]] inline int pawnless_scale(const Board& b, Color strong) {
     if (b.piece_bb(strong, PAWN))
@@ -301,10 +265,9 @@ inline constexpr int PAWNLESS_SCALE_NORMAL = 256;
         || (is_lone_king(b, BLACK) && is_king_and_n_knights(b, WHITE, 2));
 }
 
-// The rook endings' scales of 64 before their floor, or -1 where the rule does
-// not apply; for KRP-KR also the draw rule that fired (1 to 5, 0 for none).
-// For instruments that read the evaluator's verdicts; the search never calls
-// them.
+// The rook endings' scales before their floor, or -1 where the rule does not
+// apply; for KRP-KR also the draw rule that fired (0 for none). For
+// diagnostics; the search never calls them.
 int krpkr_scale_unfloored(const Board& b, Color strong, int& draw_rule);
 int krppkrp_scale_unfloored(const Board& b, Color strong);
 

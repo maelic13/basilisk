@@ -23,10 +23,8 @@ extern "C" {
 namespace {
 
 // The mutex and the path are made on first use and never destroyed: a
-// universal binary's tier object carries no dynamic initialiser, which would
-// run, in every tier, before the dispatcher has chosen one, and a static
-// object's destructor may still call clear() at exit, after a destroyed
-// function-local static would be gone. The atomics are constant-initialised.
+// universal binary may carry no dynamic initialiser, and clear() may still run
+// at exit.
 std::mutex& init_mutex() {
     static std::mutex& mutex = *new std::mutex;
     return mutex;
@@ -212,10 +210,9 @@ std::pair<int, int> count_tablebase_files(const std::string& paths) {
     return {wdl, dtz};
 }
 
-// Whether `move` makes a position for the third time, or lets any reply do
-// so: the game's own history draws it, whatever the tables say. DTZ ranking
-// cannot see this, since the tables know no history: game 4965's shortest
-// win repeated a position a third time.
+// Whether `move` repeats a position a third time, or lets a reply do so: the
+// game's history draws it, whatever the tables say. DTZ ranking knows no
+// history.
 bool allows_threefold(Board& board, Move move) {
     board.make_move(move);
     bool draw = board.is_repetition(1);
@@ -301,12 +298,10 @@ Move root_result_move(const Board& board, unsigned result) {
     return is_legal_root_move(board, move) ? move : MOVE_NONE;
 }
 
-// Stockfish's rank_root_moves with rankDTZ = true: every legal move ranked by
-// DTZ, the side that wins minimising it and the side that loses maximising
-// it, within the same fifty-move bands (Stockfish tbprobe.cpp root_probe).
-// Fathom's root_probe_dtz ranks every clean win equally, so it cannot drive a
-// line towards mate; tb_probe_root's per-move results carry the DTZ that can.
-// Best first; empty when the position cannot be probed or DTZ is missing.
+// Every legal move ranked by DTZ within the same fifty-move bands, the winning
+// side minimising it and the losing side maximising it. Ranking every clean
+// win equally would drive no line toward mate. Best first; empty when the
+// position cannot be probed.
 std::vector<std::pair<Move, int>> rank_moves_by_dtz(const Board& board, int probe_limit);
 
 int effective_probe_limit(int probe_limit) {
@@ -462,10 +457,8 @@ std::vector<RootMoveInfo> probe_root_moves(const Board& board, bool use_rule50,
     const auto moves_storage = std::make_unique<TbRootMoves>();
     TbRootMoves& moves = *moves_storage;
     if (rank_dtz) {
-        // Once the game has repeated, every clean win no longer ranks alike:
-        // the wins rank by DTZ, so the search makes progress instead of
-        // choosing a repetition the evaluation scores as well (Stockfish's
-        // rank_root_moves passes has_repeated the same way).
+        // Once the game has repeated, wins rank by DTZ, so that the search
+        // makes progress and does not choose another repetition.
         const int dtz_ok = tb_probe_root_dtz(pos.white, pos.black, pos.kings, pos.queens,
                                              pos.rooks, pos.bishops, pos.knights,
                                              pos.pawns, rule50, 0, pos.ep, pos.turn,
@@ -509,12 +502,12 @@ PvExtension extend_pv(const Board& root, const std::vector<Move>& pv, bool use_r
     if (pv.empty() || time_abort() || !is_legal_root_move(root, pv.front()))
         return out;
 
-    // Step 0: the root move itself is not corrected.
+    // The root move itself is not corrected.
     Board board = root;
     board.make_move(pv.front());
     out.pv.assign(1, pv.front());
 
-    // Step 1: keep the searched PV while it holds the best tablebase rank.
+    // Keep the searched line while it holds the best tablebase rank.
     for (size_t i = 1; i < pv.size(); ++i) {
         const Move move = pv[i];
         const auto ranked = probe_root_moves(board, use_rule50, probe_limit, true, false);
@@ -541,7 +534,7 @@ PvExtension extend_pv(const Board& root, const std::vector<Move>& pv, bool use_r
             break;
     }
 
-    // Step 2: extend to mate with minimal-DTZ moves.
+    // Extend to mate with minimal-DTZ moves.
     while (!board.is_draw()) {
         if (time_abort())
             break;
@@ -582,9 +575,8 @@ PvExtension extend_pv(const Board& root, const std::vector<Move>& pv, bool use_r
         out.pv.push_back(best);
     }
 
-    // A decisive score can still end in a fifty-move draw when the position
-    // was reached with a non-optimal counter that DTZ rounding cannot rank
-    // (Stockfish issue 5175); the caller then shows the draw.
+    // A decisive score can still end in a fifty-move draw when DTZ rounding
+    // could not rank the counter; the caller then shows the draw.
     out.ends_in_draw = use_rule50 && board.rule50_draw();
     out.timed_out = time_abort();
     return out;

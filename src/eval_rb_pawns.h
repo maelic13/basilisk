@@ -1,12 +1,9 @@
 #pragma once
 
-// The rebuilt evaluation's pawn family and the king's pawn shelter: the
-// pawn-structure score with what the later families read from it (passers,
-// pawn attacks and their span, blocked pawns), cached by pawn structure, and
-// the shelter and storm, cached in the same entry by king square and
-// castling rights.
-// Part of the evaluator's single translation unit: included by src/eval.cpp
-// alone. Include it nowhere else.
+// The pawn family and the king's shelter. The pawn entry also holds what later
+// families read (passers, pawn attacks, blocked pawns) and caches the shelter
+// by king square and castling rights.
+// Part of one translation unit: included by src/eval.cpp alone.
 
 #include "eval_rb_common.h"
 
@@ -114,7 +111,7 @@ Score pawn_structure(const Board& b, PawnEntry& e) {
 
 // The pawn entry for b's pawns: probed, or computed and stored. Its key is
 // never 0 for a real structure, so an empty slot answers for none. A traced
-// build always recomputes, and counts nothing: it has no cache to size.
+// build always recomputes.
 inline PawnEntry& pawn_probe(const Board& b, PawnEntry (&table)[PAWN_TABLE_SIZE],
                              [[maybe_unused]] int64_t& probes, [[maybe_unused]] int64_t& hits) {
     const Key key = b.pawn_key_value() ^ eval_tune_key() ^ 0x5D1C4F0A7E3B9286ULL;
@@ -172,9 +169,8 @@ Score shelter(const Board& b, const PawnEntry& e, Square ksq) {
 }
 
 // The king's pawn term: the best shelter over the king's square and the
-// squares it may still castle to, by middlegame value, less the distance to
-// its nearest pawn in the endgame. Cached in the pawn entry under the king
-// square and castling rights.
+// squares it may still castle to, less the distance to its nearest pawn in the
+// endgame.
 template<Color Us>
 Score king_pawns(const Board& b, PawnEntry& e) {
     const Square ksq = b.king_square(Us);

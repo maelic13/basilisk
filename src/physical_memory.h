@@ -7,10 +7,9 @@
 inline constexpr int kHashProtocolMaxMb = 33554432;
 inline constexpr int kHashMinMb = 1;
 
-// The machine's total physical memory in bytes, as the operating system
-// reports it, or 0 where it reports none. Total, not available: available
-// memory moves with the file cache and other processes, and would refuse
-// tables that fit.
+// The machine's total physical memory in bytes, or 0 where it is not reported.
+// Total, not available: what is available moves with the file cache and would
+// refuse tables that fit.
 std::uint64_t query_physical_memory_bytes();
 
 // The largest Hash, in MiB, a machine with this much physical memory can

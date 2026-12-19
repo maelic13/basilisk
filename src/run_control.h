@@ -5,23 +5,20 @@
 #include <functional>
 #include <thread>
 
-// How the engine stops a run of many searches (`bench`, `wac`): its own stop
-// flag, which `stop` and `quit` raise, and a test that says whether a control
-// command has arrived since the run's own (the engine's control epoch moved).
-// A default control never stops the run.
+// How the engine stops a run of many searches (`bench`, `wac`): its stop flag,
+// and a test that says whether a control command has arrived since the run's
+// own. A default control never stops the run.
 struct RunControl {
     const std::atomic_bool* stop = nullptr;
     std::function<bool()> cancelled;
 };
 
-// Watches a RunControl for the length of a run. The run's searches cannot
-// watch the engine's flag themselves: the pool raises its flag at the end of
-// every search to release its helpers, so each search has a flag of its own,
-// and the watch raises that flag when the engine's is raised.
-//
-// The run clears its flag before each search and reads stopped() after the
-// clear: the watch records the stop before it raises the flag, so a stop
-// that lands between the two is seen either way.
+// Watches a RunControl for the length of a run. Each search has a flag of its
+// own, because the pool raises it at every search's end to release the
+// helpers; the watch raises it when the engine's is raised.
+// The run clears its flag before each search and then reads stopped(): the
+// watch records the stop before raising the flag, so one that lands in between
+// is still seen.
 class RunWatch {
 public:
     RunWatch(const RunControl& control, std::atomic_bool& search_stop)

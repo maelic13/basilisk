@@ -12,11 +12,11 @@ inline constexpr int defaultMoveOverhead = 10;
 inline constexpr int defaultSearchDepth  = 7;
 inline constexpr int tablebaseWinScore   = 20000;   // display scale: `cp 20000 - plies`
 
-// Score bands, from the top: mates in [MATE_SCORE - MAX_PLY, MATE_SCORE], then
+// Score bands, from the top: mates in [MATE_SCORE - MAX_PLY, MATE_SCORE],
 // tablebase results in [tablebaseValue - MAX_PLY, tablebaseValue] (a win `n`
-// plies from the root is tablebaseValue - n), then evaluations, which stay
-// below tablebaseWinInMaxPly. A score in either upper band is decisive. The
-// search, the table and the evaluation all read the bands from here.
+// plies from the root is tablebaseValue - n), then evaluations below
+// tablebaseWinInMaxPly. The two upper bands are decisive. Search, table and
+// evaluation all read them here.
 inline constexpr int MAX_PLY              = 128;
 inline constexpr int MATE_SCORE           = 32000;
 // Above every score: the full window's bound, and a TT entry's "no static
@@ -28,22 +28,9 @@ inline constexpr int tablebaseWinInMaxPly = tablebaseValue - MAX_PLY;
 
 inline constexpr int infiniteDepth = std::numeric_limits<int>::max();
 
-// Upper bound on the `Threads` UCI option: a flat constant, matching
-// Stockfish, which declares its own as Option(1, 1, 1024) with no reference to
-// the host's core count. Choosing a sensible thread count is the operator's
-// job — the engine's job is not to second-guess it. A machine-derived cap also
-// misfires exactly where it would matter, since hardware_concurrency() is the
-// value that under-reports inside containers and cgroups.
-//
-// A bound of min(1024, 4*hw) tracked the machine but bought nothing over the
-// flat bound on real hardware (user decision 2026-07-30).
-//
-// Defined ONCE, here, because two places read it and must not
-// disagree: the option advertisement (Parameters::max_threads) and the pool
-// that actually allocates (SearchThreadPool::normalize_thread_count).
-// Advertising a maximum the pool then silently clamps is a protocol lie.
-// The real backstop against an absurd value is the graceful
-// "Threads reduced to N" path on allocation/creation failure, not the cap.
+// The largest `Threads` value: a flat bound, since the host's core count is
+// under-reported inside containers. Defined once, because the option
+// advertises it and the pool enforces it.
 inline constexpr int maxSearchThreads = 1024;
 int max_search_threads();
 

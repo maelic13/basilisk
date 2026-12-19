@@ -148,8 +148,8 @@ Move CoreMovePicker::next() {
         case Stage::GoodCapture:
             while (cur_ < end_captures_) {
                 const ScoredMove sm = moves_[cur_];
-                // The donor's threshold, score / 18 in its material units,
-                // in this engine's SEE units (x 0.38): score / 47.
+                // The SEE a good capture must clear falls as its score rises:
+                // -score / 47 in SEE units.
                 if (board_.see_ge(sm.move, -sm.score / KLIT(pick_good_capture_div))) {
                     ++cur_;
                     last_src_ = Src::GoodTactical;

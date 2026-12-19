@@ -26,19 +26,16 @@ inline constexpr TTFlag TT_EXACT = TTFlag::Exact;
 inline constexpr TTFlag TT_ALPHA = TTFlag::Alpha;
 inline constexpr TTFlag TT_BETA  = TTFlag::Beta;
 
-// The flag_age byte: bits 0-1 hold the bound, the rest the age (generation).
-// new_search() advances the age by TT_AGE_STEP, so the bound bits are never
-// touched. A kernel that persists more in this byte takes its bits from the
-// age field and changes these values together.
-// The selectivity core persists the tt_pv flag in bit 2, leaving five age bits
-// (a cycle of 32 searches).
+// The flag_age byte: bits 0-1 hold the bound, bit 2 the tt_pv flag, the rest
+// the age. new_search() advances the age by TT_AGE_STEP, so the other bits are
+// never touched.
 inline constexpr uint8_t TT_BOUND_MASK = 0x03;
 inline constexpr uint8_t TT_PV_MASK    = 0x04;
 inline constexpr uint8_t TT_AGE_MASK   = 0xF8;
 inline constexpr uint8_t TT_AGE_STEP   = 0x08;
-// Stored depths carry this offset, so a payload of zero (an empty slot) decodes
-// below every real depth and occupancy is a non-zero depth byte. An entry that
-// holds only a static evaluation is stored at TT_DEPTH_UNSEARCHED with no bound.
+// Stored depths carry this offset, so that a payload of zero, an empty slot,
+// decodes below every real depth. An entry that holds only an evaluation is
+// stored at TT_DEPTH_UNSEARCHED with no bound.
 inline constexpr int TT_DEPTH_OFFSET = 2;
 inline constexpr int TT_DEPTH_UNSEARCHED = -1;
 
@@ -57,48 +54,26 @@ struct TTEntry {
     [[nodiscard]] bool    is_pv() const noexcept { return (flag_age & TT_PV_MASK) != 0; }
 };
 
-// Dense partial-key cluster. Each entry is a 16-bit key fragment plus an
-// 8-byte payload word (score16|eval16|move16|depth8|flag_age8), 10 bytes, so a
-// 32-byte cluster holds 3 entries and a given Hash buys twice the entries of
-// a full-key slot.
-//
-// Lock-free model (Stockfish's): the payload words stay 8-byte aligned so each
-// is an atomic load/store; the key16 fragment is a separate 2-byte atomic.
-// Single-thread search is race-free.
-//
-// A KNOWN DEFECT, not a harmless race (BAS-C05, decided 2026-09-07). The key and
-// the payload are two publications, so under SMP a reader can match its key
-// against one store and consume the score/depth/bound of another position's
-// store. Nothing downstream catches it: negamax's TT cutoff returns the stored
-// score as the node value on a depth-and-bound match with no verification, and
-// its singular multi-cut returns a bound derived from it. The worst case is a
-// foreign mate score reaching the root. An earlier claim here that the
-// mismatch was "harmless, bounds validated" was false and is what BAS-C05
-// corrected.
-//
-// It is tolerated until a repair costs no strength; both so far cost more than
-// the defect. Binding the pair with a `key16 ^ fold16(payload)` tag measured
-// -3.91% NPS at identical nodes; packing the whole validated record into one
-// atomic word measured -1.22% (about -2.4 Elo at BAS-P01's ratio). Coherence
-// cannot be free at this density: key+score+eval+depth+flag+move needs 80 bits
-// and the word holds 64, so the repair needs a different layout. Stockfish
-// ships this same tolerance in this same structure.
+// A 32-byte cluster of 3 entries: a 16-bit key fragment and an 8-byte payload
+// each (score16|eval16|move16|depth8|flag_age8), so a given Hash buys twice
+// the entries of full keys. Payloads and keys are separate atomics; one thread
+// is race-free.
+// Known defect: with several threads a reader can match its key and read
+// another position's payload, and nothing downstream catches it. At worst a
+// foreign mate score reaches the root. A tag over the payload or one packed
+// atomic word repairs it, but both cost more speed than the defect costs play.
 struct alignas(32) TTCluster {
     std::atomic<uint64_t> data[3]{};  // payload words, 8-byte aligned (offsets 0/8/16)
     std::atomic<uint16_t> key16[3]{}; // partial keys (offsets 24/26/28)
 
-    // Value-initialised: a construction is plain stores of zero, which the
-    // table's clear runs on several threads.
+    // Construction stores zeros; the table's clear runs it on several threads.
     TTCluster() noexcept = default;
     TTCluster(const TTCluster&) = delete;
     TTCluster& operator=(const TTCluster&) = delete;
 };
 
-// The density contract the comment above and resize()'s
-// `bytes / sizeof(TTCluster)` both depend on. Widening any field (say key16 to
-// uint32_t) would silently push the cluster to 64 bytes and halve the entries
-// the user's Hash buys while every comment still claimed otherwise; make it a
-// build failure instead.
+// resize() counts clusters of 32 bytes. A wider field would silently double
+// the cluster and halve the entries a given Hash buys.
 static_assert(sizeof(TTCluster) == 32,
               "TTCluster must stay 32 bytes (3 entries/cluster; resize() divides Hash by it)");
 static_assert(alignof(TTCluster) == 32, "TTCluster must stay 32-byte aligned");
@@ -106,9 +81,8 @@ static_assert(alignof(TTCluster) == 32, "TTCluster must stay 32-byte aligned");
 class TranspositionTable {
 public:
     static constexpr size_t kMaxReservableClusters = (size_t{1} << 57) / sizeof(TTCluster);
-    // The ceiling resize() enforces, in clusters: every platform's address
-    // space. Tests lower it to make a refusal deterministic at any size; it
-    // is read only by resize(), never during a search.
+    // The ceiling resize() enforces, in clusters. Tests lower it to force a
+    // refusal at any size.
     static inline size_t reservable_clusters = kMaxReservableClusters;
 
     explicit TranspositionTable(size_t mb = 64) { resize(mb); }
@@ -116,38 +90,30 @@ public:
     TranspositionTable(const TranspositionTable&) = delete;
     TranspositionTable& operator=(const TranspositionTable&) = delete;
 
-    // Size the table from the byte budget the user asked for. The cluster
-    // count floors to a power of two (the index is a mask), so the allocation
-    // is always <= the budget and never less than half of it. Closing that gap
-    // needs full-budget (multiply-hi) indexing, which is deferred. Returns
-    // false when the requested table cannot be allocated: the table then
-    // keeps its previous size, cleared, so the engine stays usable. The table
-    // is on large pages where the LargePages option and the system allow
-    // (src/large_pages.h), and `threads` workers construct it.
+    // Sizes the table from the byte budget: the cluster count floors to a
+    // power of two, since the index is a mask, so between half and all of the
+    // budget is used. Returns false when the memory cannot be had, and the
+    // table keeps its previous size, cleared.
     bool resize(size_t mb, int threads = 1) {
         size_t bytes = mb * 1024 * 1024;
         size_t count = bytes / sizeof(TTCluster);
         size_t power = 1;
         while (power * 2 <= count) power *= 2;
 
-        // Free the old table before allocating the new one: holding both
-        // across the allocation made growing 8 -> 16 GB transiently need
-        // about 24 GB at `setoption Hash` time, mid-game. No entries are
-        // carried across a resize, so dropping first costs nothing.
+        // Free the old table first: holding both would need half as much again
+        // as the new one. No entries are carried across a resize.
         const size_t previous = cluster_count_;
         bool allocated = true;
         large_pages::release(clusters_);
         clusters_ = nullptr;
         cluster_count_ = 0;
-        // A table above every platform's virtual address space (2^57 bytes,
-        // x86-64 with five-level paging) is refused here, without asking the
-        // allocator: no platform could reserve it.
+        // Above every platform's address space (2^57 bytes) it is refused
+        // without asking the allocator.
         if (power <= reservable_clusters)
             clusters_ = static_cast<TTCluster*>(large_pages::allocate(power * sizeof(TTCluster)));
         if (!clusters_) {
-            // Not a smaller table: zero-filling the largest one the system
-            // would commit could exhaust memory. The previous size was
-            // allocated a moment ago; a first table has none to return to.
+            // The previous size, not a smaller table: filling the largest one
+            // the system would commit could exhaust memory.
             if (previous == 0)
                 throw std::bad_alloc();
             clusters_ = static_cast<TTCluster*>(large_pages::allocate(previous * sizeof(TTCluster)));
@@ -162,16 +128,15 @@ public:
         return allocated;
     }
 
-    // Allocated size in bytes, the `Hash` contract under test: allocated <=
-    // requested budget, and > budget/2 given the power-of-two floor.
+    // Allocated size in bytes: at most the requested budget, and more than
+    // half of it.
     [[nodiscard]] size_t allocated_bytes() const noexcept {
         return cluster_count_ * sizeof(TTCluster);
     }
 
-    // Every cluster constructed afresh (empty), split over `threads` workers
-    // as the donor's clear is, each touching its own share; run only while no
-    // search does. A worker the system will not start leaves its share to
-    // this thread.
+    // Constructs every cluster afresh, split over `threads` workers, each
+    // touching its own share; only while no search runs. A worker the system
+    // will not start leaves its share to this thread.
     void clear(int threads = 1) {
         const size_t n = cluster_count_;
         auto fill = [this](size_t begin, size_t end) {
@@ -234,11 +199,8 @@ public:
 #endif
     }
 
-    // Returns true when the store landed on a slot that ALREADY held this
-    // position's key (an update of our own or another thread's entry) rather
-    // than evicting a different position. The caller accumulates it into its
-    // telemetry; the return is free to ignore and the stored data is
-    // identical either way.
+    // Returns true when the store updated an entry of the same position rather
+    // than evicting another. The data stored is the same either way.
     bool store(Key key, int depth, int score, TTFlag flag, Move m, int ply, int static_eval,
                bool pv = false) {
         TTCluster& cluster = clusters_[key & mask_];
@@ -289,23 +251,18 @@ public:
         const uint64_t data = pack_entry(stored_score, static_eval, m, depth,
                                          static_cast<uint8_t>(age | pv_bit | std::to_underlying(flag)));
 
-        // Publish the payload before the key fragment so a concurrent reader
-        // that matches key16 sees at least this store's payload. The release
-        // here pairs with the acquire on the key16 load in probe_copy and is
-        // what enforces "payload before key" on the ARM targets we ship, where
-        // store-store reordering could otherwise publish a key ahead of its
-        // payload; x86 stores are already ordered, so it costs nothing there.
-        // Defence in depth, not a fix for an observed bug: a mismatched pair is
-        // the accepted risk above.
+        // The payload is published before the key, so a reader that matches
+        // the key sees at least this store's payload. The release pairs with
+        // the acquire in probe_copy; it matters on ARM and costs nothing on
+        // x86.
         cluster.data[replace_idx].store(data, std::memory_order_relaxed);
         cluster.key16[replace_idx].store(want, std::memory_order_release);
         return same_key;
     }
 
     // Lowers this position's entry by one ply of depth and changes nothing
-    // else in it (Cluster 2's bound-mismatch penalty). An entry at depth 0
-    // or below is left alone, so the slot stays occupied and searched. The
-    // read and the write are two publications, as any store's are (BAS-C05).
+    // else in it. An entry at depth 0 or below is left alone, so the slot
+    // stays occupied.
     void penalize(Key key) {
         TTCluster& cluster = clusters_[key & mask_];
         const uint16_t want = static_cast<uint16_t>(key >> 48);
@@ -345,11 +302,9 @@ public:
         return score;
     }
 
-    // A decisive score the rule-50 clock may spoil before it is realised (a
-    // mate, or a tablebase result, further from this node than the plies left
-    // on the clock) is downgraded to the strongest non-decisive score; an
-    // evaluation is never changed by the clock. An entry without a score
-    // reads back as VALUE_NONE.
+    // A decisive score the rule-50 clock may spoil before it is realised is
+    // downgraded to the strongest non-decisive one; an evaluation is never
+    // changed. An entry without a score reads back as VALUE_NONE.
     static int score_from_tt(int score, int ply, int halfmove_clock = 0) {
         if (score == VALUE_NONE)
             return VALUE_NONE;
@@ -405,9 +360,8 @@ private:
         return e;
     }
 
-    // Whether a payload word holds an entry. Without the depth offset an entry
-    // is told from an empty slot by its bound; with it, by its depth byte,
-    // which also admits an evaluation-only entry that has no bound.
+    // Whether a payload word holds an entry: its depth byte is non-zero, which
+    // also admits an evaluation-only entry without a bound.
     static bool occupied(uint64_t data) {
         if constexpr (TT_DEPTH_OFFSET > 0)
             return ((data >> 48) & 0xFFu) != 0;

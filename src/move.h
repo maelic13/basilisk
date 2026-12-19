@@ -4,14 +4,9 @@
 #include <cstdint>
 #include <string>
 
-// ---- 16-bit move encoding ---------------------------------------------------
-// bits  0-5:  from square
-// bits  6-11: to square
-// bits 12-13: move type
-// bits 14-15: promo piece type - KNIGHT offset (0=N,1=B,2=R,3=Q)
-// The encoding always fit 16 bits (the TT has stored move16 forever); the
-// carrier type now matches it. uint16_t, not int16_t: a queen promotion sets
-// bit 15. Halves MoveList and the PV table.
+// ---- 16-bit moves ----
+// bits 0-5 from, bits 6-11 to, bits 12-13 the move type, bits 14-15 the
+// promotion piece less KNIGHT. Unsigned: a queen promotion sets bit 15.
 using Move = std::uint16_t;
 
 enum MoveType : int {
@@ -49,8 +44,8 @@ inline constexpr bool rook_or_bishop_promotion(Move m) {
     return move_type(m) == PROMOTION && (promo_type(m) == ROOK || promo_type(m) == BISHOP);
 }
 
-// The TT's move16 and Move are now the same width; these remain as the
-// documented conversion points (and would absorb any future re-widening).
+// A Move and the table's move16 have the same width; these are the conversion
+// points.
 inline constexpr int  move_to_tt(Move m)   { return m; }
 inline constexpr Move move_from_tt(int m16){ return static_cast<Move>(m16 & 0xFFFF); }
 

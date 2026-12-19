@@ -311,7 +311,6 @@ struct PickerWalk {
     ScoredMove buffers[8][MoveList::CAPACITY];
 
     PickerWalk() {
-        history->clear(true);
         for (int k = 0; k < 6; ++k)
             cont[k] = &history->continuation->row[k & 1][(k >> 1) & 1][KNIGHT + k % 4][(k * 13) % 64];
     }

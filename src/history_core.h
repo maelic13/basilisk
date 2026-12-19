@@ -1,18 +1,10 @@
 #pragma once
 
-// The selectivity core's history tables, one set per search
-// thread. Each table is a type that owns its storage, its saturation bound and
-// its whole-table lifecycle (clear and per-search ageing), so the tables can be
-// tested without a Searcher; what trains them, and by how much, is the update
-// policy in search_history_core.cpp.
-//
-// The capture, continuation and pawn histories and the continuation
-// correction key a move by its coloured piece, the donor's form. A key by
-// type alone would not be redundant but shared: a continuation row is read
-// one ply on by the other side and two plies on by its own, so a colourless
-// row would serve one colour the other's training. The main history is [colour][from][to]: promotions share
-// their from-to, which differs from keying the whole move only for
-// under-promotions.
+// The history tables, one set per search thread. Each is a type that owns its
+// storage, its saturation bound and its ageing, so that it can be tested
+// without a search; search_history_core.cpp decides what trains them.
+// The capture, continuation and pawn tables key a move by its coloured piece:
+// a row keyed by type alone would serve one colour the other's training.
 
 #include "kernel_literals.h"
 #include "large_pages.h"
@@ -39,11 +31,10 @@ inline constexpr int hist_piece(Color c, PieceType pt) {
 }
 inline constexpr int hist_piece(Piece p) { return hist_piece(color_of(p), type_of(p)); }
 
-// History gravity: a bonus, first clamped to [-Limit, Limit], pulls the entry
-// toward the bound of its sign by the bonus's share of the remaining distance,
-// so repeated bonuses saturate at the bound instead of overflowing.
-// The bound is a kernel literal (src/kernel_literals.h); LIMIT is its compiled
-// value, which the width proofs read.
+// History gravity: a clamped bonus pulls the entry toward the bound of its
+// sign by its share of the remaining distance, so repeated bonuses saturate
+// and never overflow. LIMIT is the bound's compiled value, which the width
+// proofs read.
 template<int KernelLiterals::*Bound>
 struct HistoryBound {
     static constexpr int LIMIT = kKernelLiteralDefaults.*Bound;
@@ -85,10 +76,9 @@ struct PieceToHistory : HistoryBound<&KernelLiterals::bound_cont> {
     int16_t entry[HIST_PIECE_NB][SQUARE_NB];
 };
 
-// Continuation history: the row an earlier move selects, by whether that move
-// was made in check and whether it was from the capture stage, its piece and
-// its destination. Row [0][0][NO_PIECE_TYPE][A1] is the sentinel that records
-// without a move point to; no update ever reaches it.
+// Continuation history: the row an earlier move selects, by whether it was
+// made in check, whether it was a capture, its piece and its destination.
+// Records without a move point to the sentinel row, which no update reaches.
 struct ContinuationHistory {
     PieceToHistory row[2][2][HIST_PIECE_NB][SQUARE_NB];
 };
@@ -115,11 +105,9 @@ struct TTMoveHistory : HistoryBound<&KernelLiterals::bound_tt_move> {
     int16_t value;
 };
 
-// A quiet move's history score at the node that searches it: its main and
-// its two nearest continuation entries, in 1/1024. A capture-stage move's is
-// its captured value plus its capture history instead.
-// `of` is the compiled weights, for the width proofs; `score` is the search's
-// read, the same outside the literal-screen build.
+// A quiet move's history score: its main and two nearest continuation entries,
+// in 1/1024. A capture's is its captured value plus its capture history. `of`
+// is the compiled weights, for the width proofs.
 struct QuietStatScore {
     static constexpr int MAIN = kKernelLiteralDefaults.stat_main;
     static constexpr int CONT1 = kKernelLiteralDefaults.stat_cont1;
@@ -142,10 +130,8 @@ struct PieceToCorrection : HistoryBound<&KernelLiterals::bound_cont_corr> {
 };
 
 // Continuation correction: the row a move selects, by its piece and
-// destination. Row [NO_PIECE_TYPE][A1] is the one records without a move
-// point to. Rows are read only two and four plies on, by the side that made
-// the move, so a coloured row separates the colours and the [piece type][to]
-// leaf needs no colour.
+// destination. Rows are read only two and four plies on, by the side that made
+// the move, so the leaf needs no colour.
 struct ContinuationCorrection {
     PieceToCorrection row[HIST_PIECE_NB][SQUARE_NB];
 };
@@ -174,13 +160,10 @@ struct CoreHistoryTables {
 
     CoreHistoryTables();
 
-    // Every entry to zero (ucinewgame), or with donor_fills to sf_19's fresh
-    // values (Worker::clear: main -5, capture -742, pawn -1338, continuation
-    // -586, structural correction -5, continuation correction +5); the
-    // low-ply and TT-move histories clear to zero either way.
-    void clear(bool donor_fills = false);
-    // Between searches: the main history keeps main_num/1024 of each entry and
-    // the low-ply history restarts at LOW_PLY_REFILL; nothing else ages.
+    // Every entry to zero (ucinewgame).
+    void clear();
+    // Ageing between searches: the main history keeps main_num/1024 of each
+    // entry and the low-ply history restarts at LOW_PLY_REFILL.
     void age(int main_num);
     static constexpr int LOW_PLY_REFILL = kKernelLiteralDefaults.low_ply_refill;
 
@@ -192,8 +175,8 @@ struct CoreHistoryTables {
     }
 
 #ifdef BASILISK_DIAGNOSTIC
-    // Diagnostic builds: which colour trained each entry of the four
-    // colourless tables (history_shadow.h), addressed by these cell indices.
+    // Diagnostic builds: which colour trained each entry of the colourless
+    // tables (history_shadow.h).
     std::unique_ptr<CrossColourShadow> shadow;
     static constexpr size_t ROW_CELLS = size_t{HIST_PIECE_NB} * SQUARE_NB;
     static constexpr size_t CORR_ROW_CELLS = size_t{PIECE_TYPE_NB} * SQUARE_NB;

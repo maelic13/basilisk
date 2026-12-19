@@ -211,7 +211,7 @@ std::string Parameters::uci_options() {
         "option name TM_Debug type check default false\n"
         // Diagnostic counters + lazy dual-eval audit.
         "option name Diag type check default false\n"
-        // Bounded machine-readable decision trace (A.5.3).
+        // Bounded machine-readable trace of the search's decisions.
         "option name DecisionTrace type check default false\n"
         // What pruning and reductions hide: probe every N-th decision.
         "option name Pricing type spin default 0 min 0 max 1000000\n";
@@ -235,7 +235,7 @@ std::string Parameters::uci_options() {
                        BASILISK_SEARCH_PARAM_OPT)
 #undef BASILISK_SEARCH_PARAM_OPT
 #ifdef BASILISK_LITERAL_SCREEN
-    // The kernel's literals (src/kernel_literals.h), for B.6.7's screen.
+    // The search's constants (src/kernel_literals.h), for the literal screen.
 #define BASILISK_KERNEL_LITERAL_OPT(field, uci, value)                               \
     opts += "option name " #uci " type spin default " + std::to_string(value) +     \
             " min " + std::to_string(kernel_literal_min(value)) +                     \
@@ -249,10 +249,8 @@ std::string Parameters::uci_options() {
     return opts;
 }
 
-// The advertised maximum must be exactly what the pool will actually accept,
-// so both read the single definition in search_thread_pool.cpp. Advertising a
-// maximum the pool then silently clamps is a protocol lie; advertising one it
-// would honour is a 2 GB allocation waiting for a curious operator.
+// The advertised maximum is exactly what the pool accepts: both read one
+// definition.
 int Parameters::max_threads() {
     return max_search_threads();
 }
@@ -263,10 +261,9 @@ int Parameters::max_hash_mb() {
     return machine_hash_limit_mb();
 }
 
-// A `go` with no limit searches until `stop`, or answers at the depth cap, as
-// Stockfish's does; `go infinite` waits for `stop` even there. A `go` that
-// names a clock is a clock search whatever the clock says: an empty, negative
-// or unreadable one moves at once rather than searching without a limit.
+// A `go` with no limit searches until `stop` or the depth cap; `go infinite`
+// waits for `stop` even there. A `go` that names a clock is a clock search
+// whatever the clock says: an empty or unreadable one moves at once.
 void Parameters::set_search_parameters(const std::string& args) {
     reset_temporary_parameters();
 
@@ -338,9 +335,8 @@ void Parameters::set_search_parameter(const std::string& parameter, const std::s
     if (parameter == "btime")     { black_time      = std::max(0, parsed); return; }
     if (parameter == "binc")      { black_increment = std::max(0, parsed); return; }
     if (parameter == "movestogo") { movestogo      = std::max(0, parsed); return; }
-    // `go mate N` searches until a mate in N or less is proven (the iterative
-    // deepening's mate stop), not to a depth: a mate in N can need far more
-    // than 2N - 1 plies of nominal depth to be seen.
+    // `go mate N` searches until a mate in N or less is proven, not to a
+    // depth: such a mate can need far more than 2N - 1 plies of nominal depth.
     if (parameter == "mate") {
         mate = std::max(0, parsed);
         return;
@@ -476,19 +472,15 @@ void Parameters::set_option(const std::string& args) {
 #endif
     else if (set_eval_tune_option(name_lower, parsed)) {}
 #endif
-    // An unrecognised option name must not fall off the end of this chain in
-    // silence, or a misspelled knob or an SPSA vector aimed at a non-TUNE
-    // build would look like it had been applied. Diagnose it. `info
-    // string` is the display-only channel, so a GUI offering options we do
-    // not implement is unaffected beyond one log line.
+    // An unrecognised option is reported on `info string`: a misspelled knob,
+    // or a tune's option sent to a plain build, must not look applied.
     else {
         write_output_line("info string Unknown option: '" + name + "'");
     }
 }
 
-// Reject-and-retain: a rejected command reports why and leaves the previous
-// board untouched (never half-applied). Returns false on rejection; what the
-// process does about it is the Engine's policy.
+// A rejected command says why and leaves the board untouched. Returns false;
+// what follows is the engine's policy.
 bool Parameters::set_position(const std::string& args) {
     Board new_board;
     std::istringstream iss(args);

@@ -2,16 +2,12 @@
 
 // The board: where the pieces stand, what the rules remember, and what one
 // position's queries share.
-//
-// Three things live apart, each in its own cache lines:
-//   - the placement (type and colour bitboards, a byte mailbox), changed in
-//     place by make and changed back by unmake;
-//   - a State per ply, written by make and left behind by unmake, which
-//     therefore restores nothing. Its first line is what make computes. Its
-//     second is filled on demand and serves every later query of the node:
-//     the pieces that shield each king and the squares that check the enemy's;
-//   - the key of every position since the board was set up, packed, for the
-//     repetition tests.
+// - The placement (bitboards and a byte mailbox), changed by make and changed
+//   back by unmake.
+// - A State per ply. Make writes its first cache line; the second, the pins
+//   and the squares that check, is filled when first asked.
+// - The key of every position since the board was set up, for the repetition
+//   tests.
 
 #include "attacks.h"
 #include "bitboard.h"
@@ -160,7 +156,7 @@ public:
     // `threshold` or more for the mover.
     [[nodiscard]] bool see_ge(Move m, int threshold) const noexcept;
 
-    // The legal moves, in Stockfish's order (movegen.cpp says which).
+    // The legal moves, in the order movegen.cpp states.
     void gen_legal(MoveList& list) const noexcept;
     // How many there are, without writing them.
     [[nodiscard]] int count_legal() const noexcept;

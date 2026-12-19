@@ -1,22 +1,18 @@
 #pragma once
 
-// The selectivity core's staged move picker:
-//
-//   1. the TT move, when it is a legal move of the side to move;
-//   2. good captures: the capture stage (captures and queen promotions) scored
-//      by capture history plus seven times the captured value, best first,
-//      each delivered if its SEE clears -score/18 and set aside otherwise;
-//   3. good quiets: quiets scored from the histories, checks and threats,
-//      sorted above -3560 * depth, delivered while above -14000;
-//   4. the captures set aside;
-//   5. the remaining quiets.
-//
-// skip_quiets() ends quiet delivery: no quiet is delivered after it, while the
-// captures set aside still are. In check the same stages deliver the legal
-// evasions. All moves of one node live in the caller's 256-slot buffer,
-// partitioned by index: [0, end_bad_captures) the captures set aside,
-// [end_bad_captures, end_captures) the captures being scanned, and
-// [end_captures, end_quiets) the quiets. Picking allocates nothing.
+// The staged move picker:
+// 1. the TT move, when it is legal;
+// 2. good captures (captures and queen promotions), by capture history plus
+// seven times the captured value, each delivered if its SEE clears a share of
+// its score and set aside otherwise;
+// 3. good quiets, by the histories, checks and threats;
+// 4. the captures set aside;
+// 5. the remaining quiets.
+// skip_quiets() ends quiet delivery. In check the same stages deliver the
+// legal evasions.
+// All moves of a node live in the caller's 256-slot buffer: [0,
+// end_bad_captures) set aside, [end_bad_captures, end_captures) being scanned,
+// [end_captures, end_quiets) the quiets.
 
 #include "board.h"
 #include "history_core.h"
@@ -26,18 +22,13 @@
 
 #include <utility>
 
-// Material in history units: the value a sum of histories adds for a piece
-// (a capture's victim, a threatened piece). The histories keep the donor's
-// limits, so the material added into them is the donor's piece value too;
-// SEE, futility and the evaluation keep the search's own PIECE_VALUE.
+// A piece's value in history units, added to a sum of histories (a capture's
+// victim, a threatened piece). SEE, futility and the evaluation use
+// PIECE_VALUE.
 inline constexpr int HIST_PIECE_VALUE[PIECE_TYPE_NB] = {0, 208, 781, 825, 1276, 2538, 0};
 
-// The two meanings of "capture" the search reads. Castling is quiet in both:
-// its destination is the king's square, which is empty.
-//
-// A move of the capture stage: it takes a piece (en passant included) or
-// promotes to a queen. The picker, quiescence and the move loop count it a
-// capture.
+// Whether a move belongs to the capture stage: it takes a piece (en passant
+// included) or promotes to a queen. Castling is quiet.
 inline bool is_capture_stage(const Board& board, Move m) {
     return board.piece_on(to_sq(m)) != NO_PIECE || move_type(m) == EN_PASSANT
         || (move_type(m) == PROMOTION && promo_type(m) == QUEEN);
@@ -49,9 +40,8 @@ inline bool captures_piece(const Board& board, Move m) {
     return board.piece_on(to_sq(m)) != NO_PIECE || move_type(m) == EN_PASSANT;
 }
 
-// The test a move read from the table passes before it is played: a move of
-// the side to move that is legal here. A key collision or a stale entry hands
-// the node any 16 bits, so nothing about the move is assumed.
+// The test a table move passes before it is played: a legal move of the side
+// to move. A key collision can hand the node any 16 bits.
 inline bool table_move_usable(const Board& board, Move m) {
     if (m == MOVE_NONE)
         return false;
@@ -121,11 +111,9 @@ private:
 // times the captured value (in history units).
 int capture_order_score(const Board& board, const CoreHistoryTables& history, Move m);
 
-// ProbCut's candidates: the TT move when it is a capture or a queen
-// promotion, then the captures and queen promotions in the capture stage's
-// order, each delivered only if its SEE clears `threshold`; never the
-// excluded move, never an underpromotion. The TT move is validated as the
-// main picker validates it. Picking allocates nothing.
+// ProbCut's candidates: the TT move when it is a capture or queen promotion,
+// then the capture stage in order, each only if its SEE clears `threshold`;
+// never the excluded move or an underpromotion.
 class ProbCutPicker {
 public:
     ProbCutPicker(const Board& board, const CoreHistoryTables& history, Move tt_move,

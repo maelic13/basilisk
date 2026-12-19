@@ -1,14 +1,9 @@
-// The selectivity core's history and correction policy:
-// where a training signal goes and how large it is. CoreHistoryTables owns the
-// storage and its lifecycle.
-//
+// History and correction policy: where a training signal goes and how large it
+// is. CoreHistoryTables owns the storage.
 // A quiet move trains the main, low-ply, continuation and pawn histories in
-// fixed proportion, and a continuation update reaches the rows of the six
-// previous moves with per-ply weights and a multiplier that grows with the
-// number of rows already agreeing. A node whose best move raised alpha
-// rewards it and punishes the moves searched before it; a node that failed
-// low rewards the parent's move that caused it. The correction is the
-// cluster's weighted form.
+// fixed proportion. A node whose best move raised alpha rewards it and
+// punishes the moves searched before it; a node that failed low rewards the
+// parent's move that caused it.
 
 #include "search_worker.h"
 #include "zobrist.h"
@@ -59,13 +54,9 @@ constexpr int FL_SIZE_CAP = KL.fl_size_cap;
 constexpr int FL_CONT_NUM = KL.fl_cont_num;
 constexpr int FL_CONT_DEN = 16384;
 
-// The width proof for the widest caller: at the history limits the fail-low
-// parent's continuation bonus stays within the bound. The parent's stat
-// score is at least the quiet score of three entries at their negative
-// limits, or a capture-stage move's at least -CaptureHistory::LIMIT (its
-// captured value is never negative); every other scale term is at its cap;
-// a main-search node's depth is at least 1, so the size term is positive
-// and at most its cap. The scale's floor is 0, so the bonus is never
+// Width proof for the widest caller: at the history limits the fail-low
+// parent's continuation bonus stays within the bound. Every scale term is
+// taken at its cap, and the scale's floor of 0 keeps the bonus from turning
 // negative.
 constexpr int FL_STAT_SCORE_FLOOR =
     std::min(QuietStatScore::of(-MainHistory::LIMIT, -PieceToHistory::LIMIT,
@@ -163,13 +154,9 @@ int Searcher::cont_hist_score(const SearchStack* ss, int piece, Square to) const
          + (ss - 4)->cont_hist->entry[piece][to] / 2;
 }
 
-// After a move raised alpha: the bonus grows with depth, with the TT move as
-// best and with the parent's move's history score, and at non-PV nodes with
-// the number of moves searched; the malus grows with depth. A quiet best
-// move trains the quiet histories and every earlier quiet loses a malus
-// that decays with each one; a capture-stage best move trains the capture
-// history, and every earlier capture loses. The parent's early quiet move
-// that this node refutes loses too.
+// After a move raised alpha: the best move's history gains, and every move
+// searched before it loses, each earlier quiet less than the next. The
+// parent's early quiet move that this node refutes loses too.
 void Searcher::update_all_stats(SearchStack* ss, Move best, Move tt_move,
                                 const SearchedMoves& quiets, const SearchedMoves& captures,
                                 int depth, bool pv_node) {
@@ -206,10 +193,9 @@ void Searcher::update_all_stats(SearchStack* ss, Move best, Move tt_move,
         update_capture_history(m, -malus * KLIT(capt_malus_share) / 1024);
 }
 
-// After a fail low: the parent's move caused it. A quiet one is rewarded by
-// a scale that grows with depth and with how late and how badly rated it
-// was, and with how far this node fell below its own and the parent's
-// static evals; a capture is rewarded by a fixed bonus.
+// After a fail low the parent's move caused it: a quiet one gains by depth, by
+// how late it came and by how far this node fell below the static evals; a
+// capture gains a fixed bonus.
 void Searcher::update_fail_low_parent(SearchStack* ss, int depth, int best_score) {
     if (PRICE_PROBING()) return;
     const Board& b = *state_.board;
@@ -265,9 +251,8 @@ void Searcher::update_parent_by_eval_difference(SearchStack* ss, int eval_diff, 
 }
 
 // The correction of the node at `ss`, in 131072ths of an evaluation unit: the
-// pawn, minor-piece and both non-pawn structures' entries for the side to
-// move, and the continuation corrections the moves two and four plies up
-// select for the previous move (a fixed offset when there is none).
+// pawn, minor-piece and both non-pawn structures' entries, and the
+// continuation corrections of the moves two and four plies up.
 int Searcher::correction_value(const SearchStack* ss) const {
     constexpr Key mask = CoreHistoryTables::CORR_SIZE - 1;
     const Board& b = *state_.board;

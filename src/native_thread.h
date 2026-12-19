@@ -1,12 +1,8 @@
 #pragma once
 
-// A thread with a stated stack size, for every thread that runs a search: the
-// engine thread (the main searcher) and the pool's helpers. std::thread takes
-// the platform's default, which differs: 512 KB for a second thread on macOS,
-// the executable's reserve on Windows (1 MiB in a release build), 8 MB on
-// Linux. A line to the ply cap needs about 0.2 MB of release frames, more in
-// a debug or sanitizer build, so every search thread gets 8 MB everywhere, as
-// Stockfish's threads do.
+// A thread with a stated stack size, for every thread that runs a search. The
+// platforms' defaults differ from 512 KB to 8 MB, and a line to the ply cap
+// needs far more in a debug or sanitizer build, so all get 8 MB.
 
 #include <cstddef>
 #include <functional>

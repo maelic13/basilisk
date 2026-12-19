@@ -1,10 +1,6 @@
-// The static exchange test.
-//
-// Its values are the exchange's own, and a side takes back only with pieces
-// its pins allow, read on the board as the exchange has left it: a piece is
-// pinned when it alone stands between its king and an enemy slider still in
-// the exchange, and may then capture only along that line. The king takes
-// last, and only a square nothing defends.
+// Static exchange evaluation, with the exchange's own piece values. Pins are
+// read on the board as the exchange has left it: a pinned piece may capture
+// only along its line. The king takes last, and only a square nothing defends.
 
 #include "board.h"
 

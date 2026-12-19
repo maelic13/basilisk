@@ -95,9 +95,8 @@ SearchLimits Engine::build_limits() const {
     return limits;
 }
 
-// Every SyzygyPath sent is loaded again, as Stockfish does, so tables that
-// appear after a first attempt are found when the same path is sent again.
-// Other options leave the loaded tables alone.
+// Every SyzygyPath sent is loaded again, so tables that appear after a first
+// attempt are found when the same path is sent again.
 void Engine::configure_syzygy() {
     const bool sent = parameters_.syzygy_path_sent;
     parameters_.syzygy_path_sent = false;
@@ -144,12 +143,10 @@ void Engine::send_bestmove(const SearchResult& result, const Board& root_board) 
     }
 }
 
-// Stockfish-style final tablebase PV (Syzygy::extend_pv): extend the chosen
-// line once, re-send it, and take the ponder move from it. Under a clock or
-// movetime this runs on the engine's clock, so like Stockfish it stops once
-// 2 x elapsed >= Move Overhead: never more than half the overhead the GUI
-// latency reserve already allows. Without a time limit it is unbounded, as in
-// Stockfish's analysis mode.
+// Final tablebase line: the chosen line is extended once, sent again, and
+// gives the ponder move. Under a clock it stops at half the Move Overhead,
+// which the latency reserve already allows; without a time limit it is
+// unbounded.
 bool tablebase_extension_may_start(int clock_ms, int overhead_ms, int threads,
                                    double elapsed_ms) {
     const double hard_ceiling = clock_ms - 2.0 * overhead_ms - (threads > 1 ? 30.0 : 0.0);
@@ -265,12 +262,9 @@ void Engine::start_search(uint64_t command_epoch,
                                }),
                 limits.syzygy_root_moves.end());
         }
-        // No tablebase line is built here. Everything in start_search runs
-        // after `go` (or an early `ponderhit`) and is charged to the clock,
-        // and extending a line for every best-rank move cost 95-285 ms per
-        // move in 5-6-man positions (two full root probes per ply): 1.10.0
-        // and 1.10.1-rc lost on time with 27-630 ms left. The info PV and the
-        // ponder move come from the search.
+        // No tablebase line is built here: everything after `go` runs on the
+        // clock, and extending a line for every root move has cost up to 285
+        // ms. The info line and the ponder move come from the search.
     }
 
     if (command_epoch != 0
@@ -279,8 +273,8 @@ void Engine::start_search(uint64_t command_epoch,
         return;
     }
 
-    // The hash is sized and cleared when `setoption` / `ucinewgame` is
-    // processed (apply_table_state), before the GUI's `readyok`, never here.
+    // The hash was sized and cleared when its option was processed
+    // (apply_table_state), before `readyok`, never here.
     const int active_threads = search_pool_.resize_threads(desired_threads);
     if (active_threads != desired_threads)
         parameters_.threads = active_threads;
@@ -291,14 +285,11 @@ void Engine::start_search(uint64_t command_epoch,
         return;
     }
 
-    // ponderhit_requested_ is deliberately NOT cleared here: UciProtocol::cmdGo
-    // resets it in protocol order, and a ponderhit may already have arrived
-    // during the setup above (see cmdGo).
-    //
-    // A stale stop from the previous search is cleared, but a stop (or any
-    // other control command) received since this `go` must survive: it bumps
-    // the epoch before raising the flag, so re-checking the epoch after the
-    // clear restores it. seq_cst pairs with the UCI-thread side.
+    // ponderhit_requested_ is not cleared here: `go` reset it in protocol
+    // order, and a ponderhit may already have arrived. A stale stop is
+    // cleared, but one received since this `go` must survive: it moves the
+    // epoch before raising the flag, so checking the epoch after the clear
+    // restores it.
     stop_requested_.store(false, std::memory_order_seq_cst);
     if (command_epoch != 0
         && control_epoch_.load(std::memory_order_seq_cst) != command_epoch)
@@ -326,10 +317,10 @@ void Engine::start_search(uint64_t command_epoch,
     stop_requested_.store(false, std::memory_order_release);
 }
 
-// `bench` and `wac` stop on the engine's flag, so `stop` and `quit` reach them
-// as they reach a search, and a command that moved the epoch since the run's
-// own (`stop`, `go`) ends it. A `quit` queued before the run began is cleared
-// with the flag, as for `go`: the run then completes, and the quit follows.
+// `bench` and `wac` stop on the engine's flag, so `stop` and `quit` reach
+// them, and a command that moved the epoch ends the run. A `quit` queued
+// before the run began is cleared with the flag: the run completes and the
+// quit follows.
 RunControl Engine::run_control(uint64_t command_epoch) {
     return RunControl{&stop_requested_, [this, command_epoch] {
         return command_epoch != 0
@@ -358,15 +349,10 @@ void Engine::run_wac_command(const EngineCommand& command) {
 }
 
 void Engine::run_bench_command(const EngineCommand& command) {
-    // bench [depth] [repeats] [threads] — single-threaded BY DEFAULT so the
-    // node total is a deterministic fingerprint (matches sibling engine
-    // Rarog's bench command).
-    // The third argument is parsed so that multi-thread NPS can be measured
-    // from the engine. The default is 1, so the bench fingerprint is
-    // untouched; above 1 the node total is deliberately non-deterministic (Lazy SMP
-    // helpers add work) and is a speed reading, never a fingerprint.
-    // NOTE: this is deliberately NOT the `Threads` UCI option. Bench must stay
-    // reproducible regardless of how the GUI or a harness left that option.
+    // bench [depth] [repeats] [threads]: one thread by default, so that the
+    // node total is a deterministic fingerprint. Above one it is a speed
+    // reading only. It ignores the `Threads` option on purpose: bench must not
+    // depend on what a GUI left set.
     int depth = 13;
     int repeats = 1;
     int threads = 1;
@@ -408,11 +394,9 @@ void Engine::run_perft_command(uint64_t command_epoch) {
     stop_requested_.store(false, std::memory_order_release);
 }
 
-// Put the hash table and search state in the form the next search needs NOW,
-// while no clock is running: a GUI sends `isready` after `setoption` and
-// `ucinewgame`, and readyok waits for this. Done inside start_search, the
-// resize and clear ran after `go` on the engine's clock -- 138 ms at 256 MB,
-// ~550 ms at 1 GB on the first move of every game.
+// Sizes and clears the table while no clock is running: a GUI waits for
+// `readyok` after `setoption` and `ucinewgame`. On the engine's clock a 1 GB
+// clear would take half a second.
 void Engine::apply_table_state() {
     // LargePages moved: the table and every thread's state are allocated
     // again under the new setting (empty, as after `ucinewgame`).
@@ -468,11 +452,9 @@ void Engine::handle_command(const EngineCommand& command, bool& quit) {
             break;
         }
         case EngineCommandType::Position:
-            // A rejected position is fatal (decided 2026-09-27).
-            // Retaining the old board let the next `go` answer with a move for
-            // the PREVIOUS position -- same side to move, so often legal and
-            // silently played wrong.
-            // Stockfish and Rarog exit here; so does Basilisk.
+            // A rejected position is fatal: keeping the old board would let
+            // the next `go` answer with a move for the previous position,
+            // often legal and silently wrong.
             if (!parameters_.set_position(command.args)) {
                 const std::string message = "info string CRITICAL ERROR: command `position "
                                           + command.args + "` was rejected; exiting.";
@@ -506,10 +488,9 @@ void Engine::handle_command(const EngineCommand& command, bool& quit) {
             stop_requested_.store(false, std::memory_order_release);
             break;
         case EngineCommandType::PonderHit:
-            // The flag itself is owned by the UCI thread (set on receipt,
-            // reset by the next `go`). This queued copy runs only after the
+            // The UCI thread owns the flag. This queued copy runs after the
             // search it answered has ended, so touching the flag here could
-            // only erase or resurrect it for a later search.
+            // only disturb a later search.
             parameters_.ponder = false;
             break;
         case EngineCommandType::Bench:

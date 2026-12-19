@@ -1,31 +1,22 @@
-// Legal move generation.
-//
-// The order of the moves is part of the search: a picker that sorts stably or
-// only in part leaves ties and its tail in it. It is Stockfish's (feb944e2's
-// movegen.cpp), squares lowest first throughout:
-//
-//   1. pawns: single pushes, double pushes; from the seventh rank the captures
-//      up-right, the captures up-left, then the pushes, each promoting to a
-//      queen, rook, bishop and knight; then the other captures up-right and
-//      up-left, then en passant by capturing pawn. Up-right is White's
-//      north-east and Black's south-west;
-//   2. knights, bishops, rooks, queens; within a type the free pieces, then
-//      the pinned ones;
-//   3. the king; then castling, king's side first.
-//
+// Legal move generation. The order is part of the search, since the picker
+// leaves ties in it. Squares run lowest first:
+// 1. pawns: single pushes, double pushes; from the seventh rank the captures
+// up-right, up-left, then the pushes, each to queen, rook, bishop, knight;
+// then the other captures up-right and up-left, then en passant;
+// 2. knights, bishops, rooks, queens, within a type the free pieces and then
+// the pinned ones;
+// 3. the king, then castling, king's side first.
 // The capture stage holds the captures and, of a promoting push, the queen
-// alone; the quiet stage holds the rest. Every legal move is the two stages
-// one after the other, except in check, where each piece's answers come
+// alone; the quiet stage holds the rest. In check each piece's answers come
 // together.
 
 #include "board.h"
 
 namespace {
 
-// Moves are written STRIDE at a time without asking how many there are: the
-// slots past the last are overwritten by the next piece or left behind by the
-// count. A loop that stopped at the last move would be mispredicted about
-// once a piece. A piece has few captures and more quiets.
+// Moves are written STRIDE at a time without asking how many there are, and
+// the count leaves the extra ones behind. A loop that stopped at the last move
+// would be mispredicted about once a piece.
 constexpr int CAPTURE_STRIDE = 2;
 constexpr int QUIET_STRIDE   = 4;
 // Nothing is written: the list's end alone is wanted, for its length.

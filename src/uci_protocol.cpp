@@ -25,9 +25,8 @@ UciProtocol::UciProtocol(EngineCommandQueue& commands,
     , searching_(searching)
     , control_epoch_(control_epoch) {}
 
-// UCI tokens are separated by any run of whitespace, before, between and after
-// them. Every handler below splits on single spaces, so the line is normalised
-// once here, as Stockfish's token stream reads it.
+// UCI tokens are separated by any run of whitespace, while every handler below
+// splits on single spaces, so the line is normalised once here.
 static std::string normalise_whitespace(const std::string& raw) {
     std::string out;
     out.reserve(raw.size());
@@ -111,7 +110,7 @@ int UciProtocol::RunArguments(const std::string& command_line) {
         write_output_line("Unknown command: '" + command_line
                        + "'. Run `basilisk help` for the commands.");
     // Quit after the command, without raising stop: a `go depth N` or a bench
-    // given on the command line runs to its end, as Stockfish runs it.
+    // given on the command line runs to its end.
     commands_.push(EngineCommand{EngineCommandType::Quit, {}, nullptr,
                                  control_epoch_.load(std::memory_order_acquire)});
     return result == Dispatch::Unknown ? 2 : 0;
@@ -185,12 +184,10 @@ void UciProtocol::cmdGo(const std::string &args) {
     uint64_t epoch = next_control_epoch();
     if (searching_.exchange(true, std::memory_order_acq_rel))
         stop_requested_.store(true, std::memory_order_seq_cst);
-    // A `ponderhit` always follows the `go ponder` it answers, and both arrive
-    // on this thread, so this is the one place the flag can be reset without
-    // racing a legitimate ponderhit. The engine thread must never clear it: a
-    // GUI whose opponent replies instantly sends `ponderhit` while the engine
-    // thread is still in start_search's setup, and clearing there lost it —
-    // the search then pondered on with no clock and forfeited on time.
+    // The one place the flag can be reset: a `ponderhit` always follows the
+    // `go ponder` it answers, on this thread. The engine thread must never
+    // clear it, or a ponderhit that arrives during the search's setup is lost
+    // and the engine ponders on without a clock.
     ponderhit_requested_.store(false, std::memory_order_release);
     enqueue(EngineCommandType::Go, args, epoch, recv_time);
 }

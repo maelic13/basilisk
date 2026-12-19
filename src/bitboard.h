@@ -5,26 +5,10 @@
 #include <bit>
 #include <cassert>
 
-// ---- Bit intrinsics --------------------------------------------------------
-// C++23 <bit> replaces the hand-rolled compiler builtins. std::countr_zero
-// / std::countl_zero / std::popcount are portable and constexpr, and lower to the
-// same TZCNT/LZCNT/POPCNT on x86-64 and RBIT+CLZ/CNT on aarch64 — so this is a
-// portability and clarity win at identical codegen, not a trade.
-//
-// lsb/msb have no meaningful answer for an empty bitboard (std::countr_zero(0)
-// is a well-defined 64, but 64 is not a square), and sq_bb shifts by its
-// argument, which is UB at SQ_NONE. Every caller guards today; the debug
-// asserts make that a checked contract rather than a convention — worth adding
-// now that the sanitizer/debug suite actually runs. All of them
-// compile out entirely under NDEBUG, so release codegen is unchanged.
-//
-// All constexpr, which the <bit> switch is what made possible — the
-// compiler builtins were not portably usable in constant expressions. Nothing
-// evaluates them at compile time *yet*; this is the prerequisite for the
-// consteval table generation deferred to the post-NNUE cleanup, and it costs
-// nothing today. (asserts are permitted in constexpr functions: they only
-// matter if the function is actually constant-evaluated with a bad argument,
-// which is then a compile error rather than a silent bad table.)
+// ---- Bit intrinsics ----
+// <bit>'s portable functions compile to the machine's own instructions. An
+// empty bitboard has no lowest or highest square and SQ_NONE cannot be shifted
+// by; debug builds assert both.
 [[nodiscard]] inline constexpr int lsb(Bitboard b) {
     assert(b && "lsb() on an empty bitboard");
     return std::countr_zero(b);

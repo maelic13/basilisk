@@ -12,11 +12,9 @@
 #include "tt.h"
 #include "search.h"
 
-// Under a clock, the final tablebase PV extension may start only while at
-// least ten move overheads remain before the hard ceiling the search kept
-// (the clock less twice the overhead, and 30 ms more with helper threads).
-// One table read the page cache misses has taken 54 ms, and the extension's
-// own half-overhead box is checked only between reads.
+// Under a clock the final tablebase extension starts only with at least ten
+// move overheads left before the hard ceiling. One uncached table read can
+// take 50 ms, and the extension checks its own limit only between reads.
 [[nodiscard]] bool tablebase_extension_may_start(int clock_ms, int overhead_ms, int threads,
                                    double elapsed_ms);
 
@@ -30,10 +28,9 @@ public:
 
     void start();
 
-    // Called when a `position` command is rejected, with the diagnostic line
-    // already written. The default flushes and ends the process with exit
-    // status 1 (Stockfish/Rarog practice). Tests install their own handler;
-    // if it returns, the engine loop ends as if the process had.
+    // Called when a `position` command is rejected, after the diagnostic line.
+    // The default ends the process with exit status 1; tests install their
+    // own.
     using FatalHandler = std::function<void(const std::string& message)>;
     void set_fatal_handler(FatalHandler handler) { fatal_handler_ = std::move(handler); }
 

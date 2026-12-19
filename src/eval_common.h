@@ -1,10 +1,8 @@
 #pragma once
 
-// Shared by every family module: the Texel trace's storage and macros, the
-// game phase, and the middlegame/endgame score pair each family returns.
-// Part of the evaluator's single translation unit: included by src/eval.cpp
-// alone, which the engine library, the Texel tuner and the oracle build all
-// compile as one file. Include it nowhere else.
+// What every evaluation module shares: the tuner's trace, the game phase and
+// the middlegame/endgame score pair.
+// Part of one translation unit: included by src/eval.cpp alone.
 
 #include "eval.h"
 #include "attacks.h"

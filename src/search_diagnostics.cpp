@@ -169,8 +169,7 @@ void print_search_diag(const DiagCounters& d, const Evaluator& evaluator,
         d.hist_cutoff_updates, d.hist_reward_updates,
         d.qs_evasion_nodes);
     emit(buf);
-    // The differential harness's lines: read against the oracle's tree
-    // shape, not in isolation.
+    // The tree's shape: meant to be compared between two builds.
     buf = std::format("order fail_highs {} first {} ({:.2f}%) mean_idx {:.3f} | src tt {} goodcap {} quiet {} badcap {}",
         d.fail_highs, d.fail_high_first,
         pct(d.fail_high_first, d.fail_highs),
@@ -195,11 +194,9 @@ void print_search_diag(const DiagCounters& d, const Evaluator& evaluator,
         d.lmr_research_deeper,
         d.hindsight_up, d.hindsight_down);
     emit(buf);
-    // Machine-readable mirror. The lines above are shaped for a human reading
-    // one search; the harness aggregates over a 107-position suite and must not
-    // have to reverse-engineer prose, percentages or floats to do it. Integers
-    // only, canonical names, one token per counter — derived ratios are the
-    // consumer's job, since summing a percentage across positions is wrong.
+    // The same for machines: integers only, canonical names, one token a
+    // counter. Ratios are the reader's job, since percentages do not sum over
+    // positions.
     {
         buf = std::format("kv fail_highs={} fail_high_first={} fail_high_index_sum={} "
             "cutoff_src_tt={} cutoff_src_goodcap={} cutoff_src_quiet={} "
@@ -281,7 +278,7 @@ void print_search_diag(const DiagCounters& d, const Evaluator& evaluator,
             "tb_store_stale_pv={}",
             d.tie_promotions_at_alpha, d.tie_promotions_below_alpha, d.tb_store_stale_pv);
         emit(buf);
-        // Cluster 2's counters.
+        // Null-move verification and extensions.
         buf = std::format("kv null_verifications={} null_verify_failed={} "
             "null_region_refusals={} probcut_pv_tries={} "
             "sing_ext3={} sing_negative_cut={} sing_shuffle_refused={} "
@@ -335,14 +332,14 @@ void print_search_diag(const DiagCounters& d, const Evaluator& evaluator,
             d.tt_move_d0, d.rfp_cuts_tt_eval, d.rfp_corr_blocked,
             d.rfp_corr_blocked_tt_eval);
         emit(buf);
-        // Cluster 3's quiescence.
+        // Quiescence.
         buf = std::format("kv qs_count_pruned={} qs_recapture_exempt={} "
             "qs_evasion_quiets_pruned={} qs_evasion_see_pruned={} qs_stalemates={} "
             "qs_gain_tested={}",
             d.qs_count_pruned, d.qs_recapture_exempt, d.qs_evasion_quiets_pruned,
             d.qs_evasion_see_pruned, d.qs_stalemates, d.qs_gain_tested);
         emit(buf);
-        // Cluster 4's root and aspiration.
+        // The root and the aspiration window.
         buf = std::format("kv ply_cap_hits={} ply_cap_in_check={} qs_ply_cap_hits={} "
             "qs_ply_cap_in_check={} negext_total={} negext_chain1={} negext_chain2p={} "
             "root_lmr_reduced={} root_lmr_researched={}",
@@ -386,8 +383,8 @@ void print_search_diag(const DiagCounters& d, const Evaluator& evaluator,
             evaluator.pawn_probes, evaluator.pawn_hits,
             d.gives_check_calls, d.see_ge_calls);
         emit(buf);
-        // The rebuilt evaluation's values clamped inside the known-win band,
-        // its queenless evaluations and the passers they and the rest saw.
+        // Evaluations clamped inside the known-win band, those without queens,
+        // and the passed pawns seen.
         buf = std::format("kv eval_clamps={} queenless_evals={} passers_seen={}",
             evaluator.rebuild_clamps, evaluator.queenless_evals, evaluator.passers_seen);
         emit(buf);

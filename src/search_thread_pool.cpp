@@ -43,10 +43,7 @@ int SearchThreadPool::ensure_threads(int count) {
     return resize_threads(count);
 }
 
-// The one definition of the Threads cap (declared in constants.h): flat 1024,
-// as Stockfish does it; constants.h says why the machine is not consulted. It
-// is defined once because the option advertisement and the pool's real limit
-// once computed it independently and could drift apart.
+// The `Threads` limit, read by the option and by the pool (constants.h).
 int max_search_threads() {
     return maxSearchThreads;
 }
@@ -140,11 +137,9 @@ SearchConfig SearchThreadPool::config_for_thread(const SearchLimits& limits,
     config.root_filter_count = 1;
     config.root_filter_index = -1;
 
-    // Helpers do not inherit the depth limit: under `go depth N` they would
-    // stop at N and idle instead of widening the shared table for the main
-    // thread, which keeps the depth contract because its result is the one
-    // reported (search() below). Clock-limited games carry no depth limit,
-    // and one thread never reaches this function.
+    // Helpers do not inherit the depth limit: they would stop at it and idle
+    // instead of widening the shared table for the main thread, whose result
+    // is the one reported.
     if (thread_id > 0)
         config.limits.depth = infiniteDepth;
 
@@ -239,10 +234,8 @@ SearchResult SearchThreadPool::search(Board board, const SearchLimits& limits, i
         requested_helpers_ = 0;
     }
 
-    // The pool aggregate, printed after the join because that is the first
-    // moment the helpers' counters are complete. Thread 0 owns info_cb_, so it
-    // does the printing. Gated here as well as inside, so normal play does not
-    // build the depth vector on every multi-thread search.
+    // The pool's diagnostic total, printed by thread 0 after the join, when
+    // the helpers' counters are complete.
     if (limits.diag) {
         std::vector<int> completed_depths;
         completed_depths.reserve(static_cast<size_t>(thread_count));
@@ -256,9 +249,8 @@ SearchResult SearchThreadPool::search(Board board, const SearchLimits& limits, i
 
     SearchResult merged = merge_results(results, thread_count, root_table, elapsed_ms);
     // With several lines, or under a depth limit, the main thread's first line
-    // is the answer, as in Stockfish: helpers search one line, and past the
-    // limit, and do not vote. A helper's deeper result answered `go depth N`
-    // with a depth N+1 line and its move.
+    // is the answer: helpers search one line and past the limit, so they do
+    // not vote.
     const bool depth_limited = limits.depth < MAX_SEARCH_DEPTH;
     if ((limits.multipv > 1 || depth_limited) && results[0].bestmove != MOVE_NONE) {
         const SearchResult& main_result = results[0];
@@ -270,11 +262,9 @@ SearchResult SearchThreadPool::search(Board board, const SearchLimits& limits, i
         merged.pv         = main_result.pv;
     }
 
-    // The merged result may come from a helper, or from the shared root table,
-    // which keeps no line. Take the line of the thread that reached it, so the
-    // last `info` before `bestmove` names the move played (Stockfish prints its
-    // best thread's PV the same way). Its score is the reported one, which at
-    // a tablebase root differs from the table's raw value.
+    // The result may come from a helper, or from the shared root table, which
+    // keeps no line. Take the line of the thread that reached it, so that the
+    // last `info` before `bestmove` names the move played.
     int line_score = merged.score;
     for (int i = 0; i < thread_count; ++i) {
         const SearchResult& result = results[static_cast<size_t>(i)];

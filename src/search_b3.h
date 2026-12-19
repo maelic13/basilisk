@@ -1,7 +1,7 @@
 #pragma once
 
-// Cluster 2's arithmetic, kept free of the kernel so tests read it directly:
-// the per-line extension budget and the previous-PV predicate.
+// Extension and proof-search arithmetic, kept free of the kernel so that tests
+// read it directly.
 
 #include "kernel_literals.h"
 #include "move.h"
@@ -37,9 +37,8 @@ namespace b3 {
     return parent_follows && ply - 1 < prev_pv_len && parent_move == prev_pv[ply - 1];
 }
 
-// The singular search's bound: the TT score less a margin of `per_ply`
-// (more `tt_pv_per_ply` at a non-PV node near a PV) per ply of depth, in
-// 1/63 of an evaluation unit, with the donor's integer division.
+// The singular search's bound: the TT score less a margin of `per_ply` (more
+// at a non-PV node near a PV) a ply of depth, in 1/63 of an evaluation unit.
 [[nodiscard]] inline int singular_beta(int tt_score, int depth, bool tt_pv_off_pv, int per_ply,
                                        int tt_pv_per_ply) {
     return tt_score - (per_ply + tt_pv_per_ply * int(tt_pv_off_pv)) * depth / KLIT(sing_beta_den);
@@ -53,19 +52,16 @@ namespace b3 {
     return 1 + int(value < s_beta - double_margin) + int(value < s_beta - triple_margin);
 }
 
-// Multi-cut, the donor's rule: the exclusion search's value clears the node's
-// beta, so the node is pruned; never on a decisive value.
+// Multi-cut: the exclusion search's value clears the node's beta. Never on a
+// decisive value.
 [[nodiscard]] inline bool multicut_admits(int value, int beta, bool value_decisive) {
     return !value_decisive && value >= beta;
 }
 
-// The multi-cut's correction bonus: the gap by which the exclusion search
-// cleared the static eval, in fine units (to_fine_units), times the
-// singular depth and `mult`, in 1/1024, clamped to the correction's +-256.
-// The products are 64-bit: the conversion widens them 3.55 times, and in
-// `int` they pass 2^31 from a singular depth of 54 and train the correction
-// by the full clamp the wrong way. The operations and their order are the
-// 32-bit form's, so the two agree wherever that one is defined.
+// The multi-cut's correction bonus: how far the exclusion search cleared the
+// static eval, times the singular depth and `mult`, clamped to +-256. The
+// products are 64-bit: in `int` they overflow from a singular depth of 54 and
+// train the wrong way.
 [[nodiscard]] inline int multicut_correction_bonus(int value, int static_eval, int s_depth,
                                                    int mult) {
     const int64_t product = to_fine_units(int64_t(value - static_eval)) * s_depth * mult / 1024;
@@ -78,10 +74,8 @@ namespace b3 {
     return tt_score >= beta || cut_node;
 }
 
-// A quiet (not capture-stage) move shuffling a piece back and forth late in a
-// reversible stretch: it moves from where this side's last move landed, which
-// came from where the move before it landed. The donor's non-regression
-// guard, ported as written and never tuned.
+// Shuffling: a quiet move late in a reversible stretch whose piece has gone
+// back and forth on this side's last moves. Such a line is not extended.
 [[nodiscard]] inline bool is_shuffling(bool capture_stage, int rule50, int plies_from_null,
                                        int ply, Move m, Move prev2, Move prev4) {
     if (capture_stage || rule50 < KLIT(shuffle_rule50))
@@ -97,17 +91,15 @@ namespace b3 {
     return root_depth >= min_depth && (root_score >= min_score || root_score <= -min_score);
 }
 
-// IIR, the donor's form: a PV or cut node off the previous iteration's PV,
-// not in check and at least `min_depth` deep, loses a ply when it has no
-// table move.
+// Internal iterative reduction applies: a PV or cut node off the previous
+// iteration's PV, not in check, at least `min_depth` deep, with no table move.
 [[nodiscard]] inline bool iir_applies(bool is_pv, bool cut_node, bool in_check, bool follow_pv,
                                       int depth, int min_depth, bool has_tt_move) {
     return !in_check && !follow_pv && (is_pv || cut_node) && depth >= min_depth && !has_tt_move;
 }
 
-// The main search takes a table cutoff only while the rule-50 count is below
-// 96: nearer the limit a stored score may no longer hold, since the entry's
-// key does not carry the count.
+// No table cutoff from a rule-50 count of 96: the key does not carry the
+// count, so a stored score may no longer hold.
 [[nodiscard]] inline bool tt_cutoff_rule50_allows(int rule50) {
     return rule50 < KLIT(tt_rule50);
 }

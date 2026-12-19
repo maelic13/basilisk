@@ -19,11 +19,10 @@ namespace Zobrist {
     // The keys of one piece type of one colour.
     inline Key piece_key(Color c, PieceType pt, int s) { return PieceKeys[make_piece(c, pt)][s]; }
 
-    // Cuckoo tables (the upcoming-repetition test, Marcel van Kervinck's
-    // method in Stockfish's form): for every move of a non-pawn piece between
-    // two squares on an empty board, the key piece(from) ^ piece(to) ^ side
-    // and the move from the lower square, each in one of its two slots.
-    // init() builds them and asserts all CUCKOO_MOVES placed.
+    // Cuckoo tables for the upcoming-repetition test (Marcel van Kervinck's
+    // method): for every reversible move of a piece on an empty board, the key
+    // change it makes and the move, each in one of two slots. init() builds
+    // them and asserts all CUCKOO_MOVES placed.
     inline constexpr int CUCKOO_SIZE  = 8192;
     inline constexpr int CUCKOO_MOVES = 3668;
     extern Key  Cuckoo[CUCKOO_SIZE];

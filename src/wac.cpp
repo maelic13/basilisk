@@ -12,9 +12,8 @@
 #include "tt.h"
 #include "output_sink.h"
 
-// ---------------------------------------------------------------------------
-// EPD parsing (mirrors Rarog's src/wac.rs parse_epd_line)
-// ---------------------------------------------------------------------------
+// --- EPD parsing
+// --------------------------------------------------------------
 
 static bool parse_epd_line(const std::string& raw, WacPosition& out) {
     // Trim.
@@ -26,8 +25,8 @@ static bool parse_epd_line(const std::string& raw, WacPosition& out) {
     const size_t bm = line.find(" bm ");
     if (bm == std::string::npos) return false;
 
-    // The board description is exactly 4 fields; some entries carry extra EPD
-    // opcodes (e.g. WAC.274's "am Rd6;") between them and `bm` — drop those.
+    // The board description is 4 fields; some entries carry other EPD opcodes
+    // between them and `bm`, which are dropped.
     std::istringstream fields(line.substr(0, bm));
     std::string f1, f2, f3, f4;
     if (!(fields >> f1 >> f2 >> f3 >> f4)) return false;
@@ -66,9 +65,8 @@ std::vector<WacPosition> wac_positions() {
     return positions;
 }
 
-// ---------------------------------------------------------------------------
-// SAN matching (mirrors Rarog's san_matches)
-// ---------------------------------------------------------------------------
+// --- SAN matching
+// -------------------------------------------------------------
 
 bool wac_san_matches(const Board& board, Move mv, const std::string& raw_san) {
     std::string san = raw_san;

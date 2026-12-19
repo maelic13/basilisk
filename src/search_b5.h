@@ -1,6 +1,6 @@
 #pragma once
 
-// Cluster 4's arithmetic: the root's record and its window, as pure functions
+// The root record's and the aspiration window's arithmetic, as pure functions
 // the driver, the kernel and the tests share.
 
 #include "constants.h"
@@ -11,10 +11,8 @@
 
 namespace b5 {
 
-// One root move's weights in the running average and the running mean square,
-// in 32nds: the more of the move's effort this search was, the more it counts.
-// `nodes` is what this search of the move cost, `earlier` what its searches
-// cost before it.
+// One root search's weights in the running average and mean square, in 32nds:
+// the more of the move's nodes this search took, the more it counts.
 struct EmaWeights {
     int average;
     int mean_sq;
@@ -44,10 +42,9 @@ struct EmaWeights {
 // every window is open already.
 inline constexpr int kMaxWindowDelta = 2 * INF_SCORE;
 
-// A root line's window width, in thousandths of a unit. A whole-unit width cannot
-// carry it: 47/128 of a width under three units truncates to nothing, the width
-// then never grows, and a loop with no other way out cycles for ever between
-// bounds the table keeps answering the same way.
+// A root window's width, in thousandths of a unit. In whole units a width
+// under three would never grow, and the loop would cycle for ever between two
+// bounds.
 inline constexpr int64_t kMaxWindowWidth = int64_t(1000) * kMaxWindowDelta;
 
 // The first width: the base, the thread's offset, and the mean square of the
@@ -88,11 +85,9 @@ struct RootWindow {
     return {std::max(window.beta - delta, window.alpha), std::min(score + delta, INF_SCORE)};
 }
 
-// LMR's share of the node's window against the root's. A null window is one unit
-// of this engine's scale, and the donor's 577 is read in fine units, 0.282 of
-// ours: at a root window as narrow as the donor's the fitted reductions stay
-// where they were only with the null window in fine units. The node's type
-// says which it is, since a PV node's window can narrow to one unit too.
+// LMR's share of the node's window against the root's. A null window counts
+// 0.282 of a unit, so that it stays small beside a narrow root window; the
+// node's type tells them apart, since a PV window can narrow to one unit too.
 [[nodiscard]] inline int lmr_window_term(bool pv, int delta, int root_delta) {
     return (pv ? delta * KLIT(lmr_window_pv) : KLIT(lmr_window_null)) / root_delta;
 }
@@ -103,9 +98,8 @@ struct RootWindow {
     return new_depth + (path < 1 ? 2 : 0);
 }
 
-// A later iteration can lose a mate an earlier one proved: its window and its
-// reductions are not the ones that found it, and a proof does not stop being one.
-// `last` is the best line's score over the search so far.
+// A later iteration lost a mate that an earlier one proved. `last` is the best
+// line's score over the search so far.
 [[nodiscard]] inline bool forgotten_mate(int last, int score) {
     const auto magnitude = [](int value) { return value < 0 ? -value : value; };
     return last != kRootScoreNone && magnitude(last) >= MATE_SCORE - MAX_PLY && magnitude(score) < magnitude(last);

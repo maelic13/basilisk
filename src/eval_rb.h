@@ -1,20 +1,17 @@
 #pragma once
 
-// The rebuilt evaluation: the classical form's families in its own order,
-// then Basilisk's endgame layer, the conversion to centipawns, the tempo and
-// the bounds (analysis/c31_rebuild_2026-11-25.md §6 and its Amendment 1).
-// Part of the evaluator's single translation unit: included by src/eval.cpp
-// alone. Include it nowhere else.
+// The evaluation: the families in order, then the endgame layer, the
+// conversion to centipawns, the tempo and the bounds.
+// Part of one translation unit: included by src/eval.cpp alone.
 
 #include "eval_rb_material.h"
 #include "eval_rb_threats.h"
 
 namespace rb {
 
-// The one conversion from the form's units to centipawns: cp = v * S / 1024,
-// truncated toward zero. A gauge, fixed once (§7); not a fitted value.
-// A Tune build can move it (EvalScale), and then the search's margins are
-// what it is measured against.
+// The one conversion to centipawns: v * S / 1024, truncated toward zero. A
+// Tune build can move it (EvalScale), and then the search's margins are what
+// it is measured against.
 static_assert(kEvalStructureDefaults.conversion_s == EVAL_REBUILD_CONVERSION_S);
 
 inline int to_centipawns(int v) { return v * EVS(conversion_s) / 1024; }
@@ -96,8 +93,7 @@ inline void record_pair(int (&out)[2], Score s) {
     out[1] = s.eg;
 }
 
-// The taper with an endgame scale factor of 64ths, in the reference's
-// integer arithmetic.
+// The taper with an endgame scale factor of 64ths.
 inline int taper(Score s, int ph, int sf) {
     return (s.mg * ph + s.eg * (PHASE_MIDGAME - ph) * sf / 64) / PHASE_MIDGAME;
 }
@@ -112,10 +108,9 @@ struct Counters {
     int64_t& passers;     // passers of either side, past the first exit
 };
 
-// One evaluation's working state. Rec builds also fill an EvalRebuildRecord
-// with every intermediate the parity test compares; the served value is the
-// same in both. Exits = false takes neither lazy exit: the full function,
-// which the lazy audit compares with what an exit served.
+// One evaluation's working state. Rec builds also record every intermediate
+// value for the tests; the value served is the same. Exits = false takes
+// neither lazy exit.
 template<bool Rec, bool Exits = true>
 class Evaluation {
 public:
@@ -262,13 +257,10 @@ int Evaluation<Rec, Exits>::value(bool& verdict) {
     const Winnable w = winnable(b, pe, me, score);
     const int general_sf = general_scale_factor(b, pe, me, w.strong);
 
-    // ---- The endgame layer and the scale factor (§6.8) -----------------------------
-    // The layer sees the converted taper at a factor of 64 with the mate
-    // drive's addition, tapered by the piece-count phase. Where it overrides
-    // or scales, its result stands; where it is silent, the general factor
-    // scales the endgame half. On material where the entry proves the layer
-    // silent and the drive 0 (ImbalanceEntry::layer_silent), neither runs; a
-    // Rec or traced build runs both, for their records.
+    // ---- The endgame layer and the scale factor ----
+    // Where the layer overrides or scales, its result stands; where it is
+    // silent, the general factor scales the endgame half. Neither runs on
+    // material whose entry proves the layer silent.
     int t = 0, drive = 0, kind = LAYER_SILENT, layered = 0;
     if (Full || !me.layer_silent) {
         t = to_centipawns(taper(w.adjusted, ph, 64));

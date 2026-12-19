@@ -1,12 +1,9 @@
 #pragma once
 
-// The node type each recursive call of the kernel passes, logged for the test
-// that pins it. Only the test library defines BASILISK_CHILD_LOG; in every
-// other build the hooks are empty and the kernel is unchanged.
-//
-// Before each call the caller names its site and its own type; the callee,
-// on entry, records the type it received under that site. A negamax entry no
-// site named is counted apart, so a new call site cannot go unpinned.
+// Logs the node type of each recursive call for the test that pins them. Only
+// the test library defines BASILISK_CHILD_LOG; elsewhere the hooks are empty.
+// The caller names its site and type, the callee records what it received, and
+// a call from no named site is counted apart.
 
 #ifdef BASILISK_CHILD_LOG
 

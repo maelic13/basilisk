@@ -18,17 +18,12 @@
 
 using InfoCallback = std::function<void(const std::string&)>;
 
-// The diagnostic counters, one X line each. The table generates the fields,
-// reset() and the pool aggregate add(), so a counter cannot be added without
-// being aggregated. Counted in diagnostic and tune builds and printed only
-// when SearchLimits.diag is set; production compiles the increments away. Names
-// and units are the cross-engine contract of tools/diag/run_suite.py and the
-// oracle's matching build: a renamed counter breaks the differential harness.
-// New counters go at the end of the table, each with the denominator it is
-// read against, and are printed on new `kv` lines, never spliced into old ones.
-// The oracle still prints the fourteen contract counters only the deleted
-// original kernel and the check extension wrote; run_suite.py reads them when
-// present.
+// The diagnostic counters, one X line each, from which the fields, reset() and
+// add() are generated. Counted in diagnostic and tune builds, printed when
+// SearchLimits.diag is set, compiled out of production.
+// tools/diag/run_suite.py reads them by name and unit: never rename one. New
+// counters go at the end, with their denominator, and are printed on new `kv`
+// lines.
 #define BASILISK_DIAG_COUNTERS(X)                                            \
     /* Node population. Shares are of interior (negamax) nodes. */           \
     X(interior_nodes) X(in_check_nodes) X(tt_pv_nodes)                      \
@@ -46,20 +41,15 @@ using InfoCallback = std::function<void(const std::string&)>;
        against stores that claimed a different slot: how much of a pool's   \
        traffic rewrites entries it already owns rather than competing. */    \
     X(tt_stores) X(tt_stores_same_key)                                       \
-    /* Ordering quality at the cutoff. A fail-high on the first move costs  \
-       one move's search, on the n-th it costs n, so the mean cutoff index  \
-       multiplies the tree's width; the source says which picker stage to   \
-       look at. Denominator: fail_highs. */                                  \
+    /* Ordering quality at the cutoff. A fail high on the n-th move costs \
+       n searches, so the mean cutoff index multiplies the tree's width. \
+       Denominator: fail_highs. */                                  \
     X(fail_highs) X(fail_high_first) X(fail_high_index_sum)                  \
     X(cutoff_src_tt) X(cutoff_src_good_tactical)                             \
     X(cutoff_src_quiet) X(cutoff_src_bad_tactical)                           \
-    /* LMR width. lmr_applied alone cannot separate "rarely eligible" from  \
-       "eligible but almost never reduced", which have opposite repairs. The \
-       one blocked reason is the depth, so                                  \
-       eligible = applied + clamped_zero + blocked_depth.                    \
-       reduction_plies / applied is the mean reduction taken; clamped_high  \
-       counts a formula output above the new_depth - 1 ceiling, where the   \
-       policy could not have mattered. */                                    \
+    /* LMR width: eligible = applied + clamped_zero + blocked_depth. \
+       reduction_plies / applied is the mean reduction; clamped_high \
+       counts outputs above the new_depth - 1 ceiling. */                                    \
     X(lmr_eligible) X(lmr_reduction_plies) X(lmr_clamped_zero)               \
     X(lmr_clamped_high)                                                      \
     /* Singular extensions: fired, the double (+2) path, and the            \
@@ -116,10 +106,9 @@ using InfoCallback = std::function<void(const std::string&)>;
        null_cuts. */                                                      \
     X(null_tries_d1_3) X(null_tries_d4_7) X(null_tries_d8p)                \
     X(null_cuts_d1_3) X(null_cuts_d4_7) X(null_cuts_d8p)                   \
-    /* Cluster 2.                                                          \
-       Null-move verification: searches run, those that failed to reach   \
-       beta (denominator null_verifications), and nodes the region kept   \
-       from trying a null move (denominator interior_nodes). */           \
+    /* Null-move verification: searches run, those that failed to reach \
+       beta (denominator null_verifications), and nodes the region kept \
+       from a null move (denominator interior_nodes). */           \
     X(null_verifications) X(null_verify_failed) X(null_region_refusals)    \
     /* ProbCut: tries at PV nodes (denominator probcut_tries). */          \
     X(probcut_pv_tries)                                                    \
@@ -151,13 +140,10 @@ using InfoCallback = std::function<void(const std::string&)>;
     /* Moves the quiet branch of move-loop pruning removed at PV nodes off \
        the previous PV (denominator moveloop_tested). */                  \
     X(pv_quiet_pruned)                                                     \
-    /* Diagnostic builds: reads of the colourless capture (cap),          \
-       continuation (cont) and pawn histories and the continuation        \
-       correction (corr), by the colour that trained the entry read. Per  \
-       table: reads of a trained entry, those trained by the other colour \
-       alone, those trained by both, and the sum of the other colour's    \
-       share of the entry's updates in parts per million (denominator     \
-       its reads). */                                                     \
+    /* Diagnostic builds: reads of the colourless histories by the colour \
+       that trained the entry. Per table: reads of a trained entry, those \
+       trained by the other colour alone, by both, and the other colour's \
+       share in parts per million (denominator its reads). */                                                     \
     X(xc_cap_reads) X(xc_cap_other_only) X(xc_cap_mixed) X(xc_cap_other_ppm) \
     X(xc_cont_reads) X(xc_cont_other_only) X(xc_cont_mixed)               \
     X(xc_cont_other_ppm)                                                   \
@@ -171,13 +157,11 @@ using InfoCallback = std::function<void(const std::string&)>;
        distances it moved them. */                                        \
     X(qs_pv_nodes) X(qs_tt_cutoffs) X(qs_standpat_cuts) X(qs_standpat_excess) \
     X(qs_standpat_refined) X(qs_standpat_refine_mass)                      \
-    /* Its move loop outside check: captures generated at nodes that      \
-       reached it, those each rule pruned and those searched (the three   \
-       sum to qs_moves at a node that fails low); fail highs, those on    \
-       the first searched move, the sum of the searched index at the      \
-       cutoff and of the margins over beta (decisive values excluded);    \
-       nodes that ended without a cutoff, and those of them that searched \
-       a move. */                                                         \
+    /* Quiescence's move loop outside check: captures generated, those \
+       each rule pruned and those searched; fail highs, those on the \
+       first move, the sums of the cutoff index and of the margin over \
+       beta; nodes without a cutoff, and those of them that searched a \
+       move. */                                                         \
     X(qs_moves) X(qs_futility_pruned) X(qs_see_pruned)                     \
     X(qs_searched)                                                         \
     X(qs_fail_highs) X(qs_fail_high_first) X(qs_fail_high_index_sum)       \
@@ -191,10 +175,9 @@ using InfoCallback = std::function<void(const std::string&)>;
     X(qs_evasion_fail_highs) X(qs_evasion_fail_high_first)                 \
     X(qs_evasion_fail_high_index_sum)                                      \
     X(qs_evasion_tt_move) X(qs_evasion_tt_cuts)                            \
-    /* Interior nodes whose pruning estimate a table bound replaced, the  \
-       sum of the distances, and the share of both from entries at depth  \
-       0 or below, which quiescence wrote (denominator interior_nodes);   \
-       interior nodes whose table move came from such an entry. */        \
+    /* Interior nodes whose estimate a table bound replaced, the sum of \
+       the distances, and the share of both from quiescence's entries \
+       (denominator interior_nodes). */        \
     X(eval_refined) X(eval_refined_d0)                                     \
     X(eval_refine_mass) X(eval_refine_mass_d0)                             \
     X(tt_move_d0)                                                          \
@@ -202,40 +185,21 @@ using InfoCallback = std::function<void(const std::string&)>;
        bound (denominator rfp_cuts), and nodes the margin's correction    \
        term alone kept from cutting, with those of them on a table bound. */ \
     X(rfp_cuts_tt_eval) X(rfp_corr_blocked) X(rfp_corr_blocked_tt_eval)   \
-    /* Cluster 3.                                                           \
-       Captures the count rule pruned (denominator qs_moves); recaptures    \
-       the exemption alone kept from the gain rules (denominator            \
-       qs_gain_tested plus itself);                                         \
-       quiet evasions the rule left unsearched at nodes that ended without \
-       a cutoff, and evasion captures it skipped on SEE (denominator        \
-       qs_evasion_moves plus themselves); stalemates quiescence found       \
-       (denominator qs_nodes); and captures that entered the gain rules'    \
-       block: no check, promotion or exempt recapture, at a node where the  \
-       rules run (denominator the captures the loop delivered: qs_searched  \
-       plus the rules' prunes). */                                          \
+    /* Quiescence's rules: captures the count rule pruned, recaptures \
+       exempt from the gain rules, quiet evasions left unsearched, \
+       evasion captures skipped on SEE, stalemates found, and captures \
+       the gain rules tested. Each is read against the moves its rule \
+       could have met. */                                          \
     X(qs_count_pruned) X(qs_recapture_exempt)                              \
     X(qs_evasion_quiets_pruned) X(qs_evasion_see_pruned)                   \
     X(qs_stalemates) X(qs_gain_tested)                                     \
-    /* Cluster 4.                                                           \
-       Returns at the ply cap and those in check, in the search (denominator \
-       interior_nodes) and in quiescence (denominator qs_nodes);            \
-       searches a negative reduction took past the move's full depth, the   \
-       PV ply aside (denominator the reduced searches, lmr_applied plus     \
-       lmr_clamped_zero), and those on a line already holding one and two   \
-       or more (denominator negext_total);                                  \
-       root moves reduced and those searched again (denominator             \
-       root_lmr_reduced for the second); the table's root move probed before \
-       a window and how often it is not the last completed iteration's best, \
-       at an iteration's first window, after a fail low and after a fail    \
-       high (denominator the matching probe);                               \
-       nodes in the windows of an iteration at depth > 3 (denominator all   \
-       nodes), in those that failed, in give-up windows and in the windows  \
-       that follow a fail high (denominator asp_nodes_windowed, which holds \
-       every one of them but the give-up windows);                          \
-       fail-high stops that ended a search (denominator asp_fail_high);     \
-       completed iterations with a window whose best move's share of the   \
-       nodes reached 80% and fell to 25% or under (denominator              \
-       asp_windows). */                                                     \
+    /* The root and the window: returns at the ply cap (denominators \
+       interior_nodes and qs_nodes); searches past full depth by a \
+       negative reduction (lmr_applied plus lmr_clamped_zero); root moves \
+       reduced and searched again; the table's root move against the last \
+       iteration's best; nodes by window kind (asp_nodes_windowed); fail- \
+       high stops (asp_fail_high); iterations whose best move took 80% of \
+       the nodes or at most 25% (asp_windows). */                                                     \
     X(ply_cap_hits) X(ply_cap_in_check)                                    \
     X(qs_ply_cap_hits) X(qs_ply_cap_in_check)                              \
     X(negext_total) X(negext_chain1) X(negext_chain2p)                     \
@@ -246,11 +210,9 @@ using InfoCallback = std::function<void(const std::string&)>;
     X(asp_nodes_windowed) X(asp_nodes_failed) X(asp_nodes_giveup)          \
     X(asp_fail_high_research_nodes) X(fhstop_fired)                        \
     X(root_effort_hi) X(root_effort_lo)                                     \
-    /* Quiescence outside check and its table move (the speed pass, B.8.5): \
-       nodes whose table move is among the captures (denominator qs_nodes  \
-       that reached the loop), those where it was searched first and cut,   \
-       and the captures generated and scored at those nodes, which staged   \
-       delivery of the table move would not generate. */                    \
+    /* Quiescence's table move: nodes where it is a capture, those where \
+       it was searched first and cut, and the captures generated at those \
+       nodes for nothing. */                    \
     X(qs_tt_capture_nodes) X(qs_tt_capture_cuts) X(qs_tt_cut_generated)    \
     /* The table prefetch from the key make reports: moves whose first key  \
        was the child's, and those an en-passant square then corrected.      \
@@ -309,12 +271,12 @@ enum class TraceEvent : uint8_t {
     QsTtCutoff, QsStandPatCutoff,
     QsFutilityPrune, QsSeePrune, QsBetaCutoff,
     SkipQuiets,
-    // Cluster 2's events.
+    // Null-move verification and extensions.
     NullVerify, NullRegionRefused, ExtBudgetTruncate,
     CuckooDraw, TtPenalty,
-    // Cluster 3's events.
+    // Quiescence.
     QsCountPrune, QsEvasionPrune, QsStalemate,
-    // Cluster 4's event: a root move searched again with the full window.
+    // A root move searched again with the full window.
     RootPvResearch
 };
 // The pruning family a record belongs to, so the move-loop family's members
@@ -345,8 +307,8 @@ struct TraceRecord {
     TraceFamily family = TraceFamily::None;
 };
 
-// One decision as the kernel reports it, named field by field (designated
-// initialisers), so two of its many integers cannot be swapped unnoticed.
+// One decision as the kernel reports it, filled by field name so that two of
+// its integers cannot be swapped.
 struct TraceDecision {
     TraceEvent event{};
     int ply = 0;

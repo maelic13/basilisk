@@ -1,10 +1,8 @@
 #pragma once
 
-// The rebuilt evaluation's attack maps and piece families: the pins the
-// families read, the mobility area, the king rings, the four piece
-// functions that fill the attack maps while they score, and mobility.
-// Part of the evaluator's single translation unit: included by src/eval.cpp
-// alone. Include it nowhere else.
+// Attack maps and pieces: pins, the mobility area, the king rings, and the
+// four piece functions, which fill the attack maps while they score.
+// Part of one translation unit: included by src/eval.cpp alone.
 
 #include "eval_rb_pawns.h"
 
@@ -12,9 +10,8 @@ namespace rb {
 
 inline constexpr int ALL_PIECES = 0;  // attacked_by[c][ALL_PIECES]: every attack of c
 
-// What the families after the start read, filled in the reference's order:
-// init_maps() for both colours, then the piece functions, which add each
-// piece's attacks as they go.
+// What the later families read: init_maps() fills it for both colours, then
+// each piece function adds its attacks.
 struct Maps {
     Bitboard blockers_for_king[NCOLORS];   // pieces of either colour shielding c's king from a slider
     Bitboard mobility_area[NCOLORS];

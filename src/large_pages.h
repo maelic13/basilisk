@@ -1,23 +1,15 @@
 #pragma once
 
-// Large pages for the engine's big allocations: the transposition table, each
-// search thread's state and its heap history tables. A large page maps 2 MiB
-// (or 1 GiB) with one TLB entry where a small page maps 4 KiB, so the table's
-// random probes and the histories' scattered reads miss the TLB far less.
-//
-// Each platform asks the way Stockfish 19 does (src/memory.cpp at sf_19):
-// - Windows x64 and ARM64: VirtualAlloc(MEM_LARGE_PAGES) under the account's
-//   "Lock pages in memory" right (SeLockMemoryPrivilege), enabled for the call
-//   and restored after it;
-// - Linux: explicit 1 GiB pages (MAP_HUGETLB) for an allocation that size or
-//   larger, where an administrator reserved them; then transparent huge pages,
-//   madvise(MADV_HUGEPAGE) on a 2 MiB-aligned mapping;
-// - macOS (Apple silicon) and every other platform: none exist to ask for
-//   (Apple silicon has only 4 and 16 KiB pages and no userspace superpage), so
-//   plain pages, reported as not available.
-// Every request falls back silently to ordinary pages. Memory comes zeroed
-// from the operating system, page aligned (2 MiB aligned where large pages
-// were tried), and is released with release().
+// Large pages for the big allocations: the transposition table, each thread's
+// state and its history tables. One address-translation entry covers 2 MiB (or
+// 1 GiB) instead of 4 KiB, so random probes miss far less.
+// - Windows: VirtualAlloc(MEM_LARGE_PAGES) under the "Lock pages in memory"
+//   right, enabled for the call.
+// - Linux: reserved 1 GiB pages for allocations that large, then transparent
+//   huge pages on a 2 MiB-aligned mapping.
+// - macOS and others: none to ask for.
+// Every request falls back silently to ordinary pages. Memory comes zeroed and
+// is released with release().
 
 #include <cstddef>
 #include <memory>
@@ -37,10 +29,9 @@ void set_enabled(bool on) noexcept;
 [[nodiscard]] void* allocate(std::size_t bytes) noexcept;
 void release(void* p) noexcept;
 
-// What the live allocations got. On: every one asked for and got large
-// pages. Partial: some did. Off: the option is off. NotAvailable: the option
-// is on and none could be given (the platform, the account's right, or the
-// system's free large pages).
+// What the live allocations got: On, all that asked got large pages; Partial,
+// some did; Off, the option is off; NotAvailable, the option is on and none
+// could be given.
 enum class Status { On, Partial, Off, NotAvailable };
 [[nodiscard]] Status status() noexcept;
 [[nodiscard]] const char* status_name(Status status) noexcept;
