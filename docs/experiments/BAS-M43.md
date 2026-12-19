@@ -65,6 +65,26 @@ alone.
   level. It is void and is not read. No game at `10+0.1` had been played.
 - The predictions and rules for the dropped runs are void and never scored.
 
+#### AMENDMENT 2 — 2026-12-19, maintainer: 40 moves in one second, for time losses
+
+Made while the run at `10+0.1` was playing, at about 500 of its 2,000 games, with
+its score unseen. Nothing about that run changes.
+
+- **Added:** A against B, **1,000 games at 40 moves in 1 s** with no increment,
+  1T, Hash 64, margin 20 ms, seed `40143`, `tools/results/d1-40x1`, after the run at
+  `10+0.1`. A few minutes. It replaces the dropped run at 40 moves in 10 s, whose
+  question it asks under more pressure and in less time.
+- **Why:** the second clock had played no `movestogo` game, and nothing later was
+  scheduled to. The head's clock lost none of 400 games at this control
+  (BAS-R11).
+- **Rule:** no time loss by arm A. One stops the bake until it is explained. The
+  score decides nothing.
+- **Prediction:** no time loss by arm A (0.95).
+- **A pause.** The maintainer stopped the run at `10+0.1` at 578 games, with no
+  fault, so that one command plays both. It resumes from its own directory, at
+  its seed and configuration, by the runner's own resume. The launcher took the
+  stopped run's result file for a finished one; that was corrected first.
+
 #### PRE-REGISTERED PREDICTION — frozen 2026-12-19, before any game
 
 Exposure: BAS-S74, BAS-S75 and their census.

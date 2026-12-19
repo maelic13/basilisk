@@ -2015,4 +2015,7 @@ stays, and items 2 and 4 are dropped. BAS-M43's amendment 1 gives each reason
 and what had been seen. The census item 2 asked for is read on the gate's games
 (BAS-S75).
 
-**Next:** that run, `tools/run_d1_fit.py --run beside`.
+**Amendment 2 of BAS-M43** adds 1,000 games at 40 moves in 1 s, read for time
+losses alone.
+
+**Next:** those two runs, `tools/run_d1_fit.py --run beside`.
