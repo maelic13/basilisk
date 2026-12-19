@@ -1,8 +1,8 @@
 # D.1: the clock, audited and specified (2026-12-14)
 
-State: GAME_GATE since 2026-12-19: the tune stopped quiet (BAS-S74) and the gate
+State: CLOSED 2026-12-19: the tune stopped quiet (BAS-S74) and the gate
 adopted its theta (BAS-S75); the reads beside it hold nothing (BAS-M43). The clock is the default and the head's is removed
-(§13.20); §9's wall-clock read is left. Step 1 of the fit is settled by amendment 3
+(§13.20); §9's wall-clock read passes (BAS-R14). Step 1 of the fit is settled by amendment 3
 (§13.16), after its first read stopped by its own check (§13.15); §13.4 is built;
 the unfitted form is cleared (BAS-S73). §1 to §5 are the audit and the
 zero-game reads, §6 the direction, §7 to §11 the contract as it was handed
@@ -2083,4 +2083,5 @@ Rarog's against the port's own seeds.
 - Neither port lost a game on time at `40/1`: Basilisk in 1,000 games, Rarog in
   2,000 (RAR-R46, before its fit).
 
-**Left:** §9's wall-clock read on this head.
+**§9's wall-clock read** passes on this head the same day (BAS-R14). D.1 is
+closed.

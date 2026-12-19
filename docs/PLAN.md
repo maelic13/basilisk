@@ -58,6 +58,19 @@ stages (maintainer decision 2026-09-28: Rarog's targets):
        C.3.6's refit it is −28.4 (BAS-M31), and +33.2 when both engines
        search the same nodes a move. With the evaluation frozen (C.9) it is
        −15.6 head to head (BAS-M36) and 2.5 in the field (BAS-M37).
+   - **First place is read against two engines** (maintainer, 2026-12-19):
+     Rarog's strongest build of the day and Stockfish 16 HCE, head to head.
+     BAS-M44 reads the other nine of the field beaten, each with its
+     interval above zero: Sirius, Stockfish 11, Berserk 4.7.0, Weiss,
+     Houdini 6.03, Ethereal 14.40, Komodo 14.1, Lynx and Clockwork. One
+     returns only with a newer hand-crafted version shown to stand near
+     the first three.
+     - Where it stands: Rarog leads 1.12.0 by 20.0 ± 9.6 in 2,000 games
+       (RAR-M99), and 1.12.0 reads 11.3 [+0.9, +22.4] above Stockfish 16
+       HCE in the field (BAS-M44). Neither is settled for the head, which
+       has D.1's clock.
+     - A claim needs both matches at `3+0.03` and `10+0.1`, and at four
+       threads.
 2. **NNUE stage.** Train networks on Basilisk's own data only, then reach the
    **CCRL top 100**, and later the top 50.
 
@@ -648,7 +661,6 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| D.1 | GAME_GATE | R2 | Stockfish master's clock whole, behind `TmForm`, default off; unfitted it read +5.7 [−2.9, +14.4] over the head's (BAS-S73). Its constants are fitted (maintainer 2026-12-15; `analysis/d1_clock_research_2026-12-14.md` §13): a conversion from recordings, one self-play tune over ten constants, a not-worse gate, then the head's clock is deleted. The four literals are opened and the recorder is built (packet §13.14). Step 1 is settled by amendment 3 (§13.16), after its first read stopped by its own check (§13.15): the falling factor's seeds become `TmFallAverage` 301, `TmFallScore` 144 and `TmFallBase` 2165, and the settled pair stays. §13.7 is read (§13.17): L 110, seven coordinates act, three held at their seeds. §13.11 is settled by amendment 4 (§13.18): rule 7c's shape on 0.6.0's overlapped `spsa`, the seven coordinates with `TmBehind` ending at 100, then the frozen gate in one queue. Built and dry-run (§13.19), The tune stopped quiet (BAS-S74) and its theta is adopted by the gate, H1 (BAS-S75). The two runs beside it hold nothing: +12.2 ± 7.9 at `10+0.1`, no time loss at `40/1` (BAS-M43). It is the default and the head's clock is removed (§13.20). Left: the wall-clock re-read |
 | D.2 | RESEARCH | R2 | Not started |
 | D.3 | RESEARCH | R2 | Not started |
 | D.4.1 | RESEARCH | R3 | Added 2026-12-16 (maintainer). Not started. Zero games and no engine code, so the maintainer may start it out of its order |
@@ -723,7 +735,7 @@ leaf's tag. Later phases carry only a class until they open.
 
     Basilisk kept to the 8,000-node budget, at most 7,999 nodes on any move.
     Evidence: `tools/results/d0/`, local.
-- [ ] **D.1** `[R2]` Time management
+- [x] **D.1** `[R2]` Time management
   Contract written 2026-12-14 (`analysis/d1_clock_research_2026-12-14.md`:
   the audit, then §8 to §11 for the implementation, its checks and games).
   - **The direction** (maintainer, 2026-12-14): one candidate, the clock of
@@ -852,8 +864,13 @@ leaf's tag. Later phases carry only a class until they open.
     fitted spends 4 to 5% more of the base over the first twenty moves.
     Rarog gained by spending earlier at `3+0.03` and not at `10+0.1`, so it
     gives no reason to move this one.
-  - **Left in this leaf:** the wall-clock re-read (packet §9), seven minutes
-    on an idle host.
+  - **The wall-clock re-read passes** (BAS-R14): the slowest trial costs
+    1.76 ms against a reserve of 20, and every median is under 1 ms at one
+    thread and at four.
+  - **Closed 2026-12-19.** The clock is the donor's whole, so the only test
+    inside an iteration stays the maximum and the fail-high stop (A-47). At
+    `3+0.03` no move took half its clock; at `10+0.1` 4.4% did, as in
+    Rarog's port. The four-thread check is D.2's.
   - **Overridden for this fit** (maintainer 2026-12-15): PROCESS's SPSA
     item 1 (the gain expected, about +2 Elo, is inside any gate's dead zone;
     the purpose is that the values are Basilisk's); BAS-R02's retry
@@ -1378,13 +1395,12 @@ leaf's tag. Later phases carry only a class until they open.
     the search probes on its own (A.8.14, A.13.4, D.3's policy) and CCRL's
     testers use tables; conversion and threefold counts beside it (BAS-S39's
     game 4965).
-  - The aim's meter in the field (2026-12-16, the survey's F8;
-    `analysis/hce_survey_placement_2026-12-16.md` §5): Weiss, Lynx,
-    Clockwork and Sirius, built in `D:\chess\engines` and seeded in
-    Colosseum, join BAS-M18's field before the head's read. First a
-    `3+0.03` smoke of each for time losses and faults (Lynx's runtime,
-    Clockwork's fixed 50 ms reserve), then a gauntlet against the field's
-    fixed ratings that rates the four, then the head's field read.
+  - The aim's meter (§1, maintainer 2026-12-19): the head against Rarog's
+    strongest build and against Stockfish 16 HCE, head to head, at
+    `3+0.03`, `10+0.1` and four threads, its sizes set at the registration.
+    It replaces the field read of 2026-12-16 (the survey's F8), whose four
+    added engines BAS-M44 has rated and read beaten, without a fault or a
+    time loss.
 - [ ] **E.2** `[V]` Classical target gate
   Target gate: the pool measurement of section 1 at 1T and 4T. Met, or not met
   with the measured shortfall per engine recorded. The 4T arm is
