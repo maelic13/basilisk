@@ -70,7 +70,8 @@ stages (maintainer decision 2026-09-28: Rarog's targets):
        HCE in the field (BAS-M44). Neither is settled for the head, which
        has D.1's clock.
      - A claim needs both matches at `3+0.03` and `10+0.1`, and at four
-       threads.
+       threads, and one match against the last classical Stockfish master
+       (E.1).
 2. **NNUE stage.** Train networks on Basilisk's own data only, then reach the
    **CCRL top 100**, and later the top 50.
 
@@ -1401,6 +1402,13 @@ leaf's tag. Later phases carry only a class until they open.
     It replaces the field read of 2026-12-16 (the survey's F8), whose four
     added engines BAS-M44 has rated and read beaten, without a fault or a
     time loss.
+  - One match against the last classical Stockfish master (maintainer
+    2026-12-19): tag `SF_classical`, `9587eeeb`, which has played in no
+    field as an engine. The head plays it once, 2,000 games at `3+0.03`,
+    1T (about ±9.6), registered with the meter above. Its interval above
+    zero, the engine is beaten and leaves; otherwise it joins the two of
+    §1. It is built locally first, by the recipe of the Stockfish 16 HCE
+    file, its evaluation checked to be the classical one.
 - [ ] **E.2** `[V]` Classical target gate
   Target gate: the pool measurement of section 1 at 1T and 4T. Met, or not met
   with the measured shortfall per engine recorded. The 4T arm is
