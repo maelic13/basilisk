@@ -310,6 +310,40 @@ class ConditionTests(unittest.TestCase):
             with self.assertRaises(launcher_module.Halt):
                 self.launcher(scratch).adopted()
 
+    def beside(self, scratch: str, faults: dict | None = None, games: int = 2000) -> tuple[str, list]:
+        """The read beside an adoption over a fake wrapper's files: what it printed and what it played."""
+        calls = []
+
+        def fake_wrapper(script, params, switches):
+            calls.append(params)
+            run_dir = pathlib.Path(params["Dir"])
+            gate_files(run_dir, {**params, "MaxPairs": 0}, pentanomial=(20, 250, 480, 235, 15))
+            write(run_dir / "result.json", {"status": "completed", "games_completed": games, "faults": {**NO_FAULTS, **(faults or {})}})
+            return 0
+        launcher_module.wrapper, out = fake_wrapper, io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.launcher(scratch).beside()
+        return out.getvalue(), calls
+
+    def test_beside_is_one_run_of_the_adopted_clock_at_the_longer_control(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            with contextlib.redirect_stdout(io.StringIO()):
+                play(launcher_module, "quiet stop, H1 with a gain", pathlib.Path(scratch))
+            text, calls = self.beside(scratch)
+            self.assertIn("the adoption stands", text)
+            self.assertEqual(len(calls), 1)
+            self.assertEqual((calls[0]["BaseMs"], calls[0]["IncrementMs"], calls[0]["Games"]), (10000, 100, 2000))
+            self.assertEqual((tuple(sorted(calls[0]["OptionsA"])), calls[0]["OptionsB"]), (ARM_THETA, []))
+        for changes in ({"faults": {"engine_a": 1, "time_losses_a": 1}}, {"faults": {"engine_a": 1}}, {"games": 1998}):
+            with tempfile.TemporaryDirectory() as scratch, contextlib.redirect_stdout(io.StringIO()):
+                play(launcher_module, "quiet stop, H1 with a gain", pathlib.Path(scratch))
+                with self.subTest(changes), self.assertRaises(launcher_module.Halt):
+                    self.beside(scratch, **changes)
+
+    def test_beside_holds_the_adoption_only_below_zero(self):
+        for elo, error, held in ((-9.0, 8.5, True), (-8.0, 8.5, False), (0.0, 8.5, False), (9.0, 8.5, False)):
+            self.assertEqual(launcher_module.ltc_verdict({"elo": elo, "elo_error": error}).startswith("HELD"), held, elo)
+
     def test_a_run_file_that_lost_a_line_is_refused(self):
         surface = launcher_module.load_surface()
         path = launcher_module.surface_tool.COLOSSEUM / launcher_module.surface_tool.D1_RUN_NAME

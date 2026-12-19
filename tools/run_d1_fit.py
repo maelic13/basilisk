@@ -17,8 +17,8 @@ plays the second clock with theta (arm A) against the defaults, the head's clock
   --run gate-seeds  the same gate with the seeds in theta's place; needs guard 2's H0
   --run queue       tune, gate, then gate-seeds if it is owed; each guard in turn.
                     Writes one line, tools/results/d1-fit/queue-verdict.txt
-  --run beside      the reads beside an adoption: Stockfish 16 HCE against each
-                    arm, 10+0.1, and the two safety runs; needs an adoption
+  --run beside      the read beside an adoption: the adopted clock against the
+                    head's, 2,000 games at 10+0.1; needs an adoption
 
 With --dry-run nothing is played: each wrapper resolves its run, the seeds stand
 in for a theta that does not exist yet, and an unmet condition is printed.
@@ -55,7 +55,7 @@ sys.path[:0] = [str(TOOLS), str(TOOLS / "diag")]
 import generate_spsa_surface as surface_tool  # noqa: E402
 from colosseum_recount import recount  # noqa: E402
 from run_b66_games import Refused, powershell  # noqa: E402
-from run_b111_reads import check_binary, ps  # noqa: E402
+from run_b111_reads import ps  # noqa: E402
 from run_c1012_gates import manifest_fields  # noqa: E402
 
 REPO = TOOLS.parent
@@ -64,18 +64,16 @@ RUN_FILES = TOOLS / "colosseum"
 BUILD = {"path": TOOLS / "test_engines" / "basilisk-d1-fit-pext-tune-pgo.exe",
          "sha": "9BBA3C8B00B4B07801DAE51BFA9E6D522662EAFAC6A4A3EE8A048719CA8551AB",
          "bench": 3175461, "revision": "fc81bba0c22554bfe1d83a29924ff0d6e546b337"}
-STOCKFISH = {"path": pathlib.Path("D:/chess/engines/stockfish-16-x64-bmi2-classical-pgo.exe"),
-             "sha": "041396A4B14EC25BAE0B57F90E917A17E7FCEB1FBBAB80859EE2EC3774D25442",
-             "options": ["Move Overhead=10", "Use NNUE=false"]}
 
 CEILING, FIRST_CHECKPOINT, CHECKPOINT_EVERY = 6_000, 2_000, 1_000
 BOUNDS = {"model": "normalized", "elo0": -10.0, "elo1": 0.0, "alpha": 0.05, "beta": 0.05}
 MAX_PAIRS = 6_000
+LTC_GAMES = 2_000
 SMOKE_ITERATIONS, WIRE_ITERATIONS, WIRE_PAIRS = 60, 20, 30
 WIRE_LEVEL, WIRE_LIMIT = 50, 0.75
 TIME_LOSS_CEILING = 0.5  # percent of the games, arm B's: colosseum.ps1's own
 SEEDS = {"tune": 40110, "gate": 40111, "gate-seeds": 40112, "tune-smoke": 40113, "wire-gate": 40114, "wire-tune": 40115,
-         "ends": 40120, "sf16": 40140, "ltc": 40141, "4t": 40142, "cyclic": 40143}
+         "ends": 40120, "ltc": 40141}
 # The corner that spends most; the other one is the opposite end of each range.
 SPENDS_MOST = {"TmOptMult": 200, "TmFallAverage": 1500, "TmFallMost": 3000, "TmSettleTo": 2900, "TmChanges": 500,
                "TmBehind": 0, "TmDeepen": 100}
@@ -575,33 +573,30 @@ class Launcher:
         return self.surface.seeds
 
     def beside(self) -> None:
-        check_binary(STOCKFISH["path"], STOCKFISH["sha"])
+        """The adopted clock against the head's at the control it was not tuned at."""
         try:
             vector = self.adopted()
         except Halt as halt:
             self.unmet(f"no adoption is recorded: {halt}")
             vector = self.surface.seeds
-        second = self.surface.options(vector)
-        external = {"EngineB": str(STOCKFISH["path"]), "ExpectBench": [BUILD["bench"], -1],
-                    "ExpectSha256": [BUILD["sha"], STOCKFISH["sha"]]}
-        # Both arms meet Stockfish on the same openings: what is read is their difference.
-        legs = [("d1-sf16-second", second, STOCKFISH["options"], "sf16", {"Games": 3000, **external}, ["ExternalB"]),
-                ("d1-sf16-head", [], STOCKFISH["options"], "sf16", {"Games": 3000, "NameA": "d1-head", **external}, ["ExternalB"]),
-                ("d1-ltc", second, [], "ltc", {"Games": 2000, "BaseMs": 10000, "IncrementMs": 100,
-                                               "RunFile": str(RUN_FILES / "match-fixed-ltc.toml")}, []),
-                ("d1-4t", second, [], "4t", {"Games": 400, "Threads": 4}, []),
-                ("d1-40x10", second, [], "cyclic", {"Games": 400, "BaseMs": 10000, "IncrementMs": 0, "MovesPerPeriod": 40}, [])]
-        for name, options_a, options_b, seed, params, switches in legs:
-            run_dir = self.results / name
-            self.colosseum(run_dir, options_a, options_b, SEEDS[seed], "sf16-hce" if switches else "d1-head", *switches, **params)
-            if self.dry_run:
-                continue
-            result = read_json(run_dir / "result.json")
-            if result["status"] != "completed" or result["games_completed"] != params["Games"]:
-                raise Halt(f"{name}: status {result['status']}, {result['games_completed']} of {params['Games']} games")
-            check_faults(name, result["faults"], params["Games"])
-            check_arms(run_dir, options_a, options_b, threads=params.get("Threads", 1))
-            print(f"{name}: {check_recount(run_dir).get('elo', float('nan')):+.1f} Elo for arm A, no fault by it")
+        options, run_dir = self.surface.options(vector), self.results / "d1-ltc"
+        self.colosseum(run_dir, options, [], SEEDS["ltc"], "d1-head", Games=LTC_GAMES, BaseMs=10000, IncrementMs=100,
+                       RunFile=str(RUN_FILES / "match-fixed-ltc.toml"))
+        if self.dry_run:
+            return
+        result = read_json(run_dir / "result.json")
+        if result["status"] != "completed" or result["games_completed"] != LTC_GAMES:
+            raise Halt(f"{run_dir.name}: status {result['status']}, {result['games_completed']} of {LTC_GAMES} games")
+        check_faults(run_dir.name, result["faults"], LTC_GAMES)
+        check_arms(run_dir, options, [])
+        print(f"{run_dir.name}: {ltc_verdict(check_recount(run_dir))}")
+
+
+def ltc_verdict(counted: dict) -> str:
+    """The run can only hold the adoption, never make one."""
+    elo, error = counted["elo"], counted["elo_error"]
+    held = elo + error < 0
+    return f"{'HELD for research' if held else 'the adoption stands'}: {elo:+.1f} +/- {error:.1f} Elo at 10+0.1"
 
 
 def check_wire(ratios: dict[str, float]) -> None:
