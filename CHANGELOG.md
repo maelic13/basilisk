@@ -14,6 +14,18 @@ and next step).
 
 ## [Unreleased]
 
+### Changed
+
+- **A new way of sharing out thinking time**, modelled on the current
+  Stockfish's and tuned on Basilisk's own games. Basilisk now thinks longer
+  when its score is falling or it keeps changing its mind, carries time saved on
+  an easy move over to the next one, spends less when it is behind on the clock,
+  and keeps more in hand when very little is left. Against the old clock it
+  measured **+12 ± 8 Elo** at `10+0.1` (2,000 games) and **+14 ± 11** at `3+0.03`
+  (1,208 games, a sequential test stopped when it was sure, so not a precise
+  size). It used no more time overall and lost no game on time, at 40 moves in
+  one second included.
+
 ## [1.12.0] - 2026-12-14
 
 The evaluation's release. Basilisk now judges positions with a new evaluation,

@@ -648,7 +648,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| D.1 | GAME_GATE | R2 | Stockfish master's clock whole, behind `TmForm`, default off; unfitted it read +5.7 [−2.9, +14.4] over the head's (BAS-S73). Its constants are fitted (maintainer 2026-12-15; `analysis/d1_clock_research_2026-12-14.md` §13): a conversion from recordings, one self-play tune over ten constants, a not-worse gate, then the head's clock is deleted. The four literals are opened and the recorder is built (packet §13.14). Step 1 is settled by amendment 3 (§13.16), after its first read stopped by its own check (§13.15): the falling factor's seeds become `TmFallAverage` 301, `TmFallScore` 144 and `TmFallBase` 2165, and the settled pair stays. §13.7 is read (§13.17): L 110, seven coordinates act, three held at their seeds. §13.11 is settled by amendment 4 (§13.18): rule 7c's shape on 0.6.0's overlapped `spsa`, the seven coordinates with `TmBehind` ending at 100, then the frozen gate in one queue. Built and dry-run (§13.19), The tune stopped quiet (BAS-S74) and its theta is adopted by the gate, H1 (BAS-S75). The two runs beside it hold nothing: +12.2 ± 7.9 at `10+0.1`, no time loss at `40/1` (BAS-M43). Next: the bake and the removal |
+| D.1 | GAME_GATE | R2 | Stockfish master's clock whole, behind `TmForm`, default off; unfitted it read +5.7 [−2.9, +14.4] over the head's (BAS-S73). Its constants are fitted (maintainer 2026-12-15; `analysis/d1_clock_research_2026-12-14.md` §13): a conversion from recordings, one self-play tune over ten constants, a not-worse gate, then the head's clock is deleted. The four literals are opened and the recorder is built (packet §13.14). Step 1 is settled by amendment 3 (§13.16), after its first read stopped by its own check (§13.15): the falling factor's seeds become `TmFallAverage` 301, `TmFallScore` 144 and `TmFallBase` 2165, and the settled pair stays. §13.7 is read (§13.17): L 110, seven coordinates act, three held at their seeds. §13.11 is settled by amendment 4 (§13.18): rule 7c's shape on 0.6.0's overlapped `spsa`, the seven coordinates with `TmBehind` ending at 100, then the frozen gate in one queue. Built and dry-run (§13.19), The tune stopped quiet (BAS-S74) and its theta is adopted by the gate, H1 (BAS-S75). The two runs beside it hold nothing: +12.2 ± 7.9 at `10+0.1`, no time loss at `40/1` (BAS-M43). It is the default and the head's clock is removed (§13.20). Left: the wall-clock re-read |
 | D.2 | RESEARCH | R2 | Not started |
 | D.3 | RESEARCH | R2 | Not started |
 | D.4.1 | RESEARCH | R3 | Added 2026-12-16 (maintainer). Not started. Zero games and no engine code, so the maintainer may start it out of its order |
@@ -846,7 +846,14 @@ leaf's tag. Later phases carry only a class until they open.
       adoption: +12.2 ± 7.9 Elo at `10+0.1`, no fault, 1% less time a move;
       no time loss at `40/1`. At `10+0.1` the second clock takes half its
       clock on 4.4% of moves, the head's on 1.3%; at `3+0.03` it never did.
-    - Next: the bake and the removal (packet §13.9), two engine commits.
+  - **The clock is the default and the head's is removed** (2026-12-19; packet
+    §13.20): `TmForm` and eight settings are gone, `bench 13` is unchanged.
+    Compared from stored games with Rarog's port of the same clock, theirs
+    fitted spends 4 to 5% more of the base over the first twenty moves.
+    Rarog gained by spending earlier at `3+0.03` and not at `10+0.1`, so it
+    gives no reason to move this one.
+  - **Left in this leaf:** the wall-clock re-read (packet §9), seven minutes
+    on an idle host.
   - **Overridden for this fit** (maintainer 2026-12-15): PROCESS's SPSA
     item 1 (the gain expected, about +2 Elo, is inside any gate's dead zone;
     the purpose is that the values are Basilisk's); BAS-R02's retry

@@ -1,7 +1,8 @@
 # D.1: the clock, audited and specified (2026-12-14)
 
 State: GAME_GATE since 2026-12-19: the tune stopped quiet (BAS-S74) and the gate
-adopted its theta (BAS-S75); the reads beside it hold nothing (BAS-M43). The bake and the removal are next. Step 1 of the fit is settled by amendment 3
+adopted its theta (BAS-S75); the reads beside it hold nothing (BAS-M43). The clock is the default and the head's is removed
+(§13.20); §9's wall-clock read is left. Step 1 of the fit is settled by amendment 3
 (§13.16), after its first read stopped by its own check (§13.15); §13.4 is built;
 the unfitted form is cleared (BAS-S73). §1 to §5 are the audit and the
 zero-game reads, §6 the direction, §7 to §11 the contract as it was handed
@@ -2024,3 +2025,62 @@ census, no move at half the clock and fewer moves under half a second, are facts
 of `3+0.03` and turn round at `10+0.1`. BAS-M43 has the table.
 
 **Next:** the bake and the removal, §13.9's two engine commits.
+
+### 13.20 The bake, the removal, and Rarog's clock beside it (2026-12-19)
+
+**The bake.** Theta and the three held seeds are the defaults, with `TmForm` 1
+and `TmBehind` ending at 100. **The removal** is §13.9's list as written. What
+it did not foresee:
+
+- *One timed test held the old budget.* `test_engine_threading` asked the won
+  ending at `30000+300` to be played within 8 s, about half of the head's
+  maximum. The head's clock takes 2.5 s of 15.7 there and this one 6.5 s of
+  17.2, and 8.9 s beside a parallel CTest. The bound is now 0.75 of the maximum
+  the engine prints, in its own commit before the bake. The position no longer
+  reaches the fail-high stop under either clock: both take the same time with
+  it off. The test is an upper bound on time and no longer that stop's test.
+- *The fitted surface cannot be rendered again* over the new defaults, and its
+  launcher refuses to start, as it should. `d1_clock_options.h` keeps the 20
+  options as fitted, for the tests of both.
+- *`clock_census.py`* reads games against the engine's own clock, and against
+  the first one for an engine named by `--first-form`.
+
+**Checks,** on release and Tune builds: `bench 13` 3,175,461 at each commit; 540
+of 540 budgets; CTest whole, and on ASan and UBSan after the removal; five of
+the gate's games replayed before and after, the same optimum and maximum on
+all 343 moves; the two effort counters equal at a fixed depth.
+
+**Rarog's clock, from its stored games** (read live at `8a246f9` on the
+maintainer's request; no game played). Rarog ports Stockfish's clock too, from
+`feb944e2`, and fitted 23 of its constants in one tune at `3+0.03` (RAR-R51).
+Both engines' matches are self-play on colosseum-cli 0.6.0 with one book, Hash
+64 and margin 20 ms, 15 games at once here and 14 there, so what a side spends
+is comparable. The Elo is not: Basilisk's is against its old clock, and
+Rarog's against the port's own seeds.
+
+| | Basilisk, theta | Rarog, theta | Rarog, seeds |
+|---|---:|---:|---:|
+| `3+0.03`: base spent after 10, 20 and 40 moves | 0.418; 0.760; 1.210 | 0.440; 0.794; 1.235 | 0.376; 0.689; 1.140 |
+| Moves begun under 0.5 s | 35% | 44% | 26% |
+| Moves that took half the clock or more | 0 | 0.8% | 0 |
+| `10+0.1`: base spent after 10, 20 and 40 moves | 0.455; 0.820; 1.299 | 0.478; 0.858; 1.298 | 0.405; 0.742; 1.220 |
+| Moves begun under 0.5 s | 22% | 16% | 16% |
+| Moves that took half the clock or more | 4.4% | 4.7% | 4.8% |
+
+| Score | `3+0.03` | `10+0.1` | `40/1` |
+|---|---:|---:|---:|
+| Basilisk, theta against its old clock | +13.8 ± 10.7, first crossing (BAS-S75) | +12.2 ± 7.9 (BAS-M43) | +11.1 ± 13.6 |
+| Rarog, theta against its seeds | +10.6 ± 4.8 (RAR-R53) | +1.4 ± 5.6 (RAR-R53) | none |
+
+- **The two fitted clocks spend alike,** Rarog's 4 to 5% more of the base
+  over the first twenty moves at both controls.
+- **Taking half the clock at `10+0.1` is the form's,** not a fault of this fit:
+  Rarog's port does it as often, at its seeds and fitted.
+- **No reason to spend earlier.** Rarog gained at `3+0.03` by moving from 0.69 of
+  the base after twenty moves to 0.79, and read +1.4 ± 5.6 for the same change at
+  `10+0.1`. Basilisk stood at 0.77 before its tune, and the tune, free to raise
+  `TmOptMult`, left it.
+- Neither port lost a game on time at `40/1`: Basilisk in 1,000 games, Rarog in
+  2,000 (RAR-R46, before its fit).
+
+**Left:** §9's wall-clock read on this head.

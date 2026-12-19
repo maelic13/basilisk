@@ -137,7 +137,7 @@ The census of the `10+0.1` games:
 |---|---:|---:|
 | ms a move | 230.5 | 233.0 |
 | Base clock spent after 20 and 40 moves | 0.820; 1.299 | 0.780; 1.301 |
-| Moves at three times the optimum | 6.22% | 1.06% |
+| Moves at three times the optimum | 7.39% | 1.06% |
 | Moves made under 0.5 s of clock | 26,100 (20%) | 18,225 (14%) |
 | Moves that took half the clock or more | 5,940 (4.4%) | 1,744 (1.3%) |
 | Least clock left after a move, ms | 135 | 136 |
@@ -145,11 +145,17 @@ The census of the `10+0.1` games:
 - **The score is not bought with time:** A used 1% less a move.
 - **Two of §13.9 item 6's reasons do not carry to this control.** At `3+0.03` the
   second clock never took half its clock and was under 0.5 s less often than the
-  head's. Here both are the other way round. The likely cause, not measured, is
-  its scale, which grows with the control (0.76 to 0.95) and lifts the maximum
-  with the optimum. Those
+  head's. Here both are the other way round. It is the
+  form's own: its scale grows with the control (0.76 to 0.95) and lifts the
+  maximum with the optimum, and Rarog's port of the same clock does the same
+  (none at `3+0.03`, 4.8% at `10+0.1`; packet §13.20). Those
   reasons were for adopting a level clock. This one scored above the head's, and
   its least clock is the same, so they are corrected and nothing is held.
+
+- *Corrected 2026-12-19, the day it was written:* the share of moves at three
+  times the optimum was first given as 6.22%. The census had been read without
+  `--second-form`, so A's moves were set against the head's budget. The other
+  rows need no budget and stand.
 
 #### PREDICTION CALIBRATION — preserve the original prediction above
 

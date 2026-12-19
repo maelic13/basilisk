@@ -302,8 +302,8 @@ it come from other people's published work:
   move generator lists moves in Stockfish's order. Many
   search constants started from Stockfish's values; most have since been
   refitted for Basilisk, and some are still Stockfish's. The time manager's
-  formula and constants are Stockfish's, as are a few small tables in the
-  search's histories. Several endgame scaling rules follow classical
+  formulas are Stockfish's, with its main constants refitted and the rest
+  unchanged; a few small tables in the search's histories are Stockfish's too. Several endgame scaling rules follow classical
   Stockfish's, as does the technique for mating a lone king with a queen or
   a rook, with its tables. The scale of printed scores is Stockfish's
   win-rate model, with constants fitted on Basilisk's own games. A few small
