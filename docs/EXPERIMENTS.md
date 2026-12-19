@@ -704,6 +704,7 @@ bench 967,078 as the unpatched oracle) and the official Stockfish 19
 | [BAS-R11](experiments/BAS-R11.md) | C.10.6: the clock under `movestogo`, 400 games at `40/1` and 1,000 at `40/10` on fastchess. | Closed: no time loss; at `40/10` the budget spends 1.4 times the even share and ends each period on the reserve (26 ms); evening it lost (BAS-R13) |
 | [BAS-R12](experiments/BAS-R12.md) | C.10.7: the even share's profile and time losses at `40/1` and `40/10`. | No time loss; at `40/10` 1.00 to 0.83 of the even share through the period, ends a median 94 ms; BAS-R13 runs |
 | [BAS-R13](experiments/BAS-R13.md) | C.10.7: the even share's gate, SPRT `[0,3]` at `40/3` on fastchess. | H0 at 2,882 pairs, −10.1 ± 4.7 Elo; the old share's early spending is worth keeping |
+| [BAS-R14](experiments/BAS-R14.md) | D.1: the wall-clock overhead read again, on the engine with the new clock. | REGISTERED 2026-12-19 |
 
 ## 5. Evaluation and data experiments
 
