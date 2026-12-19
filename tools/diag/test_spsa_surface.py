@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
 import json
 import math
 import pathlib
@@ -9,6 +11,7 @@ import sys
 import tempfile
 import tomllib
 import unittest
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
@@ -22,6 +25,8 @@ def load(name: str, path: pathlib.Path):
 
 
 surface = load("surface", ROOT / "tools" / "generate_spsa_surface.py")
+# The clock's surface is a finished fit's: it classes the options as they were then.
+D1_HEADER = ROOT / "tools" / "spsa_configs" / "d1_clock_options.h"
 
 
 class SurfaceTests(unittest.TestCase):
@@ -372,7 +377,7 @@ class SurfaceTests(unittest.TestCase):
         if old:
             self.assertEqual(text.count(old), 1, old)
             text = text.replace(old, new)
-        return surface.d1_parameters(surface.HEADER.read_text(encoding="utf-8"), text)
+        return surface.d1_parameters(D1_HEADER.read_text(encoding="utf-8"), text)
 
     def test_d1_surface_is_the_registered_one(self):
         chosen, held = self.d1()
@@ -382,14 +387,14 @@ class SurfaceTests(unittest.TestCase):
         self.assertEqual(held, [("TmForm", 1), ("TmFallScore", 144), ("TmFallBase", 2165)])
 
     def test_d1_classes_every_clock_option_of_the_header(self):
-        names = set(surface.clock_options(surface.HEADER.read_text(encoding="utf-8")))
+        names = set(surface.clock_options(D1_HEADER.read_text(encoding="utf-8")))
         self.assertEqual(len(names), 20)
         self.assertIn("TmForm", names)       # a switch
         self.assertIn("TmInstability", names)  # the root table's last line
 
     def test_d1_files_are_current_and_carry_the_registered_values(self):
         outputs, report, size = surface.render_d1(
-            surface.HEADER.read_text(encoding="utf-8"), surface.D1_SURFACE.read_text(encoding="utf-8"),
+            D1_HEADER.read_text(encoding="utf-8"), surface.D1_SURFACE.read_text(encoding="utf-8"),
             6000, surface.COLOSSEUM)
         self.assertEqual(size, 7)
         for path, wanted in outputs.items():
@@ -423,7 +428,7 @@ class SurfaceTests(unittest.TestCase):
                 self.d1(old, new)
 
     def test_d1_refuses_a_clock_option_the_header_gains(self):
-        header = surface.HEADER.read_text(encoding="utf-8")
+        header = D1_HEADER.read_text(encoding="utf-8")
         text = surface.D1_SURFACE.read_text(encoding="utf-8")
         for kind in "XSF":
             grown = header + f"\n    {kind}(tm_new, TmNew, 1, 0, 9)\n"
@@ -433,9 +438,11 @@ class SurfaceTests(unittest.TestCase):
     def test_d1_check_fails_on_either_stale_file(self):
         script = str(ROOT / "tools" / "generate_spsa_surface.py")
         with tempfile.TemporaryDirectory() as scratch:
-            run = lambda *extra: subprocess.run(  # noqa: E731
-                [sys.executable, script, "--rule7c", "d1", "--ceiling", "60", "--output-dir", scratch, *extra],
-                capture_output=True, text=True).returncode
+            def run(*extra):
+                arguments = ["--rule7c", "d1", "--ceiling", "60", "--output-dir", scratch, *extra]
+                with mock.patch.object(surface, "HEADER", D1_HEADER), mock.patch.object(sys, "argv", [script, *arguments]), \
+                        contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                    return surface.main()
             self.assertEqual(run("--check"), 1)
             self.assertEqual(run(), 0)
             self.assertEqual(run("--check"), 0)

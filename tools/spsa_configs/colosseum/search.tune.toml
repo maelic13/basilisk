@@ -11,7 +11,7 @@ c_end = 1.3817
 
 [[parameters]]
 name = "TmOptMult"
-initial = 100
+initial = 113
 min = 50
 max = 200
 c_end = 4.1451

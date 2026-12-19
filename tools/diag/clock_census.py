@@ -46,6 +46,7 @@ from score_unit import SOURCE, WinRateScale  # noqa: E402
 from wdl_fit import material_count  # noqa: E402
 
 OVERHEAD = 10
+OPT_MULT, BEHIND = 113, 91  # the engine's TmOptMult and TmBehind
 FAR, AT_MAX = 3.0, 0.95
 MARKS = (10, 20, 30, 40)
 PLY_BANDS = (("1-10", 1, 10), ("11-20", 11, 20), ("21-40", 21, 40), ("41-60", 41, 60), ("61+", 61, 10**9))
@@ -77,7 +78,7 @@ def control_scale(left: float) -> float:
 
 
 def budget_second(time: float, other: float, inc: float, ply: int, scale: float | None = None,
-                  overhead: float = OVERHEAD, behind: int = 90) -> tuple[float, float, float | None]:
+                  overhead: float = OVERHEAD, behind: int = BEHIND, mult: int = OPT_MULT) -> tuple[float, float, float | None]:
     """TmForm 1's optimum and maximum without moves to a control (src/root_clock.h),
     and the scale the game keeps: `scale` is the one its first clock set."""
     time = max(0.0, time)
@@ -92,6 +93,7 @@ def budget_second(time: float, other: float, inc: float, ply: int, scale: float 
     multiple = min(6.873, max(3.3744 + 3.0608 * log_t, 3.1441) + ply / 12.352)
     maximum = max(min(0.8097 * time - overhead, multiple * optimum), optimum)
     maximum = min(maximum, max(time - 2.0 * overhead, 1.0))
+    optimum *= mult / 100.0
     # The engine sets the scale again while it is negative, on a clock of a few milliseconds.
     return min(optimum, maximum), maximum, scale if scale >= 0.0 else None
 

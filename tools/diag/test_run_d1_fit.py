@@ -17,11 +17,17 @@ import sys
 import tempfile
 import types
 import unittest
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 LAUNCHER = ROOT / "tools" / "run_d1_fit.py"
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tools" / "diag")]
 import run_d1_fit as launcher_module  # noqa: E402
+
+# The fit is finished and the engine's defaults have moved, so the launcher
+# refuses to start it again; its rules are tested over the options it was run on.
+LIVE_HEADER = launcher_module.surface_tool.HEADER
+launcher_module.surface_tool.HEADER = ROOT / "tools" / "spsa_configs" / "d1_clock_options.h"
 
 THETA = {"TmOptMult": 119, "TmFallAverage": 340, "TmFallMost": 1700, "TmSettleTo": 1901, "TmChanges": 205, "TmBehind": 88,
          "TmDeepen": 52}
@@ -374,6 +380,13 @@ class ConditionTests(unittest.TestCase):
                 write(lost, text.replace(option, ""))
                 with self.assertRaisesRegex(launcher_module.Refused, "RUN FILE MISMATCH"):
                     launcher_module.check_run_file(lost, surface)
+
+
+class FinishedFitTests(unittest.TestCase):
+    def test_the_engine_as_it_is_now_is_refused(self):
+        with mock.patch.object(launcher_module.surface_tool, "HEADER", LIVE_HEADER), \
+                self.assertRaisesRegex(launcher_module.Refused, "SURFACE"):
+            launcher_module.load_surface()
 
 
 class SmokeTests(unittest.TestCase):

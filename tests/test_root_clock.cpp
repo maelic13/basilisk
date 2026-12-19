@@ -76,9 +76,27 @@ struct Player {
     }
 };
 
+// Stockfish's constants, for which the numbers here are worked out, whatever
+// the engine's own are.
+static SearchParams reference_constants() {
+    SearchParams params;
+    params.tm_opt_mult     = 100;
+    params.tm_max_mult     = 100;
+    params.tm_fall_average = 511;
+    params.tm_fall_score   = 244;
+    params.tm_fall_base    = 1148;
+    params.tm_fall_most    = 1728;
+    params.tm_settle_from  = 496;
+    params.tm_settle_to    = 1879;
+    params.tm_changes      = 223;
+    params.tm_behind       = 90;
+    params.tm_deepen       = 50;
+    return params;
+}
+
 static SearchLimits clock_limits(int white, int black, int increment, int depth = 4) {
     SearchLimits limits;
-    limits.params.tm_form = 1;
+    limits.params = reference_constants();
     limits.clock = true;
     limits.wtime = white;
     limits.btime = black;
@@ -137,7 +155,7 @@ static void test_budget_formula() {
     end_section();
 }
 
-// The falling factor at the seeds of its base and ceiling.
+// The falling factor at Stockfish's base and ceiling.
 static double falling_at_seeds(int score, int average, int earlier, int average_weight, int score_weight) {
     return root_clock::falling(score, average, earlier, average_weight, score_weight, 1148, 1728);
 }
@@ -243,12 +261,16 @@ static void test_factors() {
 #ifdef BASILISK_TUNE
     begin_section("tune build: the opened constants are options, clamped to their ranges");
     const std::string options = Parameters::uci_options();
-    for (const char* line : {"option name TmFallBase type spin default 1148 min -4000 max 5000",
-                             "option name TmFallMost type spin default 1728 min 1000 max 3000",
+    for (const char* line : {"option name TmFallBase type spin default 2165 min -4000 max 5000",
+                             "option name TmFallMost type spin default 1726 min 1000 max 3000",
                              "option name TmSettleFrom type spin default 496 min 0 max 800",
-                             "option name TmSettleTo type spin default 1879 min 900 max 2900",
-                             "option name TmFallAverage type spin default 511 min 0 max 1500",
-                             "option name TmFallScore type spin default 244 min 0 max 800"})
+                             "option name TmSettleTo type spin default 1884 min 900 max 2900",
+                             "option name TmFallAverage type spin default 308 min 0 max 1500",
+                             "option name TmFallScore type spin default 144 min 0 max 800",
+                             "option name TmOptMult type spin default 113 min 50 max 200",
+                             "option name TmChanges type spin default 204 min 50 max 500",
+                             "option name TmBehind type spin default 91 min 0 max 100",
+                             "option name TmDeepen type spin default 49 min 20 max 100"})
         EXPECT(options.find(line) != std::string::npos);
     Parameters params;
     params.set_option("name TmFallBase value -9000");
@@ -338,8 +360,15 @@ static void test_engine_budget() {
     EXPECT(donor.soft > 0);
     end_section();
 
-    begin_section("engine: the default is the first form");
-    EXPECT_EQ(SearchParams{}.tm_form, 0);
+    begin_section("engine: the defaults are the second form and its tuned constants");
+    EXPECT_EQ(SearchParams{}.tm_form, 1);
+    SearchLimits own = clock_limits(3000, 3000, 30);
+    own.params = SearchParams{};
+    // 1.13 times the 52.9 ms above; the maximum is of the optimum before that.
+    run = one(own);
+    EXPECT_EQ(run.soft, 59);
+    EXPECT_EQ(run.hard, 255);
+    EXPECT(!run.iterations.empty());
     SearchLimits first = clock_limits(3000, 3000, 30);
     first.params.tm_form = 0;
     run = one(first);

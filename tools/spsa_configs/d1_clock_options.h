@@ -1,0 +1,23 @@
+// The clock options of src/search_params.h as D.1's surface was fitted over them
+// (fc81bba): what tools/spsa_configs/d1_surface.txt classes. Read by the tests of
+// the surface and of its launcher; the engine's own lines have moved since.
+    X(tm_opt_mult,           TmOptMult,            100,   50,   200)
+    X(tm_max_mult,           TmMaxMult,            100,   50,   200)
+    X(tm_stability,          TmStability,           60,    0,   150)
+    X(tm_scoredrop_thr,      TmScoreDropThr,        30,    5,   120)
+    X(tm_scoredrop_div,      TmScoreDropDiv,       100,   30,   400)
+    X(tm_effort_hi,          TmEffortHi,            80,   50,    99)
+    X(tm_effort_lo,          TmEffortLo,            25,    1,    50)
+    X(tm_effort_hi_mult,     TmEffortHiMult,        80,   50,   100)
+    X(tm_effort_lo_mult,     TmEffortLoMult,       120,  100,   200)
+    X(tm_instability,        TmInstability,         35,    0,   100)
+    S(tm_form,               TmForm,                 0,    0,     1)
+    X(tm_fall_average,       TmFallAverage,        511,    0,  1500)
+    X(tm_fall_score,         TmFallScore,          244,    0,   800)
+    X(tm_fall_base,          TmFallBase,          1148, -4000,  5000)
+    X(tm_fall_most,          TmFallMost,          1728, 1000,  3000)
+    X(tm_settle_from,        TmSettleFrom,         496,    0,   800)
+    X(tm_settle_to,          TmSettleTo,          1879,  900,  2900)
+    X(tm_changes,            TmChanges,            223,   50,   500)
+    X(tm_behind,             TmBehind,              90,    0,   150)
+    X(tm_deepen,             TmDeepen,              50,   20,   100)

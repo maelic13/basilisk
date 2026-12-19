@@ -6,7 +6,7 @@
         "step": 3
     },
     "TmOptMult": {
-        "value": 100,
+        "value": 113,
         "min_value": 50,
         "max_value": 200,
         "step": 9

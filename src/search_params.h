@@ -44,7 +44,7 @@
     /* Aspiration window */                                              \
     X(aspiration_delta,      AspirationDelta,       19,   10,    60)     \
     /* Time management */                                                \
-    X(tm_opt_mult,           TmOptMult,            100,   50,   200)     \
+    X(tm_opt_mult,           TmOptMult,            113,   50,   200)     \
     X(tm_max_mult,           TmMaxMult,            100,   50,   200)     \
     X(tm_stability,          TmStability,           60,    0,   150)     \
     X(tm_scoredrop_thr,      TmScoreDropThr,        30,    5,   120)     \
@@ -57,26 +57,27 @@
 
 // The second form of the clock (src/root_clock.h). tm_form: 0 the clock the
 // lines above describe, 1 Stockfish's, which reads tm_opt_mult, tm_max_mult and
-// the lines here. The two falling weights (the last move's average, the score
-// four iterations ago) are Stockfish's over 0.45, the ratio of the two engines'
-// win-rate scales; tm_fall_base is where the falling factor starts, in
+// the lines here. They started from Stockfish's, converted to Basilisk's scores
+// on its own games, and were tuned in self-play at 3+0.03. The two falling
+// weights are the last move's average and the score four iterations ago;
+// tm_fall_base is where the falling factor starts, in
 // hundredths of a percent, and tm_fall_most its ceiling in thousandths;
 // tm_settle_from and tm_settle_to are the iterations, in hundredths, over which
 // a settled move goes from spending to saving; tm_changes is hundredths a
 // best-move change, tm_behind the percent of the clocks' relative difference
-// cut when behind, tm_deepen the percent of the move's time past which the
+// cut when behind (past 100 a small clock would cut the whole optimum), tm_deepen the percent of the move's time past which the
 // next iteration is not deepened.
 #define BASILISK_CLOCK_PARAMS(X, S)                                      \
-    S(tm_form,               TmForm,                 0,    0,     1)     \
-    X(tm_fall_average,       TmFallAverage,        511,    0,  1500)     \
-    X(tm_fall_score,         TmFallScore,          244,    0,   800)     \
-    X(tm_fall_base,          TmFallBase,          1148, -4000,  5000)     \
-    X(tm_fall_most,          TmFallMost,          1728, 1000,  3000)     \
+    S(tm_form,               TmForm,                 1,    0,     1)     \
+    X(tm_fall_average,       TmFallAverage,        308,    0,  1500)     \
+    X(tm_fall_score,         TmFallScore,          144,    0,   800)     \
+    X(tm_fall_base,          TmFallBase,          2165, -4000,  5000)     \
+    X(tm_fall_most,          TmFallMost,          1726, 1000,  3000)     \
     X(tm_settle_from,        TmSettleFrom,         496,    0,   800)     \
-    X(tm_settle_to,          TmSettleTo,          1879,  900,  2900)     \
-    X(tm_changes,            TmChanges,            223,   50,   500)     \
-    X(tm_behind,             TmBehind,              90,    0,   150)     \
-    X(tm_deepen,             TmDeepen,              50,   20,   100)
+    X(tm_settle_to,          TmSettleTo,          1884,  900,  2900)     \
+    X(tm_changes,            TmChanges,            204,   50,   500)     \
+    X(tm_behind,             TmBehind,              91,    0,   100)     \
+    X(tm_deepen,             TmDeepen,              49,   20,   100)
 
 // ---- The node kernel (Cluster 1, the selectivity core) ----------------------
 //

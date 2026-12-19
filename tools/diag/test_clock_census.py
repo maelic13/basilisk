@@ -12,7 +12,7 @@ import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import clock_census  # noqa: E402
-from clock_census import budget, budget_second  # noqa: E402
+from clock_census import budget  # noqa: E402
 
 HEADER = ('[White "basilisk-a"]\n[Black "other"]\n[Result "*"]\n'
           '[TimeControl "white 3000ms+30ms; black 3000ms+30ms"]\n{extra}\n')
@@ -40,7 +40,19 @@ class Budget(unittest.TestCase):
                 self.assertLessEqual(maximum, max(time - 20, 1))
 
 
+def budget_second(*args, **options):
+    """At Stockfish's constants, which the numbers here are worked out for."""
+    return clock_census.budget_second(*args, **{"behind": 90, "mult": 100, **options})
+
+
 class SecondForm(unittest.TestCase):
+    def test_the_multiplier_moves_the_optimum_and_not_the_maximum(self):
+        plain, tuned = budget_second(3000, 3000, 30, 40), budget_second(3000, 3000, 30, 40, mult=113)
+        self.assertAlmostEqual(tuned[0], 1.13 * plain[0])
+        self.assertEqual(tuned[1:], plain[1:])
+        # It never passes the maximum.
+        self.assertEqual(*budget_second(100, 100, 2000, 40, mult=1000)[:2])
+
     def test_hand_values(self):
         optimum, maximum, scale = budget_second(3000, 3000, 30, 40)
         self.assertAlmostEqual(optimum, 91.8839, 3)
@@ -59,8 +71,9 @@ class SecondForm(unittest.TestCase):
     def test_read_follows_the_game_for_the_named_engine(self):
         # White is behind from its second move: 3000 - 1500 + 30 against 3000 - 5 + 30.
         moves = "1. d4 {s=0 d=9 t=1500ms} d5 {s=0 d=9 t=5ms} 2. c4 {s=0 d=9 t=100ms}"
-        _, _, scale = budget_second(3000, 3000, 30, 0)
-        optima = [budget_second(3000, 3000, 30, 0)[0], budget_second(1530, 3025, 30, 2, scale)[0]]
+        second = clock_census.budget_second
+        _, _, scale = second(3000, 3000, 30, 0)
+        optima = [second(3000, 3000, 30, 0)[0], second(1530, 3025, 30, 2, scale)[0]]
         report = clock_census.read(io.StringIO(game(moves)), "basilisk", {}, second="basilisk-a")
         self.assertAlmostEqual(report["engines"]["basilisk-a"]["all: all"]["mean_ratio"],
                                (1500 / optima[0] + 100 / optima[1]) / 2)
