@@ -1,33 +1,16 @@
 name: Release
 run-name: ${{ github.ref_type == 'tag' && github.ref_name || format('release candidate {0}', github.sha) }}
 
-# A release is cut by pushing a `vX.Y.Z` tag on master, or, for a patch while
-# master holds unreleased work, on a branch cut from the `vX.Y.0` release; nothing
-# else creates one. The workflow validates first (tools/diag/release_check.py:
-# the tag names the version both CMakeLists.txt and src/constants.h declare, the
-# tagged commit is on master or on that patch line, CHANGELOG.md has a dated
-# section for it, and GUIDE marks it released), builds the five PGO assets
-# read-only (x86-64 as the universal binary, its four tiers each a PGO build
-# with functions aligned to 64 bytes;
-# analysis/universal_binary_2026-10.md), benches every one and every x86
-# tier, builds the universal binary with GCC as well (checked the same way,
-# never published), checks the x86 tier selection under Intel SDE, asserts a single
-# `bench 13` fingerprint
-# across the matrix equal to the one GUIDE declares, and only then one job
-# with write permission publishes the
-# release with every asset, and the notes are that CHANGELOG section's summary
-# and highlights with a link to the full section.
-# Nothing exists on GitHub until every cell has passed, so a failed run is
-# repaired by deleting the tag, fixing master and tagging again.
+# Pushing a `vX.Y.Z` tag cuts a release; nothing else does. The tag names the
+# version the source declares, on master or on a patch line from `vX.Y.0`, and
+# CHANGELOG.md has a dated section for it (tools/diag/release_check.py). Every
+# binary is built, checked and benched first, and must reproduce the one
+# fingerprint the repository declares; only then does one job with write access
+# publish. A failed run leaves nothing behind: delete the tag, fix, tag again.
 #
-# A pull request into master runs the same build, bench and fingerprint checks
-# as a candidate, so a green PR is a releasable one; when the version is a
-# plain X.Y.Z it also runs the release check (all but the tag's name and the
-# commit on master). A manual dispatch does the same on a chosen ref, the
-# rehearsal. Neither creates a tag or a release.
-#
-# Only `v<major>.<minor>.<patch>` tags trigger this, never `oracle/...` or
-# `archive/...` markers.
+# A pull request into master runs the same build and checks, so a green one is
+# releasable. One that changes nothing the binaries are built from skips them.
+# A manual run is the rehearsal, on any ref.
 
 on:
   push:
@@ -47,9 +30,7 @@ permissions:
   contents: read
 
 jobs:
-  # Timeouts stop a stalled runner, not a slow test: each job's is about
-  # three times its slowest successful run from 2026-09-27 to 2026-10-25,
-  # and each install step's catches a hung package mirror in minutes.
+  # Timeouts stop a stalled runner, and each install step's a hung mirror.
   prepare:
     name: Validate the version, the changelog and the declared fingerprint
     runs-on: ubuntu-26.04
@@ -58,12 +39,25 @@ jobs:
       mode: ${{ steps.meta.outputs.mode }}
       version: ${{ steps.meta.outputs.version }}
       expected_nodes: ${{ steps.meta.outputs.expected_nodes }}
+      engine: ${{ steps.diff.outputs.engine }}
+      cells: ${{ steps.cells.outputs.cells }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
+
+      - name: What changed
+        id: diff
+        run: bash .github/engine-changed.sh | tee -a "$GITHUB_OUTPUT"
+
+      # A cell marked "pull_request": false runs for a tag or by hand only.
+      - name: The systems to build for
+        id: cells
+        run: |
+          echo "cells=$(jq -c --arg event "$GITHUB_EVENT_NAME" \
+            'map(select($event != "pull_request" or .pull_request != false))' .github/release-cells.json)" >> "$GITHUB_OUTPUT"
 
       - name: Validate
         id: meta
@@ -86,9 +80,8 @@ jobs:
               echo "Candidate build of $GITHUB_SHA at version $version; nothing is published." > release-notes.md
             fi
           fi
-          # GUIDE declares the fingerprint once; release_check.py reads it with
-          # the roadmap checker's parser. Every asset must reproduce it, and a
-          # cross-platform mismatch is investigated, never waived.
+          # The fingerprint is declared once. Every asset must reproduce it, and
+          # a mismatch between platforms is investigated, never waived.
           expected="$(python3 tools/diag/release_check.py fingerprint)"
           test -n "$expected"
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
@@ -107,100 +100,16 @@ jobs:
   build:
     name: Build ${{ matrix.os_name }} ${{ matrix.arch }}${{ matrix.asset_suffix }}
     needs: prepare
+    if: needs.prepare.outputs.engine == 'true'
     runs-on: ${{ matrix.runner }}
     # An x86-64 cell builds four PGO tiers.
     timeout-minutes: 80
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - runner: ubuntu-24.04
-            os_name: linux
-            arch: x86_64
-            ext: ""
-            preset: universal
-            target: universal
-            compiler: clang
-            asset_suffix: ""
-            asset_arch: x64
-            built: build/universal/basilisk-universal
-
-          # GCC's universal binary, built and checked as the asset is but not
-          # published: GCC 14, the newest on ubuntu-24.04, and MINGW64's GCC.
-          - runner: ubuntu-24.04
-            os_name: linux
-            arch: x86_64
-            ext: ""
-            preset: universal
-            target: universal
-            compiler: gcc
-            asset_suffix: "-gcc"
-            asset_arch: x64
-            built: build/universal/basilisk-universal
-
-          - runner: ubuntu-24.04-arm
-            os_name: linux
-            arch: aarch64
-            ext: ""
-            preset: release
-            target: pgo
-            compiler: clang
-            asset_suffix: ""
-            asset_arch: arm64
-            built: build/release-pgo/basilisk
-
-          - runner: windows-2025
-            os_name: windows
-            arch: x86_64
-            ext: ".exe"
-            preset: universal
-            target: universal
-            compiler: clang
-            asset_suffix: ""
-            asset_arch: x64
-            built: build/universal/basilisk-universal
-            msystem: CLANG64
-            mingw_pkg_prefix: mingw-w64-clang-x86_64
-            compiler_pkg: clang
-
-          - runner: windows-2025
-            os_name: windows
-            arch: x86_64
-            ext: ".exe"
-            preset: universal
-            target: universal
-            compiler: gcc
-            asset_suffix: "-gcc"
-            asset_arch: x64
-            built: build/universal/basilisk-universal
-            msystem: MINGW64
-            mingw_pkg_prefix: mingw-w64-x86_64
-            compiler_pkg: gcc
-
-          - runner: windows-11-arm
-            os_name: windows
-            arch: aarch64
-            ext: ".exe"
-            preset: release
-            target: pgo
-            compiler: clang
-            asset_suffix: ""
-            asset_arch: arm64
-            built: build/release-pgo/basilisk
-            msystem: CLANGARM64
-            mingw_pkg_prefix: mingw-w64-clang-aarch64
-            compiler_pkg: clang
-
-          - runner: macos-26
-            os_name: macos
-            arch: aarch64
-            ext: ""
-            preset: release
-            target: pgo
-            compiler: clang
-            asset_suffix: ""
-            asset_arch: arm64
-            built: build/release-pgo/basilisk
+        # .github/release-cells.json: five assets, and GCC's universal binary on
+        # two systems, checked as the assets are and never published.
+        include: ${{ fromJSON(needs.prepare.outputs.cells) }}
 
     steps:
       - name: Configure Git line endings (Windows)
@@ -212,23 +121,12 @@ jobs:
         with:
           persist-credentials: false
 
-      # Release assets do not depend on the build image's system: Linux links
-      # statically and macOS targets macOS 13.3; the steps after the build
-      # check both. 13.3 rather than 11, the first release for Apple silicon:
-      # libc++'s std::format instantiates its floating-point formatter in
-      # every call, and that needs a to_chars macOS ships only from 13.3.
-      # Every Apple silicon Mac runs 13.3.
-      # Linux still builds on ubuntu-24.04: a static binary carries the C++
-      # library, and ubuntu-26.04's libstdc++.a holds AVX2, LZCNT and POPCNT
-      # code outside any runtime dispatch, which the portable ISA check
-      # rejects (PR #14); 24.04's is built for the baseline CPU. Its newest
-      # Clang is 18 and the engine needs 19 or later (libstdc++'s
-      # std::expected), so Clang 19 is downloaded, its .deb files cached by
-      # image version: a slow Ubuntu mirror once timed this step out
-      # mid-download. When GitHub retires the ubuntu-24.04 image, the Linux
-      # cells run in an ubuntu:24.04 container on the newest image, which
-      # keeps that baseline libstdc++.a; the shared region of the universal
-      # ISA check fails first if the library ever carries more.
+      # The assets do not depend on the build machine: Linux links statically and
+      # macOS targets 13.3, the first whose C++ library has what std::format
+      # needs. Linux builds on ubuntu-24.04 because a static binary carries the
+      # C++ library, and the next image's holds AVX2 code outside any dispatch,
+      # which the instruction-set check rejects. Its own Clang is too old, so
+      # Clang 19 is downloaded and cached.
       - name: Image version (Linux)
         id: image
         if: runner.os == 'Linux'
@@ -271,10 +169,8 @@ jobs:
           done
           g++ --version | head -n 1
 
-      # The macOS compiler is the image's AppleClang, so its Xcode major is
-      # pinned as the Windows clang major is: .github/xcode-version names it
-      # and a cell on another fails, so an image update cannot change the
-      # compiler unseen. The macos-26 image ships Ninja.
+      # The image's Xcode major is pinned in .github/xcode-version, so an image
+      # update cannot change the compiler unseen.
       - name: Check the pinned Xcode (macOS)
         if: runner.os == 'macOS'
         run: |
@@ -301,10 +197,8 @@ jobs:
             ${{ matrix.mingw_pkg_prefix }}-cmake
             ${{ matrix.mingw_pkg_prefix }}-ninja
 
-      # The Windows compiler's LLVM major is pinned: .github/windows-clang-version
-      # names the major every measurement uses, and a cell on another fails, so a
-      # major step is read for speed before it ships (agents/measurement.md).
-      # Patch releases pass and are printed here.
+      # The LLVM major is pinned in .github/windows-clang-version: a major step
+      # changes the engine's speed and is measured before it ships.
       - name: Check the pinned Clang (Windows)
         if: runner.os == 'Windows' && matrix.compiler == 'clang'
         shell: msys2 {0}
@@ -318,14 +212,9 @@ jobs:
             *) echo "FAIL: clang is not LLVM $want, the pinned major (.github/windows-clang-version)"; exit 1 ;;
           esac
 
-      # Build the PGO ('pgo' custom target) production binary from this exact
-      # revision + production flags (TUNE off), portable (no -march=native).
-      # It instruments, trains on the bench suite, merges the profile and links
-      # the optimised binary into build/dist. The pgo target is self-contained.
-      # On x86-64 the 'universal' target runs it once per tier and links the
-      # tiers behind the baseline dispatcher.
-      # MACOSX_DEPLOYMENT_TARGET reaches the PGO target's child builds through
-      # the environment; STATIC_RUNTIME is forwarded by the pgo target itself.
+      # The shipped binary: portable, trained on bench and linked with its
+      # profile. On x86-64 the 'universal' target does so once per tier and links
+      # the tiers behind the dispatcher.
       - name: Configure and build PGO (Linux / macOS)
         if: runner.os != 'Windows'
         env:
@@ -482,7 +371,7 @@ jobs:
           output=$(printf "uci\nquit\n" | $TIMEOUT "./$binary" 2>&1 || true)
           echo "$output" | grep -q "^uciok" || { echo "::error::no uciok in the UCI handshake"; echo "$output"; exit 1; }
           # A release names its version; a development build names the commit it
-          # was built from in Stockfish's form, and a clean checkout carries no -m.
+          # was built from, and a clean checkout carries no -m.
           if [[ "$version" == *-dev ]]; then
             expected="Basilisk dev-$(git show -s --date=format:%Y%m%d --format=%cd HEAD)-$(git rev-parse HEAD | cut -c1-8)"
           else
@@ -513,11 +402,11 @@ jobs:
   # ---- The universal binary's tier selection, under Intel SDE ---------------
   # SDE emulates older and newer Intel CPUs on the runner: each must start the
   # tier the dispatch rule gives it and reproduce the fingerprint there
-  # (tools/diag/check_universal.py). The action is pinned by commit, as the
-  # donor pins it.
+  # (tools/diag/check_universal.py). The action is pinned by commit.
   select:
     name: Tier selection under SDE (${{ matrix.os_name }})
     needs: [prepare, build]
+    if: needs.prepare.outputs.engine == 'true'
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     strategy:
@@ -562,9 +451,9 @@ jobs:
   collect:
     name: Verify the complete matrix
     needs: [prepare, build, select]
-    # The required check for this workflow: it always runs and fails unless
-    # every build succeeded, because a job skipped after a failed dependency
-    # reports as passing.
+    # The one check master requires of this workflow. A skipped job reads as
+    # passing to GitHub, so this one always runs, and accepts a skip only where
+    # nothing the binaries are built from changed.
     if: ${{ always() }}
     runs-on: ubuntu-26.04
     timeout-minutes: 10
@@ -577,13 +466,20 @@ jobs:
 
       - name: Every build succeeded
         env:
-          RESULTS: ${{ toJSON(needs.*.result) }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+          ENGINE: ${{ needs.prepare.outputs.engine }}
         run: |
-          echo "$RESULTS"
-          echo "$RESULTS"
-          exit ${{ (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')) && 1 || 0 }}
+          echo "engine changed: $ENGINE; results: $RESULTS"
+          for result in $RESULTS; do
+            [ "$result" = success ] && continue
+            [ "$result" = skipped ] && [ "$ENGINE" = false ] && continue
+            echo "::error::a job did not succeed"
+            exit 1
+          done
+
       - name: Download the assets
-        # v7, not v8 — same reasoning as ci.yml (v8 no longer auto-unzips).
+        if: needs.prepare.outputs.engine == 'true'
+        # v7, not v8, which no longer unzips.
         uses: actions/download-artifact@v7
         with:
           pattern: asset-*
@@ -591,6 +487,7 @@ jobs:
           path: bundle
 
       - name: Five assets, one fingerprint
+        if: needs.prepare.outputs.engine == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -610,10 +507,10 @@ jobs:
           echo "five assets at bench 13 = $nodes"
 
       # Each binary ships in a folder with the licences, the README and the
-      # changelog, as Stockfish's
-      # releases do: .zip for Windows, .tar.gz (keeps the executable bit)
-      # for Linux and macOS.
+      # changelog: .zip for Windows, .tar.gz, which keeps the executable bit, for
+      # Linux and macOS.
       - name: Package the archives
+        if: needs.prepare.outputs.engine == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -645,6 +542,7 @@ jobs:
           ls -la
 
       - name: Keep the bundle
+        if: needs.prepare.outputs.engine == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: basilisk-${{ needs.prepare.outputs.mode }}-${{ github.sha }}

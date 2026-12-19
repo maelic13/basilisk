@@ -54,8 +54,47 @@ with its reason.
 
 - Never relax a correctness test in the commit whose change made it fail; fix
   its precondition in its own commit, with the justifying measurement.
-- Comments explain the problem or the invariant, briefly: no roadmap step
-  numbers or ledger IDs as the explanation, no narration of earlier versions.
+
+## Names and comments
+
+(Maintainer, 2026-12-19.)
+
+- **Name a thing for what it is or does,** in code, comments, tests and
+  options. No other engine is named in `src/`, `tests/` or the build and CI
+  files at all. README's *Acknowledgements* holds the credit; PLAN and the
+  ledger say what came from where. Vendored code and the tools that run
+  another engine keep its name.
+- **A comment is one to three short, plain sentences:** the mechanism by its
+  usual name, then what it does here or why. "Late move pruning: after enough
+  moves for this depth, no more quiets." Where the code already says it, write
+  none. A file's or a parameter table's header may need a few more.
+- It explains the problem or the invariant. A measured reason to keep a shape
+  stays, in one sentence.
+- It never holds a plan step, a ledger entry, who decided, an earlier version's
+  story, or where the code came from ("the donor's form"). Rewrite a
+  mechanism's comments when you rewrite the mechanism.
+- `python tools/diag/check_comments.py` checks this, in CI too. After work with
+  another engine's source open, run it with `--against <clone>@<revision>`: it
+  finds copied sentences, which a name search misses.
+
+## Tests
+
+(Maintainer, 2026-12-19.)
+
+- **The one run a change needs** is the `check` preset: optimised, with the
+  assertions and the library's bounds checks on (`cmake --preset check`,
+  `cmake --build --preset check`, `ctest --preset check`; seconds each). A
+  qualification adds `ctest --preset strength`; memory, state or concurrency
+  work adds the sanitizers. Never measure with it.
+- **A test earns its time.** It fails for a bug no other test catches, shown by
+  planting that bug when the test is written, or when another is removed for
+  it. It stays under about 2 seconds and waits on the clock only where time is
+  what it tests. A value a tune moves is passed in, never read from the
+  default.
+- The suite stays under a minute here and a pull request's checks under about
+  10 minutes. What passes that is shortened or merged before anything is added.
+- A tool's test is a `test_*.py` in `tools/diag/` or `tools/texel/`:
+  `python tools/run_tool_tests.py` runs them all, and CI does.
 
 ## Tools
 

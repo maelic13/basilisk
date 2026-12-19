@@ -253,8 +253,13 @@ How the binary is built and checked:
 ### Tests
 
 ```bash
-ctest --test-dir build/release --output-on-failure
+cmake --preset check
+cmake --build --preset check
+ctest --preset check
 ```
+
+This builds the tests with every internal check switched on, in under a
+minute. Use the `release` preset for an engine to play with.
 
 ---
 

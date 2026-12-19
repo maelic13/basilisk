@@ -30,7 +30,7 @@
                   "search_history.cpp", "search_history_core.cpp"]],
     ["tt", ["tt.h"]],
     ["search", ["search_kernel.cpp", "search_kernel_core.cpp", "search_worker.cpp", "search_worker.h",
-                "search_root.cpp", "search_root.h", "search.h", "search_types.h", "search_params.h",
+                "search_root.cpp", "search_root.h", "root_clock.h", "search.h", "search_types.h", "search_params.h",
                 "search_thread_pool.cpp", "search_thread_pool.h", "search_diagnostics.cpp",
                 "search_diagnostics.h", "search_b3.h", "search_b4.h", "search_b5.h", "kernel_literals.h", "search_child_log.h",
                 "search_pricing.cpp", "search_pricing.h", "win_rate.cpp", "win_rate.h"]],

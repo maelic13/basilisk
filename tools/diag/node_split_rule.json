@@ -68,7 +68,7 @@
         "~search.interior": ["search_kernel_core.cpp", "search_worker.h", "search.h", "search_params.h",
                              "search_b3.h", "search_b4.h", "search_b5.h", "kernel_literals.h", "search_child_log.h",
                              "search_pricing.cpp", "search_pricing.h", "search_diagnostics.h", "constants.h"],
-        "search.root": ["search_worker.cpp", "search_root.cpp", "search_root.h", "win_rate.cpp", "win_rate.h"],
+        "search.root": ["search_worker.cpp", "root_clock.h", "search_root.cpp", "search_root.h", "win_rate.cpp", "win_rate.h"],
         "~search.root": ["search_types.h", "parameters.h"],
         "search.picker": ["move_picker_core.cpp"],
         "~search.picker": ["move_picker_core.h"],

@@ -91,6 +91,7 @@ kept so the run can be reproduced from its ledger entry.
 | `diag/plan_leaf.py` | What a session reads in PLAN for one step: the register's note and row, the phase's and parent's lead text, the step itself, each with its line range; the next open leaf by default | AGENTS *Token-efficient execution* |
 | `diag/check_rules.py` | What each agent tool loads by itself, and each `agents/` module, against the budget `AGENTS.md` declares; the module index against the modules' headers; `--triggered` lists the modules a branch's changed paths require | AGENTS *Rules by task*, *Changing these rules*; CI |
 | `diag/rules_inventory.py` | The 2026-11-25 restructure of the rules lost nothing: every block of the rule files before it, found word for word where its row says | `analysis/agent_rules_2026-11-25.md`; run at the commit that landed it |
+| `diag/check_comments.py` | The engine's source names no other engine, and its comments cite no plan step, ledger entry or origin; `--against` finds sentences shared with another project's tree | `agents/implementation.md` *Names and comments*; CI |
 | `diag/check_citations.py`, `diag/citation_exceptions.tsv` | Every cited commit stays reachable, or is declared another repository's | `agents/records.md`; PROCESS *Delivery*; CI |
 
 ## Search instruments
@@ -165,6 +166,6 @@ tools serve C.2's corpus work.
 
 Each `diag/test_*.py` or `diag/test_*.ps1` tests its namesake. Run a Python one
 with `python tools/diag/test_<name>.py` and a PowerShell one with
-`pwsh -NoProfile -File tools/diag/test_<name>.ps1`. CI's documents job runs
-`test_release_check.py` and `test_verify_isa.py`, and
+`pwsh -NoProfile -File tools/diag/test_<name>.ps1`. `python tools/run_tool_tests.py
+[NAME ...]` runs every Python one side by side, in about a minute, and CI runs it.
 `check_roadmap.py --self-test` tests the roadmap checker itself.

@@ -87,7 +87,7 @@ The tuner, `basilisk-texel` (`cmake --preset release -B build/texel -DCOMP=clang
 | `--played-hash` | Equal to `eval_hash`'s `served_hash` on the same file: the played function is the release engine's. |
 | `--loss` | K and the loss by phase band at any vector; `--skip` reads the rows a fit did not use. |
 | `--dump-coeffs`, `--list-params`, `--dump-played` | Inputs to `surface.py` and the tests. |
-| `--feature-support`, `--audit-coverage`, `--dump-eval` | Diagnostics. `--dump-eval` prints the full traced evaluation, not the played score. |
+| `--dump-eval` | Prints the full traced evaluation, not the played score. |
 
 The named groups (`texel`, `all` and the rest) are the older form. They skip
 the shelter and storm terms and free the collinear slots; a fit uses `surface`.
@@ -154,8 +154,7 @@ knobs and 96 fixed. What is fixed, and why:
   number of those rows whose coefficient is nonzero, counted exactly by the
   tuner's streamed `--count-support`. Slots under `--min-support` rows (200
   by default) are frozen for that corpus, and each reason gives the count
-  and the rows counted. `--feature-support` counts something else: raw
-  traces on every row, left-out rows included.
+  and the rows counted.
 * **The rank** is read on the first `--rank-positions` rows (300,000 by
   default), over the slots the count left free. It must be full under the
   anchors. A free slot with no row in that sample fails by name, as a sample
