@@ -1,13 +1,10 @@
 cmake_minimum_required(VERSION 3.24)
 
-# Copies a built binary into build/dist under a name that says what it is:
-#   basilisk-<version>-<os>-<arch>[-<tier>][-<kind>]<ext>
-# The version is the one the engine itself reports (src/version.cpp): X.Y.Z for
-# a release, else dev-<commit date>[-m]-<hash> from the header regenerated at
-# every build, so a commit made without reconfiguring is named correctly.
-#
-# Inputs: SRC_DIR, HEADER (generated basilisk_git_version.h), BINARY,
-# DIST_DIR, STEM (<os>-<arch>), SUFFIX (tier and kind, may be empty), EXT.
+# Copies a built binary into build/dist as
+# basilisk-<version>-<os>-<arch>[-<tier>][-<kind>]<ext>, under the version the
+# engine itself reports (src/version.cpp).
+# Inputs: SRC_DIR, HEADER (the generated version header), BINARY, DIST_DIR,
+# STEM (<os>-<arch>), SUFFIX (tier and kind, may be empty), EXT.
 
 foreach(_var SRC_DIR HEADER BINARY DIST_DIR STEM)
     if(NOT DEFINED ${_var} OR "${${_var}}" STREQUAL "")

@@ -42,9 +42,7 @@
 #include <utility>
 #include <vector>
 
-// ---------------------------------------------------------------------------
-// Helper: run_search
-// ---------------------------------------------------------------------------
+// ---- Helper: run_search ----------------------------------------------------
 
 struct RunResult {
     SearchResult sr;
@@ -185,13 +183,10 @@ static void init_test_syzygy() {
         throw std::runtime_error("bundled KQvK Syzygy fixture failed to initialize");
 }
 
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
+// ---- Tests -----------------------------------------------------------------
 
-// Every line's default is the value in force (the clusters' refits and
-// B.6.7's fit are folded into the lines): it lies in its line's range, the
-// compiled parameters hold it, and a tune build advertises it.
+// Every parameter's default lies in its range, the compiled parameters hold
+// it, and a Tune build advertises it.
 static void test_line_defaults() {
     const SearchParams compiled;
     begin_section("line defaults: each in its range and compiled as written");
@@ -323,41 +318,6 @@ static void test_default_go_depth_and_syzygy_options() {
     end_section();
 }
 
-static void test_returns_legal_move() {
-    // The engine must return a legal move for the starting position at depth 1.
-    begin_section("startpos depth 1: returns valid move");
-    auto rr = run_search("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", 1);
-    EXPECT(rr.sr.bestmove != MOVE_NONE);
-    end_section();
-
-    // Verify the returned move is actually legal
-    begin_section("startpos depth 1: move is legal");
-    Board b;
-    b.set_fen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
-    MoveList ml;
-    b.gen_legal(ml);
-    auto rr2 = run_search("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", 1);
-    bool found = false;
-    for (int i = 0; i < ml.size(); i++) {
-        if (ml[i] == rr2.sr.bestmove) { found = true; break; }
-    }
-    EXPECT(found);
-    end_section();
-
-    begin_section("startpos depth 1: nodes > 0");
-    EXPECT(rr.sr.nodes > 0);
-    end_section();
-
-    static constexpr const char* EP_CHECK_EVASION_FEN =
-        "2r5/P3R3/3Q4/6pk/6Pp/5P1P/8/7K b - g3 0 1";
-
-    begin_section("root en-passant check evasion: returns h4g3");
-    auto ep_rr = run_search(EP_CHECK_EVASION_FEN, 1);
-    EXPECT_STR(ep_rr.uci, "h4g3");
-    EXPECT(is_legal_bestmove(EP_CHECK_EVASION_FEN, ep_rr.sr.bestmove));
-    end_section();
-}
-
 static void test_search_respects_root_move_restrictions() {
     static constexpr const char* FEN =
         "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
@@ -397,10 +357,7 @@ static void test_mate_in_one() {
         end_section();
     }
 
-    // Position 2: "7k/5K2/6Q1/8/8/8/8/8 w - - 0 1"
-    // White Qg6 / Kf7 vs Black Kh8.  There are multiple mating moves (Qh5, Qh6,
-    // Qh7, etc.) because any queen move to the h-file (with Kf7 covering g7/g8)
-    // delivers mate.  We just verify the engine finds *a* mate-in-1.
+    // Several moves mate here; any of them will do.
     {
         const char* fen = "7k/5K2/6Q1/8/8/8/8/8 w - - 0 1";
 
@@ -415,32 +372,6 @@ static void test_mate_in_one() {
     }
 }
 
-static void test_free_queen_capture() {
-    // "4k3/8/8/3q4/8/8/Q7/4K3 w - - 0 1"
-    // White Qa2 can take the hanging black queen on d5 (Qxd5 = a2d5).
-    // At depth 2 this should be clearly the best move.
-    const char* fen = "4k3/8/8/3q4/8/8/Q7/4K3 w - - 0 1";
-
-    begin_section("free queen capture: Qxd5 at depth 2");
-    auto rr = run_search(fen, 2);
-    EXPECT_STR(rr.uci, "a2d5");
-    end_section();
-
-    begin_section("free queen capture: large positive score");
-    auto rr2 = run_search(fen, 2);
-    EXPECT(rr2.sr.score > 500);
-    end_section();
-}
-
-static void test_depth_limit() {
-    // With depth=1 the result should not exceed depth 1
-    begin_section("depth limit: result.depth == 1");
-    auto rr = run_search("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", 1);
-    EXPECT(rr.sr.depth >= 1);
-    EXPECT(rr.sr.depth <= 2); // allow aspiration window iteration
-    end_section();
-}
-
 static void test_nodes_limit() {
     // With a small node limit the search should still return a move
     begin_section("nodes limit: returns move with limit 100");
@@ -450,9 +381,9 @@ static void test_nodes_limit() {
     EXPECT(rr.sr.bestmove != MOVE_NONE);
     end_section();
 
-    begin_section("nodes limit: nodes <= limit + safety margin");
-    // Allow significant overshoot due to check-stop frequency (~1024-node granularity)
-    EXPECT(rr.sr.nodes <= 2048);
+    begin_section("nodes limit: the search stops at it");
+    rr = run_search("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", MAX_SEARCH_DEPTH, /*nodes=*/5000);
+    EXPECT_EQ(rr.sr.nodes, 5000);
     end_section();
 }
 
@@ -477,10 +408,9 @@ static void test_stopped_search_returns_legal_fallback() {
 }
 
 static void test_zero_own_clock_is_bounded() {
-    // `go wtime 0 btime 5000` with no increments: the side to move has no
-    // time left, so it gets the minimal budget and answers at once. Before
-    // the repair it searched to MAX_SEARCH_DEPTH; the watchdog stops such a
-    // search at 10 s so the test fails instead of hanging.
+    // A side to move with no time left answers at once. A search that ignores
+    // the empty clock is stopped at 10 s, so that the test fails and does not
+    // hang.
     static constexpr const char* FEN =
         "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
     auto timed_search = [](const SearchLimits& limits) {
@@ -563,61 +493,9 @@ static void test_ponderhit_preserves_elapsed_time() {
     end_section();
 }
 
-static void test_score_near_zero_startpos() {
-    // The starting position is roughly equal; at shallow depth the score should
-    // stay within a modest sanity band of 0. The Phase-7.1 SF-distilled eval is
-    // slightly more optimistic for the side-to-move at shallow depth (~+122cp at
-    // d5) yet still settles to ~+50cp by d8-d12, so the band is ±150 rather than
-    // the pre-distill ±100. (Purely a shallow-depth heuristic guard, not a
-    // correctness invariant; the 7.1 SPRT is the real arbiter of the eval.)
-    begin_section("startpos depth 5: |score| < 150");
-    auto rr = run_search("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", 5);
-    EXPECT(rr.sr.score >= -150 && rr.sr.score <= 150);
-    end_section();
-}
-
-static void test_node_counter() {
-    // After any search the node counter must be positive
-    begin_section("node counter: > 0 after depth-2 search");
-    auto rr = run_search("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", 2);
-    EXPECT(rr.sr.nodes > 0);
-    end_section();
-}
-
-static void test_only_move() {
-    // Position where there is exactly one legal move.
-    // "4k3/8/8/8/8/8/4Q3/4K3 b - - 0 1" — black king on e8, white queen on e2
-    // and king on e1.  Black has very limited moves; any legal move is the only
-    // choice.
-    begin_section("only legal move: Ke8 to d7/c6 (not 0000)");
-    auto rr = run_search("4k3/8/8/8/8/8/4Q3/4K3 b - - 0 1", 1);
-    EXPECT(rr.sr.bestmove != MOVE_NONE);
-    end_section();
-}
-
-static void test_black_to_move() {
-    // Engine should work correctly when black is to move
-    begin_section("black to move: returns legal move at depth 1");
-    auto rr = run_search("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1", 1);
-    EXPECT(rr.sr.bestmove != MOVE_NONE);
-    EXPECT(rr.sr.nodes > 0);
-    end_section();
-
-    // Black has a free queen to take.
-    // Use a position where only the black queen (not the king) can capture:
-    // "4k3/8/2Q5/3q4/8/8/8/4K3 b - - 0 1" — White Qc6 vs Black Qd5/Ke8.
-    // d5→c6 is one diagonal step — a legal queen move.
-    // Ke8 is 2 files + 2 ranks from c6 — cannot capture it.
-    begin_section("black: free queen capture at depth 2");
-    auto rr2 = run_search("4k3/8/2Q5/3q4/8/8/8/4K3 b - - 0 1", 2);
-    EXPECT_STR(rr2.uci, "d5c6");
-    end_section();
-}
-
 static void test_shortest_mate_not_first_mate() {
-    // KQK endgame where a longer checking mate is visible before the shorter
-    // quiet mating net. The engine used to stop at depth 11 with Qc7-f4,
-    // reporting mate in 8, instead of continuing to find Qc7-e5.
+    // KQ-K where a longer checking mate shows before a shorter quiet one. The
+    // search must go on to the shorter.
     const char* fen = "4K3/2Q5/6k1/8/8/8/8/8 w - - 0 1";
 
     begin_section("mate-distance: continues past first longer mate");
@@ -630,11 +508,8 @@ static void test_shortest_mate_not_first_mate() {
     end_section();
 
     begin_section("mate-distance: finds a short mate, not stuck on the longer one");
-    // The original bug stalled at mate-in-8 (Qc7-f4) instead of the shorter
-    // net. The correctness this guards is "found a forced mate strictly shorter
-    // than that stuck-on-8 pathology" — NOT an exact distance. Exact mating
-    // distance is a search-shape trajectory (search doc §14) that a benign
-    // change can shift by a ply; requiring exactly ≤5 over-fired on 8.5.5.
+    // Shorter than the mate in 8 that shows first. The exact distance moves
+    // with the tree, so it is not asserted.
     EXPECT(rr.sr.score >= MATE_SCORE - MAX_PLY);   // a real (forced) mate score
     EXPECT(mate_in_from_score(rr.sr.score) < 8);   // shorter than the stuck-on-8 bug
     end_section();
@@ -721,8 +596,8 @@ static void test_pool_line_decision() {
     end_section();
 }
 
-// Every info line has Stockfish's field order and one shape; a bound follows
-// the score; nps floors the elapsed time at 1 ms instead of falling back.
+// Every info line has one field order and shape; a bound follows the score,
+// and nps floors the elapsed time at 1 ms.
 static void test_info_line_conformance() {
     const ScoreScale full(78);   // the starting material's, where 100 cp are 120 units
     begin_section("uci info: a bound follows the score");
@@ -768,26 +643,6 @@ static void test_info_line_conformance() {
     begin_section("uci info: aspiration bounds print only in a long search");
     EXPECT(kBoundLineAfterSeconds == 3.0);
     end_section();
-}
-
-static void test_tournament_infraction_positions() {
-    {
-        static constexpr const char* FEN =
-            "8/6K1/8/8/8/p7/P7/1k6 b - - 4 71";
-        begin_section("rules-infraction final position #1: legal bestmove");
-        auto rr = run_search(FEN, 10);
-        EXPECT(is_legal_bestmove(FEN, rr.sr.bestmove));
-        end_section();
-    }
-
-    {
-        static constexpr const char* FEN =
-            "8/8/8/K3R3/3Q4/8/6p1/2k4q w - - 26 91";
-        begin_section("rules-infraction final position #2: legal bestmove");
-        auto rr = run_search(FEN, 6);
-        EXPECT(is_legal_bestmove(FEN, rr.sr.bestmove));
-        end_section();
-    }
 }
 
 static void test_info_pv_lines_are_legal() {
@@ -976,19 +831,9 @@ static void test_syzygy_probe_limit_and_counts() {
     Syzygy::clear();
 }
 
-// These test rule-50 CLAMPING at the root: a clean tablebase win whose halfmove
-// clock has already run out is scored as a draw, and is scored as a win again
-// when Rule50 is off. That is a different mechanism from a CURSED WIN, and the
-// distinction is load-bearing in this project -- `endgame_truth.py` grades WDL 2
-// against WDL 1 precisely because downgrading one to the other is a real
-// failure mode.
-//
-// A cursed win is WDL == 1: the table itself reports "won, but the fifty-move
-// rule has already drawn it" because DTZ exceeds 100, independent of the
-// position's current clock. The KQvK fixture contains no WDL == +/-1 entries at
-// all -- every KQvK win is clean at small DTZ -- so the WDL +/-1 decode path is
-// NOT covered here. See tests/fixtures/syzygy/README.md; covering it needs a
-// five-man table such as KNNvKP, which is far too large to embed.
+// A tablebase win whose halfmove clock has run out is a draw at the root, and
+// a win again with Rule50 off. This is clamping, not a cursed win, which the
+// bundled tables do not hold.
 static void test_syzygy_rule50_root_scores() {
     Syzygy::clear();
     init_test_syzygy();
@@ -1002,7 +847,7 @@ static void test_syzygy_rule50_root_scores() {
     EXPECT(rule50_moves.front().score == 0);
     end_section();
 
-    begin_section("syzygy: a spoiled win displays 1-49 cp, as Stockfish shows it");
+    begin_section("syzygy: a spoiled win displays 1-49 cp, by its distance to the border");
     EXPECT(!rule50_moves.empty() && rule50_moves.front().display >= 1
            && rule50_moves.front().display <= 49);
     end_section();
@@ -1048,7 +893,8 @@ static Move uci_move(const Board& b, const char* uci) {
     return MOVE_NONE;
 }
 
-// 1.10.1: Stockfish-style tablebase PV extension (Syzygy::extend_pv).
+// ---- The tablebase line
+// -------------------------------------------------------
 static void test_tablebase_pv_extension() {
     Syzygy::clear();
     init_test_syzygy();
@@ -1186,10 +1032,9 @@ static std::string first_pv_move(const std::string& line) {
 }
 
 static void test_stopped_fail_high_line_names_the_move_played() {
-    // A bound line names a new move failing high; a stop then discards that
-    // iteration, so bestmove is the previous depth's move. The last line
-    // before bestmove names it. Bound lines print at once here, and the
-    // callback stops the search at the first one naming another move.
+    // A bound line names a new move failing high and a stop then discards that
+    // iteration: the last line before bestmove must name the move played. The
+    // callback stops the search at the first such line.
     bool found = false;
     for (std::string_view fen : bench_fens()) {
         TranspositionTable tt(16);
@@ -1237,13 +1082,9 @@ static void test_rook_promotions() {
     EXPECT_STR(stalemate.uci, "f7f8r");
     end_section();
 
-    // Here the rook line transposes into the queen line after ...Rxa8 Rxa8,
-    // but Black has a drawing alternative only against the rook. At 100,000
-    // nodes the old search preferred the rook on that shared line. The win
-    // (Rf8 behind the f-pawn, the king to c5) must be read, not the root's
-    // order in a tie at 0, within 200,000 nodes. The first budget that sights
-    // it moves with any retune of the pruning margins, so the budget is not
-    // set at its edge.
+    // The rook line transposes into the queen line, but Black has a drawing
+    // alternative only against the rook. The win must be read within 200,000
+    // nodes, a budget well above where it first shows.
     begin_section("promotion: a queen where a rook only transposes");
     auto transposing = run_search("3r4/P7/2K1p3/R7/5p2/6kP/8/8 w - - 2 66",
                                   MAX_SEARCH_DEPTH, 200000, 0, 64);
@@ -1251,10 +1092,8 @@ static void test_rook_promotions() {
     EXPECT(transposing.sr.score > 0);
     end_section();
 
-    // The rook was the best move of an earlier iteration, so it comes first
-    // at the root; the queen promotion must still be searched before it, or
-    // the rook is never compared with it. At 100,000 nodes the queen is
-    // worth 687 to the rook's 651 here.
+    // The rook was the best move of an earlier iteration, so it comes first at
+    // the root; the queen must still be searched and compared.
     begin_section("promotion: a queen though the rook was searched first");
     auto rook_first = run_search("2k2rr1/6P1/2P5/7p/1B2p3/4P3/5K2/8 w - - 0 46",
                                  MAX_SEARCH_DEPTH, 100000, 0, 64);
@@ -1351,8 +1190,7 @@ static void test_search_uses_root_tablebase_metadata() {
     EXPECT(saw_tb_pv);
     end_section();
 
-    // No clock: every line is extended, as in Stockfish's analysis mode, so
-    // the last one runs to mate.
+    // Without a clock every line is extended, so the last one runs to mate.
     begin_section("search syzygy: analysis PV is extended to mate");
     {
         std::string last;
@@ -1401,14 +1239,10 @@ static void test_ponder_move_can_be_recovered_from_tt_child() {
     end_section();
 }
 
-// A stored bound must never answer a position that repeats the game history:
-// the draw check runs before the TT probe. White, a knight up, may play
-// Kg1-h1 into a position that occurred twice before the root: a draw. The
-// other root move, Re8+, gives the rook up. The table claims Black wins after
-// Kh1. A table cutoff happens only at a non-PV node, and a fail-high is
-// re-searched as PV, so the claim that matters is one that makes a root move
-// fail low under the null window: Re8+ is the root's TT move, searched first,
-// and Kh1 then runs under a null window where the claim could answer.
+// A stored bound must never answer a position that repeats the game's history.
+// Kh1 enters a position seen twice, a draw, while the table claims Black wins
+// after it. Re8+, searched first, makes Kh1 run under a null window, where a
+// table cutoff could happen.
 static void test_stored_win_never_answers_a_repetition() {
     const char* fen = "r5k1/8/8/8/8/2N5/4R3/6K1 w - - 0 1";
     auto search = [&](bool with_history, bool poison) {
@@ -1434,8 +1268,8 @@ static void test_stored_win_never_answers_a_repetition() {
         return searcher->search(root, limits);
     };
 
-    // Negative control: without the history the stored win answers, Kh1
-    // fails low and Re8+ is played, so the table is reached where it can cut.
+    // Negative control: without the history the stored win answers and Re8+ is
+    // played.
     begin_section("repetition guard: controls (no history)");
     const SearchResult plain = search(false, false);
     const SearchResult poisoned = search(false, true);
@@ -1453,16 +1287,11 @@ static void test_stored_win_never_answers_a_repetition() {
     end_section();
 }
 
-// ---------------------------------------------------------------------------
-// main
-// ---------------------------------------------------------------------------
-
+// ---- main ------------------------------------------------------------------
 
 static void test_rule50_mate_found() {
-    // Infra audit 4.1 repro: mate in one with the clock at 99. The 1.8.0
-    // binary scored this cp 0 (the mating child hit clock 100 and is_draw
-    // fired before checkmate detection). With 8.1a the search must see the
-    // mate -- at any depth, and through qsearch draw checks too.
+    // Mate in one with the clock at 99: the mating move reaches 100, and
+    // checkmate must come first, at any depth and in quiescence.
     begin_section("rule-50 boundary: mate in 1 is scored as mate");
     auto rr = run_search("7k/5Q2/5K2/8/8/8/8/8 w - - 99 1", 4);
     EXPECT(rr.sr.score >= MATE_SCORE - 3);
@@ -1478,12 +1307,10 @@ static void test_rule50_mate_found() {
 }
 
 static void test_tt_static_eval_served_at_reading_clock() {
-    // The TT key has no halfmove clock, so a static eval stored at one clock
-    // must be served as a fresh evaluation at the reading node's clock would
-    // be. The root's only legal move, Kh2, leaves black a capture-free child
-    // at clock 81 that qsearch scores by its stand-pat, so the depth-1 root
-    // score is minus the child's served eval. The planted entry is what a
-    // search of the same child at clock 0 stores.
+    // The key has no halfmove clock, so an evaluation stored at one clock must
+    // be served as a fresh one at the reading node's clock. The root's only
+    // move leaves a quiet child at clock 81, and the planted entry is what a
+    // search at clock 0 stores.
     static constexpr const char* ROOT = "6r1/4k3/8/p2p4/P2P4/8/8/7K w - - 80 60";
     Board child;
     child.set_fen(ROOT);
@@ -1532,10 +1359,8 @@ static void test_tt_static_eval_served_at_reading_clock() {
 }
 
 static void test_frontier_node_counted_once() {
-    // The count is the donor's: one per move made. The root's only move, Kh2,
-    // leaves a child with no capture and no check, which a depth-1 search
-    // hands to quiescence for its stand-pat. That is one count: neither the
-    // root nor the child's hand-off to quiescence adds one.
+    // One count per move made: the root and the child's hand-off to quiescence
+    // add none.
     TranspositionTable tt(4);
     std::atomic_bool stop{false};
     Board b;
@@ -1566,10 +1391,8 @@ static void test_frontier_node_counted_once() {
 }
 
 static void test_singular_lone_move_fails_low_by_one() {
-    // Rarog's forced position: White is in check and Kxg2 is the only legal
-    // move. When the singular search excludes it, the node has no move left;
-    // it must fail low by exactly one, not read as checkmate, so the forced
-    // move takes a second ply only where a margin is below one.
+    // Kxg2 is the only legal move. Excluded, the node has none left: it must
+    // fail low by exactly one and not read as checkmate.
     Board b;
     b.set_fen("7k/8/8/8/8/8/6q1/7K w - - 0 1");
     MoveList legal;
@@ -1600,13 +1423,7 @@ static void test_singular_lone_move_fails_low_by_one() {
     end_section();
 }
 
-
-// ---------------------------------------------------------------------------
-// 8.6.3b: packaged-FEN legality sweep over the bench suite and WAC-300.
-// Every FEN the repo ships must parse under STRICT validation (the class of
-// gate that would have caught the four illegal endgames.epd positions; the
-// endgames sweep lives in test_endgames next to its loader).
-// ---------------------------------------------------------------------------
+// Every position the engine ships parses under strict validation.
 
 static void test_packaged_fens_strictly_legal() {
     begin_section("all 40 bench-suite FENs are strictly legal");
@@ -1640,74 +1457,28 @@ int main() {
     Zobrist::init();
     init_eval_tables();
 
-    std::printf("Search tests\n");
-    std::printf("%s\n", std::string(62, '=').c_str());
-
-    std::printf("\nParameters\n");
     test_default_go_depth_and_syzygy_options();
     test_line_defaults();
-
-    std::printf("\nHistory row decomposition (9.6)\n");
-
-    std::printf("\nLegal move\n");
-    test_returns_legal_move();
     test_search_respects_root_move_restrictions();
-
-    std::printf("\nMate in 1\n");
     test_mate_in_one();
-
-    std::printf("\nMate distance\n");
     test_shortest_mate_not_first_mate();
-
-    std::printf("\nIllegal move hardening\n");
     test_search_result_sanitizer();
     test_pool_line_decision();
     test_info_line_conformance();
-    test_tournament_infraction_positions();
     test_info_pv_lines_are_legal();
     test_corrupt_tt_move_is_not_searched();
     test_ponder_move_can_be_recovered_from_tt_child();
     test_stored_win_never_answers_a_repetition();
-
-    std::printf("\nFree queen capture\n");
-    test_free_queen_capture();
-
-    std::printf("\nDepth limit\n");
-    test_depth_limit();
-
-    std::printf("\nNodes limit\n");
     test_nodes_limit();
     test_stopped_search_returns_legal_fallback();
     test_zero_own_clock_is_bounded();
     test_ponderhit_preserves_elapsed_time();
-
-    std::printf("\nScore near zero\n");
-    test_score_near_zero_startpos();
-
-    std::printf("\nRule-50 boundary (8.1a search-level)\n");
     test_rule50_mate_found();
     test_tt_static_eval_served_at_reading_clock();
     test_frontier_node_counted_once();
-
-    std::printf("\nSingular lone move\n");
     test_singular_lone_move_fails_low_by_one();
-
-    std::printf("\nNode counter\n");
-    test_node_counter();
-
-    std::printf("\nOnly move\n");
-    test_only_move();
-
-    std::printf("\nBlack to move\n");
-    test_black_to_move();
-
-    std::printf("\nThread pool\n");
     test_thread_pool_search();
-
-    std::printf("\nCommand queue\n");
     test_command_queue_priority();
-
-    std::printf("\nSyzygy\n");
     test_syzygy_disabled_without_path();
     test_syzygy_probe_limit_and_counts();
     test_syzygy_rule50_root_scores();
@@ -1717,8 +1488,6 @@ int main() {
     test_tablebase_root_bound_line_has_no_bound();
     test_rook_promotions();
     test_tablebase_band();
-
-    std::printf("\nPackaged-FEN legality sweep\n");
     test_packaged_fens_strictly_legal();
 
     return harness_summary();

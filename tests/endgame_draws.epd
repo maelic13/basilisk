@@ -1,7 +1,5 @@
-# Positions from armC_basilisk25k whose GAME finished in a draw.
-# NOT a claim of theoretical draw -- a drawn game is weaker evidence
-# than that. The test built on these is a statistical bias floor, not
-# a per-position verdict. See BAS-E32.
+# Positions whose game finished in a draw, which is weaker than a proven
+# draw: the test reads how many of them look won, not any one of them.
 # --- KBPP-KBP ---
 8/3B4/7k/p6P/3b2K1/1P6/8/8 b - - 14 80 c0 "KBPP-KBP";
 8/2k5/2b5/2P1p3/4P3/2K5/2B5/8 w - - 16 61 c0 "KBPP-KBP";

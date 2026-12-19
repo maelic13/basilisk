@@ -1,10 +1,7 @@
-/// Cluster 3, the quiescence the engine plays: its arithmetic read directly,
-/// and its mechanisms driven through whole searches.
-///
-/// A mechanism is read at a quiescence node by a one-ply search of one root
-/// move under a fixed root window: the child is the node. In Diag and Tune
-/// builds the counter sections read the search's `Diag` lines through the
-/// info callback; release builds compile the counters out and skip them.
+// Quiescence: the arithmetic read directly, the mechanisms through whole
+// searches. A one-ply search of one root move under a fixed window makes the
+// child the quiescence node to read. The counter sections need a Diag or Tune
+// build and are skipped in release.
 
 #include "bench.h"
 #include "bitboard.h"
@@ -437,11 +434,9 @@ static void test_en_passant_is_credited_a_pawn() {
     end_section();
 }
 
-// Black's bare king stands next to a loose bishop in a won KBB-K, a known
-// loss by the static eval. The capture ends the ending in a draw, and it is
-// no recapture, so only the band's guard keeps the gain rules from reading it
-// as a bishop against that eval. (The wrong-bishop draws of test_endgames end
-// in a recapture, which the search exempts either way.)
+// Black's bare king stands next to a loose bishop in a won ending, a known
+// loss by the static eval. The capture draws, and only the known-loss guard
+// keeps the gain rules from pruning it.
 static void test_the_known_loss_band_stands_down() {
     NodeRead r;
     r.fen = "8/7K/8/8/8/7B/8/3kB3 w - - 0 1";
@@ -523,9 +518,8 @@ static void test_stand_pat_returns_and_stores_the_blend() {
     end_section();
 }
 
-// ---- The clauses the fingerprint alone bound ------------------------------------
-//
-// Each section here fails on the mutant B.4.4's review named for its clause.
+// ---- Clauses that need a position of their own
+// --------------------------------
 
 // Rd8+ leaves Black Kh7 and Qxd8, which gives the queen for a rook to the rook
 // behind. Once Kh7, from the table, holds the node the capture is skipped.
@@ -632,10 +626,10 @@ static void test_the_plain_see_binds_an_exempt_capture() {
     end_section();
 }
 
-// Nxd5 trades knights: its SEE is level, and it is credited a knight. With
+// Nxd5 trades knights: its SEE is level while it is credited a knight. With
 // alpha 100 over the futility base the credit clears alpha and the exchange
-// does not, so the alpha-relative SEE prunes it, and the base it leaves is the
-// node's bound. One under the base it is searched.
+// does not, so the alpha-relative SEE prunes it and the base is the node's
+// bound.
 static void test_the_alpha_relative_see() {
     NodeRead r;
     r.fen = "7k/8/4p3/3n4/8/2N5/8/6K1 b - - 0 1";
@@ -750,8 +744,8 @@ static void test_stalemate() {
         EXPECT_EQ(counter(on, "qs_stalemates"), 1);
     end_section();
 
-    // The same stalemate after a pawn fell: the donor's condition asks for a
-    // piece, so quiescence stands pat.
+    // The same stalemate after a pawn fell: the test asks for a piece, so
+    // quiescence stands pat.
     NodeRead pawn;
     pawn.fen = "k7/p1K5/P7/8/8/7p/8/7R w - - 0 1";
     pawn.from = H1;
@@ -813,7 +807,7 @@ static void test_options_are_advertised() {
 #ifdef BASILISK_TUNE
     const std::string options = Parameters::uci_options();
     const SearchParams compiled;
-    begin_section("options: a tune build advertises Cluster 3's table");
+    begin_section("options: a tune build advertises quiescence's table");
 #define B4_ADVERTISED(field, uci, def, lo, hi)                                              \
     EXPECT(options.find("option name " #uci " type spin default "                           \
                         + std::to_string(compiled.field) + " min ") != std::string::npos);
@@ -828,9 +822,6 @@ int main() {
     init_attacks();
     Zobrist::init();
     init_eval_tables();
-
-    std::printf("Cluster 3\n");
-    std::printf("=========\n");
 
     test_options_are_advertised();
     test_table_move_leads_the_evasions();

@@ -1,15 +1,7 @@
-/// Search threads have the stack they state (src/native_thread.h).
-///
-/// A search line to the ply cap needs about 0.2 MB of release frames, more in
-/// a debug or sanitizer build, and the platforms' defaults for a second thread
-/// differ: 512 KB on macOS, 1 MiB on Windows (a release executable's reserve),
-/// 8 MB on Linux. Every search thread states 8 MB instead. This test uses 6 MiB
-/// of stack on a NativeThread, which a 1 MiB or 512 KB default cannot hold.
-///
-///     test_native_thread [--std-thread]
-///
-/// --std-thread runs the same work on a std::thread: the negative control, which
-/// ends the process with a stack overflow where the default is smaller.
+// Search threads have the stack they state (src/native_thread.h): this uses 6
+// MiB of it, which the smaller platform defaults cannot hold.
+// --std-thread runs the same on a std::thread, the negative control: it
+// overflows where the default is smaller.
 
 #include "native_thread.h"
 

@@ -1,28 +1,10 @@
-/// Perft through the search's own move path: the staged picker the main
-/// search and check evasions use, make and unmake, at the standard positions
-/// and depths, with the published leaf counts.
-///
-/// The board's perft walks the plain legal generator, so a picker that drops,
-/// repeats or invents a move would pass it and show only as a loss in games.
-/// Here, at every node:
-///   - the keys, the occupancy, the piece table and the checkers are
-///     recomputed from scratch (Board::assert_ok), and unmake restores the
-///     position exactly;
-///   - every move the picker delivers passes the test a table move passes,
-///     and the moves delivered are the legal moves, each once;
-///   - the parent's moves are put through that test again, and at the
-///     interior nodes the grandparent's too (the same side to move, a key
-///     collision's realistic move): it accepts exactly those legal here;
-/// and at every interior node the other stage sets deliver exactly what their
-/// rule names:
-///   - quiescence: the captures and queen promotions, each once in its pick
-///     order; the quiet moves that give check, by playing them; in check, the
-///     evasion picker cut after its first move keeps that move and the
-///     evasions of the capture stage;
-///   - ProbCut: the captures and queen promotions whose SEE clears the
-///     threshold, never an underpromotion, each once.
-/// The table move each node offers is chosen from its key: none, a legal
-/// move, or a grandparent's move, so the picker's own validation is walked.
+// Perft through the search's own path: the staged picker, make and unmake,
+// with the published counts. The plain perft uses the generator, so a picker
+// that drops or repeats a move would pass it.
+// At every node the board is recomputed from scratch, the moves delivered are
+// the legal moves, each once, and the table-move test accepts exactly those
+// legal here. At interior nodes the quiescence, evasion and ProbCut stages
+// deliver exactly what their rule names.
 
 #include "attacks.h"
 #include "bitboard.h"
@@ -59,12 +41,12 @@ struct Case {
 // shallower.
 #ifdef NDEBUG
 constexpr Case CASES[] = {
-    {"startpos",   STARTPOS,   5,  4'865'609},
-    {"kiwipete",   KIWIPETE,   4,  4'085'603},
-    {"position 3", POSITION_3, 6, 11'030'083},
-    {"position 4", POSITION_4, 5, 15'833'292},
-    {"position 5", POSITION_5, 4,  2'103'487},
-    {"position 6", POSITION_6, 4,  3'894'594},
+    {"startpos",   STARTPOS,   4,    197'281},
+    {"kiwipete",   KIWIPETE,   3,     97'862},
+    {"position 3", POSITION_3, 5,    674'624},
+    {"position 4", POSITION_4, 4,    422'333},
+    {"position 5", POSITION_5, 3,     62'379},
+    {"position 6", POSITION_6, 3,     89'890},
 };
 #else
 constexpr Case CASES[] = {

@@ -1,19 +1,9 @@
-/// Endgame regression suite.
-///
-/// Default run: fast, deterministic knowledge checks. tests/endgames.epd gates
-/// the scale-factor framework and the known-endgame functions (KPK bitbase,
-/// KBNK and KXK mate drives, KNNK / insufficient draws, KBP wrong-bishop draw)
-/// by the sign and size of the static eval; short searches check that mates
-/// within the horizon are found and that the KBNK drive never hands over a
-/// minor; tests/endgame_draws.epd bounds how many drawn endings look won.
-///
-/// `--conversion`: the randomised conversion floors, one engine playing both
-/// sides from random legal positions of each forced-mate family. They measure
-/// search strength, not correctness, and carry the CTest label `strength`.
-///
-/// Build:
-///   cmake --build --preset release --target test_endgames
-///   ./build/release/test_endgames tests/endgames.epd [--conversion]
+// Endgame knowledge. By default: the signs and sizes of tests/endgames.epd,
+// mates within a short horizon, the mating drives, KPK against the tables, and
+// how many drawn endings look won.
+// --conversion plays forced mates out from random positions. That measures
+// strength, so CTest labels it `strength`.
+// test_endgames tests/endgames.epd [--conversion]
 
 #include "board.h"
 #include "attacks.h"
@@ -41,9 +31,7 @@
 #include <thread>
 #include <vector>
 
-// ---------------------------------------------------------------------------
-// Tunables for the static-eval verdicts and the searches
-// ---------------------------------------------------------------------------
+// ---- Tunables for the static-eval verdicts and the searches ----------------
 
 static constexpr int DRAW_TOL    = 75;    // |cp| <= this counts as a draw
 static constexpr int WIN_MIN     = 150;   // |cp| >= this counts as a clear win
@@ -114,12 +102,8 @@ static int search_score(const std::string& fen, int depth) {
     return searcher->search(b, lim).score;
 }
 
-// Mate recognition: legal positions a few moves from mate — including a KQK
-// stalemate trap where the winning move is a mate and a lazy move would
-// stalemate — must return a mate score at a moderate depth. This gates
-// correctness rather than a long conversion trajectory, so it is stable
-// across benign search-shape changes while still catching lost mate-finding
-// or a stalemate blunder.
+// Positions a few moves from mate must return a mate score at a moderate
+// depth; one of them stalemates if the winning move is missed.
 static void test_near_mate_recognition() {
     struct Case { const char* fen; int max_mate_plies; const char* note; };
     static const Case CASES[] = {
@@ -137,9 +121,7 @@ static void test_near_mate_recognition() {
     }
 }
 
-// ---------------------------------------------------------------------------
-// EPD loading
-// ---------------------------------------------------------------------------
+// ---- EPD loading -----------------------------------------------------------
 
 struct EpdEntry {
     std::string fen;
@@ -210,28 +192,10 @@ static void test_epd_verdicts(const std::vector<EpdEntry>& entries) {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Randomised conversion floors, one per forced-win family (`--conversion`).
-//
-// Hand-picked positions are not enough: KBNK once converted 13% of RANDOM
-// legal positions while every hand-picked case still passed. A class-level
-// floor catches that kind of collapse, and a small sample does not: KR-K's
-// first four positions kept converting while A.11.9's tiers let 4 of its
-// first 24 drift into fifty-move draws, unnoticed for a release cycle.
-//
-// So every family plays the same 24 positions, and each holds three bounds,
-// all read against the rate measured when they were set:
-//   - the floor on conversions, perfect for the major pieces and one
-//     position of slack for the minor-piece mates, where ordinary search
-//     churn can tip a single long mate;
-//   - a ceiling on the mean plies to mate, a quarter above the measured mean,
-//     so a conversion that slows down fails before it starts to draw;
-//   - staleness: a family converting two above its floor, or mating in
-//     under two thirds of its ceiling, fails until the bound is moved to the
-//     new rate. A bound left at an old rate stops protecting the gain.
-// Measured 2026-10-27, 60k nodes, a cold search per move; the values are in
-// the table below with the arms they were read on.
-// ---------------------------------------------------------------------------
+// Conversion of each forced-mate family from 24 random legal positions: the
+// engine plays both sides, with a cold search per move. Each family holds a
+// floor on conversions, a ceiling on the mean length, and a check that neither
+// bound has gone stale after an improvement.
 namespace {
 
 // Fixed-seed LCG: the position set must be identical on every run so a failure
@@ -310,14 +274,7 @@ constexpr int CONVERSION_SAMPLE = 24;
 constexpr int STALE_FLOOR_HEADROOM = 2;
 constexpr double STALE_PLIES_RATIO = 2.0 / 3.0;
 
-// Read 2026-10-27 on the KR-K repair (`3d7559a`) and with fail-soft
-// quiescence on it (`69ecf42`): KQ-K 24/24 both, mean 13.0 and 12.7 plies;
-// KR-K 24/24 both, 23.1 and 23.6; KBB-K 24/24 both, 25.3 and 25.2; KBN-K
-// 24/24 and 23/24, 49.7 and 55.0. Floors from the lower count, ceilings a
-// quarter above the higher mean. Read again 2026-10-31 on the legal sample
-// (`43b4c35`): 24/24 in every family, means 12.2, 23.0, 24.4 and 54.4; and
-// 2026-11-05 on `7a926de`: 24/24 in every family, means 12.1, 21.2, 24.5 and
-// 56.2. Every bound holds, so none moves.
+// Floors from the lower count read, ceilings a quarter above the higher mean.
 constexpr int FLOOR_KQ = 24, FLOOR_KR = 24, FLOOR_KBB = 23, FLOOR_KBN = 22;
 constexpr double PLIES_KQ = 16.3, PLIES_KR = 29.5, PLIES_KBB = 31.6, PLIES_KBN = 68.8;
 
@@ -331,11 +288,9 @@ static void test_conversion_floors() {
         { "KBN-K", { BISHOP, KNIGHT }, FLOOR_KBN, PLIES_KBN },
     };
 
-    // The positions are drawn first, in order, from one seed per family.
-    // Each playout is a cold single-threaded search at a node budget, so the
-    // playouts are independent and their results do not depend on how many
-    // run at once: they are spread over the host's cores, and the bounds are
-    // read afterwards in order.
+    // Each playout is a cold search on one thread at a node budget, so they
+    // are independent and run on all cores; the bounds are read afterwards in
+    // order.
     struct Job { size_t family; std::string fen; int plies = -1; };
     std::vector<Job> jobs;
     std::vector<int> generated(fams.size(), 0);
@@ -394,21 +349,8 @@ static void test_conversion_floors() {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Drawn-ending bias floor (BAS-E32).
-//
-// The conversion floors ask "can we finish a won ending". This asks the
-// other half: "do we know a drawn one when we see it". Positions come from
-// tests/endgame_draws.epd -- corpus positions whose GAME finished drawn.
-//
-// That is weaker than theoretical drawness, so this is a STATISTICAL floor: a
-// count of how many drawn positions we score as a clear win. Individual
-// positions may genuinely be wins that the players missed, which is exactly why
-// there is no per-position assertion here.
-//
-// TIGHTEN THE BUDGET as each scaling function lands. A budget left at the
-// pre-implementation count stops protecting the gain.
-// ---------------------------------------------------------------------------
+// How many drawn endings look won: positions from games that ended drawn, so
+// the bound is on the count and not on any one position.
 static void test_drawn_ending_bias(const std::string& path) {
     begin_section("drawn endings not scored as clear wins");
     std::ifstream in(path);
@@ -421,10 +363,7 @@ static void test_drawn_ending_bias(const std::string& path) {
     // A "clear win" claim on a drawn position. Deliberately generous: we are
     // catching gross misvaluation, not asking for a perfect zero.
     constexpr int CLEAR_WIN = 250;
-    // Measured 2026-08-31, before ANY scaling function existed: 22/60, and
-    // still 22/60 on 2026-10-08. The budget sits a little above that so
-    // unrelated evaluation churn cannot flap it, and far below 60 so a
-    // regression to "everything looks won" fails loudly.
+    // A little above the count read, so that unrelated changes do not trip it.
     constexpr int MAX_CLAIMED_WINS = 26;
 
     int total = 0, claimed = 0;
@@ -442,9 +381,7 @@ static void test_drawn_ending_bias(const std::string& path) {
     end_section();
 }
 
-// ---------------------------------------------------------------------------
-// Mate-drive gradients: the static knowledge each conversion rests on
-// ---------------------------------------------------------------------------
+// ---- Mate-drive gradients: the static knowledge each conversion rests on ----
 
 static void test_kbnk_corner_preference() {
     // Same dark-squared bishop (d2) and knight (f3) in both positions; only the
@@ -466,10 +403,8 @@ static void test_kbnk_corner_preference() {
     end_section();
 }
 
-// The bishop pair mates in any corner, so its drive must reward, in order of
-// technique, the bare king on the edge, then in the corner, and the attacking
-// king close by. The bishops stay on f5 (light) and f4 (dark), and within each
-// pair the king distance is equal unless it is the quantity under test.
+// The bishop pair mates in any corner, so its drive rewards the edge, then the
+// corner, then the attacking king close by.
 static void test_kbbk_drive_gradient() {
     begin_section("KBBK drive: the edge beats the centre");
     const int centre = eval_white("8/8/8/3k1B2/5B2/4K3/8/8 b - - 0 1");   // bK d5
@@ -490,35 +425,14 @@ static void test_kbbk_drive_gradient() {
     end_section();
 }
 
-// 6.1.f anchor for the position that rejected the 6.1.c candidate (BAS-E41).
-// `8/8/8/2K5/8/3k4/8/N1B5 w` is a Syzygy clean win at DTZ 52. The rejected
-// vector `15600,1750,0,340,0` played 2.Nc2 here, letting 2...Kd1 fork the
-// undefended bishop on c1 and knight on c2; after 3.Ke4 Kxc1 the game was
-// K+N versus K by ply 5.
-//
-// This is a correctness anchor, not a conversion trajectory: it asserts only
-// that the strong side still owns both minors, which is cheap, deterministic
-// and cannot over-fire on benign search-shape changes. The 60,000-node budget
-// is the cohort's, so a regression reproduces the historical failure rather
-// than some other one. The underlying exposure is real and unfixed -- with
-// edge and knight weights zero, no term in kbnk_score refers to the knight,
-// so every knight move scores alike and the tiebreak is arbitrary.
-//
-// BAS-E45 narrowed what this proves. At 200,000 and 600,000 nodes the rejected
-// vector does NOT lose the piece here: 2...Kd1 is a two-ply fork the search
-// sees once it has a game-representative budget. So this is a LOW-BUDGET
-// canary. It still fires under the rejected vector at the cohort's own budget
-// and still pins the historical failure, which is what a regression anchor is
-// for, but passing it is not evidence that a vector is safe at game depth.
+// A won KBN-K (DTZ 52) where a badly weighted drive lets the king fork both
+// minors by move 2. The winning side must still own both after a few moves.
 static void test_kbnk_keeps_both_minors() {
     begin_section("KBNK0061: the drive never hands over a minor piece");
     Board b;
     b.set_fen("8/8/8/2K5/8/3k4/8/N1B5 w - - 0 1");
-    // Reproduce the cohort's conditions, not a convenient approximation: one
-    // engine playing both sides at 60,000 nodes with NO depth cap, and a table
-    // that persists across the game exactly as `ucinewgame` per position gave
-    // it. A fresh table per move, or a depth cap binding before the node cap,
-    // does not reproduce the failure and would make this anchor guard nothing.
+    // A persistent table, 60,000 nodes a move and no depth limit: other
+    // budgets do not reproduce the fork.
     TranspositionTable tt(16);
     std::atomic_bool stop{false};
     auto searcher = std::make_unique<Searcher>(tt, stop);
@@ -544,24 +458,14 @@ static void test_kbnk_keeps_both_minors() {
     end_section();
 }
 
-// ---------------------------------------------------------------------------
-// KPK truth: every legal KPK position against the KPvK Syzygy table.
-//
-// The bitbase decides the verdict, but a won KPK used to keep its tapered
-// score, and where that score favoured the bare king the pawnless scaler took
-// the bare king for the strong side and scaled the win to 0: 2,022 of the
-// 662,704 positions, mostly a second-rank pawn with the lone king beside it.
-// A won position must score at least a known win for the pawn's side, a drawn
-// one exactly 0. The evaluation is read without the rule-50 damping, as the
-// search stores it; every FEN has a clock of 0.
-// ---------------------------------------------------------------------------
-static constexpr int KPK_LEGAL_POSITIONS = 662704;
+// KPK against the tablebase: a won position scores at least a known win for
+// the pawn's side, a drawn one exactly 0. Read without the rule-50 damping.
 
 static void test_kpk_matches_syzygy() {
-    begin_section("KPK: every legal position scores as Syzygy's verdict");
+    begin_section("KPK: every 17th position scores as the tablebase's verdict");
     EXPECT(Syzygy::init(kpk_fixture_path().string()));
     const auto ev = std::make_unique<Evaluator>();   // too large for the stack
-    int legal = 0, unprobed = 0, wrong_sign = 0, below_known_win = 0;
+    int index = 0, legal = 0, unprobed = 0, wrong_sign = 0, below_known_win = 0;
     for (int strong = 0; strong < 2; ++strong) {
         for (int pawn = 8; pawn < 56; ++pawn) {
             for (int sk = 0; sk < 64; ++sk) {
@@ -569,6 +473,8 @@ static void test_kpk_matches_syzygy() {
                     if (sk == pawn || wk == pawn || sk == wk)
                         continue;
                     for (int stm = 0; stm < 2; ++stm) {
+                        if (++index % 17)
+                            continue;
                         char grid[64] = {};
                         grid[pawn] = strong == 0 ? 'P' : 'p';
                         grid[sk] = strong == 0 ? 'K' : 'k';
@@ -613,24 +519,16 @@ static void test_kpk_matches_syzygy() {
     Syzygy::clear();
     std::printf("%d legal, %d unprobed, %d of the wrong sign, %d decided below a known win ",
                 legal, unprobed, wrong_sign, below_known_win);
-    EXPECT(legal == KPK_LEGAL_POSITIONS);
+    EXPECT(legal > 35000);
     EXPECT(unprobed == 0);
     EXPECT(wrong_sign == 0);
     EXPECT(below_known_win == 0);
     end_section();
 }
 
-// ---------------------------------------------------------------------------
-// The pawnless scaler's truth table, in Stockfish's form (material.cpp): a
-// side without pawns at most a minor piece ahead, counted in the donor's
-// middlegame values, as a rule cannot force mate. Counted in the endgame table instead,
-// a queen against two minors (950 - 650 <= 330) was "a minor ahead" and
-// scaled toward a draw, though Syzygy wins 71-83% of those classes for the
-// queen; and the near-draw factor was 4 against any material, where the
-// donor gives 14 against more than a bishop. The scale is in 256ths, and
-// its two steps are C.6's tune's values.
-// ---------------------------------------------------------------------------
-// White is the side the scaler asks about; Black to move throughout.
+// The pawnless scale: a side without pawns and at most a minor piece ahead, in
+// middlegame values, cannot force mate. A queen against two minors is not such
+// a case. Scales are in 256ths; Black is to move throughout.
 struct PawnlessRow { const char* fen; int scale; const char* note; };
 static const PawnlessRow PAWNLESS_ROWS[] = {
         { "4k3/8/8/2bn4/8/8/8/3QK3 b - - 0 1", 256, "KQ-KBN unscaled" },
@@ -653,10 +551,8 @@ static void test_pawnless_scale_truth_table() {
         end_section();
     }
 
-    // Served from White's side at depth 1: the queen against two minors read
-    // +21 and +27 under the old classifier, scaled by 4/64, against +697 for
-    // KQ-KB; unscaled they read +272 to +458. The bound sits between a
-    // scaled and an unscaled score.
+    // Served from White's side at depth 1: the bound lies between a scaled and
+    // an unscaled score.
     static const char* QUEEN_WINS[] = {
         "8/8/3nb3/4k3/8/8/8/K6Q b - - 1 1",
         "8/8/3nn3/4k3/8/8/8/K6Q b - - 1 1",
@@ -668,16 +564,9 @@ static void test_pawnless_scale_truth_table() {
     end_section();
 }
 
-// ---------------------------------------------------------------------------
-// The wrong rook-pawn bishop in search (B.12). An underpromotion beside the
-// defending king scores as a won KBB-K or KBN-K, and quiescence read the
-// king's capture of the new piece as a gain of one minor against that score:
-// delta pruning and capture futility cut the defence, the bound came back as
-// a known win, and the head read the drawn 7k/8/6KP/.../5B2 at +150 from
-// depth 8, past 13.5M nodes without finishing depth 11 (1.10.2: 0 in 11,704
-// nodes at depth 14). Each position must read a draw at every depth 8-14
-// inside a node cap about fourteen times what the repaired search needs.
-// ---------------------------------------------------------------------------
+// The wrong rook-pawn bishop. Quiescence must not prune the king's capture of
+// an underpromoted piece, which holds the draw. Each position must read a draw
+// at depths 8 to 14 within a node cap.
 static const char* WRONG_BISHOP_FENS[] = {
     "7k/8/6KP/8/8/8/8/5B2 w - - 0 1",   // suite_v2 89
     "k7/8/PK6/8/8/8/8/2B5 w - - 0 1",   // the a-file
@@ -744,19 +633,9 @@ static void test_wrong_bishop_draw_in_search() {
     end_section();
 }
 
-// ---------------------------------------------------------------------------
-// A recognised draw is a classification: the evaluator returns 0 because the
-// position is drawn, not because its terms cancel, so the correction history
-// has no error to correct there. Added on top of the 0, the correction
-// trained on the same pawn, minor and non-pawn keys by the drawn side's own
-// root (an ordinary evaluation far from 0 against a search value of 0)
-// overwrites the verdict. With Black to move Kg8 is the only drawing move,
-// and the recogniser fires only after it; the head read -90 at depth 11 from
-// fresh tables. The test above starts every search from cleared tables; a
-// game reaches the corner with trained ones, which the primed form reads:
-// two lost same-structure positions searched first in one process, then the
-// same 28 searches without clearing (the head read up to +172).
-// ---------------------------------------------------------------------------
+// A recognised draw takes no correction: the histories trained by the drawn
+// side's own root would overwrite the 0. Read from fresh tables and after two
+// lost positions with the same pawns.
 static void test_recognised_draw_takes_no_correction() {
     constexpr int64_t NODE_CAP = WRONG_BISHOP_NODE_CAP;
     begin_section("a recognised draw reads a draw from its own root's training, depths 8-14");

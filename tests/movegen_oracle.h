@@ -1,20 +1,6 @@
-/// Independent pseudo-legal move generator — TEST ORACLE ONLY.
-///
-/// This is a SECOND, deliberately separate implementation of move generation:
-/// the differential tests assert that (pseudo-legal filtered by is_legal)
-/// produces exactly the same move set as the engine's real b.gen_legal(), and
-/// that both reproduce published perft counts. Two implementations that share
-/// code cannot catch a bug in the code they share — the point is precisely
-/// that this one is written differently (std::vector instead of MoveList, no
-/// staging, no legality fast paths).
-///
-/// 8.6.2b: previously these were Board:: member functions living in
-/// src/Board.cpp — ~300 lines of test-only code inside the production
-/// translation unit, called from nowhere in the engine. Moving them here makes
-/// the production/test boundary explicit and shrinks Board.cpp accordingly.
-///
-/// DO NOT "de-duplicate" this against b.gen_legal(). The duplication IS the test.
-/// Keeping it in sync by hand is the accepted cost of having an oracle.
+// A second, independent move generator, for tests alone. The tests compare it
+// with the engine's, so the duplication is the point: never share code between
+// the two.
 
 #pragma once
 
@@ -24,14 +10,12 @@
 
 namespace test_oracle {
 
-
 inline bool attacked(const Board& b, Square s, Color by) {
     return (b.attackers_to(s, b.all_pieces()) & b.occupancy_bb(by)) != 0;
 }
 
-// Castling-rights helpers. Deliberately re-stated here rather than exported
-// from Board.cpp: the oracle's whole value is being an independent
-// implementation, so it does not borrow the engine's internals (8.6.2b).
+// Castling helpers, written again here so that the oracle borrows nothing from
+// the board.
 inline bool has_piece_on(const Board& b, Square sq, Color c, PieceType pt) {
     return (b.piece_bb(c, pt) & sq_bb(sq)) != 0;
 }
@@ -64,8 +48,7 @@ inline void add_promotions(std::vector<Move>& moves, Square from, Square to) {
 }
 
 inline void gen_pseudo_legal(const Board& b, std::vector<Move>& moves) {
-    // Read-only aliases keep this independent oracle compact without exposing
-    // writable redundant Board state.
+    // Short names for the board's read accessors.
     const Color&    side_to_move    = b.turn();
     const Bitboard& all_occ         = b.all_pieces();
     const Bitboard  occupancy[]     = {b.occupancy_bb(WHITE), b.occupancy_bb(BLACK)};
@@ -270,8 +253,7 @@ inline void gen_pseudo_legal(const Board& b, std::vector<Move>& moves) {
 }
 
 inline void gen_pseudo_legal_captures(const Board& b, std::vector<Move>& moves) {
-    // Read-only aliases keep this independent oracle compact without exposing
-    // writable redundant Board state.
+    // Short names for the board's read accessors.
     const Color&    side_to_move    = b.turn();
     const Bitboard& all_occ         = b.all_pieces();
     const Bitboard  occupancy[]     = {b.occupancy_bb(WHITE), b.occupancy_bb(BLACK)};

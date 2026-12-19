@@ -1,35 +1,16 @@
-/// A digest of the evaluator over a position file: the proof that a
-/// restructure of the evaluation left every score where it was.
-///
-///     eval_hash FILE [--lazy-audit] [--set NAME=VALUE]... [--scores OUT]
-///
-/// FILE is a CSV whose header names a `fen` column, or one position per line
-/// with anything after a ';' ignored. One warm evaluator reads the positions in
-/// order, as a search would, so the pawn and imbalance caches are on the path.
-///
-/// Printed, one `key: value` line each:
-///   positions      positions read (a malformed line is a harness error)
-///   served_hash    FNV-1a over evaluate() of every position, side to move
-///   verdict_hash   FNV-1a over draw_verdict() of every position
-///   trace_hash     TEXEL_TRACE builds only: FNV-1a over the phase and every
-///                  middlegame and endgame trace slot of every position
-///
-/// --lazy-audit (Tune and Diag builds) reads the file a second time with the
-/// lazy audit on; its served hash must equal the first, and its counters are
-/// printed. Exit status: 0 on success, 1 when the audit changed a served
-/// score, 2 on a harness error.
-///
-/// --set (Tune builds) applies an evaluation tune option (src/eval_structure.h)
-/// before any position is read, as `setoption` would; an unknown name is a
-/// harness error. --scores writes one line per position, `index score`, the
-/// served score from White's view, for the C.6 screen's loss and activation.
-///
-/// --rest (TEXEL_TRACE builds) reports the tuner's untraced remainder, the
-/// served score less the trace's reconstruction, by source: each frozen term
-/// tapered alone, the taper's rounding, apply_endgame, and the rule-50
-/// damping, one `rest.<source>: <positions nonzero> <sum |value|> <max |value|>`
-/// line each. `rest.unattributed` is what the running sum holds beyond the
-/// traced terms and the frozen ones; exit status 1 when it is not zero.
+// A digest of every served score over a position file: equal before and after,
+// it proves that a restructuring of the evaluation moved no score.
+// eval_hash FILE [--lazy-audit] [--set NAME=VALUE]... [--scores OUT] [--rest]
+// FILE is a CSV with a `fen` column, or one position a line. One warm
+// evaluator reads them in order, so the caches are on the path. Prints
+// positions, served_hash, verdict_hash and, in a traced build, trace_hash.
+// - --lazy-audit reads the file again with the audit on; the served hash must
+//   not change (exit status 1 if it does).
+// - --set applies a tune option first; --scores writes each score in White's
+//   view.
+// - --rest reports, in a traced build, what the tuner's trace leaves out, by
+//   source.
+// Exit status 2 on a harness error.
 
 #include "attacks.h"
 #include "bitboard.h"

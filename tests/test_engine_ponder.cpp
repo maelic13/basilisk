@@ -213,13 +213,9 @@ void test_stale_stop_does_not_poison_next_ponder() {
     end_section();
 }
 
-// A new Hash size is applied when the queued `setoption` is processed. Queuing
-// one ahead of `go` keeps the engine thread busy long enough that a
-// back-to-back `ponderhit` reliably arrives before start_search clears
-// anything -- the ordering in which 1.10.0 cleared the flag and forfeited on
-// time (Grand Blitz 4T, rounds 1-2, opponent replying in ~1 ms). The old code never answers, so the generous
-// timeouts only absorb slow Debug/sanitizer builds, where the pending hash
-// resize alone can take longer than a second.
+// A new Hash size keeps the engine thread busy, so that a `ponderhit` sent
+// right after `go` arrives during the search's setup, where it must not be
+// lost.
 void configure_two_threads_pending_hash(EngineSession& session) {
     configure_two_threads(session);
     session.set_option("name Hash value 256");
@@ -270,12 +266,8 @@ void test_stale_ponderhit_does_not_poison_next_ponder() {
     end_section();
 }
 
-// Hash sizing and clearing belong to `setoption` / `ucinewgame`, finished
-// before the GUI's readyok, not to the first search after `go`, whose clock
-// is already running: 1.10.1-rc spent ~270 ms of the first move allocating
-// and clearing a 512 MB table (the test fails on that code). With the work
-// done at configure time the first search costs what any other shallow
-// search does.
+// The hash is sized and cleared before `readyok`, not on the first search's
+// clock.
 void test_hash_setup_is_off_the_clock() {
     EngineSession session;
     session.set_option("name Hash value 512");

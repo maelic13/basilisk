@@ -1,21 +1,10 @@
-/// Board representation performance benchmark.
-///
-/// Measures throughput for the operations that dominate a chess-engine search
-/// loop. The timed region must contain board work and nothing else: no heap
-/// allocation, no container copy, no dead code.
-///
-/// Two profiles:
-///   cross-engine-board-v1  (default) — 150 ms warm-up, 11 x 150 ms samples,
-///                          median +/- MAD. Comparable across engines that
-///                          implement the same contract and work counts.
-///   legacy-board-a-v1      — the historical fixed-iteration schedule with the
-///                          same 11-sample median/MAD estimator. Kept so older
-///                          Basilisk numbers stay interpretable; never mix the
-///                          two profiles in one comparison.
-///
-/// Run from the repo root:
-///   cmake --preset release-pext && cmake --build --preset release-pext --target board_performance_test
-///   ./build/release-pext/board_performance_test.exe [--profile legacy-board-a-v1] [--preflight-only]
+// Times the board operations that dominate a search. The timed region holds
+// board work alone: no allocation, no container copy, no dead code.
+// - cross-engine-board-v1 (default): 150 ms of warm-up, 11 samples of 150 ms,
+//   median and MAD.
+// - legacy-board-a-v1: a fixed number of iterations, for comparison with older
+//   figures. Never compare across the two.
+// board_performance_test [--profile legacy-board-a-v1] [--preflight-only]
 
 #include "board.h"
 #include "attacks.h"
@@ -32,9 +21,7 @@
 #include <vector>
 #include <cstdint>
 
-// ---------------------------------------------------------------------------
-// Benchmark corpus — the cross-engine-board-v1 five positions, in order
-// ---------------------------------------------------------------------------
+// ---- Benchmark corpus — the cross-engine-board-v1 five positions, in order ----
 
 struct Position {
     const char* label;
@@ -67,9 +54,7 @@ static constexpr uint64_t EXPECTED_SEE           = 10;
 static constexpr uint64_t EXPECTED_PERFT4        = 197281;
 static constexpr uint64_t EXPECTED_SIMULATION    = 4597;
 
-// ---------------------------------------------------------------------------
-// Dead-code-elimination barriers
-// ---------------------------------------------------------------------------
+// ---- Dead-code-elimination barriers ----------------------------------------
 
 #if defined(__GNUC__) || defined(__clang__)
 template<typename T>
@@ -88,9 +73,7 @@ inline void do_not_optimize(T const& val) { (void)val; }
 inline void keep_alive(const void* p) { (void)p; }
 #endif
 
-// ---------------------------------------------------------------------------
-// Perft — needed by the benchmark, not built into Board
-// ---------------------------------------------------------------------------
+// ---- Perft — needed by the benchmark, not built into Board -----------------
 
 static uint64_t perft(Board& b, int depth) {
     if (depth == 0) return 1;
@@ -109,14 +92,8 @@ static uint64_t perft(Board& b, int depth) {
     return nodes;
 }
 
-// ---------------------------------------------------------------------------
-// Workloads
-//
-// Every list is a reused stack MoveList reset with `count = 0`. Nothing here
-// returns a MoveList by value: the previous version did, which put a 1 KB
-// aggregate copy inside the timed region of the two generation workloads and
-// measured the copy as if it were move generation.
-// ---------------------------------------------------------------------------
+// Every list is a reused stack MoveList: returning one by value would put a 1
+// KB copy inside the timed region.
 
 static uint64_t legal_moves_workload(const std::vector<Board>& boards, MoveList& ml) {
     uint64_t total = 0;
@@ -170,8 +147,8 @@ static uint64_t see_workload(const std::vector<Board>& boards, MoveList& ml) {
     return ops;
 }
 
-// Setup-only semantic output for Manta's cross-engine comparator. This reports
-// each threshold-zero decision but never changes or enters a timed workload.
+// Prints each threshold-zero SEE decision, for a comparison between two
+// builds. Never part of a timed workload.
 static uint64_t write_see_signature(const std::vector<Board>& boards, MoveList& ml) {
     uint64_t count = 0;
     for (std::size_t position = 0; position < boards.size(); ++position) {
@@ -206,9 +183,7 @@ static uint64_t game_simulation_workload(std::vector<Board>& boards,
     return ops;
 }
 
-// ---------------------------------------------------------------------------
-// Harness
-// ---------------------------------------------------------------------------
+// ---- Harness ---------------------------------------------------------------
 
 static constexpr std::size_t SAMPLES = 11;
 static constexpr auto WARMUP_TIME = std::chrono::milliseconds(150);
@@ -239,11 +214,8 @@ static BenchResult summarize(const char* label, const char* unit,
     return { label, unit, med, median_of(dev), ops_per_iter, iterations };
 }
 
-// Batch size is calibrated so the clock is read roughly once per millisecond.
-// A steady_clock read costs tens of nanoseconds; the 10-op workloads run an
-// iteration in ~100 ns, so checking the deadline once per iteration would put
-// a double-digit percentage of clock overhead inside the timed region and
-// publish it as board throughput.
+// The batch is sized so that the clock is read about once a millisecond: a
+// read costs tens of nanoseconds, which would show in a workload of a hundred.
 static constexpr double BATCH_TARGET_SECONDS = 0.001;
 static constexpr uint64_t MAX_BATCH = 1000000;
 
@@ -295,7 +267,7 @@ static BenchResult benchmark_timed(const char* label, const char* unit,
     return summarize(label, unit, rate, expected_ops, iterations);
 }
 
-// legacy-board-a-v1: the historical fixed-iteration schedule.
+// legacy-board-a-v1: a fixed number of iterations.
 template <typename F>
 static BenchResult benchmark_fixed(const char* label, const char* unit,
                                    int iterations, int warmups,
@@ -317,9 +289,7 @@ static BenchResult benchmark_fixed(const char* label, const char* unit,
                      static_cast<uint64_t>(iterations) * SAMPLES);
 }
 
-// ---------------------------------------------------------------------------
-// main
-// ---------------------------------------------------------------------------
+// ---- main ------------------------------------------------------------------
 
 int main(int argc, char** argv) {
     bool legacy = false;

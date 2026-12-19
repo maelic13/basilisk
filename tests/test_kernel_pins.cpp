@@ -1,13 +1,8 @@
-/// Pins of what the node kernel does today, so that a later change to any of
-/// them is a decision and not an accident:
-///   - the node type each recursive call passes (PV or not, cut or not), read
-///     from whole searches through the call-site log this test's engine
-///     library is built with (src/search_child_log.h);
-///   - the two meanings of "capture", one named predicate each, and their
-///     agreement over the legal moves of a corpus, castling quiet in both;
-///   - IIR's condition;
-///   - the main search's refusal of a table cutoff from a rule-50 count of 96.
-/// The table keeping its move when a store passes none is pinned in test_tt.
+// Properties of the node kernel that a change must not move by accident: the
+// node type each recursive call passes, read through the call log
+// (src/search_child_log.h); the two meanings of "capture"; the internal
+// iterative reduction's condition; and no table cutoff from a rule-50 count of
+// 96.
 
 #include "attacks.h"
 #include "bench.h"

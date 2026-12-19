@@ -1,26 +1,12 @@
-/// Board microbenchmark: each board primitive timed alone.
-///
-/// Profile basilisk-board-micro-v1. The positions are game positions
-/// (tests/data/board_micro_positions.fen, frozen from a gate's games by
-/// tools/diag/board_micro_positions.py), so a primitive is timed on the
-/// population the search meets, not on the five perft roots of
-/// tests/board_performance.cpp, which stays as it is for cross-engine
-/// comparison.
-///
-/// Every input -- the boards, the move lists, the SEE thresholds, the table
-/// moves to validate -- is built before any timing, and each column then
-/// runs only its primitive over those inputs. Each column's result is folded
-/// into a checksum that is printed: it keeps the compiler from eliding the
-/// work, and it is the column's semantic signature, so a rewrite that keeps
-/// behaviour keeps it (the same binary inputs give the same checksum on any
-/// host). Columns are sampled round-robin, so drift spreads over all of them,
-/// and every sample is printed.
-///
-///   board_micro_bench <positions.fen> [--samples N] [--sample-ms MS] [--columns a,b,...]
-///                     [--preflight-only]
-///
-/// Use tools/diag/board_micro_run.py to run it: it records the binary, the
-/// host's load and the output.
+// Times each board primitive alone, on game positions, so that a change's cost
+// shows where it falls. Every input is built before any timing, and each
+// column's results fold into a printed checksum, which a rewrite that keeps
+// behaviour keeps. Columns are sampled in turn, so drift spreads over all of
+// them.
+// board_micro_bench <positions.fen> [--samples N] [--sample-ms MS] [--columns
+// a,b,...] [--preflight-only]
+// tools/diag/board_micro_run.py runs it and records the binary, the host's
+// load and the output.
 
 #include "attacks.h"
 #include "bitboard.h"
@@ -273,8 +259,7 @@ Pass child_staged(Inputs& in) {
     return p;
 }
 
-// What Stockfish's StateInfo holds for a node, in Basilisk's per-call form:
-// the squares from which each piece type checks the enemy king, and the
+// The squares from which each piece type checks the enemy king, and the
 // checkers of the side to move.
 Pass check_info(Inputs& in) {
     Pass p{0, 0};

@@ -1,21 +1,15 @@
 cmake_minimum_required(VERSION 3.24)
 
-# Builds the universal binary's four tiers and writes the list of their
-# renamed objects for the final link (CMakeLists.txt, BASILISK_UNIVERSAL).
-#
-# Each tier is the ordinary PGO build of the release preset with its
-# instruction-set option, configured with BASILISK_UNIVERSAL_TIER so that its
-# engine link keeps what LTO produced. Every symbol a tier defines is renamed
-# under the tier's name (__basilisk_<tier>_<symbol>), and run_engine becomes
-# basilisk_<tier>::run_engine, the dispatcher's entry point. Left shared are
-# only type identities (_ZTI, _ZTS), which exception matching compares, and
-# section-named data (.refptr pointers): data whose copies are identical.
+# Builds the universal binary's four tiers and writes the list of their renamed
+# objects for the final link (CMakeLists.txt, BASILISK_UNIVERSAL).
+# Each tier is the ordinary PGO build with its instruction-set option, whose
+# link keeps the LTO output as assembly. That is assembled once to read the
+# symbols it defines, renamed in the text (cmake/universal-asm.py) under
+# __basilisk_<tier>_<symbol>, and assembled again; run_engine becomes the
+# dispatcher's entry point.
 # Without the rename the linker would keep one tier's copy of each shared
-# template (std::string, std::stringstream) for every tier and say nothing.
-#
-# The LTO output is kept as assembly (Stockfish's route, both compilers),
-# assembled once to read the symbols it defines, renamed in the text
-# (cmake/universal-asm.py) and assembled again.
+# template for every tier and say nothing. Only type identities and
+# section-named data stay shared: their copies are identical.
 
 foreach(_var UT_SOURCE_DIR UT_NAME UT_TIERS_DIR UT_PYTHON UT_COMPILER_ID UT_NM UT_OBJDUMP
              UT_STATIC_RUNTIME UT_CXX_COMPILER UT_CXX_COMPILER_VERSION)
@@ -35,11 +29,9 @@ endif()
 
 include("${CMAKE_CURRENT_LIST_DIR}/universal-check-tier.cmake")
 
-# All three tiers must come from one source tree and one compiler: a tier built
-# from other code, or by another clang, links without complaint. The source is
-# hashed before the first tier and after each one, so an edit made while the
-# tiers build fails here; each tier's build directory must name the compiler
-# the dispatcher's build uses.
+# All tiers must come from one source tree and one compiler, or code from
+# another would link without complaint. The source is hashed before the first
+# tier and after each one.
 function(_ut_source_id out)
     file(GLOB_RECURSE _files LIST_DIRECTORIES false
         "${UT_SOURCE_DIR}/src/*" "${UT_SOURCE_DIR}/external/*" "${UT_SOURCE_DIR}/cmake/*")
@@ -95,12 +87,10 @@ function(_ut_assemble source object)
     endif()
 endfunction()
 
-# Clang's tiers leave the type identities shared: COMDATs whose copies are
-# identical. GCC's LTO output also defines those of the static libstdc++ it
-# pulls in, as ordinary data, so two tiers' copies would collide; a GCC tier
-# renames them with the rest. libstdc++ compares type_info by its name string
-# (__GXX_MERGED_TYPEINFO_NAMES is 0), so a tier still catches what the
-# runtime throws.
+# Clang's tiers share the type identities, whose copies are identical. GCC's
+# output also defines those of the static libstdc++ as ordinary data, which
+# would collide, so a GCC tier renames them too; libstdc++ compares types by
+# name, so exceptions are still caught.
 if(UT_COMPILER_ID MATCHES "Clang")
     set(_share_types TRUE)
 else()

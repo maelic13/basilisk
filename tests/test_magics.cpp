@@ -1,20 +1,7 @@
-/// 8.7.10: baked magic bitboard coverage.
-///
-/// The non-PEXT tiers ship baked magic constants (src/magics.h) — the
-/// deterministic output of find_magic's seeded splitmix64 search — and use them
-/// at startup instead of re-running that ~1e8-attempt-per-square search on every
-/// launch (which cost ~600 ms on this machine). This test asserts EVERY
-/// square's baked magic is valid, i.e. init_attacks() fell back to the live
-/// search for ZERO squares. A nonzero count means a stale constant is silently
-/// costing startup time (correctness is unaffected — the fallback still finds a
-/// working magic), and is the signal to regenerate src/magics.h.
-///
-/// On PEXT builds there are no magics (PEXT indexes the table directly), so the
-/// check is vacuous and the test trivially passes.
-///
-/// The second test compares every slider lookup, for every square and every
-/// subset of its relevant occupancy, with a ray walk, so each tier's table
-/// form (magic, pext, or pext with compressed sets) is checked exhaustively.
+// The sliders' tables. Every stored magic must be valid, since a stale one
+// silently costs start-up time (src/magics.h); with PEXT there are none. Every
+// lookup, for every square and every occupancy of its lines, must equal a ray
+// walk.
 
 #include "attacks.h"
 #include "test_harness.h"

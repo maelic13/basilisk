@@ -1,13 +1,9 @@
-# Writes the generated header that names a development build's commit, as
-# Stockfish does: the commit's date, its first 8 hash characters, and whether
-# the working tree differs from it. Run at every build (`basilisk_git_version`)
-# so a commit made without reconfiguring never leaves a stale name; the header
-# is rewritten only when its content changes.
-#
-# Inputs: SRC_DIR (the source tree), OUT (the header), GIT (the git found at
-# configure time; a build without one reads "nogit"), DEV_ID (optional; when
-# set, the build reports exactly this instead of reading git, which fixes the
-# string for byte-identity comparisons).
+# Writes the generated header that names a development build's commit: its
+# date, its first 8 hash characters and whether the working tree differs. Run
+# at every build; rewritten only when its content changes.
+# Inputs: SRC_DIR, OUT (the header), GIT (a build without one reads "nogit"),
+# DEV_ID (optional: reported instead of reading git, for byte-identity
+# comparisons).
 
 if(NOT DEFINED SRC_DIR OR NOT DEFINED OUT)
     message(FATAL_ERROR "git-version.cmake needs SRC_DIR and OUT")
@@ -33,8 +29,7 @@ else()
         if(_date_rc EQUAL 0 AND _date MATCHES "^[0-9]+$")
             string(APPEND _lines "#define BASILISK_GIT_DATE \"${_date}\"\n")
         endif()
-        # The clone's own line-ending settings, not Stockfish's
-        # core.autocrlf=false: a CRLF working copy over an LF index would
+        # The clone's own line-ending settings: a CRLF working copy would
         # otherwise read as modified on every Windows build.
         execute_process(COMMAND "${GIT_EXECUTABLE}" update-index --refresh
             WORKING_DIRECTORY "${SRC_DIR}" OUTPUT_QUIET ERROR_QUIET)

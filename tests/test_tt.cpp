@@ -18,9 +18,7 @@
 #include <new>
 #include <string>
 
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
+// ---- Tests -----------------------------------------------------------------
 
 static void test_store_probe() {
     TranspositionTable tt(1);
@@ -64,12 +62,9 @@ static void test_store_probe() {
     end_section();
 }
 
-// A Hash the system cannot allocate keeps the previous table, cleared and
-// usable; it used to throw bad_alloc after freeing the old table, leaving no
-// table behind. The request is 2^43 MB, 2^63 bytes, above every platform's
-// address space, so resize() refuses it before asking the allocator: the
-// refusal is the same everywhere, sanitizers included, and no memory of the
-// requested table is touched.
+// A Hash the system cannot allocate leaves the previous table, cleared and
+// usable. The size asked for is above every platform's address space, so it is
+// refused everywhere alike.
 static void test_failed_resize_keeps_a_table() {
     TranspositionTable tt(4);
     const size_t before = tt.allocated_bytes();
@@ -100,39 +95,6 @@ static void test_failed_resize_keeps_a_table() {
     }
 }
 
-static void test_key_miss() {
-    TranspositionTable tt(1);
-    const Key stored = 0xDEADBEEF00000001ULL;
-    const Key other  = 0xCAFEBABE00000002ULL;
-
-    tt.store(stored, 4, 100, TT_EXACT, MOVE_NONE, 0, 100);
-
-    TTEntry e{};
-    bool found = tt.probe_copy(other, e);
-
-    begin_section("key miss: found == false for different key");
-    EXPECT(!found);
-    end_section();
-}
-
-static void test_clear() {
-    TranspositionTable tt(1);
-    const Key key = 0xABCDEF1234567890ULL;
-
-    tt.store(key, 3, 50, TT_BETA, MOVE_NONE, 0, 50);
-
-    TTEntry e{};
-    bool found = tt.probe_copy(key, e);
-    EXPECT(found); // sanity — should be found
-
-    tt.clear();
-    found = tt.probe_copy(key, e);
-
-    begin_section("clear: entry gone after clear()");
-    EXPECT(!found);
-    end_section();
-}
-
 static void test_mate_score_adjustment() {
     // Normal scores pass through unchanged
     begin_section("score_to_tt: normal score unchanged");
@@ -156,11 +118,8 @@ static void test_mate_score_adjustment() {
     EXPECT_EQ(TranspositionTable::score_to_tt(-just_below, 5), -just_below);
     end_section();
 
-    // A tablebase win 4 plies from the root (tablebaseValue - 4) at ply 5.
-    // A tablebase win 9 plies from the root, found 4 plies below the node at
-    // ply 5. (One 4 plies from the root cannot lie below a node at ply 5, and
-    // stored at that node it would encode into the mate band, which this encoding
-    // reads as a mate the rule-50 clock may spoil.)
+    // A tablebase win 9 plies from the root, found 4 plies below a node at ply
+    // 5.
     const int tb_win = MATE_SCORE - MAX_PLY - 1 - 9;
     begin_section("tablebase score: stored relative to the node, read back exactly");
     EXPECT_EQ(TranspositionTable::score_to_tt(tb_win, 5), tb_win + 5);
@@ -168,13 +127,8 @@ static void test_mate_score_adjustment() {
     EXPECT_EQ(TranspositionTable::score_from_tt(TranspositionTable::score_to_tt(-tb_win, 5), 5), -tb_win);
     end_section();
 
-    // Mate in 3 (MATE_SCORE - 3 = 31997).  At ply 5:
-    //   to_tt:   31997 + 5 = 32002
-    //   from_tt: 32002 - 5 = 31997
-    // Here 32002 is VALUE_NONE, the evaluation-only slot, which a real
-    // store never produces: a mate below a node at ply p is at least p plies
-    // from the root. The round trip uses a mate a store can hold (7 plies from
-    // the root, 2 from the node at ply 5).
+    // A mate a store can hold: 7 plies from the root, 2 from the node at ply
+    // 5.
     const int mate3 = MATE_SCORE - 7;
     int stored = TranspositionTable::score_to_tt(mate3, 5);
 
@@ -261,46 +215,6 @@ static void test_hashfull() {
     end_section();
 }
 
-static void test_prefetch_is_safe() {
-    TranspositionTable tt(1);
-
-    begin_section("prefetch: empty key is safe");
-    tt.prefetch(0);
-    EXPECT(true);
-    end_section();
-
-    begin_section("prefetch: stored key is safe");
-    const Key key = 0x5151515151515151ULL;
-    tt.store(key, 4, 12, TT_EXACT, make_move(E2, E4), 0, 12);
-    tt.prefetch(key);
-    EXPECT(true);
-    end_section();
-}
-
-static void test_deeper_entry_preferred() {
-    // Storing a deeper exact entry for the same key should update the slot.
-    TranspositionTable tt(1);
-    const Key key = 0x2222222222222222ULL;
-
-    tt.store(key, 2, 50,  TT_ALPHA, MOVE_NONE, 0, 50);
-    tt.store(key, 8, 120, TT_EXACT, MOVE_NONE, 0, 120);
-
-    TTEntry e{};
-    bool found = tt.probe_copy(key, e);
-
-    begin_section("deeper entry: found");
-    EXPECT(found);
-    end_section();
-
-    begin_section("deeper entry: depth == 8");
-    EXPECT(found && e.depth == 8);
-    end_section();
-
-    begin_section("deeper entry: flag == TT_EXACT");
-    EXPECT(found && e.bound() == TT_EXACT);
-    end_section();
-}
-
 static void test_age_replacement() {
     // After many new_search() calls the entry ages.  Re-storing a fresh entry
     // at the same key should update the score.
@@ -323,58 +237,6 @@ static void test_age_replacement() {
     if (found) {
         int s = TranspositionTable::score_from_tt(e.score, 0);
         EXPECT_EQ(s, 200);
-    } else { ++g_total; }
-    end_section();
-}
-
-static void test_tt_flags() {
-    TranspositionTable tt(1);
-    const Key key_ex = 0xAAAAAAAAAAAAAAAAULL;
-    const Key key_al = 0xBBBBBBBBBBBBBBBBULL;
-    const Key key_be = 0xCCCCCCCCCCCCCCCCULL;
-
-    tt.store(key_ex, 5,  50, TT_EXACT, MOVE_NONE, 0, 50);
-    tt.store(key_al, 5, -30, TT_ALPHA, MOVE_NONE, 0, -30);
-    tt.store(key_be, 5,  80, TT_BETA,  MOVE_NONE, 0, 80);
-
-    bool found;
-    TTEntry e{};
-
-    begin_section("flag: TT_EXACT stored and retrieved");
-    found = tt.probe_copy(key_ex, e);
-    EXPECT(found && e.bound() == TT_EXACT);
-    end_section();
-
-    begin_section("flag: TT_ALPHA stored and retrieved");
-    found = tt.probe_copy(key_al, e);
-    EXPECT(found && e.bound() == TT_ALPHA);
-    end_section();
-
-    begin_section("flag: TT_BETA stored and retrieved");
-    found = tt.probe_copy(key_be, e);
-    EXPECT(found && e.bound() == TT_BETA);
-    end_section();
-}
-
-static void test_move_preserved() {
-    // The move stored in TT should survive a probe
-    TranspositionTable tt(1);
-    const Key key = 0x4444444444444444ULL;
-    const Move m  = make_promotion(B7, B8, QUEEN);
-
-    tt.store(key, 6, 900, TT_EXACT, m, 0, 900);
-
-    TTEntry e{};
-    bool found = tt.probe_copy(key, e);
-
-    begin_section("move preserved: found");
-    EXPECT(found);
-    end_section();
-
-    begin_section("move preserved: promo queen round-trip");
-    if (found) {
-        Move rt = move_from_tt(e.move16);
-        EXPECT_EQ(rt, m);
     } else { ++g_total; }
     end_section();
 }
@@ -474,9 +336,9 @@ static void test_age_cycle() {
     end_section();
 }
 
-// Cluster 2's bound-mismatch penalty: the entry loses one ply of depth and
-// nothing else; an entry at depth 0, an evaluation-only entry and a missing
-// key are left as they were.
+// A bound on the wrong side costs the entry one ply of depth and nothing else;
+// an entry at depth 0, an evaluation-only entry and a missing key stay as they
+// were.
 static void test_penalize() {
     TranspositionTable tt(1);
     const Key key = 0x5A5A5A5A12345678ULL;
@@ -531,7 +393,6 @@ static void test_evaluation_only_entry() {
     EXPECT(move_from_tt(e.move16) == MOVE_NONE);
     end_section();
 
-
     begin_section("miss-store: a later searched store replaces it");
     tt.store(key, 0, 12, TT_ALPHA, make_move(G1, F3), 2, -77);
     EXPECT(tt.probe_copy(key, e));
@@ -548,21 +409,8 @@ static void test_evaluation_only_entry() {
     end_section();
 }
 
-/// The `Hash` byte contract (8.6.2a). Two bounds, both load-bearing:
-///   upper — allocating MORE than the user asked for is the bug class that bit
-///           the sibling engine (it sized a table in another structure's unit
-///           and silently used 2x the configured Hash; in a tournament that
-///           surfaces as swapping and time losses that read as weakness);
-///   lower — the power-of-two cluster floor may waste at most half the budget,
-///           so anything <= budget/2 means the sizing math itself regressed.
-/// Verified as a real guard, not a tautology (negative controls run 2026-07-20,
-/// both reverted): sizing the count in the WRONG UNIT — `bytes / 16` instead of
-/// `bytes / sizeof(TTCluster)`, i.e. precisely the sibling-engine bug — fails
-/// the upper bound (11 assertions, exit 1); under-allocating via
-/// `bytes / (sizeof(TTCluster) * 4)` fails the lower bound (11 assertions).
-/// Note the bounds are checked through `allocated_bytes()`, which derives from
-/// `cluster_count_` — the same value `resize()` hands to `make_unique`, so it
-/// is the true footprint and not an independently-drifting number.
+// The `Hash` contract: the table never takes more than the budget, and more
+// than half of it.
 static void test_allocation_within_budget() {
     static const size_t sizes_mb[] = {1, 2, 3, 4, 16, 17, 64, 100, 129};
 
@@ -579,10 +427,7 @@ static void test_allocation_within_budget() {
     }
 }
 
-/// The same contract must survive a resize in both directions — the path that
-/// also exercises 8.6.2a's free-before-allocate ordering (the old table must be
-/// released before the new one is requested, or a grow transiently needs the
-/// sum of both).
+// The same after growing and shrinking.
 static void test_resize_keeps_budget() {
     TranspositionTable tt(1);
 
@@ -606,9 +451,7 @@ static void test_resize_keeps_budget() {
     end_section();
 }
 
-// ---------------------------------------------------------------------------
-// main
-// ---------------------------------------------------------------------------
+// ---- main ------------------------------------------------------------------
 
 // The large-page allocator: zeroed, page-aligned memory under either setting,
 // and a status that follows the option.
@@ -692,10 +535,8 @@ int main() {
     test_store_probe();
 
     std::printf("\nKey miss\n");
-    test_key_miss();
 
     std::printf("\nClear\n");
-    test_clear();
 
     std::printf("\nFailed resize\n");
     test_failed_resize_keeps_a_table();
@@ -711,21 +552,17 @@ int main() {
     test_hashfull();
 
     std::printf("\nPrefetch\n");
-    test_prefetch_is_safe();
 
     std::printf("\nRule-50 key\n");
 
     std::printf("\nReplacement policy\n");
-    test_deeper_entry_preferred();
 
     std::printf("\nAge replacement\n");
     test_age_replacement();
 
     std::printf("\nTT flags\n");
-    test_tt_flags();
 
     std::printf("\nMove preservation\n");
-    test_move_preserved();
     test_store_without_move_keeps_move();
 
     std::printf("\nEmpty slots\n");

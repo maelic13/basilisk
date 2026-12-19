@@ -1,41 +1,20 @@
-/// The evaluator's hard verdicts read against Syzygy WDL.
-///
-///     endgame_verdicts --tables PATH [--threads N] [--random N] [--seed S]
-///                      [--estimates] [--max-rate R] [--dump FILE] CLASS...
-///
-/// --dump writes every judged position (site index, FEN, the side to move's
-/// WDL, the side the claim is read for: w or b) to FILE, one tab-separated
-/// line each. It writes every position, judged or not, with "-" for the WDL and then the endgame layer's step, the
-/// score it read and its verdict.
-///
-/// --tables fixtures reads the bundled fixtures (CI); --golden leaves out what
-/// varies between runs (times, examples, the search check), so the output
-/// can be compared with tests/data/endgame_verdicts_golden_rebuild.txt.
-///
-/// A hard verdict is a value the evaluator states rather than estimates: a
-/// recognised draw, a known-win floor, a scale at its floor. For each material
-/// class (KBPvK, KRPvKR, ...; White is the first side) this enumerates every
-/// legal position, or draws --random N of them, keeps the quiet ones (the side
-/// to move not in check, with a move, and no capture or promotion among its
-/// moves), attributes each to the evaluator site that fired, and probes the
-/// tables where a site fired. A site is wrong where the tables contradict its
-/// claim:
-///   - a draw claim (the search's dead-position rule, KNNK, the drawn KPK, the
-///     wrong-corner KBP-K, the pawnless scale of 0) where either side wins;
-///   - a win claim (a score at or above KNOWN_WIN) where the side it favours
-///     does not win;
-///   - a scale claim (the pawnless 4 and 14, KRP-KR's draw rules and floor,
-///     the KRPP-KRP table) where the side it scales down wins.
-/// Wins and losses are the tables' under the fifty-move rule; a cursed win or
-/// blessed loss is a draw and is counted beside. A site wrong in more than
-/// --max-rate of its positions (0.005, frozen in PLAN B.9.3) is a defect; the
-/// exit status is 1 when any is, 0 when none, 2 on a harness error.
-///
-/// Exhaustive runs use the board's symmetry: without pawns the white king
-/// stands on the a1-d1-d4 triangle, with pawns on files a to d. Each position
-/// is read with each side to move. --estimates also probes the positions no
-/// site claims and counts those scored at 300 or more for a side the tables
-/// call drawn (F6, the same-coloured bishops).
+// Reads the evaluator's hard verdicts against the tablebases. A hard verdict
+// is a value it states and does not estimate: a recognised draw, a known-win
+// floor, a scale at its floor.
+// endgame_verdicts --tables PATH [--threads N] [--random N] [--seed S]
+// [--estimates] [--max-rate R] [--dump FILE] CLASS...
+// For each material class (KBPvK, KRPvKR, ...; White first) it takes every
+// legal position, or --random N of them, keeps the quiet ones, names the rule
+// that fired and probes the tables. A rule is wrong where the tables
+// contradict its claim:
+// - a draw where either side wins;
+// - a win (KNOWN_WIN or more) the favoured side does not have;
+// - a scale against a side that wins.
+// Cursed wins count as draws. Exit status: 1 when a rule is wrong in more than
+// --max-rate of its positions, 2 on a harness error.
+// --tables fixtures reads the bundled tables; --golden leaves out what varies
+// between runs; --dump writes every judged position; --estimates also counts
+// positions no rule claims that score 300 or more and are drawn.
 
 #include "attacks.h"
 #include "bitboard.h"
@@ -217,12 +196,10 @@ bool lone(const Board& b, Color c) {
     return b.occupancy_bb(c) == sq_bb(b.king_square(c));
 }
 
-// The site that fired, attributed in the order the evaluator decides, and
-// the side whose claim is read: the side a win favours, the side a scale
-// scales down. The rebuilt evaluation adds its tempo after the endgame layer,
-// so the served score's sign is not the side the layer scaled: on that arm
-// the layer's own step is read from the evaluator's record (`rec`), its
-// verdict, whether it scaled, and the score it read.
+// The rule that fired, in the order the evaluator decides, and the side whose
+// claim is read. The tempo is added after the endgame layer, so the layer's
+// own step is read from the evaluator's record and not from the served score's
+// sign.
 constexpr int REBUILD_LAYER_SCALED = 1;  // EvalRebuildRecord::layer
 Site classify(Evaluator& ev, const Board& b, int& stm_score, Color& strong,
               [[maybe_unused]] EvalRebuildRecordOrNone& rec) {
@@ -369,8 +346,7 @@ struct Reader {
 };
 
 // Whether a depth-8 search without tables agrees with the tables where the
-// site did not: it finds the win the site denied, or no longer claims the win
-// the site claimed. Returns the count that agree.
+// rule did not. Returns how many agree.
 int search_check(const std::vector<Wrong>& sample, Claim claim, int threads) {
     std::atomic<size_t> next{0};
     std::atomic<int> agree{0};

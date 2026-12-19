@@ -1,7 +1,6 @@
-/// An exception that escapes a thread other than the UCI thread is reported
-/// on stdout before the process exits. CTest runs this with an expected exit
-/// status of 1 and the CRITICAL ERROR line (CMakeLists.txt); without the
-/// handler the process aborts and prints nothing.
+// An exception that escapes a thread other than the UCI thread is reported on
+// stdout before the process exits. CTest expects exit status 1 and the
+// CRITICAL ERROR line.
 
 #include "output_sink.h"
 

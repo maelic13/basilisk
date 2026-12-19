@@ -1,12 +1,7 @@
-/// The selectivity core's per-ply stack across whole searches:
-/// twenty fixed positions searched to depth 8 leave the caller's board as it
-/// was, answer with a legal best move, ponder move and line, and repeat
-/// exactly in a fresh searcher; at Threads 4 the pool's answer is legal.
-///
-/// In builds with node checks (sanitizer and other non-NDEBUG builds, and
-/// the Diag flavour) every node entry also verifies that the record's
-/// per-node fields start at their defaults, so a field a search fails to
-/// reset aborts this test.
+// The per-ply stack across whole searches: twenty positions searched to depth
+// 8 leave the caller's board as it was, answer with legal moves and repeat
+// exactly; on four threads the answer is legal. In builds with node checks, a
+// field a search forgets to reset aborts this test.
 
 #include "attacks.h"
 #include "bench.h"

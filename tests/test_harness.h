@@ -1,9 +1,5 @@
-/// Minimal test harness shared by all unit-test binaries.
-///
-/// Include this header exactly once per test executable (i.e. from the
-/// single .cpp that contains main()). The globals use static linkage so
-/// they are private to each translation unit and do not collide with the
-/// engine/board sources that are compiled into the same binary.
+// The test harness: include it once per executable, from the file that holds
+// main().
 
 #pragma once
 
@@ -13,18 +9,14 @@
 #include <cstdlib>
 #include <string>
 
-// ---------------------------------------------------------------------------
-// Per-binary state
-// ---------------------------------------------------------------------------
+// ---- Per-binary state ------------------------------------------------------
 
 static int  g_total   = 0;
 static int  g_passed  = 0;
 static bool g_sect_ok = true;
 static std::chrono::steady_clock::time_point g_sect_start;
 
-// ---------------------------------------------------------------------------
-// Assertion macros
-// ---------------------------------------------------------------------------
+// ---- Assertion macros ------------------------------------------------------
 
 #define EXPECT(cond) do { \
     ++g_total; \
@@ -59,9 +51,7 @@ static std::chrono::steady_clock::time_point g_sect_start;
     } \
 } while (0)
 
-// ---------------------------------------------------------------------------
-// Section helpers
-// ---------------------------------------------------------------------------
+// ---- Section helpers -------------------------------------------------------
 
 static void begin_section(const char* name) {
     std::printf("  %-52s ", name);
@@ -78,9 +68,7 @@ static void end_section() {
     std::fflush(stdout);
 }
 
-// ---------------------------------------------------------------------------
-// Final summary (call at end of main())
-// ---------------------------------------------------------------------------
+// ---- Final summary (call at end of main()) ---------------------------------
 
 static int harness_summary() {
     std::printf("\n%d / %d tests passed", g_passed, g_total);

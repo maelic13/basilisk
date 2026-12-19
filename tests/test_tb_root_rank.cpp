@@ -1,21 +1,7 @@
-/// The root's tablebase ranking after a repetition in the game.
-///
-/// Once the position has repeated since the last zeroing move, every winning
-/// root move may no longer rank alike: a won game that drifts can be drawn by
-/// threefold (BAS-S39's game 4965 shuffled a won rook, knight and pawn against
-/// a queen into one). Stockfish then ranks the wins by DTZ, so that only the
-/// moves nearest a zeroing move stay in the best rank.
-///
-/// 1. On the KQvK fixture, after Qd2 Ke4 Qc2 Ke5 Qd2 Ke4 Qd1 Ke5 the root has
-///    occurred twice, and of its 20 winning moves the tables put five at the
-///    shortest DTZ (16 against 18): Qh5, Qf3, Qf1, Kb2 and Ka2.
-/// 2. The DTZ ranking alone still lost game 4965: its shortest win, 77...Ke5,
-///    made a position for the third time. A win after which the position, or
-///    the one after any reply, occurs for the third time ranks as the draw it
-///    is. From the same root reached through Qg2-f3 Ke6 Qd1 Ke5 Qf3 Ke6 Qd1
-///    Ke5, Qf3 is such a move (its position stood twice), and leaves the rank.
-///
-///     test_tb_root_rank
+// The root's tablebase ranking after a repetition in the game. Wins then rank
+// by DTZ, so that only moves that make progress stay best, and a win that
+// repeats a position a third time, or lets a reply do so, ranks as a draw.
+// Read on KQ-K with two histories.
 
 #include "attacks.h"
 #include "bitboard.h"

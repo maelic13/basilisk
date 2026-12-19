@@ -43,12 +43,43 @@
         "CMAKE_BUILD_TYPE": "Debug",
         "SANITIZE": "ON"
       }
+    },
+    {
+      "name": "check",
+      "displayName": "Check",
+      "description": "For the tests: optimised, with the assertions and the standard library's bounds checks on and no link-time optimisation, so it builds in seconds. Never measure with it.",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CMAKE_C_FLAGS_RELWITHDEBINFO": "-O2",
+        "CMAKE_CXX_FLAGS_RELWITHDEBINFO": "-O2 -D_GLIBCXX_ASSERTIONS -D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_EXTENSIVE"
+      }
     }
   ],
 
   "buildPresets": [
     { "name": "release",        "configurePreset": "release", "targets": ["pgo"] },
     { "name": "universal",      "configurePreset": "universal", "targets": ["universal"] },
-    { "name": "debug",          "configurePreset": "debug" }
+    { "name": "debug",          "configurePreset": "debug" },
+    { "name": "check",          "configurePreset": "check" }
+  ],
+
+  "testPresets": [
+    {
+      "name": "check",
+      "description": "Every correctness test.",
+      "configurePreset": "check",
+      "execution": { "jobs": 8, "timeout": 300, "noTestsAction": "error" },
+      "output": { "outputOnFailure": true },
+      "filter": { "exclude": { "label": "strength" } }
+    },
+    {
+      "name": "strength",
+      "description": "Tactics solved and forced mates converted: what the engine plays, not whether it is correct.",
+      "configurePreset": "check",
+      "execution": { "jobs": 2, "timeout": 600, "noTestsAction": "error" },
+      "output": { "outputOnFailure": true },
+      "filter": { "include": { "label": "strength" } }
+    }
   ]
 }
