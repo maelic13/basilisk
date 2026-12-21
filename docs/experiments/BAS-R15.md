@@ -1,0 +1,77 @@
+# BAS-R15
+
+**BAS-R15 — D.2: what four threads do to the main thread, read without games:
+time to depth, its tree and hit rate, and the pool's choice of answer**
+
+- Date / owner / category: registered 2026-12-21, before the reads;
+  maintainer-run; measurement. It accepts nothing and opens no work alone.
+- **Binaries,** both of `273acbb`, `bench 13` 3,175,461, Clang 23.1.7, PEXT,
+  final PGO: Release `basilisk-d2-head-pext-pgo.exe`, SHA-256
+  `52584708A0EF6273326ED290C92D7CED302B18D283240445D513861E3F26D8E8`, for the
+  timed read; Diag `basilisk-d2-diag-pext-diag-pgo.exe`,
+  `634B3C41A4D7DB6E3C06492018F6F8ECD5FC5AE11B6A876FBB1A0E5FB800CD75`, for the
+  counters. **Reference:** BAS-X41's Stockfish 18, `BF2D8BF6…`.
+- Research question: if four threads turn out worth less than they should
+  (BAS-M45), which cause is it: helpers that repeat the main thread's work, or
+  helpers whose work arrives and does not help? And does the pool pick its answer
+  by the rule it states?
+- Design and the map from question to read:
+  `analysis/d2_smp_research_2026-12-21.md`.
+
+#### CONDITIONS
+
+Launcher: `.venv/Scripts/python.exe tools/run_d2_reads.py --run zero`. Hash 256
+everywhere, the scaling legs' table. The host check runs before and after each
+part; a part whose check fails after it is repeated whole.
+
+| Part | What runs | Read by |
+|---|---|---|
+| (a) `ttd` | `go depth` from an empty table, a process a trial, on `suite_v2.epd` (106 positions), two rounds, arms in turn: Basilisk to depth 17 at one thread, at four, and at four again (the null); Stockfish 18 to depth 18 at one and at four. All pinned to CPUs 2, 4, 6 and 8 | `time_to_depth.py` |
+| (b) `tree` | The same positions to depth 17 on the Diag build: one thread once (it is deterministic), four threads four times. CPUs 2 to 10, one a core | `smp_read.py tree` |
+| (c) `replay` | The first 20 games of BAS-M43's `10+0.1` run (`6BCBED06…`), arm A's moves searched again at their own clocks with the table kept through a game, at four threads and at one. The same CPUs | `smp_read.py result` |
+
+**Exposure before registration.** One four-thread search of the Diag build at
+`3+0.03`, seen whole: the main thread labelled 12, searched to 10, helpers at 10,
+11 and 11; table move not the last best at 2 of 9 first windows. It raised part
+(c)'s last question. Twelve positions at one thread fixed the depths: Basilisk's 17
+takes 0.26 s at the median, about its mean move at `10+0.1`. The launcher's three
+parts ran in miniature, eight positions at depth 13 and one game, to prove the
+wiring; their figures were seen (four threads 1.9 [1.1, 3.0] times as fast as one
+on five positions) and moved no prediction below, which was written before them.
+
+#### PRE-REGISTERED PREDICTION — frozen 2026-12-21, before the reads
+
+- (a) The null's interval holds 1 and lies inside ±10% (0.85). Four threads'
+  speedup for Basilisk 1.2 (0.9 to 1.6), at 3.5 times the nodes (3.0 to 4.2); for
+  Stockfish 18 1.7 (1.2 to 2.4). Basilisk's below Stockfish's: 0.75.
+- (b) The main thread's tree at four threads 1.00 of its tree alone (0.85 to
+  1.15); its hit rate up 5 points (3 to 8).
+- (c) The pool plays another move than the main thread's in 4% of searches (1.5 to
+  8). A helper has a deeper label in 12% (5 to 25). A deeper helper passed over for
+  the label alone in 15% (6 to 30). One search fills 10% of the table at the median
+  and under a third at the 90th percentile (0.9).
+- Most likely failure: the time to depth is too noisy at four threads for the two
+  engines' speedups to be told apart.
+
+#### Registered rule
+
+- **The instrument, first.** (a) is read only if the null's interval holds 1. If it
+  does not, the part is void and the driver is at fault.
+- **Which cause** is asked only after BAS-M45 reads DEFICIENT. Then, in this order:
+  - *speed*: BAS-M45's R below 4.0;
+  - *repeated work*: Basilisk's speedup interval wholly below Stockfish 18's, and
+    the tree ratio's interval not wholly below 1;
+  - *results that do not help*: the hit rate's interval wholly above 0 while the
+    tree ratio's is not wholly below 1. This one names shared correction as the
+    first arm.
+- **The answer's choice** stands on its own. Another move in under 2% of searches:
+  no reader of the choice can matter, `NO_CHANGE`. In 2% or more: those positions
+  are labelled by a reference before any other rule is proposed. A deeper helper
+  passed over for the label in 2% or more: comparing searched depths is prepared as
+  a change, and its gate is priced then.
+- The root table move's share is printed and decides nothing (packet §4).
+- Not a claim about Elo, and not a comparison of the two engines' speed.
+
+#### RESULT — append after exposure
+
+#### PREDICTION CALIBRATION — preserve the original prediction above

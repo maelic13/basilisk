@@ -1,0 +1,83 @@
+# BAS-M45
+
+**BAS-M45 — D.2: Basilisk's four threads in its own doublings of time, against
+Stockfish 18's and Reckless's, and the new clock's time losses at four threads**
+
+- Date / owner / category: registered 2026-12-21, before any game;
+  maintainer-run; measurement, Elo and safety layers.
+- **Binary:** `basilisk-d2-head-pext-pgo.exe`, Release PEXT final-PGO, Clang
+  23.1.7, revision `273acbb`, `bench 13` 3,175,461, SHA-256
+  `52584708A0EF6273326ED290C92D7CED302B18D283240445D513861E3F26D8E8`, on both arms
+  of every Basilisk run. **Control:** BAS-X41's Stockfish 18 bmi2,
+  `BF2D8BF60AC6F3BA58DF08B1B0C5F4DEC759B994D8F4532B07FE62986DC03288`, on both arms.
+- Research question: are four threads worth fewer of Basilisk's own doublings of
+  time than of the references' theirs? D.2 designs nothing unless they are.
+- Hypothesis: they are not. The pool is the plain shared-table form with the first
+  window widened by thread, close to the references' own; Rarog's read 1.36 and
+  was not deficient.
+- Competing: helpers that repeat the main thread's work, a shared table that loses
+  their results, or time lost to shared cache lines. BAS-R15 tells them apart.
+
+#### CONDITIONS
+
+| Run | Arm A | Arm B | Games | Control | Hash | Seed | About |
+|---|---|---|---:|---|---:|---:|---:|
+| `control` | Stockfish 18, 1T | Stockfish 18, 4T | 200 | `10+0.1` | 256 | 40151 | 40 min |
+| `threads` | Basilisk, 1T | Basilisk, 4T | 1,000 | `10+0.1` | 256 | 40152 | 2 h 50 min |
+| `odds` | Basilisk, 1T | the same at `20+0.2` | 1,000 | `10+0.1` | 256 | 40153 | 1 h |
+| `safety` | Basilisk, 4T | the same | 400 | `3+0.03` | 64 | 40154 | 20 min |
+| `threads8` (held) | Basilisk, 1T | Basilisk, 8T | 300 | `10+0.1` | 256 | 40155 | 2 h 30 min |
+
+- `UHO_Lichess_4852_v1.epd` in random order, paired, margin 20 ms, no adjudication,
+  tablebases off, colosseum-cli 0.6.0, automatic placement, idle host. Every run
+  with more than one thread is sibling-free, three games at a time (one at eight
+  threads), with `tools/host_sampler.ps1` beside it.
+- Launcher: `.venv/Scripts/python.exe tools/run_d2_reads.py --run games` plays the
+  first four in this order and prints each reader; about five hours. A fault or a
+  time loss stops it. A stopped match resumes by the same command.
+- The conditions are the references' (BAS-X41) but for the runner, which was 0.5.0
+  and 0.4.0. The control covers that.
+
+**The control is not the leaf's.** The leaf asked 200 games to land inside the
+imported ±8.7. An unchanged host fails that 42% of the time. The control now passes
+when both hold:
+
+- the two Elo estimates differ by no more than the 95% interval of their
+  difference, about ±21;
+- R, the in-game thread speedup, is within 5% of the imported 4.43. A slot packed on
+  siblings read 3.47.
+
+#### PRE-REGISTERED PREDICTION — frozen 2026-12-21, before any game
+
+Exposure: BAS-X41's legs; one four-thread search (BAS-R15). Basilisk has played no
+thread-odds game.
+
+- NOT DEFICIENT 0.75; DEFICIENT 0.20; a leg void 0.05.
+- G4 +132 (+112 to +152), G2 +93 (+80 to +106), D 1.42 (1.20 to 1.64). R 4.1 (3.8
+  to 4.4). Non-mate depth +0.9 plies at four threads (+0.3 to +1.6), below Stockfish
+  18's +2.5.
+- The control passes (0.93).
+- No time loss by either arm in any Basilisk run (0.95).
+- Most likely failure: a gap of 0.1 to 0.2 doublings that the rule cannot see.
+
+#### Registered rule
+
+- **Validity, read first.** `threads` is void when a slot has its threads on four
+  distinct cores in under 90% of its four-thread seconds. R under 3.5, in the run or
+  in any fifth, voids it too. R from 3.5 to 4.0 is a finding on speed, not a void.
+- **A failed control** voids no game of Basilisk's. The references are played again
+  before D is compared.
+- **DEFICIENT** when D less the mean of the references' D has its 95% upper bound
+  below 0 (`smp_read.py scaling`; the half-width is about ±0.24). Anything else is
+  **NOT DEFICIENT**, which does not exclude a gap of 0.2.
+- **NOT DEFICIENT:** helper diversity, shared histories and soft-stop voting close
+  `NO_CHANGE`. **DEFICIENT:** BAS-R15's rule names the cause.
+- **Safety:** one time loss or fault by Basilisk at four threads is a defect in
+  itself and is explained before anything else. `safety`'s score is not read.
+- `threads8` is played only after DEFICIENT, or on the maintainer's word. It decides
+  nothing.
+- No run here shows a gain, and none is an acceptance.
+
+#### RESULT — append after exposure
+
+#### PREDICTION CALIBRATION — preserve the original prediction above

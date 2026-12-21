@@ -662,7 +662,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| D.2 | RESEARCH | R2 | Not started |
+| D.2 | RESEARCH | R2 | Reads registered and prepared 2026-12-21, none taken: BAS-R15 (no games), then BAS-M45 (about five hours); the maintainer runs both |
 | D.3 | RESEARCH | R2 | Not started |
 | D.4.1 | RESEARCH | R3 | Added 2026-12-16 (maintainer). Not started. Zero games and no engine code, so the maintainer may start it out of its order |
 | D.4.2 | RESEARCH | I2 | Opens on D.4.1's handoff |
@@ -1091,6 +1091,19 @@ leaf's tag. Later phases carry only a class until they open.
     lever closes the gap to Stockfish 16 HCE. This candidate is one of
     three unpriced ones, with C.6's fit in games and C.8's.
 - [ ] **D.2** `[R2]` Lazy SMP quality
+  **State 2026-12-21:** the packet, `analysis/d2_smp_research_2026-12-21.md`,
+  maps every question below to the read that settles it. The reads are BAS-R15
+  (no games) and BAS-M45 (the scaling legs, the control and the clock's
+  check), by `tools/run_d2_reads.py`. Nothing is designed until BAS-M45 reads
+  DEFICIENT; the table's layout is the exception, with its own reason. The
+  packet's §4 corrects this entry where it no longer holds:
+  - the control compares the two estimates by their difference and adds the
+    thread speedup, because 200 games miss the imported ±8.7 on an unchanged
+    host 42% of the time;
+  - S6 has no reader left (the root's first move comes from the record since
+    B.5), and Basilisk has no stop vote for D.14's counter to count;
+  - the pool compares iteration labels, and D.1's clock lets the main thread's
+    run past the depth it searched. BAS-R15 (c) counts how often that decides.
   From D.1 (2026-12-19; BAS-M43, amendment 1): the new clock's 4T
   zero-forfeit check is this leaf's, read on its first 4T games.
   Self-relative scaling before any design: each engine against itself at
