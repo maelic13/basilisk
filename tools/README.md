@@ -26,7 +26,9 @@ HISTORY *Files removed from the tree*).
 | `diag/replay_compare.py` | Two runs of one pair over the same openings compared opening by opening, with nElo and the decision-speed ratio | BAS-S58 |
 | `diag/colosseum_recount.py` | A run's paired sample recounted from its PGN | `colosseum.ps1`'s post-run check |
 | `host_sampler.ps1` | A passive one-second typeperf sampler beside a multi-thread read: every logical CPU's load, parking and frequency, the engines' threads, and the core topology. Kept until colosseum-cli reports each engine's busy cores (its plan's step 23) | PROCESS *Harness*, multi-thread reads |
-| `diag/smp_read.py` | A multi-thread run read: per arm NPS, non-mate depth and the in-game thread ratio R by fifths (`sides`); per slot, how many physical cores the hot logical CPUs spanned (`placement`, from the sampler) | PROCESS *Harness*; PLAN D.2 |
+| `diag/smp_read.py` | A multi-thread run read: four threads in doublings of time (`scaling`), a reference control (`control`), the main thread's tree (`tree`), the pool's choice (`result`); per arm NPS, non-mate depth and the in-game thread ratio R by fifths (`sides`); per slot, how many physical cores the hot logical CPUs spanned (`placement`, from the sampler) | PROCESS *Harness*; PLAN D.2 |
+| `diag/time_to_depth.py` | Time and nodes to a fixed depth, arm against arm, an arm being an engine at a thread count: a process a trial, arms in turn, paired by position, with a null arm | PLAN D.2, BAS-R15 |
+| `run_d2_reads.py` | D.2's frozen launcher: the reads without games (`--run zero`) and the scaling legs, control and clock check (`--run games`), each followed by its reader | PLAN D.2, BAS-R15, BAS-M45 |
 | `diag/pgn_census.py` | One engine's head-to-head records from PGN headers | `colosseum.ps1`'s gauntlet census; BAS-M08 |
 | `diag/export_tournament_pgn.py` | One Colosseum desktop tournament exported to a PGN archive, the database read in place | desktop-app pool reads (BAS-M11) |
 | `diag/tb_gate_audit.py` | A tablebase-enabled gate audited from its PGN | BAS-S19 |

@@ -332,6 +332,17 @@ try {
     $externalBench.ExpectBench = @($benchA, $benchB)
     $externalBench.Dir = Join-Path $scratch 'external-bench'
     Invoke-Case 'external arm B with a fingerprint' 'arm B has no fingerprint' { & $wrapper @externalBench | Out-Null }
+    # A reference engine against itself, one thread against four.
+    $reference = $external.Clone()
+    $reference.EngineA = $foreign; $reference.ExpectBench = @(-1, -1); $reference.ThreadsB = 4
+    $reference.ExpectSha256 = @($external.ExpectSha256[1], $external.ExpectSha256[1])
+    $reference.Remove('BaseMsB'); $reference.Remove('IncrementMsB')
+    $reference.Dir = Join-Path $scratch 'external-self'
+    Invoke-Case 'control: a reference against itself' '' { & $wrapper @reference | Out-Null }
+    $twoForeign = $reference.Clone()
+    $twoForeign.EngineA = $armA; $twoForeign.ExpectSha256 = $external.ExpectSha256
+    $twoForeign.Dir = Join-Path $scratch 'external-two'
+    Invoke-Case 'two different foreign arms' 'two different files' { & $wrapper @twoForeign | Out-Null }
     $externalSprt = $external.Clone()
     $externalSprt.Mode = 'sprt'; $externalSprt.MaxPairs = 10; $externalSprt.Remove('Games')
     $externalSprt.Dir = Join-Path $scratch 'external-sprt'

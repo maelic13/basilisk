@@ -18,7 +18,9 @@
     odds (B.11.1, RAR-O08's conditions). Both arms are pinned by
     -ExpectSha256, arm A keeps every manifest check, -ExpectBench names arm
     B as -1, and arm equality (flavor, compiler) is not checked. An SPRT
-    and a null pair refuse it.
+    and a null pair refuse it. -ExpectBench -1,-1 makes arm A foreign too: one
+    reference engine against itself, the same file on both arms, at the thread
+    or clock odds of a self-relative control.
 
     Placement is automatic with a core of headroom. A run in which any side
     has more than one thread is sibling-free: the pinned runner gives such an
@@ -132,10 +134,14 @@ if ($ExternalB) {
     if ($ExpectSha256.Count -ne 2 -or @($ExpectSha256 | Where-Object { $_ -notmatch '^[0-9a-fA-F]{64}$' }).Count) {
         throw '-ExternalB requires -ExpectSha256 with a well-formed SHA-256 for each arm.'
     }
-    if ($ExpectBench.Count -ne 2 -or $ExpectBench[0] -lt 0 -or $ExpectBench[1] -ne -1) {
+    if ($ExpectBench.Count -ne 2 -or $ExpectBench[0] -lt -1 -or $ExpectBench[1] -ne -1) {
         throw '-ExternalB requires -ExpectBench <arm A bench>,-1: arm A is a Basilisk build, arm B has no fingerprint.'
     }
+    if ($ExpectBench[0] -eq -1 -and $ExpectSha256[0] -ne $ExpectSha256[1]) {
+        throw '-ExpectBench -1,-1 is one reference engine against itself; the arms name two different files.'
+    }
 }
+$externalArms = @(($ExternalB -and $ExpectBench[0] -eq -1), [bool]$ExternalB)
 $maxThreads = [Math]::Max($Threads, $threadsB)
 if (-not $Placement) { $Placement = 'auto' }
 if ($MovesPerPeriod -lt 0) { throw '-MovesPerPeriod must not be negative.' }
@@ -244,7 +250,7 @@ for ($i = 0; $i -lt $engines.Count; $i++) {
                 throw "PROVENANCE MISMATCH - $($arm.Label) SHA-256 is $actualSha, not registered $($ExpectSha256[$i])."
             }
         }
-        $manifests[$arm.Label] = if ($ExternalB -and $i -eq 1) { $null } else {
+        $manifests[$arm.Label] = if ($externalArms[$i]) { $null } else {
             Assert-EngineProvenance -Path $arm.Path -Label $arm.Label `
                 -AllowDirtyTree:$AllowDirtyTree -ExpectRevision $ExpectRevision -ExpectBench $ExpectBench[$i]
         }
@@ -258,7 +264,7 @@ for ($i = 0; $i -lt $engines.Count; $i++) {
 }
 if ($twoArm) {
     if ($ExternalB) {
-        Write-Host "  Arm $NameB is external, pinned by SHA-256; arm equality is not checked."
+        Write-Host "  $(if ($externalArms[0]) { 'Both arms are' } else { "Arm $NameB is" }) external, pinned by SHA-256; arm equality is not checked."
     } else {
         Assert-EngineArmEquality -ManifestA $manifests[$NameA] -ManifestB $manifests[$NameB] -LabelA $NameA -LabelB $NameB
     }

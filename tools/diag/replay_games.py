@@ -12,6 +12,11 @@ ply-cap counters, the time manager's effort counters, the longest window's start
 and length), and the root's best-move changes over its completed iterations.
 It also holds the last iteration's time factors (after 1.12.0),
 which `clock_replay.py` reads.
+With `--option Threads=4` (options are sent after the replay's own Threads 1) a
+row also holds what the pool's choice was made from: `move`, the move played;
+`main_move`, `main_depth` and `main_searched`, the main thread's last iteration
+and the depth it really searched; `thread_depths`, every thread's completed
+depth; and `hashfull`. `smp_read.py result` reads them.
 `replay_read.py` turns the rows into the firing read's outputs.
 
 The game is replayed, not played: the engine's own move is thrown away and the
@@ -57,6 +62,11 @@ TM_LINE = re.compile(r"soft_ms=(-?\d+) hard_ms=(-?\d+) elapsed_ms=(-?\d+) dispat
 # The clock prints its factors after every iteration.
 TM_ITERATION = re.compile(r"tm iter .* falling=(\S+) reduction=(\S+) instability=(\S+) effort=(\S+) total_ms=")
 KV_TOKEN = re.compile(r"(\w+)=(-?\d+)")
+SEARCHED = re.compile(r"tm iter depth=(\d+) searched=(\d+) ")
+POOL_DEPTH = re.compile(r"\b(?:main|t\d+)=(\d+)")
+HASHFULL = re.compile(r" hashfull (\d+)\b")
+TABLE_COUNTERS = ("tt_probes", "tt_hits", "tt_cutoffs", "root_tt_probe_first", "root_tt_mismatch_first",
+                  "root_tt_probe_fl", "root_tt_mismatch_fl", "root_tt_probe_fh", "root_tt_mismatch_fh")
 COUNTERS = ("asp_windows", "asp_fail_low", "asp_fail_high", "asp_researches", "asp_giveup",
             "asp_nodes_windowed", "asp_nodes_failed", "asp_nodes_giveup",
             "asp_fail_high_research_nodes", "fhstop_fired", "ply_cap_hits", "ply_cap_in_check",
@@ -393,6 +403,7 @@ def parse_row(lines: list[str], wall_ms: float) -> dict:
     completed = completed_iterations(lines)
     out: dict = {"wall_ms": round(wall_ms, 1), "score": None, "depth": 0,
                  "iterations": len(completed), "changes": root_changes(completed)}
+    out.update(result_choice(lines))
     counters: dict[str, int] = {}
     tm = None
     for line in lines:
@@ -419,6 +430,29 @@ def parse_row(lines: list[str], wall_ms: float) -> dict:
         if name not in counters:
             raise SystemExit(f"counter {name} is missing: the engine needs the Cluster 4 counters")
         out[name] = counters[name]
+    out.update({name: counters[name] for name in TABLE_COUNTERS if name in counters})
+    return out
+
+
+def result_choice(lines: list[str]) -> dict:
+    """The move played against the main thread's own. The pool prints after the
+    main thread's counters, so the main thread's lines end at the first of them."""
+    end = next((i for i, line in enumerate(lines) if line.startswith("info string diag ")), len(lines))
+    completed = completed_iterations(lines[:end])
+    out: dict = {"move": None, "main_move": None, "main_depth": None, "main_searched": None,
+                 "thread_depths": [], "hashfull": None}
+    if completed:
+        out["main_depth"] = max(completed)
+        out["main_move"] = completed[out["main_depth"]].split(" pv ")[1].split()[0]
+    for line in lines:
+        if line.startswith("bestmove "):
+            out["move"] = line.split()[1]
+        elif (searched := SEARCHED.search(line)) and int(searched.group(1)) == out["main_depth"]:
+            out["main_searched"] = int(searched.group(2))
+        elif "diag pool depths " in line:
+            out["thread_depths"] = [int(d) for d in POOL_DEPTH.findall(line)]
+        elif full := HASHFULL.search(line):
+            out["hashfull"] = int(full.group(1))
     return out
 
 
