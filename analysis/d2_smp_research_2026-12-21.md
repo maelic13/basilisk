@@ -4,7 +4,7 @@ State: RESEARCH. The reads are registered and prepared (BAS-R15 without games,
 BAS-M45 with them); none is taken. No engine code has changed.
 
 Sources: the head at `273acbb`; Rarog's ledger rows RAR-R29 to RAR-R33 and
-RAR-M83, read live at `8205843` (2026-12-21) because the leaf cites them, as
+RAR-M83, read live at `8205843d` (2026-12-21) because the leaf cites them, as
 priors; BAS-X41 for the reference legs.
 
 ## 1. Recommendation
