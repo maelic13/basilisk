@@ -30,9 +30,10 @@ class ContrastTest(unittest.TestCase):
 
     def test_short_and_fast_positions_are_left_out_and_counted(self):
         trials = [row(0, "t1", 200, 1), row(0, "t4", 100, 1), row(1, "t1", 200, 1), row(1, "t4", 100, 1),
-                  row(2, "t1", 200, 1), row(2, "t4", 5, 1, depth=9), row(3, "t1", 4, 1), row(3, "t4", 100, 1)]
+                  row(2, "t1", 200, 1), row(2, "t4", 5, 1, depth=9), row(3, "t1", 4, 1), row(3, "t4", 100, 1),
+                  row(4, "t1", 30, 900), row(4, "t4", 9, 0)]  # the pool had published no block yet
         read = time_to_depth.contrast(trials, "t4", "t1", 20)
-        self.assertEqual((read["positions"], read["short"], read["fast"]), (2, 1, 1))
+        self.assertEqual((read["positions"], read["short"], read["fast"]), (2, 1, 2))
         self.assertAlmostEqual(read["speedup"][0], 2.0)
 
 

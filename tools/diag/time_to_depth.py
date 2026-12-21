@@ -18,7 +18,8 @@ interval must hold 1 before another contrast is read.
 A position is left out, and counted, when an arm stopped short of its depth (a
 mate or a table verdict ends a search early) or when the reference arm needs
 less than --floor-ms on average: there the time read is the process's, not the
-search's.
+search's. A pool publishes its nodes in blocks, so its last line can miss a
+thousand a thread and a tiny search can report none: that counts as too fast.
 
     python tools/diag/time_to_depth.py --out tools/results/ttd \\
         --arm t1=B.exe --arm t4=B.exe --arm t4b=B.exe --threads t4=4 --threads t4b=4 \\
@@ -85,9 +86,9 @@ def contrast(trials: list[dict], cand: str, ref: str, floor_ms: float) -> dict:
         c, r = arms.get(cand, []), arms.get(ref, [])
         if not c or not r:
             continue
-        if any((t["depth"] or 0) < t["wanted"] or not t["nodes"] for t in c + r):
+        if any((t["depth"] or 0) < t["wanted"] for t in c + r):
             short += 1
-        elif statistics.fmean(t["ms"] for t in r) < floor_ms:
+        elif statistics.fmean(t["ms"] for t in r) < floor_ms or not all(t["nodes"] for t in c + r):
             fast += 1
         else:
             mean = {k: [statistics.fmean(math.log(t[k]) for t in side) for side in (c, r)] for k in ("ms", "nodes")}
