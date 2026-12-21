@@ -37,7 +37,11 @@ part; a part whose check fails after it is repeated whole.
 takes 0.26 s at the median, about its mean move at `10+0.1`. The launcher's three
 parts ran in miniature, eight positions at depth 13 and one game, to prove the
 wiring; their figures were seen (four threads 1.9 [1.1, 3.0] times as fast as one
-on five positions) and moved no prediction below, which was written before them.
+on five positions; the tree 0.98 [0.73, 1.32] and the hit rate up 6.5 points on
+eight; in the game's 54 searches no other move played, a deeper helper label in 10
+and a deeper helper passed over in 29). They moved no prediction below: those
+were written before any of them and committed before the game was replayed
+(`a82de29`). The last figure is far above its prediction and is left so.
 
 #### PRE-REGISTERED PREDICTION — frozen 2026-12-21, before the reads
 

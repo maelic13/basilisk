@@ -127,7 +127,11 @@ and BAS-C05.
    are listed in the leaf. It is implementation work of its own.
 4. **The label fault** is one line (keep the searched depth beside the label and
    compare that). It changes play at four threads only, so it is not made before
-   its count is known.
+   its count is known. A high count is likely: 29 of 54 searches in the wiring
+   smoke's one game. The count is how often a deeper helper was passed over, not how
+   often its *move* differed, which no line prints today. So the first step after it
+   is the pool's diagnostic line naming each thread's move, and that exposure sizes
+   the gate.
 
 Eight threads: prepared and held. There is no reference to judge it by, it plays
 one game at a time (300 games, about two and a half hours), and no decision above
