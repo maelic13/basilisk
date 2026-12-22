@@ -803,8 +803,8 @@ classical stage ends with 1.13.0. No number is reused.
   no cause to repair and changed nothing. D.3 repaired the tablebase root's ranking in
   the simplest wins (BAS-R16). D.4 was withdrawn before it opened. Phase E was cut to the
   release and one match (BAS-M46). `bench 13` stayed 3,175,461 throughout. The stage
-  closes without a claim to first place among hand-crafted engines. PLAN keeps one row a
-  phase; the text is in `docs/archive/PLAN-closed-2026-12-22.md`, and Phase H's detail
+  closes without a claim to first place among hand-crafted engines. PLAN keeps each
+  phase's summary; the steps' text is in `docs/archive/PLAN-closed-2026-12-22.md`, and Phase H's detail
   moved to `analysis/phase_h_backlog_2026-12-22.md`.
 
 ## Release record — 1.13.0

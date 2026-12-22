@@ -38,6 +38,41 @@ not measured rankings.
 
 **Next step:** **F.0** `[R3]` NNUE investigation — Claude Fable
 
+### Phase A — Reset: documents, harness, instruments, baselines (EXTENDED)
+
+A.1–A.7 closed between 2026-09-28 and 2026-10-06; their text is in
+[`docs/archive/PLAN-closed-2026-10-07.md`](docs/archive/PLAN-closed-2026-10-07.md).
+
+A.8–A.17 closed between 2026-10-07 and 2026-10-30; their text is in
+[`docs/archive/PLAN-closed-2026-10-30.md`](docs/archive/PLAN-closed-2026-10-30.md).
+
+### Phase B — Search programme (evaluation frozen)
+
+B.0–B.2 and B.10 closed between 2026-10-06 and 2026-10-24; their text is
+in [`docs/archive/PLAN-closed-2026-10-30.md`](docs/archive/PLAN-closed-2026-10-30.md).
+
+B.3–B.16 closed by 2026-11-18; their text, and the phase's design notes
+(why this shape, what "Stockfish-shaped" means, the scale conversion and
+the six-stage gating shape), are in
+[`docs/archive/PLAN-closed-2026-11-18.md`](docs/archive/PLAN-closed-2026-11-18.md).
+
+### Phase C — Evaluation programme (search frozen)
+
+C.0–C.10 closed between 2026-11-18 and 2026-12-14; their text, and the
+phase's design notes (why classical Stockfish, the donor choice and the
+eight-stage cluster shape), are in
+[`docs/archive/PLAN-closed-2026-12-14.md`](docs/archive/PLAN-closed-2026-12-14.md).
+
+### Phase D — Clock, threads, tablebases, evaluation forms
+
+D.0–D.5 closed between 2026-12-17 and 2026-12-22; their text is in
+[`docs/archive/PLAN-closed-2026-12-22.md`](docs/archive/PLAN-closed-2026-12-22.md).
+
+### Phase E — Classical checkpoint and release
+
+E.1–E.3 closed on 2026-12-22; their text, and what was left unread, are in
+[`docs/archive/PLAN-closed-2026-12-22.md`](docs/archive/PLAN-closed-2026-12-22.md).
+
 ### Phase F — NNUE (own data only)
 
 - [ ] **F.0** `[R3]` NNUE investigation

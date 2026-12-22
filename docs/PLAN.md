@@ -362,23 +362,197 @@ iteration by its maximum and the fail-high stop alone (A-47, D.1).
 | SPSA | Curvature sweep; registered surface, run shape, checkpoints and estimator; perturbation proof on every coordinate; fresh PGO bake; independent SPRT |
 | Release | Reproducible PGO assets, correctness matrix, prior-release STC, LTC and 4T games |
 
-## Closed phases: A to E
+## Phase A — Reset: documents, harness, instruments, baselines (EXTENDED)
 
-The classical stage, 2026-09-28 to 2026-12-22. HISTORY keeps the records and the
-retired numbers, the archive the steps' text and design notes.
+**Goal:** put the documents, harness and instruments of the method in place
+on the released 1.10.1 head, and measure the starting point with them. No
+engine behaviour changes in A.1–A.7; A.8, added 2026-10-06, carries repairs
+that do. A.9–A.12, added 2026-10-24 from the Rarog audit
+(`analysis/rarog_audit_2026-10-24.md`), carry the instruments, delivery
+fixes, correctness repairs and rules no other phase owns. They were added
+after B.2 and B.10 closed, so the phase is marked `(EXTENDED)`. They run in
+order, and all of Phase A closes before B.3 opens (maintainer decision
+2026-10-24, which also renumbered them; HISTORY's *Number map* resolves the
+first numbering). A.13–A.15, added 2026-10-27 from the code audit of the
+engine's crucial paths (`analysis/code_audit_2026-10-27.md`), follow them
+in the same order and under the same rule, as do A.16 (2026-10-28) and A.17
+(2026-10-29, at the maintainer's request after A.15). Each step is reviewed with the maintainer when it is
+reached; its resolution may be a fix, an improvement or a skip. Rarog's
+Phase A also cut a release; 1.10.1 was cut the day before this plan, so
+Phase A has no release step.
 
-| Phase | What it did | Measured | Text |
-|---|---|---|---|
-| A | Documents, harness, instruments and baselines; the universal binary; the audits' repairs | 1.10.2 | [A.1–A.7](archive/PLAN-closed-2026-10-07.md), [A.8–A.17](archive/PLAN-closed-2026-10-30.md) |
-| B | The search rebuilt in Stockfish's design in four fitted clusters, tuned jointly, made faster | 1.11.0: +406.9 ± 39.2 over 1.10.2 (BAS-S67) | [B.0–B.2, B.10](archive/PLAN-closed-2026-10-30.md), [the rest](archive/PLAN-closed-2026-11-18.md) |
-| C | The evaluation rebuilt in classical Stockfish's form and fitted on Basilisk's games; the new board | 1.12.0: +207.0 ± 20.7 over 1.11.0 (BAS-S72) | [C.0–C.10](archive/PLAN-closed-2026-12-14.md) |
-| D | The new clock, a tablebase repair, one harness shared with Rarog; threads and the survey's evaluation forms closed without a change | +12.2 ± 7.9 at `10+0.1` for the clock (BAS-M43) | [D.0–D.5](archive/PLAN-closed-2026-12-22.md) |
-| E | The classical release, cut to one match | 1.13.0 | [E.1–E.3](archive/PLAN-closed-2026-12-22.md) |
+**Closed 2026-10-30** with A.17, its last leaf.
 
-**What still binds from them.** C.9 froze the hand-crafted evaluation at `85b0aab`: only a
-wrong result or a legality defect reopens it, and F.2.6 refits it. The standing contracts
-and known defects are §2's. What they left undone with a retry condition is in Phase H and
-in the ledger's retry map (EXPERIMENTS §9).
+A.1–A.7 closed between 2026-09-28 and 2026-10-06; their text is in
+[`docs/archive/PLAN-closed-2026-10-07.md`](archive/PLAN-closed-2026-10-07.md).
+
+They reset the documents (A.1); cleaned the repository, branches and tags and
+inventoried features, options and parameters (A.2); made the Colosseum CLI
+the main harness with its SPSA path (A.3); refreshed and froze the toolchain
+with build flavours for arms (A.4); built the search programme's
+instruments: fixed-budget probe, reference-anchored branching profile,
+counter summation and decision trace, matched ablation mask, PGN conversion
+instrument and canaries (A.5); mapped the codebase consolidation (A.6); and
+measured the 1.10.1 baselines (A.7): the 1T pool census (BAS-M08), 4T
+performance **3040** [3026, 3054] (BAS-M11), G(0) **+312.6 ± 17.8**
+(BAS-O05) and pooled-PGO NPS **4.127M** (BAS-P12).
+
+A.8–A.17 closed between 2026-10-07 and 2026-10-30; their text is in
+[`docs/archive/PLAN-closed-2026-10-30.md`](archive/PLAN-closed-2026-10-30.md).
+
+They brought Basilisk to Rarog's parity: the last Rarog import, CI on pull
+requests, the tag-driven release, UCI and MultiPV conformance, tablebase
+score bands and probes, the won-endgame time sink and the 1.10.2 patch
+release (A.8); rebuilt the harness and the instruments, among them the
+pooled-build NPS read and the inline-attributing profiler (A.9); repaired
+delivery and the repository (A.10); fixed the correctness defects of the
+Rarog audit (A.11) and of the code audit (A.13), with the roadmap rules
+(A.12) and one simplification (A.14) the audits asked for; shipped one
+universal x86-64 binary per OS, four PGO tiers behind a CPU dispatcher,
+buildable with Clang or GCC by Stockfish's assembly route, every trap
+guarded (A.15); deleted the evaluation's zero-weight terms and their
+parameters, **+2.35%** NPS (BAS-P25, A.16); and found no instruction-specific code that
+makes the engine faster, the native build's 1% loss being Zen 3's tuning
+model (BAS-P26, A.17).
+
+## Phase B — Search programme (evaluation frozen)
+
+**Goal:** recover the measured search deficit, with the evaluation frozen at
+the 1.10.1 HCE, by rebuilding Basilisk's search as a Stockfish-shaped
+architecture implemented in Basilisk's own code, seeded, fitted and gated
+cluster by cluster.
+
+**Closed 2026-11-18** with B.11.4, the 1.11.0 release.
+
+B.0–B.2 and B.10 closed between 2026-10-06 and 2026-10-24; their text is
+in [`docs/archive/PLAN-closed-2026-10-30.md`](archive/PLAN-closed-2026-10-30.md).
+
+B.0 pinned the donor (`sf_19`, `edb0d9db`), measured the deficit and fixed
+the cluster order: razoring's depth reach read +2.4 Elo [−7.5, +12.3]
+(B.0.1), and the oracle's move-loop pruning family is about two thirds of
+its lead, G(0) − G(32) = 210.3 ± 23.9 of 312.6 (B.0.2). B.1 restructured the
+search behaviour-neutrally, +1.21% NPS (BAS-P16). B.2, Cluster 1, rebuilt
+the selectivity core in the donor's shape behind `B2_CORE` and fitted it:
++136.2 ± 33.6 Elo unfitted and +58.7 ± 20.9 fitted, about +195 over the
+B.1 head (BAS-S23); the legacy kernel and the switch were later deleted
+(B.8.1). B.10 repaired seven rank-mirrored piece-square
+tables, +18.3 ± 12.9 Elo (BAS-S26).
+
+B.3–B.16 closed by 2026-11-18; their text, and the phase's design notes
+(why this shape, what "Stockfish-shaped" means, the scale conversion and
+the six-stage gating shape), are in
+[`docs/archive/PLAN-closed-2026-11-18.md`](archive/PLAN-closed-2026-11-18.md).
+
+B.16 built the search programme's instruments. Clusters 2 to 4 rebuilt the
+proof searches and extensions (B.3, +92.8 ± 14.1 Elo fitted, BAS-S43, and
+colour-indexed histories +4.7 ± 3.0, BAS-S46), quiescence (B.4,
++31.7 ± 8.6, BAS-S52) and the root and aspiration (B.5, +15.6 ± 5.9,
+BAS-S55). B.6 audited and reconciled the engine and ran the joint search
+SPSA, +28.2 ± 7.9 (BAS-S62). B.7 reviewed and rebuilt the board. B.8
+deleted the arms and switches and made the speed pass, +19.1 ± 6.5 against
+B.7's head (BAS-S65). B.9 repaired robustness, verdicts and protocol before
+the release (BAS-S66). B.12 and B.14 repaired a false win in drawn KBP-K
+and the correction added to recognised draws (+7.4 ± 6.9), and B.13
+re-pinned Colosseum to 0.5.0. B.11 closed the programme:
+- B.11.1's checkpoint attributed +441.4 Elo of gates since 1.10.2 against
+  +422 measured on the four targets, where the head rated 3416.3
+  (`analysis/b111_checkpoint_2026-11-18.md`).
+- B.11.3 disclosed the donor data and shipped the licences with every
+  release (`analysis/b113_originality_2026-11-18.md`).
+- B.11.5 rated the head in the HCE frontier field, 202 below Stockfish 16
+  HCE, the target before NNUE (BAS-M18).
+- B.11.4 released 1.11.0: +406.9 ± 39.2 over 1.10.2 at `3+0.03`
+  (BAS-S67), +371.3 at `10+0.1` and +386.6 at 4T (BAS-M19). `bench 13`
+  is 4,777,412.
+
+## Phase C — Evaluation programme (search frozen)
+
+**Goal (maintainer, 2026-11-18): a frontier-class hand-crafted
+evaluation.** The target before NNUE is Stockfish 16 with `Use NNUE=false`
+(§1). It led the head by 193 when the phase opened (BAS-M18), and the
+same-search evaluation deficit, 217.3 (BAS-O08), was about as large.
+
+**Closed 2026-12-14** with C.10.12, the 1.12.0 release.
+
+C.0–C.10 closed between 2026-11-18 and 2026-12-14; their text, and the
+phase's design notes (why classical Stockfish, the donor choice and the
+eight-stage cluster shape), are in
+[`docs/archive/PLAN-closed-2026-12-14.md`](archive/PLAN-closed-2026-12-14.md).
+
+C.0 found wrong values and missing forms both behind the deficit (BAS-E58).
+C.1 restructured the evaluation without changing a move. The gates that
+followed, each an SPRT's estimate at its stop:
+
+| Step | What was accepted | Elo | Gate |
+|---|---|---:|---|
+| C.2.8 | The old evaluation refitted whole on a new corpus | +85.2 ± 14.9 | BAS-E59 |
+| C.3.5 | The evaluation rebuilt whole in classical Stockfish's form | +85.3 [+71.9, +99.0] | BAS-E65 |
+| C.3.6 | Its refit on its own games | +14.3 [+8.8, +19.8] | BAS-E66 |
+| C.4.4 | The speed pass, +3.71% nodes a second | +6.9 ± 3.5 | BAS-P68 |
+| C.6.4 | Fifty-three structure constants tuned in games | +4.9 ± 3.0 | BAS-E70 |
+| C.8.6 | The joint search fit on the new evaluation | +13.1 ± 5.2 | BAS-S70 |
+| C.10.11 | The new board and Stockfish's move order | +11.9 ± 4.9 | BAS-S71 |
+
+- **Closed without a change to the engine:** the endgame cluster (C.5, which
+  left the standing game audit of §2), the second refit cycle (BAS-E71), the
+  relational tables (BAS-E72), the refutation stage (BAS-S68) and the even
+  share under `movestogo` (BAS-R13). The retry records are in H.1 and H.2.
+- **C.9 froze the evaluation** at `85b0aab`, until the NNUE stage. A wrong
+  result or a legality defect still reopens it, F.2.6 refits it, and a strength
+  idea goes to Phase H. The frozen head stood 2.5 below Stockfish 16 HCE in the
+  field and 15.6 ± 8.0 below it head to head (BAS-M37, BAS-M36).
+- **C.10 released 1.12.0:** the printed score on a fitted scale with the
+  win, draw and loss chances (C.10.1), the remote cleaned (C.10.4), the board
+  rewritten (C.10.8 to C.10.11). +207.0 ± 20.7 over 1.11.0 at `3+0.03`
+  (BAS-S72), +223.7 at `10+0.1` and +208.7 at 4T (BAS-M40). `bench 13` is
+  3,175,461.
+
+## Phase D — Clock, threads, tablebases, evaluation forms
+
+**Goal:** bring the clock, the threads and the tablebases to the donor's form, each
+where a read shows a defect, and try the hand-crafted field's evaluation ideas.
+
+**Closed 2026-12-22** with D.3.
+
+D.0–D.5 closed between 2026-12-17 and 2026-12-22; their text is in
+[`docs/archive/PLAN-closed-2026-12-22.md`](archive/PLAN-closed-2026-12-22.md).
+
+- **D.1, the clock.** The time manager of Stockfish's master at `84eda064`, whole, under
+  Basilisk's guards, its score seeds converted on Basilisk's own games and seven
+  coordinates tuned (BAS-S74). +13.8 ± 10.7 Elo at `3+0.03`, a first-crossing estimate of a gate that
+  asked only whether it harms (BAS-S75); **+12.2 ± 7.9** at `10+0.1` over 2,000 games, and
+  no time loss at `40/1` (BAS-M43). `bench 13` did not move.
+- **D.2, four threads: no change.** They are worth 1.27 [1.07, 1.47] doublings of
+  Basilisk's time, against 1.54 and 1.49 for two engines with networks, and no cause was
+  found (BAS-M45, BAS-R15). H.7 reads it again on the network's search. The table's split
+  publication was counted and kept (BAS-C05).
+- **D.3, tablebases.** The simplest wins now rank by distance to mate: up to 38 plies
+  over the shortest before, none beyond the tables' rounding since (BAS-R16). Fathom, the
+  probe depth and the limits stay.
+- **D.4, the field survey's evaluation forms: withdrawn** before it opened. Rarog had
+  tried most of them without a gain, and Basilisk's own record agreed. The untried ideas
+  are H.1's.
+- **D.0 and D.5, the harness.** Every game and speed read runs on colosseum-cli, 0.7.0
+  since D.5, through Python tools that are the same files in Rarog. fastchess and the
+  PowerShell harness left.
+
+## Phase E — Classical checkpoint and release
+
+**Goal:** measure where the classical stage ended, and release it.
+
+**Closed 2026-12-22** with 1.13.0, cut to what could still change something
+(maintainer): the search and the evaluation are 1.12.0's, so 1.12.0's checkpoint still
+describes the head.
+
+E.1–E.3 closed on 2026-12-22; their text, and what was left unread, are in
+[`docs/archive/PLAN-closed-2026-12-22.md`](archive/PLAN-closed-2026-12-22.md).
+
+- **E.1, the checkpoint,** became one match: 1.13.0 against Stockfish 16 HCE, 2,000 games
+  at `3+0.03` (BAS-M46). First place among hand-crafted engines is not claimed (§1).
+- **E.2, the four targets,** is taken as met: each beaten by 390 Elo or more at one thread
+  (BAS-M38), and by inference at four, where no match was played.
+- **E.3 released 1.13.0** on D.1's reads over 1.12.0, without a check at four threads
+  (maintainer). `bench 13` is 3,175,461.
 
 ## Phase F — NNUE (own data only)
 
@@ -836,7 +1010,7 @@ adjudication never change after games are seen.
 | File | Purpose |
 |---|---|
 | `GUIDE.md` | One-page overview: the *Now* table, the model mapping, and the next step, held steps and step list generated from this file |
-| `docs/PLAN.md` | This roadmap: objective, rules, phases, protocols; closed steps move to `docs/archive/` |
+| `docs/PLAN.md` | This roadmap: objective, rules, phases, protocols; closed steps move to `docs/archive/`, and each closed phase keeps its summary here |
 | `docs/PROCESS.md` | Research, handoff, registration, cluster delivery and the recurring build, fit, tune, gate and release procedures; the independence boundary |
 | `docs/DESIGN.md` | Engine invariants and the four questions every mechanism answers first |
 | `AGENTS.md` | How agents work: unit of work, ownership, verification, reporting, and which `agents/` file each task loads |
