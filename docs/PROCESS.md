@@ -209,8 +209,8 @@ structures hide.
     rejected, explicitly closed, or visibly held.
 
 A separable categorical alternative may have a preliminary paired run, which
-never replaces the fitted integrated cluster's SPRT. The programme checkpoints
-(B.11.1, C.9, E.1) own the combined confirmation runs; none may rescue an
+never replaces the fitted integrated cluster's SPRT. A programme's checkpoint
+owns the combined confirmation runs; none may rescue an
 earlier losing cluster. Two failed coherent clusters in one programme trigger
 a return to evidence (PLAN rule 6), not silent closure.
 
@@ -271,7 +271,7 @@ Donors (maintainer decision 2026-09-28; PLAN rule 1 points here):
   leaf. Its verdicts are priors, like Rarog's: one machine, self-play,
   often early-stopped SPRTs, a search tuned around a network.
 
-Idea sources, not donors (maintainer decision 2026-12-16; PLAN D.4):
+Idea sources, not donors (maintainer decision 2026-12-16):
 Weiss, Lynx, Clockwork and Sirius, the hand-crafted engines of Rarog's
 field survey, at the commits `analysis/hce_survey_placement_2026-12-16.md`
 names. Ideas only from all four: no code, formula, table or constant.
@@ -301,9 +301,10 @@ Rarog repository.
   code and its measured evidence. If a change cannot be justified without
   pointing at the donor, it is not understood well enough to ship.
 - `README.md`'s acknowledgements name what crossed, by category (B.11.3,
-  2026-11-18), and each release's check keeps them true (C.10, E.3, F.9).
-  What crossed unchanged into 1.12.0:
-  - Stockfish 19's time-manager formula and its constants;
+  2026-11-18), and each release's check keeps them true.
+  What crossed unchanged into 1.13.0:
+  - the time manager's formula, from Stockfish's master at `84eda064`, and those of
+    its constants that D.1 did not fit;
   - three small search tables:
     - the LMR history divisors;
     - the history-consistency multipliers;
@@ -322,8 +323,9 @@ Rarog repository.
 
   Everything else from the donors is mechanism and structure in Basilisk's
   own code. PeSTO's piece-square tables, in every release up to 1.11.0, are
-  gone. The scan records are `analysis/b113_originality_2026-11-18.md` and
-  `analysis/c1012_originality_2026-12-13.md`.
+  gone. The scan records are `analysis/b113_originality_2026-11-18.md`,
+  `analysis/c1012_originality_2026-12-13.md` and
+  `analysis/e3_originality_2026-12-22.md`.
   Rarog, the oracle and Triumviratus need no disclosure: Rarog is the
   maintainer's own engine, the oracle never ships, and Triumviratus gave
   mechanisms and lessons only.

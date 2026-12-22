@@ -96,8 +96,8 @@ Cutechess, ChessBase/Fritz, Banksia and others.
 | `SyzygyProbeLimit` | `7` | Largest tablebase to probe. `0` disables probing. |
 | `Syzygy50MoveRule` | `true` | Whether tablebase results respect the fifty-move rule. |
 
-A score of `cp 100` (+1.00 in most GUIs) means an even chance of winning the
-game, at any stage of it. The scale was fitted on fast games between two
+A score of `cp 100` (+1.00 in most GUIs) means about an even chance of winning
+the game, at any stage of it. The scale was fitted on fast games between two
 nearly equal versions of Basilisk, so it describes a game against an opponent
 of equal strength. The search does not use it.
 
@@ -303,7 +303,8 @@ it come from other people's published work:
 
 - **Stockfish** (GPL-3, the Stockfish developers). Basilisk's search is a
   reimplementation of Stockfish's design: its search, transposition table,
-  histories, move ordering and time management follow Stockfish 19, and the
+  histories and move ordering follow Stockfish 19, its time management follows
+  Stockfish's development version of December 2026, and the
   move generator lists moves in Stockfish's order. Many
   search constants started from Stockfish's values; most have since been
   refitted for Basilisk, and some are still Stockfish's. The time manager's

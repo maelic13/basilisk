@@ -14,17 +14,29 @@ and next step).
 
 ## [Unreleased]
 
-### Changed
+## [1.13.0] - 2026-12-22
+
+The clock's release. Basilisk now shares out its thinking time in a new way,
+which measured **+12 ± 8 Elo** over 1.12.0's clock at `10+0.1` (2,000 games) and
+**+14 ± 11** at `3+0.03` (1,208 games, a sequential test stopped when it was sure,
+so not a precise size). It searches and judges positions exactly as 1.12.0 does,
+so the `bench` fingerprint is still **3,175,461**.
+
+### Highlights
 
 - **A new way of sharing out thinking time**, modelled on the current
-  Stockfish's and tuned on Basilisk's own games. Basilisk now thinks longer
-  when its score is falling or it keeps changing its mind, carries time saved on
-  an easy move over to the next one, spends less when it is behind on the clock,
-  and keeps more in hand when very little is left. Against the old clock it
-  measured **+12 ± 8 Elo** at `10+0.1` (2,000 games) and **+14 ± 11** at `3+0.03`
-  (1,208 games, a sequential test stopped when it was sure, so not a precise
-  size). It used no more time overall and lost no game on time, at 40 moves in
-  one second included.
+  Stockfish's and tuned on Basilisk's own games.
+- **The shortest mates with tablebases** in the simplest endings, where Basilisk
+  used to wander before it won.
+
+### Changed
+
+- **Thinking time.** Basilisk now thinks longer when its score is falling or it
+  keeps changing its mind, carries time saved on an easy move over to the next
+  one, spends less when it is behind on the clock, and keeps more in hand when
+  very little is left. It uses no more time overall, and lost no game on time in
+  1,000 games at 40 moves in one second, 2,000 at `10+0.1` and 400 with four
+  threads. Its gain with several threads was not measured.
 
 ### Fixed
 
@@ -33,6 +45,16 @@ and next step).
   king, Basilisk always won but could wander, up to 19 moves longer than needed
   in our tests. In analysis with several lines, these endings now show only the
   fastest wins. Play without tablebases is unchanged.
+
+### Known limitations
+
+- **+1.00 is a little more than an even chance.** The scale was fitted before the
+  new clock, and Basilisk now wins about 53% of its fast games from that score in
+  the middlegame, and more in late endings.
+- **As in 1.12.0:** the first search after loading tablebases can be slow on a
+  slow disk; with several threads the engine answers only once every thread has
+  stopped; and the evaluation misjudges some rare endings, which a short search
+  or tablebases correct.
 
 ## [1.12.0] - 2026-12-14
 

@@ -948,8 +948,8 @@ and refuse; they never accept a Basilisk change.
 
 | Prior IDs | Retry condition | PLAN destination |
 |---|---|---|
-| BAS-R02, BAS-R03 | Root-confidence inputs or evaluator score scale materially change. | D.1; re-audit at F.6 |
-| BAS-P04, BAS-P05, BAS-P06 | A new profile demonstrates changed reuse, cache pressure or PGO coverage. | H.4 for the evaluation's caches, D.2 for the TT |
+| BAS-R02, BAS-R03 | Root-confidence inputs or evaluator score scale materially change. | F.6 |
+| BAS-P04, BAS-P05, BAS-P06 | A new profile demonstrates changed reuse, cache pressure or PGO coverage. | H.4 for the evaluation's caches, H.7 for the TT |
 | BAS-C05 (both encodings) | A measured strength fault at several threads traced to TT publication, OR a TT redesign that widens the slot for an independent reason. Dropped as a repair by the maintainer on 2026-12-22, on its count, so a coherent layout at no cost in speed no longer reopens it by itself. Reasoning alone does not either: both prior repairs were correct and both lost Elo. | None: kept (PLAN §2 *Known defects*) |
 | BAS-P07, BAS-X07 | Production ARM64 artifacts show missing prefetch or measured hot-state contention; isolate one valid variant per target-native A/B. | G.2 |
 | BAS-E03, BAS-E04, BAS-E06 | NNUE data/teacher experiment, not another unchanged-surface HCE constant fit; frozen teacher and holdout are available. | F.2 for teacher data; H.1 for a refit on a changed surface |

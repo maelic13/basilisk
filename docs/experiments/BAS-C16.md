@@ -171,3 +171,20 @@ counts are filled, the thinnest with 3,126.
   shown or not.
 - Disposition: ACCEPTED. The constants ship in `src/win_rate.cpp`;
   `tools/wdl_fit.py --check` finds them equal to the fit.
+
+#### CHECKED ON 1.13.0'S CLOCK — 2026-12-22, for the release: kept, with a known drift
+
+`tools/wdl_fit.py --check` on 3,240 self-play games at `3+0.03` with D.1's clock on one side
+(BAS-S73's and BAS-S75's, 307,342 positions; `tools/results/e-wdl/`). Zero new games.
+
+- **The shipped constants miss the rule's 0.05 in two bands,** on the losing side: from −100
+  to −75, 0.492 observed against 0.432 predicted, and from −125 to −100, 0.624 against
+  0.569. Every other band holds; the winning side's worst miss is 0.036.
+- **What moved.** The score that wins half the games fell from 138 to 132 [127, 137] units
+  in the middlegame, and from 227 to 197 [183, 209] with 17 points of material left. So a
+  printed +1.00 now wins about 53% of such games in the middlegame and 64% late on. A
+  score is turned into a win more often than it was. The likely causes came after the
+  first fit: the faster board, and a clock that keeps more time for the end. They were not
+  separated.
+- **Kept.** It changes what is printed and no move, the drift is small, and F.6 fits the
+  constants again for the first network. README says "about".
