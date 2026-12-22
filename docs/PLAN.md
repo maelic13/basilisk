@@ -72,6 +72,9 @@ stages (maintainer decision 2026-09-28: Rarog's targets):
      - A claim needs both matches at `3+0.03` and `10+0.1`, and at four
        threads, and one match against the last classical Stockfish master
        (E.1).
+     - **The classical stage may end without first place** (maintainer,
+       2026-12-22). E.1 reads where the head stands, and no step is added
+       to change it.
 2. **NNUE stage.** Train networks on Basilisk's own data only, then reach the
    **CCRL top 100**, and later the top 50.
 
@@ -142,7 +145,7 @@ Phase C rebuilt the evaluation; `bench 13` 3,450,032 at the freeze and
 | B search | 322.7 (1.9.3; re-measured at A.7.3) | 150–250 | Rarog's clusters 1 and 2 recovered about 230 pool Elo against a 248 equal-time deficit; Basilisk's deficit is larger and its estimator coarser |
 | C evaluation | 217.3 (232.8 before C.0) | 80–140 | A bounded refit closes 56% of the static gap and five donor families add outcome information (BAS-E58); two thirds of the deficit is realised on the full board (BAS-O08); Rarog's units recovered 32% of its deficit (C-124) |
 | D clock, SMP, robustness | unmeasured | 15–40 | Stockfish-shaped time management; 4T quality |
-| D.4 evaluation forms | 27.7 at equal nodes to Stockfish 16's evaluation (BAS-O27) | 0–10 | The field survey's forms past Stockfish's classical evaluation, each behind a zero-game kill read (`analysis/hce_survey_placement_2026-12-16.md`) |
+| D.4 evaluation forms (withdrawn 2026-12-22) | 27.7 at equal nodes to Stockfish 16's evaluation (BAS-O27) | none; was 0–10 | The field survey's forms past Stockfish's classical evaluation, each behind a zero-game kill read (`analysis/hce_survey_placement_2026-12-16.md`) |
 | Speed inside B and C | — | 10–30 | Per-node cost of the new search and evaluation modules |
 
 If those bands are right, the classical head closes the rating gaps to
@@ -443,7 +446,7 @@ derivations are in the linked records.
 | Contract | Where it is written down |
 |---|---|
 | Score perspective, mate band (`MATE_SCORE − MAX_PLY` = 31,872, duplicated in `search.h` and `tt.h`), endgame scale floor, lazy-eval path | `DESIGN.md` §3; `tests/test_endgames.cpp` static assert |
-| TT publication incoherence is a known defect, tolerated until D.2 repairs it without an NPS cost; every consumer validates the stored move | `DESIGN.md` §3; BAS-C05 |
+| TT publication incoherence is a known defect, accepted on its count (2026-12-22) until a new table layout for another reason (H.7); every consumer validates the stored move | `DESIGN.md` §3; BAS-C05 |
 | SEE king legality, created pins and promotion recaptures repaired, the last two in B.4.2 before quiescence's fit; a check on the exchange stays unmodelled | BAS-C08, BAS-C09; `tests/test_board.cpp` |
 | Draw, rule-50, null-move clock and legal-EP hashing semantics | BAS-C02; `tests/test_invariants.cpp` |
 | One mutation authority for redundant board state | BAS-C07; `src/board.h` |
@@ -482,7 +485,7 @@ head misjudges pawn races statically, and no defect shows (BAS-O28).
 | None, kept | B.9.3's V5, KBN-K's known win (C.5.5): an override that states a win, false in 0.69% of quiet positions, where the bare king forks or traps a minor. Kept as the one exception above: no static narrowing is exact, the known win drives the conversion, and 42 of 42 KBN-K games were won (BAS-D25). Retry trigger: a KBN-K game lost to a fork or trap in any gate's conversion read. V3, V4 and V6 stood in this row until 2026-12-04. They are gaps, discounts that claim no verdict, and C.5.4 decided them: not built, each with its retry trigger |
 | D.1 | A-47 the fail-high stop's hole: a window that never returns is never checked (`analysis/b5_failhigh_stop_2026-10-25.md` §2.3); A-46 reserve arithmetic; A-45 no sub-second horizon (both kept by B.9.4) |
 | D.3 | A-59 the tablebase root's DTZ ranking; A-57 cold root reads on the clock, a known limitation (both kept by B.9.4) |
-| D.2 | BAS-C05 the TT key and payload published separately; A-46's join before `bestmove` and DRIVER-15, a join behind a table read, a known limitation (kept by B.9.4) |
+| H.7 | BAS-C05 the TT key and payload published separately; the pool's choice of answer, which compares iteration labels and not searched depths; A-46's join before `bestmove` and DRIVER-15, a join behind a table read, a known limitation (kept by B.9.4) |
 
 ## 3. Required evidence
 
@@ -638,7 +641,8 @@ followed, each an SPRT's estimate at its stop:
   Phase H. §1 holds the freeze's meters: the aim is close and not met.
   *Reopened for D.4 only* (maintainer, 2026-12-16): the hand-crafted field
   survey's forms and their fit, to get above Stockfish 16 HCE. Any other
-  strength idea for the evaluation still goes to Phase H.
+  strength idea for the evaluation still goes to Phase H. D.4 was withdrawn on
+  2026-12-22, and the exception with it.
 - **C.10 released 1.12.0:** the printed score on a fitted scale with the
   win, draw and loss chances (C.10.1), the remote cleaned (C.10.4), the board
   rewritten (C.10.8 to C.10.11). +207.0 ± 20.7 over 1.11.0 at `3+0.03`
@@ -653,7 +657,7 @@ D.1: the 200-position set Rarog and Manta share as a second speed
 workload, and a reader of one leaf of this file. Not scheduled: a second
 king-shelter cache slot. Nothing to schedule: the shared check
 information came with C.10.9's board, and shared correction tables are
-D.2's.
+H.7's.
 
 One row per open leaf of the current phase. The checker requires every open
 leaf of the current phase to have a row, and each row's class to match the
@@ -661,14 +665,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| D.2 | RESEARCH | R2 | Reads registered 2026-12-21, moved to colosseum-cli 0.7.0 on 2026-12-22, BAS-R15 complete: the helpers shrink the main thread's tree by 30%, and the pool's choice by label needs a change. BAS-M45 reads DEFICIENT at the rule's edge (−0.247 ± 0.247 doublings) with none of the registered causes: its control is due (40 min, maintainer), then a research amendment |
-| D.3 | RESEARCH | R2 | Not started |
-| D.4.1 | RESEARCH | R3 | Added 2026-12-16 (maintainer). Not started. Zero games and no engine code, so the maintainer may start it out of its order |
-| D.4.2 | RESEARCH | I2 | Opens on D.4.1's handoff |
-| D.4.3 | RESEARCH | V | Opens on D.4.2's instruments |
-| D.4.4 | RESEARCH | I2 | Opens only on a cluster D.4.3 admits |
-| D.4.5 | RESEARCH | R2 | Opens on D.4.4's build |
-| D.4.6 | RESEARCH | V | Opens on D.4.5's acceptance |
+| D.3 | RESEARCH | R2 | Not started; short, zero games unless a defect is found (maintainer, 2026-12-22) |
 
 ## Phase D — Clock, threads, tablebases, evaluation forms
 
@@ -1088,165 +1085,33 @@ leaf's tag. Later phases carry only a class until they open.
   - **Its place among the levers.** After the speed pass no measured
     lever closes the gap to Stockfish 16 HCE. This candidate is one of
     three unpriced ones, with C.6's fit in games and C.8's.
-- [ ] **D.2** `[R2]` Lazy SMP quality
-  **State 2026-12-21:** the packet, `analysis/d2_smp_research_2026-12-21.md`,
-  maps every question below to the read that settles it. The reads are BAS-R15
-  (no games) and BAS-M45 (the scaling legs, the control and the clock's
-  check), by `tools/run_d2_reads.py`. Nothing is designed until BAS-M45 reads
-  DEFICIENT; the table's layout is the exception, with its own reason. The
-  packet's §4 corrects this entry where it no longer holds:
-  - the control compares the two estimates by their difference and adds the
-    thread speedup, because 200 games miss the imported ±8.7 on an unchanged
-    host 42% of the time;
-  - S6 has no reader left (the root's first move comes from the record since
-    B.5), and Basilisk has no stop vote for D.14's counter to count;
-  - the pool compares iteration labels, and D.1's clock lets the main thread's
-    run past the depth it searched. BAS-R15 (c) counts how often that decides;
-  - a gate, if one is ever due, owes no null pair and takes `[0,3]` or `[0,10]`
-    (PROCESS *Harness*, 2026-12-22), not the `[0,5]` below;
-  - the control is played only after DEFICIENT, and the clock's four-thread check at
-    `3+0.03` moved to E.3 (BAS-M45, amendment 2).
-
-  **Read 2026-12-22:** BAS-M45 is DEFICIENT by 0.0003 of a doubling: D 1.27 against
-  1.54 and 1.49. Four threads win as much Elo as the references' do; twice the time
-  wins more (+111 against +87). R is 4.13 and BAS-R15 excluded the other two causes,
-  so no arm of the packet's §3 is named and none is built. In order: the control
-  (`--run control`), then a research amendment that names a cause, or finds none
-  worth its gate. The table's layout does not wait on either.
-  From D.1 (2026-12-19; BAS-M43, amendment 1): the new clock's 4T
-  zero-forfeit check is this leaf's, read on its first 4T games.
-  Self-relative scaling before any design: each engine against itself at
-  4T against 1T, and against twice its time at 1T, so that four threads
-  are priced in the engine's own doublings. Stockfish 18's and Reckless's
-  legs are imported, sibling-free, from Rarog (BAS-X41: Stockfish 18 D
-  1.54, Reckless 1.49, Rarog 1.36); Basilisk plays its own threads and
-  time-odds legs (and 8T, without an imported reference), by
-  `tools/run_d2_reads.py` on colosseum-cli 0.7.0 (both entries' amendment 1)
-  and read by `tools/diag/smp_read.py`, plus a 200-game
-  control of Stockfish 18's threads leg that must land inside the imported
-  interval, or the host has changed and the references are re-played.
-  Stockfish 18 is a reference; the donor stays Stockfish 19 (maintainer
-  2026-11-05).
-  Before those games, the zero-game reads (about fifty minutes in Rarog):
-  time-to-depth at fixed depth, 4T against 1T (RAR-R29: four threads
-  reached a fixed depth with about four times one thread's nodes, X
-  0.87); the main thread's TT hit rate at 4T against 1T (RAR-R33); B.5's
-  S6 counter (the root TT move against the last iteration's best) at 4T.
-  The design questions: helper diversity, shared TT, shared correction,
-  pawn and continuation histories (Stockfish shares them per NUMA node) and
-  soft-stop voting. The gate is a 4T SPRT `[0,5]` with a null pair first,
-  and only against a measured defect (archived 9.10.b; BAS-R04–R06).
-  BAS-C05's TT publication incoherence is a known defect owned here: a
-  coherent layout that costs no measured NPS replaces it (both earlier
-  repairs cost 3.91% and 1.22%).
-  Speed pass input (2026-11-16, B.8.10, `analysis/b88_speed_packet_2026-11-15.md`
-  §13): the table prefetch across the make (X0, kept) predicts the child's
-  key at every make and costs about 1% of a node where it buys nothing
-  (−1.02% at Hash 1, +0.56% at Hash 64, +1.13% at Hash 256, one engine;
-  +1.32% with fourteen engines). A form that keeps the lead and pays less
-  (the key or the prefetch only where the probe is likely to miss the
-  cache) is a question for the table's redesign, read by PROCESS *NPS*'s
-  rule for a memory item; a new layout moves the cost and the payoff both.
-  Rarog import inputs (2026-11-21, `analysis/rarog_import_2026-11-21.md`
-  §2.3; priors only):
-  - **Shared correction** (Rarog's D.13 card, Reckless's form): the pawn
-    and non-pawn correction tables shared per NUMA node.
-    - A read is a relaxed 16-bit load and an update a relaxed load and
-      store, so a racing update may be lost, never torn.
-    - One thread plays the same, bench exact, for a pointer load a node.
-    - The four-thread acceptance is costed at 13 to 18 hours for an SPRT
-      `[0,5]`, or 1 hour 45 minutes for a no-harm read.
-    - Stockfish shares correction, pawn and continuation histories per
-      NUMA node (`SharedHistories`).
-  - **Soft-stop voting, at zero games first** (Rarog's D.14): a `diag`
-    counter at 4T, on 300 positions at `3000+30`, counts the searches in
-    which a thread that voted to stop would have withdrawn its vote before
-    the pool stopped. Under 2% of searches, withdrawal is `NO_CHANGE`.
-  - **The prefetch's place** (Rarog's D.7.8.12, pooled PGO NPS):
-    - prefetching the child's cluster before the make, from the key the
-      move will produce, read +1.09%;
-    - moving it up to where the move is picked, before the pruning
-      rules, read a further +1.12%;
-    - prefetching the correction and pawn entries as well read nothing
-      once the table's line was hidden.
-
-    A candidate for the cheaper form asked above, read by the same rule.
-  Engine audit inputs (2026-11-12,
-  `analysis/b64_engine_audit_2026-11-12.md` §6): the table's rules
-  where they differ from the donor's and no record says why, read at
-  the hash and control this leaf measures at:
-  - Replacement ages an entry by 2 a search (plus 2 for an exact
-    bound); the donor by 64. A current entry was evicted beside a
-    stale one in 0.02% of live evictions at Hash 64 over 610 self-play
-    searches and in 1.9% at Hash 16 in `bench 17`: nothing at the
-    gate's conditions, something when the search outgrows the table.
-  - A declined same-key store drops its move (the donor writes the
-    move first): 0.28 to 0.36% of same-key stores.
-  - No PV bonus in the overwrite test and no secondary aging of a
-    decisive inexact entry; nothing stored at a node without moves
-    (the donor stores at `depth + 6`).
-  Rarog audit inputs (2026-10-24, `analysis/rarog_audit_2026-10-24.md`; IDs
-  are its items):
-  - Self-relative 1/2/4/8T scaling and hash adequacy (D-44, D-45); the first
-    touch of per-thread tables before the first `go` (D-21).
-  - Code audit 2026-10-27 (S6's helper side): helpers overwrite the root
-    key the main thread reads its first move from; read with B.5's S6
-    counter at 4T.
-  - From B.5.2's review (2026-11-09; the B.5 packet, *Review* §3): on
-    Cluster 4's arm the helper's root filter numbers the moves that
-    pass `searchmoves` and the tablebase filter, in generation order;
-    the old root numbers them in the picker's order, before the
-    tablebase filter. `multipv_lines` is counted without the filter, so
-    a filtered main thread with more lines than its record would index
-    past it. The pool sets no filter today, so neither is reachable;
-    the helper design this leaf settles takes one form.
-  Triumviratus review inputs (2026-11-03,
-  `analysis/triumviratus_review_2026-11-03.md`; IDs are its items):
-  - A candidate for BAS-C05's coherent layout (TP-1): 16-byte entries, four
-    per 64-byte bucket, each verified by XOR (a 48-bit key tag and the
-    static eval in one word, XORed with the data word, so a torn write
-    fails the check), the bucket chosen by multiply-high so a Hash that is
-    not a power of two is used whole. It read +6.30 ± 5.06 at Hash 16
-    against its own 24-byte layout. Here it trades about a third of the
-    entries per MB for coherence; BAS-C05's retry trigger names exactly
-    such a redesign, priced against the −3.91% and −1.22% repairs.
-  - The store race (TP-2): reusing an entry's old move and eval after
-    another thread rewrote it; re-check the tag first.
-  - Per-thread state aligned against false sharing at every make and
-    unmake (TP-3).
-  - Priors (TP-4): a fine-grained helper LMR bias +4.91 ± 7.97 at 8
-    threads (from Reckless); thread vote −3.5 and optimism per thread
-    +0.9; a helper one iteration ahead on the PV, no gain.
-  - Contracts (TP-5): tested in B.9.1 since 2026-11-05.
-  - Tests that land with the layout decision (2026-11-11; Rarog's
-    D.5.17, TT-12): a deterministic torn pair the validation must
-    reject; a false-hit bound from a seeded key set on a small filled
-    table (at 5,000 entries in 16 MiB an 8-bit tag would pass unseen);
-    a four-thread hammer on one cluster. B.9.1's ThreadSanitizer cell
-    drops its one suppression if the layout becomes coherent.
-  Restructure and Rarog sweep inputs (2026-11-05,
-  `analysis/rarog_sweep_2026-11-04.md`):
-  - The total time scaled by best-move instability across threads, from
-    D.1, fitted after the helper design, with D.1's RAR-R05 prior.
-  - The thread-result choice: Basilisk takes the deepest thread, then the
-    higher score (`search_thread_pool.cpp`, `merge_results`); Rarog keeps
-    a score- and depth-weighted vote it judged stronger, unmeasured;
-    Triumviratus's thread vote read −3.5 (TP-4). Read, not assumed.
-  - Rarog's legacy SMP negatives, not in this leaf until now (the
-    2026-10-24 audit read them; the mapping was lost): a symmetric early
-    stop vote at 2T lost −15.85, because taking the first of the votes'
-    expiry estimates biases time downward, so the soft target is an
-    estimate and the maximum is the budget (RAR-R04); helper-history
-    blending read −0.52 and its ordering jitter was reverted, with the
-    advice not to escalate to sharing continuation or pawn histories on
-    that prior (RAR-R06); helper iteration staggering showed nothing once
-    read with enough samples, NPS scaling 1.81/3.95/7.88/12.31 at
-    2/4/8/16T beside a depth at fixed time 0.8 to 1.0 ply shallower and
-    usable TT cutoffs per probe +76% from 1T to 16T (RAR-R07 to RAR-R10).
-  - The method those reads taught: one engine process per cell, arms
-    alternating, 40 to 80 pairs, and a null run under the identical
-    protocol; an n = 6 cross-process time-to-depth read swung 21.6%.
+- [x] **D.2** `[R2]` Lazy SMP quality
+  **Closed 2026-12-22 without a change to the engine** (maintainer). The packet is
+  `analysis/d2_smp_research_2026-12-21.md`; what is left goes to H.7.
+  - **Without games (BAS-R15):** four threads reach a fixed depth 1.48 [1.27, 1.73]
+    times as fast as one, and the main thread's tree is 0.70 of its own alone.
+  - **In games (BAS-M45):** four threads are worth 1.27 [1.07, 1.47] doublings of
+    Basilisk's time, against 1.54 for Stockfish 18 and 1.49 for Reckless. The
+    registered rule reads DEFICIENT, by 0.0003. The control was not played, so the
+    verdict is not acted on.
+  - **Why it closes.** No registered cause fits: R is 4.13, and BAS-R15 excluded the
+    other two. Rarog, whose threads are now Stockfish's whole form with its shared
+    histories, reads 1.40 [1.26, 1.55] (RAR-M97), which Basilisk's figure cannot be
+    told from. Both references play with networks, so the gap may belong to the
+    hand-crafted evaluation, and the network changes the search it is read on.
+  - **What that risks:** a true gap of 0.25 doublings is about 27 Elo at four threads.
+  - **The clock at four threads (D.1's check):** no time loss in 400 games at `10+0.1`;
+    `3+0.03` is E.3's.
+  - **BAS-C05 is counted:** at most 2 reads mixed two positions where 11,000 met an
+    ordinary key collision (the entry's *Counted*). It stays accepted.
 - [ ] **D.3** `[R2]` Tablebase policy
+  Short by the maintainer's word (2026-12-22): zero games unless a defect is found.
+  Rarog puts perfect play in tablebase endings at no more than +4.4 Elo (RAR-E80).
+  *Read in the code the same day* (PROTO-9, PROTO-14): the root, the search and the PV
+  extension all take the smaller of `SyzygyProbeLimit` and the loaded size, and
+  `SyzygyProbeDepth` gates only the largest size probed, as in the donor. One
+  difference is left to decide: with the limit above the loaded size the donor drops the
+  depth gate altogether. It shows only when the option is set above its default of 1.
   It was D.4 until 2026-11-05, when the lifecycle step D.3.2 moved to B.9.
   Probe depth and limits, WDL and DTZ in conversion, interaction with C.5's
   recognizers; the root and PV lines already follow Stockfish (BAS-C13), and
@@ -1281,91 +1146,18 @@ leaf's tag. Later phases carry only a class until they open.
       attribution, with B.9.3's hard-verdict tests and the truth cohort as
       its correctness bar.
     - It removes only Fathom's MIT notice: the GPL text ships regardless.
-- [ ] **D.4** The hand-crafted field survey's evaluation forms
-  Added 2026-12-16 (maintainer: Basilisk tries the hand-crafted field's
-  ideas too, to get above Stockfish 16 HCE). The source is Rarog's survey
-  of TCEC Season 30's hand-crafted division, read at `6674023bea` by the
-  import exception; `analysis/hce_survey_placement_2026-12-16.md` restates
-  it, sets Basilisk's evidence beside each finding and places it, so no
-  leaf here reads Rarog. It reopens C.9's freeze for its own forms and their
-  fit only.
-  - **The boundary.** Weiss (GPL-3.0), Lynx (MIT), Clockwork (AGPL-3.0) and
-    Sirius (no licence) give ideas only: no code, formula, table or
-    constant from any of them. Values are Basilisk's own, fitted on game
-    results in its own corpora; C.7.2's boundary binds every form. Their
-    Elo figures are their own self-tests, priors that order reads and accept
-    nothing. A form that lands names its source in `README.md`'s
-    acknowledgements at E.3.
-  - **What is placed here** (the packet's §5): the joint fit (F1); a bounded
-    curve for king danger (F3); and from F4, threats by attacker, victim and
-    whether the victim is defended, a fitted imbalance table (the C.3.6
-    pin's retry), and a second mobility table for rooks and queens. Typed
-    pins inside king danger and threats by the side to move read under
-    Phase H's line: each enters only as part of a form this step chooses
-    anyway (king danger's inputs, the threat table's index), and otherwise
-    goes to H.1. Incremental attack tables (F6) are read only if the
-    admitted forms cost more than their budget.
-  - **Not placed:** the fitting recipe (F2) and passers graded by their
-    path (F4), which Basilisk already has; king-bucketed piece-square
-    tables (F5), refused by C.7.2's boundary; their searches, Weiss's
-    trend term and Lynx's speed work (F7). The four engines (F8) go to
-    E.1.
-  - **Order.** After D.3 and before Phase E's checkpoint, so that E reads
-    the head the forms leave. D.4.1 loads no host, so the maintainer may
-    start it out of its order.
-  - **Prior.** Planning prior +4 Elo, 80% band −1 to +10, net of cost.
-    Against it: BAS-E71 (−0.5 ± 1.9), BAS-E72 (+1.5 ± 3.1, not kept for
-    its cost) and BAS-E68. For it: Stockfish 16's evaluation leads the
-    head's by +27.7 ± 8.0 at equal nodes (BAS-O27).
-    - [ ] **D.4.1** `[R3]` The survey's forms: card and registration
-      Zero games, no engine code. For each family: the four questions with
-      file and symbol; where it is computed, its place against the two lazy
-      exits and its budget in ns a node at 1.5 Elo a percent (BAS-M31); its
-      kill read and that read's line, frozen before it runs (the packet's
-      §5). The joint fit's treatment of every clamp, override and endgame
-      scale, and whether C.6.4's game-tuned king-danger knobs are freed
-      or held (a categorical switch if this card cannot settle it). The
-      cluster's prediction, frozen. Closes with a handoff or `NO_CHANGE`,
-      which drops D.4.2 to D.4.6.
-    - [ ] **D.4.2** `[I2]` Instruments: the joint fit and features
-      Tools only, `src/` unchanged and `bench 13` exact: the tuner's joint
-      mode, one gradient over the linear surface, king danger's inputs and
-      curve, the imbalance and the traced winnable and scale numbers, its
-      wire check the derivative against finite differences on the
-      engine's integer arithmetic; the new families' features from a FEN
-      in BAS-O26's screen; the king-danger sum in the tuner's dumps and
-      the curve's fit on it. Each method gate fails on a known-bad input.
-    - [ ] **D.4.3** `[V]` The kill reads, zero games
-      Each family by its registered read and line, on Basilisk's own
-      corpus, with a bootstrap over games:
-      - the joint fit against the alternating stages from one start (F1);
-      - the bounded curve against the square on the dumps, every other
-        value held, then its inputs restated (F3), typed pins among them;
-      - the threat table by BAS-O26's static screen, the side to move as
-        its second arm;
-      - the imbalance by the C.3.6 pin's retry trigger, the head's form
-        and the reparametrised table;
-      - the rooks' and queens' second mobility table by the same screen.
-      Admits a cluster or closes D.4 `NO_CHANGE`.
-    - [ ] **D.4.4** `[I2]` The admitted forms behind one switch
-      PROCESS's cluster shape: one umbrella switch, off by default with
-      the fingerprint exact at every commit. The cost in pooled nodes a
-      second, read with the maintainer's leave. Past its budget, the
-      attack tables' share of node time from one profile (F6), which
-      opens a speed sub-step by amendment only if it clears its line.
-    - [ ] **D.4.5** `[R2]` Independent review
-      In a separate session: the fingerprints and tests reproduced and the
-      code held against the handoff, its acceptance recorded before any
-      fit.
-    - [ ] **D.4.6** `[V]` The joint fit, the gate and the aim's meter
-      The joint fit on Basilisk's own corpus, values its own; the
-      pre-game check (`tools/texel/pregame_check.py`); then the gate,
-      registered before any game: an SPRT, release against release,
-      `3+0.03` 1T, `[0,3]` by default, its bracket, cap and length at
-      zero put to the maintainer first. The standing endgame audit reads
-      both arms. Then BAS-M36's recipe against Stockfish 16 HCE, the
-      aim's meter, which accepts nothing. The maintainer runs the games.
+- **D.4, the hand-crafted field survey's evaluation forms, was withdrawn on 2026-12-22**
+  before it opened (maintainer), with its sub-steps D.4.1 to D.4.6.
+  `analysis/hce_survey_placement_2026-12-16.md` keeps its text and placements. Rarog
+  tried most of it, priors for Basilisk and not verdicts:
+  - values fitted on game results: −1.3 to −21.7 Elo, and the search refitted on
+    the largest returned nothing (RAR-E84, RAR-E89);
+  - the bounded king-danger curve: +0.015% of held-out loss, not carried (RAR-E81);
+  - threats split by a defended victim: failed the static screen (RAR-E85);
+  - the relational tables: −5.9 ± 7.0 and −14.9 ± 8.9 Elo (RAR-E88).
 
+  Basilisk's own record agrees (BAS-E68, BAS-E71, BAS-E72). The ideas nobody tried go to
+  H.1. C.9's freeze of the evaluation holds again without an exception.
 - [x] **D.5** `[V]` Colosseum CLI 0.7.0 and tools shared with Rarog (ANY TIME)
   Added 2026-12-17 (maintainer) as the speed reads' move onto the runner once
   0.7.0 served them, and widened by them on 2026-12-22: adopt 0.7.0, remove
@@ -1412,6 +1204,10 @@ leaf's tag. Later phases carry only a class until they open.
     It replaces the field read of 2026-12-16 (the survey's F8), whose four
     added engines BAS-M44 has rated and read beaten, without a fault or a
     time loss.
+  - **Phase E does not wait for Rarog** (maintainer, 2026-12-22). It plays the
+    strongest Rarog there is when E.1 registers. Only that pairing serves both
+    projects: Rarog's own gate (its E.11) plays Basilisk's strongest build
+    later, and E.1's record takes that reading when it comes.
   - One match against the last classical Stockfish master (maintainer
     2026-12-19): tag `SF_classical`, `9587eeeb`, which has played in no
     field as an engine. The head plays it once, 2,000 games at `3+0.03`,
@@ -1841,10 +1637,15 @@ already repairing or a form it must choose anyway, and says so.
   cannot tell the draw from a loss. The first reading is how often drawn
   KQP-KQ positions score so, before any scale rule is proposed.
   From D.4 (2026-12-16; `analysis/hce_survey_placement_2026-12-16.md`
-  §5), if D.4 does not take them inside its own forms: typed pins and
-  discovered-check blockers inside king danger (Sirius +4.6 ± 2.9), and
-  threats priced by the side to move (Clockwork +2.0 and +2.4), each a
-  self-test prior. From the same packet, a retry and not an item: passers
+  §5), which D.4's withdrawal on 2026-12-22 left untried: typed pins and
+  discovered-check blockers inside king danger (Sirius +4.6 ± 2.9);
+  threats priced by the side to move (Clockwork +2.0 and +2.4); a fully
+  fitted imbalance table (Clockwork +9.5 ± 4.5; the C.3.6 pin's retry); a
+  second mobility table for rooks and queens (no figure). Each is a
+  self-test prior, and each is a term of the hand-crafted evaluation, so
+  the triage first asks whether that evaluator still ships. Threats by
+  attacker, victim and defence stay out: their nearest form failed Rarog's
+  screen (RAR-E85). From the same packet, a retry and not an item: passers
   graded by how many path squares are covered, held by `PassedPath`, opens
   only on a residual read that puts the loss in passer positions by path
   class.
@@ -2128,6 +1929,139 @@ already repairing or a form it must choose anyway, and says so.
     (repetition, rule 50, the ply cap in check) on `bench 13` and the
     gate games; a small expected value, so it is read here and not
     earlier.
+- [ ] **H.7** `[R2]` Four threads again, on the network's search
+  Added 2026-12-22 from D.2, closed the same day (maintainer). It starts with D
+  read again on the network head, by D.2's method and references
+  (`tools/run_d2_reads.py`, `tools/diag/smp_read.py scaling`; BAS-M45), the
+  control of Stockfish 18 first. Nothing is designed until a deficit is read there
+  and a cause is found.
+  - **The pool's choice of answer** compares iteration labels. Since D.1's clock the
+    main thread repeats a depth under a new label, so its label can pass the depth it
+    searched; a deeper helper was passed over for that alone in 52.4% of 1,402
+    searches (BAS-R15).
+    - *The repair, sized 2026-12-22:* the searched depth is kept beside the label in
+      `SearchResult` and `RootMoveTable`, and results compare by searched depth, then
+      label, then score. One thread plays the same, because its searched depth
+      never falls from one iteration to the next.
+    - *Its exposure:* about 5% of searches at four threads would play another move
+      (52.4% of them, at the 9.4% rate at which a helper that is chosen now differs).
+    - *Its gate:* PROCESS's repair rule 3, SPRT `[-10,0]` at four threads, about 3,000
+      pairs at a true zero and 6,000 at the cap. It may be taken before Phase E on the
+      maintainer's word.
+    - The 41 positions where the pool played another move than the main thread's are
+      labelled by a reference before any other rule of choice is proposed.
+  - **BAS-C05** is accepted on its count. A coherent layout comes with a new entry
+    format wanted for another reason, the wider key first: ordinary collisions of
+    the 16-bit key are what a reader meets.
+  - **The inputs below** were D.2's. Its packet's §4 corrects them where they no
+    longer hold.
+  Speed pass input (2026-11-16, B.8.10, `analysis/b88_speed_packet_2026-11-15.md`
+  §13): the table prefetch across the make (X0, kept) predicts the child's
+  key at every make and costs about 1% of a node where it buys nothing
+  (−1.02% at Hash 1, +0.56% at Hash 64, +1.13% at Hash 256, one engine;
+  +1.32% with fourteen engines). A form that keeps the lead and pays less
+  (the key or the prefetch only where the probe is likely to miss the
+  cache) is a question for the table's redesign, read by PROCESS *NPS*'s
+  rule for a memory item; a new layout moves the cost and the payoff both.
+  Rarog import inputs (2026-11-21, `analysis/rarog_import_2026-11-21.md`
+  §2.3; priors only):
+  - **Shared correction** (Rarog's D.13 card, Reckless's form): the pawn
+    and non-pawn correction tables shared per NUMA node.
+    - A read is a relaxed 16-bit load and an update a relaxed load and
+      store, so a racing update may be lost, never torn.
+    - One thread plays the same, bench exact, for a pointer load a node.
+    - The four-thread acceptance is costed at 13 to 18 hours for an SPRT
+      `[0,5]`, or 1 hour 45 minutes for a no-harm read.
+    - Stockfish shares correction, pawn and continuation histories per
+      NUMA node (`SharedHistories`).
+  - **Soft-stop voting, at zero games first** (Rarog's D.14): a `diag`
+    counter at 4T, on 300 positions at `3000+30`, counts the searches in
+    which a thread that voted to stop would have withdrawn its vote before
+    the pool stopped. Under 2% of searches, withdrawal is `NO_CHANGE`.
+  - **The prefetch's place** (Rarog's D.7.8.12, pooled PGO NPS):
+    - prefetching the child's cluster before the make, from the key the
+      move will produce, read +1.09%;
+    - moving it up to where the move is picked, before the pruning
+      rules, read a further +1.12%;
+    - prefetching the correction and pawn entries as well read nothing
+      once the table's line was hidden.
+
+    A candidate for the cheaper form asked above, read by the same rule.
+  Engine audit inputs (2026-11-12,
+  `analysis/b64_engine_audit_2026-11-12.md` §6): the table's rules
+  where they differ from the donor's and no record says why, read at
+  the hash and control this leaf measures at:
+  - Replacement ages an entry by 2 a search (plus 2 for an exact
+    bound); the donor by 64. A current entry was evicted beside a
+    stale one in 0.02% of live evictions at Hash 64 over 610 self-play
+    searches and in 1.9% at Hash 16 in `bench 17`: nothing at the
+    gate's conditions, something when the search outgrows the table.
+  - A declined same-key store drops its move (the donor writes the
+    move first): 0.28 to 0.36% of same-key stores.
+  - No PV bonus in the overwrite test and no secondary aging of a
+    decisive inexact entry; nothing stored at a node without moves
+    (the donor stores at `depth + 6`).
+  Rarog audit inputs (2026-10-24, `analysis/rarog_audit_2026-10-24.md`; IDs
+  are its items):
+  - Self-relative 1/2/4/8T scaling and hash adequacy (D-44, D-45); the first
+    touch of per-thread tables before the first `go` (D-21).
+  - Code audit 2026-10-27 (S6's helper side): helpers overwrite the root
+    key the main thread reads its first move from; read with B.5's S6
+    counter at 4T.
+  - From B.5.2's review (2026-11-09; the B.5 packet, *Review* §3): on
+    Cluster 4's arm the helper's root filter numbers the moves that
+    pass `searchmoves` and the tablebase filter, in generation order;
+    the old root numbers them in the picker's order, before the
+    tablebase filter. `multipv_lines` is counted without the filter, so
+    a filtered main thread with more lines than its record would index
+    past it. The pool sets no filter today, so neither is reachable;
+    the helper design this leaf settles takes one form.
+  Triumviratus review inputs (2026-11-03,
+  `analysis/triumviratus_review_2026-11-03.md`; IDs are its items):
+  - A candidate for BAS-C05's coherent layout (TP-1): 16-byte entries, four
+    per 64-byte bucket, each verified by XOR (a 48-bit key tag and the
+    static eval in one word, XORed with the data word, so a torn write
+    fails the check), the bucket chosen by multiply-high so a Hash that is
+    not a power of two is used whole. It read +6.30 ± 5.06 at Hash 16
+    against its own 24-byte layout. Here it trades about a third of the
+    entries per MB for coherence; BAS-C05's retry trigger names exactly
+    such a redesign, priced against the −3.91% and −1.22% repairs.
+  - The store race (TP-2): reusing an entry's old move and eval after
+    another thread rewrote it; re-check the tag first.
+  - Per-thread state aligned against false sharing at every make and
+    unmake (TP-3).
+  - Priors (TP-4): a fine-grained helper LMR bias +4.91 ± 7.97 at 8
+    threads (from Reckless); thread vote −3.5 and optimism per thread
+    +0.9; a helper one iteration ahead on the PV, no gain.
+  - Contracts (TP-5): tested in B.9.1 since 2026-11-05.
+  - Tests that land with the layout decision (2026-11-11; Rarog's
+    D.5.17, TT-12): a deterministic torn pair the validation must
+    reject; a false-hit bound from a seeded key set on a small filled
+    table (at 5,000 entries in 16 MiB an 8-bit tag would pass unseen);
+    a four-thread hammer on one cluster. B.9.1's ThreadSanitizer cell
+    drops its one suppression if the layout becomes coherent.
+  Restructure and Rarog sweep inputs (2026-11-05,
+  `analysis/rarog_sweep_2026-11-04.md`):
+  - The total time scaled by best-move instability across threads, from
+    D.1, fitted after the helper design, with D.1's RAR-R05 prior.
+  - The thread-result choice: Basilisk takes the deepest thread, then the
+    higher score (`search_thread_pool.cpp`, `merge_results`); Rarog keeps
+    a score- and depth-weighted vote it judged stronger, unmeasured;
+    Triumviratus's thread vote read −3.5 (TP-4). Read, not assumed.
+  - Rarog's legacy SMP negatives, not in this leaf until now (the
+    2026-10-24 audit read them; the mapping was lost): a symmetric early
+    stop vote at 2T lost −15.85, because taking the first of the votes'
+    expiry estimates biases time downward, so the soft target is an
+    estimate and the maximum is the budget (RAR-R04); helper-history
+    blending read −0.52 and its ordering jitter was reverted, with the
+    advice not to escalate to sharing continuation or pawn histories on
+    that prior (RAR-R06); helper iteration staggering showed nothing once
+    read with enough samples, NPS scaling 1.81/3.95/7.88/12.31 at
+    2/4/8/16T beside a depth at fixed time 0.8 to 1.0 ply shallower and
+    usable TT cutoffs per probe +76% from 1T to 16T (RAR-R07 to RAR-R10).
+  - The method those reads taught: one engine process per cell, arms
+    alternating, 40 to 80 pairs, and a null run under the identical
+    protocol; an n = 6 cross-process time-to-depth read swung 21.6%.
 
 ## 4. Measurement protocols
 

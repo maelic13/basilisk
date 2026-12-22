@@ -123,8 +123,9 @@ and BAS-C05.
 ## 6. What each outcome leads to
 
 *2026-12-22:* BAS-M45 read DEFICIENT at the edge (−0.247 ± 0.247) with R 4.13, and
-BAS-R15 excludes the two causes after speed. So item 2 below names no arm: after the
-control, a research amendment has to find the cause.
+BAS-R15 excludes the two causes after speed. So item 2 below names no arm. D.2 closed
+the same day without the control or a change (maintainer). H.7 takes the scaling, the
+label fault (item 4) and the table (item 3), whose defect is now counted (BAS-C05).
 
 1. **NOT DEFICIENT** (predicted). Helper diversity, shared histories and voting
    close `NO_CHANGE` with D as their retry trigger. Then the table.

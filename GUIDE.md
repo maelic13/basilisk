@@ -13,7 +13,7 @@ in `docs/PROCESS.md`; where the engine stands is PLAN §1.
 | Released baseline | **1.12.0** on `master`, tagged `v1.12.0` (2026-12-14), `bench 13` 3,175,461 |
 | Bench fingerprint | **3,175,461** (`bench 13`, since C.10.9's board and its move order, kept by BAS-S71; HISTORY's Phase C record lists the earlier counts) |
 | Active experiment | None running |
-| Long job | None running. Prepared for the maintainer: BAS-M45's control (about 40 minutes) |
+| Long job | None running |
 | Next release | **1.13.0** after E (E.3); **2.0.0** is the first NNUE release |
 
 ## Model by class
@@ -36,7 +36,7 @@ not measured rankings.
 
 <!-- BEGIN GENERATED FROM docs/PLAN.md by `python tools/diag/check_roadmap.py --write-guide`; edit PLAN, not this block -->
 
-**Next step:** **D.2** `[R2]` Lazy SMP quality — Claude Opus
+**Next step:** **D.3** `[R2]` Tablebase policy — Claude Opus
 
 ### Phase A — Reset: documents, harness, instruments, baselines (EXTENDED)
 
@@ -67,15 +67,8 @@ eight-stage cluster shape), are in
 
 - [x] **D.0** `[I1]` Colosseum CLI 0.6.0 adopted, fastchess removed
 - [x] **D.1** `[R2]` Time management
-- [ ] **D.2** `[R2]` Lazy SMP quality
+- [x] **D.2** `[R2]` Lazy SMP quality
 - [ ] **D.3** `[R2]` Tablebase policy
-- [ ] **D.4** The hand-crafted field survey's evaluation forms
-    - [ ] **D.4.1** `[R3]` The survey's forms: card and registration
-    - [ ] **D.4.2** `[I2]` Instruments: the joint fit and features
-    - [ ] **D.4.3** `[V]` The kill reads, zero games
-    - [ ] **D.4.4** `[I2]` The admitted forms behind one switch
-    - [ ] **D.4.5** `[R2]` Independent review
-    - [ ] **D.4.6** `[V]` The joint fit, the gate and the aim's meter
 - [x] **D.5** `[V]` Colosseum CLI 0.7.0 and tools shared with Rarog (ANY TIME)
 
 ### Phase E — Classical checkpoint and release
@@ -114,5 +107,6 @@ eight-stage cluster shape), are in
 - [ ] **H.4** `[R2]` Throughput at an identical tree on the network head
 - [ ] **H.5** `[I2]` The Linux host: what is left of the harness
 - [ ] **H.6** `[R2]` Donor-form re-reads, both arms refitted
+- [ ] **H.7** `[R2]` Four threads again, on the network's search
 
 <!-- END GENERATED -->

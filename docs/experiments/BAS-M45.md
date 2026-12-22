@@ -176,7 +176,12 @@ Both runs are whole: 400 and 1,000 games, no fault, no time loss (`games.jsonl`:
   tests the references on this host and cannot make the margin wider. If it passes, D.2
   takes a research amendment that names a cause first. If it fails, the references' legs
   are played again before D is compared.
-- Disposition: `threads` and `odds` COMPLETE; the entry stays open for `control`.
+- **Closed the same day without the control** (maintainer). It had to pass before the
+  verdict was acted on, and nothing will be: PLAN D.2 closes without a change and H.7
+  reads D again on the network head. So the verdict stands unconfirmed on this host.
+  Rarog's rebuilt threads read 1.40 [1.26, 1.55] with a hand-crafted evaluation (its
+  RAR-M97, read at `fb617de`): Basilisk less Rarog is −0.13 ± 0.25.
+- Disposition: COMPLETE, DEFICIENT at the edge, not acted on.
 
 #### PREDICTION CALIBRATION — preserve the original prediction above
 
@@ -185,7 +190,7 @@ Both runs are whole: 400 and 1,000 games, no fault, no time loss (`games.jsonl`:
   R, 3.8 to 4.4: hit.
 - Depth at four threads, +0.3 to +1.6 plies and below Stockfish 18's: missed twice, +3.1
   against +2.4.
-- No time loss (0.95): hit. The control: not played yet.
+- No time loss (0.95): hit. The control: not played.
 - **What was wrong:** the depth prior was Rarog's again (+0.5 plies), as in BAS-R15. And G2
   was taken near the references', without a reason to expect Basilisk to gain no more from
   time than they do.
