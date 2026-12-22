@@ -691,10 +691,10 @@ without a change.
 what can still change something is read. The search and the evaluation are 1.12.0's, so
 what 1.12.0's checkpoint measured still describes the head.
 
-- **E.1.** The match against Stockfish 16 HCE is played (BAS-M46). Not played: Rarog,
+- **E.1.** The matches against Stockfish 16 HCE (BAS-M46) and Rarog's head (BAS-M47) are
+  played, at `3+0.03` on one thread. Not played: the longer control and four threads,
   `SF_classical`, the older heads, the read with tables. The aim they served, first
-  place, is no longer required. Rarog's own gate plays Basilisk's strongest build. Not
-  measured again: the deficit meters, nodes a second and the architecture counts, which
+  place, is no longer required. Not measured again: the deficit meters, nodes a second and the architecture counts, which
   no change since 1.12.0 touches.
 - **E.2.** Not played. At one thread C.9's head beat each of the four targets by 390 Elo
   or more (BAS-M38). At four threads they are unread since BAS-M11, where 1.10.1 stood 56

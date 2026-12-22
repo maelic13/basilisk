@@ -22,6 +22,10 @@ which measured **+12 ± 8 Elo** over 1.12.0's clock at `10+0.1` (2,000 games) an
 so not a precise size). It searches and judges positions exactly as 1.12.0 does,
 so the `bench` fingerprint is still **3,175,461**.
 
+With it Basilisk has passed Stockfish 16 with its neural network switched off, the
+last Stockfish with a hand-written evaluation: **+28 ± 9 Elo** at `3+0.03` on one
+thread (2,000 games).
+
 ### Highlights
 
 - **A new way of sharing out thinking time**, modelled on the current

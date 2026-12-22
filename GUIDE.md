@@ -12,7 +12,7 @@ in `docs/PROCESS.md`; where the engine stands is PLAN §1.
 |---|---|
 | Released baseline | **1.13.0** on `master`, tagged `v1.13.0` (2026-12-22), `bench 13` 3,175,461 |
 | Bench fingerprint | **3,175,461** (`bench 13`, since C.10.9's board and its move order, kept by BAS-S71; HISTORY's Phase C record lists the earlier counts) |
-| Active experiment | None running. Registered: BAS-M46, 1.13.0 against Stockfish 16 HCE |
+| Active experiment | None running. Registered: BAS-M47, 1.13.0 against Rarog's head |
 | Long job | None running |
 | Next release | **2.0.0**, the first NNUE release (F.9) |
 

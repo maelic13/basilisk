@@ -15,7 +15,8 @@ last classical release stands**
 - Research question: does the last classical Basilisk beat the last Stockfish with a
   classical evaluation?
 - **Why this opponent alone** (maintainer, 2026-12-22): the stage may close without
-  first place, so the reads against Rarog and `SF_classical` are not played.
+  first place, so the reads against Rarog and `SF_classical` are not played. *Later the
+  same day the maintainer added Rarog: BAS-M47.*
 
 #### CONDITIONS
 
@@ -52,4 +53,30 @@ last classical release stands**
 
 #### RESULT — append after exposure
 
+2026-12-22, 18:05 to 18:26, maintainer-run in one piece (`tools/results/e-sf16/`,
+`games.pgn` `C0FD1356…`): 2,000 games, no fault, no time loss. The pentanomial and the Elo
+were counted again from the games and agree.
+
+- **1.13.0 less Stockfish 16 HCE: +28.0 ± 9.3 Elo** [+18.8, +37.3], +46.3 ± 15.2 nElo,
+  668-825-507, pentanomial [23, 178, 465, 283, 51]. **Beaten at this control,** by the
+  registered rule. It is the first long read of the pair with the lead on Basilisk's side:
+  the frozen head stood at −15.6 ± 8.0 on the same seed (BAS-M36).
+- **Speeds, as expected.** By the move comments Stockfish searches 1.28 times Basilisk's
+  nodes a second, against 1.364 in BAS-M36: the new board's +7% under load (BAS-P72). By
+  the engines' own time it is 1.158, level over the fifths (1.152 to 1.162).
+- **The standing endgame audit:** no family flagged. Basilisk discards 27 half points in
+  tablebase endings, Stockfish 37.
+- **Conversion:** Basilisk throws 58 games a piece up (43 draws, 15 losses), Stockfish 62
+  (61 and 1). Basilisk's losses from there are the more numerous, as in BAS-M36 (15 and
+  6); no cause is known.
+- Not read here: `10+0.1` and four threads.
+
 #### PREDICTION CALIBRATION — preserve the original prediction above
+
+- +14, 80% band +3 to +25: **missed**, 3 above the band. The interval above 0 (0.7): hit.
+  No fault (0.97): hit.
+- What was wrong: the prior took half to two thirds of the self-play gains, because
+  BAS-M36 had shown less. The board's and the clock's gains carried whole: −15.6 with
+  +11.9 and about +13 makes +9, and the read is some 19 above even that, with ±12 of the two
+  reads' own error.
+- Disposition: COMPLETE.
