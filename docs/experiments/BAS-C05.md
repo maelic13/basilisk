@@ -35,4 +35,6 @@ one game, one second each, four threads, no pinning:
 - Limits: one game, a build without PGO, and an entry widened to hold the check word,
   which shifts the timing by about a nanosecond.
 - Recipe and patch: `tools/results/d2-ttcount/` (`ttpatch.py`, `ttrun.py`, `result.txt`).
-- Disposition: unchanged, accepted. PLAN H.7 holds it.
+- Disposition: kept, its repair dropped (maintainer, 2026-12-22). Retry trigger: a new
+  entry format wanted for another reason, or a strength fault at several threads traced
+  to it. A coherent layout at no cost in speed no longer reopens it by itself.

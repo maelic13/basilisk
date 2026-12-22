@@ -446,7 +446,7 @@ derivations are in the linked records.
 | Contract | Where it is written down |
 |---|---|
 | Score perspective, mate band (`MATE_SCORE − MAX_PLY` = 31,872, duplicated in `search.h` and `tt.h`), endgame scale floor, lazy-eval path | `DESIGN.md` §3; `tests/test_endgames.cpp` static assert |
-| TT publication incoherence is a known defect, accepted on its count (2026-12-22) until a new table layout for another reason (H.7); every consumer validates the stored move | `DESIGN.md` §3; BAS-C05 |
+| TT publication incoherence is a known defect, kept (maintainer, 2026-12-22, on its count); every consumer validates the stored move | `DESIGN.md` §3; BAS-C05 |
 | SEE king legality, created pins and promotion recaptures repaired, the last two in B.4.2 before quiescence's fit; a check on the exchange stays unmodelled | BAS-C08, BAS-C09; `tests/test_board.cpp` |
 | Draw, rule-50, null-move clock and legal-EP hashing semantics | BAS-C02; `tests/test_invariants.cpp` |
 | One mutation authority for redundant board state | BAS-C07; `src/board.h` |
@@ -468,11 +468,11 @@ owner leaf and none is kept: a correct repair that loses Elo is reworked,
 with the neighbours that were tuned around the defect refitted, rather
 than reverted to the wrong form (maintainer decision 2026-10-26). A gap (a
 missing mechanism, a coupling Basilisk shares with Stockfish, an unfitted
-coordinate) is not a defect; its owner decides. One defect is kept, the
-only exception: B.9.3's V5 (maintainer decision 2026-12-04, on
-`analysis/b93_hard_verdicts_2026-11-16.md` §10). Its retry trigger is read
-by the standing game audit, and the exception lapses when the trigger is
-met. IDs are the Rarog audit's
+coordinate) is not a defect; its owner decides. Two defects are kept, the
+only exceptions: B.9.3's V5 (maintainer decision 2026-12-04, on
+`analysis/b93_hard_verdicts_2026-11-16.md` §10), whose retry trigger is read
+by the standing game audit, and BAS-C05 (maintainer decision 2026-12-22, on
+its count). An exception lapses when its trigger is met. IDs are the Rarog audit's
 (`analysis/rarog_audit_2026-10-24.md`) unless named; F-numbers are §3 of
 `analysis/rarog_import_2026-11-11.md`. Phase B's defects were repaired in
 their leaves or are carried below; B.9.4 read each one before the release.
@@ -482,10 +482,11 @@ head misjudges pawn races statically, and no defect shows (BAS-O28).
 
 | Owner | Defects |
 |---|---|
-| None, kept | B.9.3's V5, KBN-K's known win (C.5.5): an override that states a win, false in 0.69% of quiet positions, where the bare king forks or traps a minor. Kept as the one exception above: no static narrowing is exact, the known win drives the conversion, and 42 of 42 KBN-K games were won (BAS-D25). Retry trigger: a KBN-K game lost to a fork or trap in any gate's conversion read. V3, V4 and V6 stood in this row until 2026-12-04. They are gaps, discounts that claim no verdict, and C.5.4 decided them: not built, each with its retry trigger |
+| None, kept | B.9.3's V5, KBN-K's known win (C.5.5): an override that states a win, false in 0.69% of quiet positions, where the bare king forks or traps a minor. Kept as an exception above: no static narrowing is exact, the known win drives the conversion, and 42 of 42 KBN-K games were won (BAS-D25). Retry trigger: a KBN-K game lost to a fork or trap in any gate's conversion read. V3, V4 and V6 stood in this row until 2026-12-04. They are gaps, discounts that claim no verdict, and C.5.4 decided them: not built, each with its retry trigger |
 | D.1 | A-47 the fail-high stop's hole: a window that never returns is never checked (`analysis/b5_failhigh_stop_2026-10-25.md` §2.3); A-46 reserve arithmetic; A-45 no sub-second horizon (both kept by B.9.4) |
 | D.3 | A-59 the tablebase root's DTZ ranking; A-57 cold root reads on the clock, a known limitation (both kept by B.9.4) |
-| H.7 | BAS-C05 the TT key and payload published separately; the pool's choice of answer, which compares iteration labels and not searched depths; A-46's join before `bestmove` and DRIVER-15, a join behind a table read, a known limitation (kept by B.9.4) |
+| None, kept | BAS-C05, the TT key and payload published separately: a reader can take another position's entry. At most 2 matched reads in 280 million did, where 21,000 met an ordinary collision of the 16-bit key, and both repairs cost speed (3.91% and 1.22%). Retry trigger: a new entry format wanted for another reason, or a strength fault at several threads traced to it |
+| H.7 | The pool's choice of answer, which compares iteration labels and not searched depths; A-46's join before `bestmove` and DRIVER-15, a join behind a table read, a known limitation (kept by B.9.4) |
 
 ## 3. Required evidence
 
@@ -1950,9 +1951,9 @@ already repairing or a form it must choose anyway, and says so.
       maintainer's word.
     - The 41 positions where the pool played another move than the main thread's are
       labelled by a reference before any other rule of choice is proposed.
-  - **BAS-C05** is accepted on its count. A coherent layout comes with a new entry
-    format wanted for another reason, the wider key first: ordinary collisions of
-    the 16-bit key are what a reader meets.
+  - **BAS-C05's repair is dropped** (maintainer, 2026-12-22; *Known defects*), and is
+    not this leaf's work. A new entry format wanted for another reason, a wider key
+    first, would take it along.
   - **The inputs below** were D.2's. Its packet's §4 corrects them where they no
     longer hold.
   Speed pass input (2026-11-16, B.8.10, `analysis/b88_speed_packet_2026-11-15.md`
