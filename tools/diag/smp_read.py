@@ -12,7 +12,8 @@ The Elo and the speeds of a run are the runner's own (`colosseum-cli stats`).
 games, with each side's depth without mate scores. With arm B at four threads and arm
 A at one, R is the in-game thread speedup and the leg's validity: threads packed on SMT
 siblings read about 2.6 where they read 4 on cores of their own. The leg is VOID when R
-is under 3.5 in the run or in any fifth.
+is under 3.5 in the run or in any fifth, and the exit status is then 3, which no
+failure to read a run gives.
 
 `scaling` prices four threads in an engine's own doublings of time:
 D = G4 / G2, the Elo of its threads leg (arm B at four threads against arm A at
@@ -45,6 +46,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from harness import pinned_cli, run_stats, run_tool  # noqa: E402
 
 PACKED = 3.5  # below it four threads were not on four cores
+VOID = 3  # the exit status that says so
 
 
 def stats(directory):
@@ -76,7 +78,7 @@ def speed(args):
               f"{a['non_mate_depth']:.2f} and {b['non_mate_depth']:.2f}")
     if min(ratios) < PACKED:
         print(f"VOID: R under {PACKED} means threads shared a core")
-        return 1
+        return VOID
     return 0
 
 

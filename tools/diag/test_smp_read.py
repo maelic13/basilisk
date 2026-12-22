@@ -79,7 +79,7 @@ class RunnerFiguresTest(unittest.TestCase):
 
     def test_one_packed_fifth_voids_the_leg(self):
         self.assertEqual(self.code(report(4.1, 4.0, 4.0, 4.1, 3.9)), 0)
-        self.assertEqual(self.code(report(4.4, 4.4, 4.4, 4.4, 2.6)), 1)
+        self.assertEqual(self.code(report(4.4, 4.4, 4.4, 4.4, 2.6)), smp_read.VOID)
 
     def test_an_unfinished_match_is_refused(self):
         for broken in ({"unpaired_games": 1}, {"excluded_games": 2}, {"paired_statistics": None}):

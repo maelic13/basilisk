@@ -85,8 +85,15 @@ class LauncherTest(unittest.TestCase):
             self.assertFalse((launcher.run_dir("tree") / "done").exists())
 
     def test_a_leg_whose_threads_shared_cores_stops_the_queue(self):
-        with mock.patch.object(launcher, "read", return_value=1), self.assertRaisesRegex(launcher.Failed, "void"):
+        with mock.patch.object(launcher, "read", return_value=launcher.VOID), \
+                self.assertRaisesRegex(launcher.Failed, "void"):
             launcher.read_match("threads")
+
+    def test_a_reader_that_fails_never_voids_a_leg(self):
+        for code in (1, 2):
+            with mock.patch.object(launcher, "read", return_value=code), \
+                    self.assertRaisesRegex(launcher.Failed, "not judged"):
+                launcher.read_match("threads")
 
 
 if __name__ == "__main__":

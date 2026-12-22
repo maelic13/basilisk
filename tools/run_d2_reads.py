@@ -42,6 +42,7 @@ import sys
 TOOLS = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(TOOLS), str(TOOLS / "diag")]
 from harness import Refused, check_build, host_state, load_project, pinned_cli, read_sidecar, sha256  # noqa: E402
+from smp_read import VOID  # noqa: E402
 from wallclock import pin  # noqa: E402
 
 REPO = TOOLS.parent
@@ -220,8 +221,11 @@ def play_match(name: str, dry_run: bool) -> None:
 
 
 def read_match(name: str) -> None:
-    if name in ("control", "threads", "threads8") and read("smp_read.py", "speed", run_dir(name)):
+    code = read("smp_read.py", "speed", run_dir(name)) if name in ("control", "threads", "threads8") else 0
+    if code == VOID:
         raise Failed(f"{name}: void, its threads did not have cores of their own")
+    if code:
+        raise Failed(f"{name}: played, but its speeds could not be read (exit {code}); the leg is not judged")
     if name == "control":
         read("smp_read.py", "control", run_dir(name), IMPORTED / "selfrel-stockfish-threads")
     if name in ("threads", "odds") and finished("threads") and finished("odds"):
