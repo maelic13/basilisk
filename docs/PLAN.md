@@ -1101,7 +1101,9 @@ leaf's tag. Later phases carry only a class until they open.
   - S6 has no reader left (the root's first move comes from the record since
     B.5), and Basilisk has no stop vote for D.14's counter to count;
   - the pool compares iteration labels, and D.1's clock lets the main thread's
-    run past the depth it searched. BAS-R15 (c) counts how often that decides.
+    run past the depth it searched. BAS-R15 (c) counts how often that decides;
+  - a gate, if one is ever due, owes no null pair and takes `[0,3]` or `[0,10]`
+    (PROCESS *Harness*, 2026-12-22), not the `[0,5]` below.
   From D.1 (2026-12-19; BAS-M43, amendment 1): the new clock's 4T
   zero-forfeit check is this leaf's, read on its first 4T games.
   Self-relative scaling before any design: each engine against itself at

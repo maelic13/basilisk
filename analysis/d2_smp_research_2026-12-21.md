@@ -93,6 +93,9 @@ the rule against its own words, not yet a defect in play.
   An SPRT `[0,5]` at four threads runs about 12,800 pairs, 21 hours, at a true 0 or
   5 nElo, and 8 hours at a true 10. Both are priced again, with the maintainer, if
   a defect is found; a gap large enough to find would justify a wider bracket.
+  *2026-12-22:* the rules shared with Rarog owe a null pair only after a new host or
+  a change of its scheduler or topology, so this gate owes none, and
+  `tools/colosseum.py` has no `[0,5]`: the choice is `[0,3]` or `[0,10]`.
 
 ## 5. The rule for "a measured defect"
 

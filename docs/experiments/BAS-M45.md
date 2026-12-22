@@ -105,6 +105,11 @@ book, margin, order and every prediction stand as they were.
   them moved: Basilisk against itself at `1+0.01`, Hash 64, four threads against one,
   twelve games, R 4.41 (fifths 4.08 to 4.62), and a six-game null pair at four threads. No
   time loss in either. Neither run's score was looked at.
+- **Reviewed the same day, before any game,** by the session that registered the entry.
+  The amendment stands: its figures for the imported legs were reproduced. One fault was
+  corrected in the launcher, which called a leg void whenever its speeds could not be
+  read; it now says void only for R under 3.5. At eight threads that bound is weak, since
+  threads packed on siblings would still read about 5; `threads8` decides nothing.
 
 #### RESULT — append after exposure
 
