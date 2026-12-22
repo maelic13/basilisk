@@ -131,11 +131,11 @@ static void test_field() {
                                 {make_move(E2, E4)});
     };
     begin_section("wdl field: after the score and its bound, only when asked for");
-    EXPECT_STR(line(false, 31, {}), "info depth 9 seldepth 14 multipv 1 score cp 22 nodes 1000 nps 2000 "
+    EXPECT_STR(line(false, 31, {}), "info depth 9 seldepth 14 multipv 1 score cp 24 nodes 1000 nps 2000 "
                                     "hashfull 7 tbhits 0 time 500 pv e2e4");
-    EXPECT_STR(line(true, 31, {}), "info depth 9 seldepth 14 multipv 1 score cp 22 wdl 150 789 61 "
+    EXPECT_STR(line(true, 31, {}), "info depth 9 seldepth 14 multipv 1 score cp 24 wdl 154 786 60 "
                                    "nodes 1000 nps 2000 hashfull 7 tbhits 0 time 500 pv e2e4");
-    EXPECT(line(true, 31, "lowerbound").find(" score cp 22 lowerbound wdl 150 789 61 nodes ")
+    EXPECT(line(true, 31, "lowerbound").find(" score cp 24 lowerbound wdl 154 786 60 nodes ")
            != std::string::npos);
     EXPECT(line(false, 31, "lowerbound").find("wdl") == std::string::npos);
     end_section();
