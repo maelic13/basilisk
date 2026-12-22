@@ -798,6 +798,13 @@ small book collapsed 200,000 games into 31,880 unique positions.
 - Borderline results are not accumulated as hidden debt. Accept or revert.
 - One gate, one read. Only when an SPRT stops under 2,000 games may a longer
   match be discussed, and it is registered then, not in advance.
+- **The sides' speed is checked before a close result is trusted** (maintainer,
+  2026-12-22; the same rule in Rarog): one that a few Elo would turn, whichever side it
+  favours. The report's ratio of the two speeds is held against the one expected: that
+  of the arms' speed read, or 1 for a change that should cost no time. More than 1%
+  apart without a reason goes to the maintainer with the result, before it is recorded
+  as accepted or rejected. A match plays one file a side, and files with the same bytes
+  can differ in speed.
 - **A repair** is a correction kept because it is correct, unless it costs strength.
   A change that claims strength is not one and takes `[0,3]`.
   1. It cannot change a move in the rated configuration, shown by the same bench and

@@ -100,6 +100,9 @@ experiment by `agents/research.md`, *Experiment design*, before it runs.
   not evidence the mechanism works.
 - One gate, one read: an SPRT's verdict and its estimate at the stop are the
   record; no fixed match of the same pair runs beside it.
+- Before a result that a few Elo would turn is recorded, compare the sides' speeds
+  in the runner's report with the ratio expected; more than 1% apart without a
+  reason, it goes to the maintainer first (PROCESS *Decision rules*).
 - **First-crossing estimates.** The estimate at a stop was selected at the
   boundary, so it is recorded as a first-crossing estimate, never as the
   effect size.
