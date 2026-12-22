@@ -38,10 +38,6 @@ not measured rankings.
 
 **Next step:** **D.2** `[R2]` Lazy SMP quality — Claude Opus
 
-**Held `(ANY TIME)` steps**, done between steps when asked:
-
-- **D.5** `[V]` Speed reads on colosseum-cli (ANY TIME) — after its steps 23–25 — Claude Sonnet
-
 ### Phase A — Reset: documents, harness, instruments, baselines (EXTENDED)
 
 A.1–A.7 closed between 2026-09-28 and 2026-10-06; their text is in
@@ -80,7 +76,7 @@ eight-stage cluster shape), are in
     - [ ] **D.4.4** `[I2]` The admitted forms behind one switch
     - [ ] **D.4.5** `[R2]` Independent review
     - [ ] **D.4.6** `[V]` The joint fit, the gate and the aim's meter
-- [ ] **D.5** `[V]` Speed reads on colosseum-cli (ANY TIME) — after its steps 23–25
+- [x] **D.5** `[V]` Colosseum CLI 0.7.0 and tools shared with Rarog (ANY TIME)
 
 ### Phase E — Classical checkpoint and release
 
@@ -116,7 +112,7 @@ eight-stage cluster shape), are in
 - [ ] **H.2** `[I2]` Search refinements, one at a time
 - [ ] **H.3** `[I2]` Time-management refinements at their own control
 - [ ] **H.4** `[R2]` Throughput at an identical tree on the network head
-- [ ] **H.5** `[I2]` Harness rewritten in Python for a Linux host
+- [ ] **H.5** `[I2]` The Linux host: what is left of the harness
 - [ ] **H.6** `[R2]` Donor-form re-reads, both arms refitted
 
 <!-- END GENERATED -->

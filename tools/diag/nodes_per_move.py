@@ -7,7 +7,7 @@ gate's conditions, with the engine's own time manager reading genuine
 `wtime/btime/winc/binc` (a fixed `movetime` would run another code path).
 
 The play is the runner's. Colosseum plays the games through the project's
-wrapper, `tools/colosseum.ps1`, under the gate's committed conditions (UHO
+wrapper, `tools/colosseum.py`, under the gate's conditions (UHO
 book starts, two engine processes per game so neither side reads the other's
 table, one thread, Hash 64, the gate's concurrency so the host carries the
 gate's load, a time forfeit scored as a fault rather than hidden). This tool
@@ -40,9 +40,8 @@ This is a run-condition layer, not a measurement of play.
 Example (one release binary on both arms, the gate's conditions on a 16-core
 host, then the read of both arms):
 
-  pwsh tools/colosseum.ps1 -Mode calibrate -EngineA <release.exe> \\
-      -EngineB <release.exe> -ExpectBench <bench>,<bench> -Games 150 \\
-      -Concurrency 15 -Dir tools/results/<dir>/nodes
+  python tools/colosseum.py calibrate <release.exe> --bench-a <bench> \\
+      --games 150 --dir tools/results/<dir>/nodes
   python tools/diag/nodes_per_move.py --run tools/results/<dir>/nodes \\
       --side a --side b --expect-control 3+0.03 \\
       --output tools/results/<dir>/nodes_per_move.json

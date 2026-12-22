@@ -75,7 +75,9 @@ before registering an experiment or closing a leaf that ran one.
   the last import, never at its live head; no later Rarog finding enters
   (maintainer decision 2026-10-06). No other project's file is tracked in
   this repository (maintainer decision 2026-11-25); `docs/reference/README.md`
-  says where each pinned commit is and how a reference resolves.
+  says where each pinned commit is and how a reference resolves. The measuring
+  tools and position sets the two projects share are Basilisk's own files too
+  (maintainer decision 2026-12-22; PROCESS *Harness*).
   The one exception is an audit or import the maintainer asks for: it may
   read the live repository, cites the Rarog commit it read, and its findings
   enter only through PLAN leaves the maintainer approves (maintainer

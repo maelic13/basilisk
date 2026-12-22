@@ -17,22 +17,27 @@ def result(status="completed", games=200, **faults):
 class LauncherTest(unittest.TestCase):
     def test_each_leg_gives_arm_b_its_own_odds(self):
         threads, odds = launcher.match_command("threads", False), launcher.match_command("odds", True)
-        self.assertIn("-Threads 1 -ThreadsB 4", threads)
-        self.assertNotIn("BaseMsB", threads)
-        self.assertNotIn("-DryRun", threads)
-        self.assertIn("-BaseMsB 20000 -IncrementMsB 200", odds)
-        self.assertNotIn("ThreadsB", odds)
-        self.assertIn("-DryRun", odds)
-        for text in (threads, odds):
-            self.assertIn("-BaseMs 10000 -IncrementMs 100 -Hash 256", text)
-            self.assertIn(launcher.REVISION, text)
+        self.assertEqual(threads[threads.index("--threads-b") + 1], "4")
+        self.assertNotIn("--tc-b", threads)
+        self.assertNotIn("--dry-run", threads)
+        self.assertEqual(odds[odds.index("--tc-b") + 1], "20+0.2")
+        self.assertNotIn("--threads-b", odds)
+        self.assertIn("--dry-run", odds)
+        for command in (threads, odds):
+            self.assertEqual(command[command.index("--tc") + 1], "10+0.1")
+            self.assertEqual(command[command.index("--hash") + 1], "256")
+            self.assertIn(launcher.REVISION, command)
+
+    def test_a_single_time_loss_voids_every_match(self):
+        for name in launcher.MATCHES:
+            command = launcher.match_command(name, False)
+            self.assertEqual(command[command.index("--max-time-loss-percent") + 1], "0", name)
 
     def test_the_control_is_the_reference_against_itself(self):
-        text = launcher.match_command("control", False)
-        self.assertIn("-ExternalB", text)
-        self.assertIn("-ExpectBench @(-1,-1)", text)
-        self.assertEqual(text.count(launcher.SF18["sha"]), 2)
-        self.assertNotIn("ExpectRevision", text)
+        command = launcher.match_command("control", False)
+        self.assertEqual(command.count(launcher.SF18["sha"]), 2)
+        self.assertEqual(command.count(str(launcher.SF18["path"])), 2)
+        self.assertNotIn("--expect-revision", command)
 
     def test_any_fault_or_time_loss_of_either_arm_stops_the_queue(self):
         self.assertEqual(launcher.faults_of(result(), 200), [])
@@ -51,7 +56,7 @@ class LauncherTest(unittest.TestCase):
             path.write_text(json.dumps(result("cancelled", 578)), encoding="utf-8")
             self.assertIsNone(launcher.finished("odds"))
             path.write_text(json.dumps(result(games=1000)), encoding="utf-8")
-            with mock.patch.object(launcher, "shell", side_effect=AssertionError("replayed")):
+            with mock.patch.object(launcher.subprocess, "run", side_effect=AssertionError("replayed")):
                 launcher.play_match("odds", False)
             path.write_text(json.dumps(result(games=1000, time_losses_b=1, engine_b=1)), encoding="utf-8")
             with self.assertRaises(launcher.Failed):
@@ -78,6 +83,10 @@ class LauncherTest(unittest.TestCase):
             with self.assertRaisesRegex(launcher.Failed, "busy when the read ended"):
                 launcher.play_zero("tree", False)
             self.assertFalse((launcher.run_dir("tree") / "done").exists())
+
+    def test_a_leg_whose_threads_shared_cores_stops_the_queue(self):
+        with mock.patch.object(launcher, "read", return_value=1), self.assertRaisesRegex(launcher.Failed, "void"):
+            launcher.read_match("threads")
 
 
 if __name__ == "__main__":

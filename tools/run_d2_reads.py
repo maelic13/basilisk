@@ -18,8 +18,8 @@ sibling-free.
   --run threads8  BAS-M45's eight-thread leg, one game at a time; held until the
                   four-thread verdict asks for it
 
-`threads` and `control` play with the host sampler beside them. After each run
-its readers print; after the last leg, the verdict. A finished run is never
+The runner gives every thread a core of its own. After each run its readers
+print, the thread speedup by fifths among them; after the last leg, the verdict. A finished run is never
 extended or replaced; an interrupted match resumes with the same command. A
 fault or a time loss stops the queue. Everything lands in tools/results/d2-*.
 
@@ -33,7 +33,6 @@ from __future__ import annotations
 
 import argparse
 import datetime
-import hashlib
 import json
 import os
 import pathlib
@@ -42,9 +41,7 @@ import sys
 
 TOOLS = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(TOOLS), str(TOOLS / "diag")]
-from run_b66_games import Refused, powershell  # noqa: E402
-from run_b111_reads import check_binary, ps  # noqa: E402
-from run_c1012_gates import manifest_fields  # noqa: E402
+from harness import Refused, check_build, host_state, load_project, pinned_cli, read_sidecar, sha256  # noqa: E402
 from wallclock import pin  # noqa: E402
 
 REPO = TOOLS.parent
@@ -67,16 +64,15 @@ TTD_CPUS = [2, 4, 6, 8]
 READ_CPUS = [2, 4, 6, 8, 10]
 DEPTH, SF_DEPTH, TTD_ROUNDS, TREE_REPEATS, HASH = 17, 18, 2, 4, 256
 
-LTC = {"BaseMs": 10000, "IncrementMs": 100, "Hash": HASH, "RunFile": str(TOOLS / "colosseum" / "match-fixed-ltc.toml")}
+LTC = ["--tc", "10+0.1", "--hash", str(HASH)]
+# Each match: its mode, games, the names of its sides, and its arguments.
 MATCHES = {
-    "control": LTC | {"Games": 200, "Threads": 1, "ThreadsB": 4, "Seed": 40151},
-    "threads": LTC | {"Games": 1000, "Threads": 1, "ThreadsB": 4, "Seed": 40152},
-    "odds": LTC | {"Games": 1000, "Threads": 1, "BaseMsB": 20000, "IncrementMsB": 200, "Seed": 40153},
-    "safety": {"Mode": "calibrate", "Games": 400, "Threads": 4, "BaseMs": 3000, "IncrementMs": 30, "Hash": 64,
-               "Seed": 40154},
-    "threads8": LTC | {"Games": 300, "Threads": 1, "ThreadsB": 8, "Seed": 40155},
+    "control": ("match", 200, ("1T", "4T"), [*LTC, "--threads-b", "4", "--seed", "40151"]),
+    "threads": ("match", 1000, ("1T", "4T"), [*LTC, "--threads-b", "4", "--seed", "40152"]),
+    "odds": ("match", 1000, ("1T", "1T twice the time"), [*LTC, "--tc-b", "20+0.2", "--seed", "40153"]),
+    "safety": ("calibrate", 400, (), ["--tc", "3+0.03", "--hash", "64", "--threads", "4", "--seed", "40154"]),
+    "threads8": ("match", 300, ("1T", "8T"), [*LTC, "--threads-b", "8", "--seed", "40155"]),
 }
-SAMPLED = ("control", "threads", "safety", "threads8")
 QUEUES = {"zero": ("ttd", "tree", "replay"), "games": ("control", "threads", "odds", "safety")}
 
 
@@ -86,12 +82,6 @@ class Failed(Exception):
 
 def run_dir(name: str) -> pathlib.Path:
     return RESULTS / f"d2-{name}"
-
-
-def shell(text: str) -> int:
-    # The wrapper's helpers call a bare `python`: give them the one running this.
-    path = str(pathlib.Path(sys.executable).parent) + os.pathsep + os.environ.get("PATH", "")
-    return subprocess.run(powershell() + [text], cwd=REPO, env=os.environ | {"PATH": path}).returncode
 
 
 def tool(name: str, *args) -> list[str]:
@@ -104,7 +94,10 @@ def read(name: str, *args) -> int:
 
 
 def host_idle() -> bool:
-    return not shell(f". {ps(REPO / 'harness_common.ps1')}; Assert-HarnessHostIdle | Out-Null; exit 0")
+    state = host_state(pinned_cli(), load_project(), max_busy_percent=15)
+    if state.reasons:
+        print(f"the host is not idle: {'; '.join(state.reasons)}", file=sys.stderr)
+    return not state.reasons
 
 
 def assert_idle() -> None:
@@ -173,22 +166,20 @@ def play_zero(name: str, dry_run: bool) -> None:
 # --------------------------------------------------------------------------
 # with games
 
-def match_command(name: str, dry_run: bool) -> str:
-    settings = MATCHES[name]
-    params = {"Mode": "match", "MarginMs": 20, "Dir": str(run_dir(name))} | settings
+def match_command(name: str, dry_run: bool) -> list[str]:
+    mode, games, sides, arguments = MATCHES[name]
     engine = SF18 if name == "control" else HEAD
-    label = "Stockfish 18" if name == "control" else "Basilisk"
-    odds = {"safety": ("4T", "4T null"), "odds": ("1T", "1T twice the time"), "threads8": ("1T", "8T")}
-    params |= {"EngineA": str(engine["path"]), "EngineB": str(engine["path"]),
-               "ExpectSha256": [engine["sha"], engine["sha"]]}
-    params["NameA"], params["NameB"] = (f"{label} {side}" for side in odds.get(name, ("1T", "4T")))
+    command = [sys.executable, str(TOOLS / "colosseum.py"), mode, str(engine["path"])]
+    if mode == "match":
+        label = "Stockfish 18" if name == "control" else "Basilisk"
+        command += [str(engine["path"]), "--name-a", f"{label} {sides[0]}", "--name-b", f"{label} {sides[1]}"]
     if name == "control":
-        params["ExpectBench"] = [-1, -1]
+        command += ["--foreign-a", engine["sha"], "--foreign-b", engine["sha"]]
     else:
-        params |= {"ExpectBench": [HEAD["bench"]] * 2, "ExpectRevision": HEAD["revision"]}
-    parts = [f"& {ps(TOOLS / 'colosseum.ps1')}", *(f"-{key} {ps(value)}" for key, value in params.items())]
-    parts += ["-ExternalB"] * (name == "control") + ["-DryRun"] * dry_run
-    return " ".join(parts) + "; exit $LASTEXITCODE"
+        command += ["--bench-a", str(engine["bench"]), "--expect-revision", engine["revision"]]
+        command += ["--bench-b", str(engine["bench"])] if mode == "match" else []
+    command += [*arguments, "--games", str(games), "--max-time-loss-percent", "0", "--dir", str(run_dir(name))]
+    return command + ["--dry-run"] * dry_run
 
 
 def finished(name: str) -> dict | None:
@@ -213,38 +204,24 @@ def faults_of(result: dict, games: int) -> list[str]:
 
 def play_match(name: str, dry_run: bool) -> None:
     if dry_run:
-        if shell(match_command(name, True)):
+        if subprocess.run(match_command(name, True), cwd=REPO).returncode:
             raise Failed(f"{name}: the dry run was refused")
         return
     if finished(name) is None:
         assert_idle()
-        sampler = stop = None
-        if name in SAMPLED:
-            out = RESULTS / f"d2-{name}-sampler-{datetime.datetime.now():%Y%m%d_%H%M%S}"
-            stop = out / "STOP"
-            pattern = "stockfish*" if name == "control" else "basilisk*"
-            sampler = subprocess.Popen([powershell()[0], "-NoProfile", "-File", str(TOOLS / "host_sampler.ps1"),
-                                        "-OutDir", str(out), "-EnginePatterns", pattern,
-                                        "-ParentPid", str(os.getpid()), "-StopFile", str(stop)], cwd=REPO)
-        try:
-            code = shell(match_command(name, False))
-        finally:
-            if sampler:
-                stop.write_text("", encoding="utf-8")
-                sampler.wait(30)
+        code = subprocess.run(match_command(name, False), cwd=REPO).returncode
         if code:
-            raise Failed(f"{name}: the wrapper stopped with exit {code}")
-    result = finished(name)
-    problems = faults_of(result, MATCHES[name]["Games"]) if result else ["no result"]
+            raise Failed(f"{name}: tools/colosseum.py stopped with exit {code}")
+    result, games = finished(name), MATCHES[name][1]
+    problems = faults_of(result, games) if result else ["no result"]
     if problems:
         raise Failed(f"{name}: {'; '.join(problems)}")
-    print(f"{name}: no fault and no time loss in {MATCHES[name]['Games']} games")
+    print(f"{name}: no fault and no time loss in {games} games")
 
 
 def read_match(name: str) -> None:
-    read("smp_read.py", "sides", run_dir(name))
-    for sampler in sorted(RESULTS.glob(f"d2-{name}-sampler-*")):
-        read("smp_read.py", "placement", run_dir(name), sampler)
+    if name in ("control", "threads", "threads8") and read("smp_read.py", "speed", run_dir(name)):
+        raise Failed(f"{name}: void, its threads did not have cores of their own")
     if name == "control":
         read("smp_read.py", "control", run_dir(name), IMPORTED / "selfrel-stockfish-threads")
     if name in ("threads", "odds") and finished("threads") and finished("odds"):
@@ -256,17 +233,28 @@ def read_match(name: str) -> None:
 
 # --------------------------------------------------------------------------
 
+def check_engine(engine: dict) -> None:
+    build = read_sidecar(engine["path"])
+    if build.sha256 != engine["sha"]:
+        raise Refused(f"PROVENANCE MISMATCH - {engine['path']} is {build.sha256}.")
+    check_build(build, engine["bench"], engine["revision"])
+
+
+def check_file(path: pathlib.Path, sha: str) -> None:
+    actual = sha256(path) if path.is_file() else "missing"
+    if actual != sha:
+        raise Refused(f"PROVENANCE MISMATCH - {path} is {actual}.")
+
+
 def check_inputs(names) -> None:
     if set(names) & {"ttd", *MATCHES} - {"control"}:
-        manifest_fields(HEAD)
+        check_engine(HEAD)
     if set(names) & {"tree", "replay"}:
-        manifest_fields(DIAG)
+        check_engine(DIAG)
     if set(names) & {"ttd", "control"}:
-        check_binary(SF18["path"], SF18["sha"])
+        check_file(SF18["path"], SF18["sha"])
     if "replay" in names:
-        actual = hashlib.sha256(GAMES["path"].read_bytes()).hexdigest().upper() if GAMES["path"].is_file() else "missing"
-        if actual != GAMES["sha"]:
-            raise Refused(f"PROVENANCE MISMATCH - {GAMES['path']} is {actual}.")
+        check_file(GAMES["path"], GAMES["sha"])
     if set(names) & {"control", "threads", "odds"}:
         for key in REFERENCES.values():
             for leg in (f"selfrel-{key}-threads", f"selfscale-{key}-odds"):
@@ -292,7 +280,7 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 play_zero(name, args.dry_run)
     except Refused as refusal:
-        print(refusal, file=sys.stderr)
+        print(f"REFUSED: {refusal}", file=sys.stderr)
         return 2
     except Failed as failure:
         print(f"STOPPED - {failure}", file=sys.stderr)

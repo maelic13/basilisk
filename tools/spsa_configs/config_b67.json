@@ -1,0 +1,1022 @@
+{
+    "CoreRazorMargin": {
+        "value": 261,
+        "min_value": 128,
+        "max_value": 527,
+        "step": 25
+    },
+    "CoreRfpPerPly": {
+        "value": 107,
+        "min_value": 40,
+        "max_value": 227,
+        "step": 12
+    },
+    "CoreRfpImproving": {
+        "value": 94,
+        "min_value": 35,
+        "max_value": 160,
+        "step": 8
+    },
+    "CoreRfpWorsening": {
+        "value": 13,
+        "min_value": 0,
+        "max_value": 60,
+        "step": 4
+    },
+    "CoreRfpCorrMult": {
+        "value": 457,
+        "min_value": 0,
+        "max_value": 2048,
+        "step": 128
+    },
+    "CoreRfpDepthCap": {
+        "value": 10,
+        "min_value": 6,
+        "max_value": 19,
+        "step": 2
+    },
+    "CoreRfpBetaWeight": {
+        "value": 660,
+        "min_value": 512,
+        "max_value": 1024,
+        "step": 32
+    },
+    "CoreLmpBase": {
+        "value": 4,
+        "min_value": 0,
+        "max_value": 8,
+        "step": 2
+    },
+    "CoreLmpSquareScale": {
+        "value": 16,
+        "min_value": 8,
+        "max_value": 32,
+        "step": 2
+    },
+    "CoreQuietFutBase": {
+        "value": 167,
+        "min_value": 80,
+        "max_value": 300,
+        "step": 14
+    },
+    "CoreQuietFutSlope": {
+        "value": 107,
+        "min_value": 34,
+        "max_value": 190,
+        "step": 10
+    },
+    "CoreQuietFutAlphaTerm": {
+        "value": 29,
+        "min_value": 0,
+        "max_value": 90,
+        "step": 6
+    },
+    "CoreQuietFutDepthCap": {
+        "value": 8,
+        "min_value": 4,
+        "max_value": 12,
+        "step": 2
+    },
+    "CoreCaptFutBase": {
+        "value": 74,
+        "min_value": 40,
+        "max_value": 270,
+        "step": 14
+    },
+    "CoreCaptFutSlope": {
+        "value": 105,
+        "min_value": 60,
+        "max_value": 390,
+        "step": 21
+    },
+    "CoreCaptFutHistDiv": {
+        "value": 15,
+        "min_value": 8,
+        "max_value": 22,
+        "step": 2
+    },
+    "CoreCaptFutDepthCap": {
+        "value": 6,
+        "min_value": 4,
+        "max_value": 8,
+        "step": 2
+    },
+    "CoreContHistPruneSlope": {
+        "value": 3783,
+        "min_value": 1500,
+        "max_value": 8000,
+        "step": 406
+    },
+    "CoreCaptSeeCoeff": {
+        "value": 68,
+        "min_value": 30,
+        "max_value": 200,
+        "step": 11
+    },
+    "CoreCaptSeeHistDiv": {
+        "value": 76,
+        "min_value": 20,
+        "max_value": 200,
+        "step": 11
+    },
+    "CoreLmrTableScale": {
+        "value": 2862,
+        "min_value": 1500,
+        "max_value": 4500,
+        "step": 188
+    },
+    "CoreLmrOffset": {
+        "value": 1000,
+        "min_value": 0,
+        "max_value": 2000,
+        "step": 125
+    },
+    "CoreLmrNotImproving": {
+        "value": 201,
+        "min_value": 0,
+        "max_value": 500,
+        "step": 31
+    },
+    "CoreLmrTtPv": {
+        "value": 879,
+        "min_value": 0,
+        "max_value": 2000,
+        "step": 125
+    },
+    "CoreLmrTtPvBase": {
+        "value": 3105,
+        "min_value": 0,
+        "max_value": 6000,
+        "step": 375
+    },
+    "CoreLmrTtPvPvNode": {
+        "value": 915,
+        "min_value": 0,
+        "max_value": 2500,
+        "step": 156
+    },
+    "CoreLmrTtPvAboveAlpha": {
+        "value": 775,
+        "min_value": 0,
+        "max_value": 2000,
+        "step": 125
+    },
+    "CoreLmrTtPvDepthOk": {
+        "value": 841,
+        "min_value": 0,
+        "max_value": 2000,
+        "step": 125
+    },
+    "CoreLmrCutNode": {
+        "value": 3997,
+        "min_value": 1500,
+        "max_value": 7000,
+        "step": 344
+    },
+    "CoreLmrCutNodeNoTt": {
+        "value": 856,
+        "min_value": 0,
+        "max_value": 2500,
+        "step": 156
+    },
+    "CoreLmrTtCapture": {
+        "value": 964,
+        "min_value": 0,
+        "max_value": 2500,
+        "step": 156
+    },
+    "CoreLmrCutoffCnt": {
+        "value": 241,
+        "min_value": 0,
+        "max_value": 1000,
+        "step": 63
+    },
+    "CoreLmrCutoffCnt2": {
+        "value": 996,
+        "min_value": 0,
+        "max_value": 2500,
+        "step": 156
+    },
+    "CoreLmrCutoffCntAll": {
+        "value": 910,
+        "min_value": 0,
+        "max_value": 2500,
+        "step": 156
+    },
+    "CoreLmrStatScale": {
+        "value": 526,
+        "min_value": 100,
+        "max_value": 1200,
+        "step": 69
+    },
+    "CoreLmrAllNodeScale": {
+        "value": 247,
+        "min_value": 0,
+        "max_value": 800,
+        "step": 50
+    },
+    "CoreResearchDeeper": {
+        "value": 13,
+        "min_value": 4,
+        "max_value": 40,
+        "step": 2
+    },
+    "CoreQuietBonusCap": {
+        "value": 1394,
+        "min_value": 600,
+        "max_value": 3000,
+        "step": 150
+    },
+    "CoreQuietBonusSlope": {
+        "value": 151,
+        "min_value": 60,
+        "max_value": 300,
+        "step": 15
+    },
+    "CoreMalusCap": {
+        "value": 2253,
+        "min_value": 900,
+        "max_value": 4500,
+        "step": 225
+    },
+    "CoreMalusSlope": {
+        "value": 829,
+        "min_value": 400,
+        "max_value": 2000,
+        "step": 100
+    },
+    "CoreMalusDecay": {
+        "value": 916,
+        "min_value": 700,
+        "max_value": 1024,
+        "step": 20
+    },
+    "CoreMainHistDecay": {
+        "value": 749,
+        "min_value": 400,
+        "max_value": 1024,
+        "step": 39
+    },
+    "CoreTtCutoffBonusSlope": {
+        "value": 151,
+        "min_value": 0,
+        "max_value": 300,
+        "step": 19
+    },
+    "CoreCorrUpdateScale": {
+        "value": 18,
+        "min_value": 4,
+        "max_value": 64,
+        "step": 4
+    },
+    "CoreCorrContWeight": {
+        "value": 9649,
+        "min_value": 2000,
+        "max_value": 16000,
+        "step": 875
+    },
+    "B3NmpPerPly": {
+        "value": 11,
+        "min_value": 2,
+        "max_value": 32,
+        "step": 2
+    },
+    "B3NmpImproving": {
+        "value": 15,
+        "min_value": 0,
+        "max_value": 40,
+        "step": 3
+    },
+    "B3NmpBase": {
+        "value": 172,
+        "min_value": 50,
+        "max_value": 300,
+        "step": 16
+    },
+    "B3NmpRedBase": {
+        "value": 4,
+        "min_value": 1,
+        "max_value": 10,
+        "step": 2
+    },
+    "B3NmpRedEvalDiv": {
+        "value": 80,
+        "min_value": 36,
+        "max_value": 256,
+        "step": 14
+    },
+    "B3IirMinDepth": {
+        "value": 7,
+        "min_value": 3,
+        "max_value": 11,
+        "step": 2
+    },
+    "B3ProbCutBase": {
+        "value": 73,
+        "min_value": 34,
+        "max_value": 240,
+        "step": 13
+    },
+    "B3ProbCutImproving": {
+        "value": 19,
+        "min_value": 0,
+        "max_value": 48,
+        "step": 3
+    },
+    "B3SingMargin": {
+        "value": 201,
+        "min_value": 13,
+        "max_value": 378,
+        "step": 23
+    },
+    "B3SingMarginTtPv": {
+        "value": 17,
+        "min_value": 0,
+        "max_value": 126,
+        "step": 8
+    },
+    "B3SingDoubleBase": {
+        "value": -1,
+        "min_value": -40,
+        "max_value": 40,
+        "step": 5
+    },
+    "B3SingDoublePv": {
+        "value": 60,
+        "min_value": 0,
+        "max_value": 120,
+        "step": 8
+    },
+    "B3SingDoubleQuiet": {
+        "value": -41,
+        "min_value": -90,
+        "max_value": 0,
+        "step": 6
+    },
+    "B3SingTripleBase": {
+        "value": 20,
+        "min_value": -20,
+        "max_value": 60,
+        "step": 5
+    },
+    "B3SingTriplePv": {
+        "value": 77,
+        "min_value": 0,
+        "max_value": 160,
+        "step": 10
+    },
+    "B3SingTripleTtPv": {
+        "value": 22,
+        "min_value": 0,
+        "max_value": 60,
+        "step": 4
+    },
+    "B3SingTripleDeep": {
+        "value": -12,
+        "min_value": -30,
+        "max_value": 0,
+        "step": 2
+    },
+    "B4QsFutBase": {
+        "value": 82,
+        "min_value": 40,
+        "max_value": 220,
+        "step": 11
+    },
+    "B4QsStandPatBlend": {
+        "value": 437,
+        "min_value": 256,
+        "max_value": 1024,
+        "step": 48
+    },
+    "B4QsFailHighBlend": {
+        "value": 466,
+        "min_value": 256,
+        "max_value": 1024,
+        "step": 48
+    },
+    "B5AspBase": {
+        "value": 2202,
+        "min_value": 500,
+        "max_value": 6000,
+        "step": 344
+    },
+    "B5AspMsqDiv": {
+        "value": 2907,
+        "min_value": 1000,
+        "max_value": 12000,
+        "step": 688
+    },
+    "B5AspGrowth": {
+        "value": 46,
+        "min_value": 32,
+        "max_value": 96,
+        "step": 4
+    },
+    "LitLmrWindowPv": {
+        "value": 577,
+        "min_value": 288,
+        "max_value": 1156,
+        "step": 54
+    },
+    "LitLmrWindowNull": {
+        "value": 163,
+        "min_value": 81,
+        "max_value": 328,
+        "step": 15
+    },
+    "LitLmrHistDivScale": {
+        "value": 1024,
+        "min_value": 512,
+        "max_value": 2050,
+        "step": 96
+    },
+    "LitPruneMainHist": {
+        "value": 69,
+        "min_value": 34,
+        "max_value": 140,
+        "step": 7
+    },
+    "LitLmrTtPvCut": {
+        "value": 940,
+        "min_value": 470,
+        "max_value": 1882,
+        "step": 88
+    },
+    "LitLmrBase": {
+        "value": 697,
+        "min_value": 348,
+        "max_value": 1396,
+        "step": 66
+    },
+    "LitLmrMoveCount": {
+        "value": 65,
+        "min_value": 32,
+        "max_value": 132,
+        "step": 6
+    },
+    "LitLmrCorrDiv": {
+        "value": 7419,
+        "min_value": 3709,
+        "max_value": 14840,
+        "step": 696
+    },
+    "LitLmrCorrCap": {
+        "value": 2695,
+        "min_value": 1347,
+        "max_value": 5392,
+        "step": 253
+    },
+    "LitLmrBias": {
+        "value": 2179,
+        "min_value": 1089,
+        "max_value": 4360,
+        "step": 204
+    },
+    "LitStatCapture": {
+        "value": 873,
+        "min_value": 436,
+        "max_value": 1748,
+        "step": 82
+    },
+    "LitStatMain": {
+        "value": 2252,
+        "min_value": 1126,
+        "max_value": 4506,
+        "step": 211
+    },
+    "LitStatCont1": {
+        "value": 1126,
+        "min_value": 563,
+        "max_value": 2254,
+        "step": 106
+    },
+    "LitStatCont2": {
+        "value": 1093,
+        "min_value": 546,
+        "max_value": 2188,
+        "step": 103
+    },
+    "LitLmrAlphaLo": {
+        "value": -64,
+        "min_value": -130,
+        "max_value": -32,
+        "step": 6
+    },
+    "LitLmrAlphaHi": {
+        "value": 96,
+        "min_value": 48,
+        "max_value": 194,
+        "step": 9
+    },
+    "LitLmrAllOffset": {
+        "value": 268,
+        "min_value": 134,
+        "max_value": 538,
+        "step": 25
+    },
+    "LitLmrNoTtStep": {
+        "value": 1127,
+        "min_value": 563,
+        "max_value": 2256,
+        "step": 106
+    },
+    "LitLmrStep1": {
+        "value": 5234,
+        "min_value": 2617,
+        "max_value": 10470,
+        "step": 491
+    },
+    "LitLmrStep2": {
+        "value": 5487,
+        "min_value": 2743,
+        "max_value": 10976,
+        "step": 515
+    },
+    "LitResearchContBonus": {
+        "value": 1334,
+        "min_value": 667,
+        "max_value": 2670,
+        "step": 125
+    },
+    "LitHindDownEval": {
+        "value": 47,
+        "min_value": 23,
+        "max_value": 96,
+        "step": 5
+    },
+    "LitTtPrevMalus": {
+        "value": -2210,
+        "min_value": -4422,
+        "max_value": -1105,
+        "step": 207
+    },
+    "LitEvalDiffLo": {
+        "value": -189,
+        "min_value": -380,
+        "max_value": -95,
+        "step": 18
+    },
+    "LitEvalDiffHi": {
+        "value": 194,
+        "min_value": 97,
+        "max_value": 390,
+        "step": 18
+    },
+    "LitEvalDiffOffset": {
+        "value": 60,
+        "min_value": 30,
+        "max_value": 122,
+        "step": 6
+    },
+    "LitEvalDiffMain": {
+        "value": 11,
+        "min_value": 5,
+        "max_value": 24,
+        "step": 2
+    },
+    "LitEvalDiffPawn": {
+        "value": 13,
+        "min_value": 6,
+        "max_value": 28,
+        "step": 2
+    },
+    "LitSingTmhDen": {
+        "value": 114178,
+        "min_value": 57089,
+        "max_value": 228358,
+        "step": 10704
+    },
+    "LitFhRedMax": {
+        "value": 12,
+        "min_value": 6,
+        "max_value": 26,
+        "step": 2
+    },
+    "LitTtMoveBonus": {
+        "value": 918,
+        "min_value": 459,
+        "max_value": 1838,
+        "step": 86
+    },
+    "LitTtMoveMalus": {
+        "value": -747,
+        "min_value": -1496,
+        "max_value": -374,
+        "step": 70
+    },
+    "LitCorrNoMoveScale": {
+        "value": 1024,
+        "min_value": 512,
+        "max_value": 2050,
+        "step": 96
+    },
+    "LitCorrPawnW": {
+        "value": 15341,
+        "min_value": 7670,
+        "max_value": 30684,
+        "step": 1438
+    },
+    "LitCorrMinorW": {
+        "value": 10569,
+        "min_value": 5284,
+        "max_value": 21140,
+        "step": 991
+    },
+    "LitCorrNonPawnW": {
+        "value": 12906,
+        "min_value": 6453,
+        "max_value": 25814,
+        "step": 1210
+    },
+    "LitCorrContNone": {
+        "value": 64049,
+        "min_value": 32024,
+        "max_value": 128100,
+        "step": 6005
+    },
+    "LitCorrMinorShare": {
+        "value": 150,
+        "min_value": 75,
+        "max_value": 302,
+        "step": 14
+    },
+    "LitCorrNonPawnShare": {
+        "value": 186,
+        "min_value": 93,
+        "max_value": 374,
+        "step": 18
+    },
+    "LitCorrCont2Share": {
+        "value": 130,
+        "min_value": 65,
+        "max_value": 262,
+        "step": 12
+    },
+    "LitCorrCont4Share": {
+        "value": 70,
+        "min_value": 35,
+        "max_value": 142,
+        "step": 7
+    },
+    "LitContW1": {
+        "value": 520,
+        "min_value": 260,
+        "max_value": 1042,
+        "step": 49
+    },
+    "LitContW2": {
+        "value": 390,
+        "min_value": 195,
+        "max_value": 782,
+        "step": 37
+    },
+    "LitContW3": {
+        "value": 145,
+        "min_value": 72,
+        "max_value": 292,
+        "step": 14
+    },
+    "LitContW4": {
+        "value": 251,
+        "min_value": 125,
+        "max_value": 504,
+        "step": 24
+    },
+    "LitContW5": {
+        "value": 66,
+        "min_value": 33,
+        "max_value": 134,
+        "step": 6
+    },
+    "LitContW6": {
+        "value": 209,
+        "min_value": 104,
+        "max_value": 420,
+        "step": 20
+    },
+    "LitContNearBonus": {
+        "value": 73,
+        "min_value": 36,
+        "max_value": 148,
+        "step": 7
+    },
+    "LitLowPlyShare": {
+        "value": 712,
+        "min_value": 356,
+        "max_value": 1426,
+        "step": 67
+    },
+    "LitContShare": {
+        "value": 750,
+        "min_value": 375,
+        "max_value": 1502,
+        "step": 70
+    },
+    "LitPawnShareUp": {
+        "value": 1104,
+        "min_value": 552,
+        "max_value": 2210,
+        "step": 104
+    },
+    "LitPawnShareDown": {
+        "value": 459,
+        "min_value": 229,
+        "max_value": 920,
+        "step": 43
+    },
+    "LitQuietBonusOffset": {
+        "value": -81,
+        "min_value": -164,
+        "max_value": -41,
+        "step": 8
+    },
+    "LitQuietBonusTt": {
+        "value": 364,
+        "min_value": 182,
+        "max_value": 730,
+        "step": 34
+    },
+    "LitQuietBonusStatDen": {
+        "value": 28,
+        "min_value": 14,
+        "max_value": 58,
+        "step": 3
+    },
+    "LitMalusOffset": {
+        "value": -235,
+        "min_value": -472,
+        "max_value": -118,
+        "step": 22
+    },
+    "LitBonusCountDen": {
+        "value": 256,
+        "min_value": 128,
+        "max_value": 514,
+        "step": 24
+    },
+    "LitQuietBonusShare": {
+        "value": 899,
+        "min_value": 449,
+        "max_value": 1800,
+        "step": 84
+    },
+    "LitMalusShare": {
+        "value": 1159,
+        "min_value": 579,
+        "max_value": 2320,
+        "step": 109
+    },
+    "LitCaptBonusShare": {
+        "value": 1427,
+        "min_value": 713,
+        "max_value": 2856,
+        "step": 134
+    },
+    "LitContMalusShare": {
+        "value": 713,
+        "min_value": 356,
+        "max_value": 1428,
+        "step": 67
+    },
+    "LitCaptMalusShare": {
+        "value": 1489,
+        "min_value": 744,
+        "max_value": 2980,
+        "step": 140
+    },
+    "LitFlCapture": {
+        "value": 892,
+        "min_value": 446,
+        "max_value": 1786,
+        "step": 84
+    },
+    "LitFlBase": {
+        "value": -241,
+        "min_value": -484,
+        "max_value": -121,
+        "step": 23
+    },
+    "LitFlStatDiv": {
+        "value": 98,
+        "min_value": 49,
+        "max_value": 198,
+        "step": 9
+    },
+    "LitFlDepthSlope": {
+        "value": 59,
+        "min_value": 29,
+        "max_value": 120,
+        "step": 6
+    },
+    "LitFlDepthCap": {
+        "value": 420,
+        "min_value": 210,
+        "max_value": 842,
+        "step": 40
+    },
+    "LitFlLateMove": {
+        "value": 186,
+        "min_value": 93,
+        "max_value": 374,
+        "step": 18
+    },
+    "LitFlLateCount": {
+        "value": 9,
+        "min_value": 4,
+        "max_value": 20,
+        "step": 2
+    },
+    "LitFlBelowOwn": {
+        "value": 142,
+        "min_value": 71,
+        "max_value": 286,
+        "step": 13
+    },
+    "LitFlOwnMargin": {
+        "value": 30,
+        "min_value": 15,
+        "max_value": 62,
+        "step": 3
+    },
+    "LitFlBelowParent": {
+        "value": 159,
+        "min_value": 79,
+        "max_value": 320,
+        "step": 15
+    },
+    "LitFlParentMargin": {
+        "value": 19,
+        "min_value": 9,
+        "max_value": 40,
+        "step": 2
+    },
+    "LitFlSizeSlope": {
+        "value": 150,
+        "min_value": 75,
+        "max_value": 302,
+        "step": 14
+    },
+    "LitFlSizeOffset": {
+        "value": 85,
+        "min_value": 42,
+        "max_value": 172,
+        "step": 8
+    },
+    "LitFlSizeCap": {
+        "value": 1337,
+        "min_value": 668,
+        "max_value": 2676,
+        "step": 126
+    },
+    "LitFlContNum": {
+        "value": 263,
+        "min_value": 131,
+        "max_value": 528,
+        "step": 25
+    },
+    "LitFlMainShare": {
+        "value": 215,
+        "min_value": 107,
+        "max_value": 432,
+        "step": 20
+    },
+    "LitFlPawnShare": {
+        "value": 324,
+        "min_value": 162,
+        "max_value": 650,
+        "step": 31
+    },
+    "LitBoundMain": {
+        "value": 7183,
+        "min_value": 3591,
+        "max_value": 14368,
+        "step": 674
+    },
+    "LitBoundLowPly": {
+        "value": 7183,
+        "min_value": 3591,
+        "max_value": 14368,
+        "step": 674
+    },
+    "LitBoundCapture": {
+        "value": 10692,
+        "min_value": 5346,
+        "max_value": 21386,
+        "step": 1003
+    },
+    "LitBoundCont": {
+        "value": 30000,
+        "min_value": 15000,
+        "max_value": 32767,
+        "step": 1110
+    },
+    "LitBoundPawn": {
+        "value": 8192,
+        "min_value": 4096,
+        "max_value": 16386,
+        "step": 768
+    },
+    "LitBoundTtMove": {
+        "value": 8192,
+        "min_value": 4096,
+        "max_value": 16386,
+        "step": 768
+    },
+    "LitBoundCorr": {
+        "value": 1024,
+        "min_value": 512,
+        "max_value": 2050,
+        "step": 96
+    },
+    "LitBoundContCorr": {
+        "value": 1024,
+        "min_value": 512,
+        "max_value": 2050,
+        "step": 96
+    },
+    "LitLowPlyRefill": {
+        "value": 102,
+        "min_value": 51,
+        "max_value": 206,
+        "step": 10
+    },
+    "LitPickMainScale": {
+        "value": 1024,
+        "min_value": 512,
+        "max_value": 2050,
+        "step": 96
+    },
+    "LitPickPawnScale": {
+        "value": 1024,
+        "min_value": 512,
+        "max_value": 2050,
+        "step": 96
+    },
+    "LitPickContFarScale": {
+        "value": 1024,
+        "min_value": 512,
+        "max_value": 2050,
+        "step": 96
+    },
+    "LitPickCheckBonus": {
+        "value": 16384,
+        "min_value": 8192,
+        "max_value": 32770,
+        "step": 1536
+    },
+    "LitPickThreatScale": {
+        "value": 1024,
+        "min_value": 512,
+        "max_value": 2050,
+        "step": 96
+    },
+    "LitPickLowPlyScale": {
+        "value": 1024,
+        "min_value": 512,
+        "max_value": 2050,
+        "step": 96
+    },
+    "LitPickGoodQuiet": {
+        "value": -14000,
+        "min_value": -28002,
+        "max_value": -7000,
+        "step": 1313
+    },
+    "LitPickSortLimit": {
+        "value": -3560,
+        "min_value": -7122,
+        "max_value": -1780,
+        "step": 334
+    },
+    "LitPickCaptureScale": {
+        "value": 1024,
+        "min_value": 512,
+        "max_value": 2050,
+        "step": 96
+    },
+    "LitPickGoodCaptureDiv": {
+        "value": 47,
+        "min_value": 23,
+        "max_value": 96,
+        "step": 5
+    },
+    "LitEmaMin": {
+        "value": 12,
+        "min_value": 6,
+        "max_value": 26,
+        "step": 2
+    },
+    "LitEmaMax": {
+        "value": 24,
+        "min_value": 12,
+        "max_value": 50,
+        "step": 2
+    },
+    "LitEmaMsqMax": {
+        "value": 16,
+        "min_value": 8,
+        "max_value": 34,
+        "step": 2
+    }
+}

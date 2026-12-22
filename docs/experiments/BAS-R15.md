@@ -76,6 +76,12 @@ were written before any of them and committed before the game was replayed
 - The root table move's share is printed and decides nothing (packet §4).
 - Not a claim about Elo, and not a comparison of the two engines' speed.
 
+#### AMENDMENT 1 — 2026-12-22, before any read (clerical)
+
+The host check before and after each part is the one of `tools/harness.py`: no engine,
+runner or build process, and a load of 15% or less, read by colosseum-cli 0.7.0 in place
+of 0.6.0. No part is played or timed by the runner. Everything else stands.
+
 #### RESULT — append after exposure
 
 #### PREDICTION CALIBRATION — preserve the original prediction above

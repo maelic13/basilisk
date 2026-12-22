@@ -1,5 +1,12 @@
 # D.2: four threads, priced before anything is designed (2026-12-21)
 
+**2026-12-22:** the reads moved to colosseum-cli 0.7.0 and the shared tools before any was
+taken (both entries' amendment 1). Where this packet names `colosseum.ps1`, its
+`-ThreadsB` and `-BaseMsB`, read `tools/colosseum.py`, `--threads-b` and `--tc-b`; where it
+names the host sampler with `smp_read.py placement` and `sides`, read the runner's
+placement of one core a thread and `smp_read.py speed`; and for pooled NPS and the cohort
+read, `tools/nps.py`.
+
 State: RESEARCH. The reads are registered and prepared (BAS-R15 without games,
 BAS-M45 with them); none is taken. No engine code has changed.
 

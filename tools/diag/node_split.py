@@ -40,6 +40,7 @@ import pathlib
 import posixpath
 import re
 import shutil
+import statistics
 import struct
 import subprocess
 import sys
@@ -533,17 +534,31 @@ def split(rule_data: dict, attributions: dict, counts: dict, seconds: dict) -> d
             "functions": {family: top_functions(attributions[family]) for family in ("basilisk", "sf16")}}
 
 
-def command_split(args: argparse.Namespace) -> int:
-    sys.path.insert(0, str(HERE.parent))
-    import run_c45_node  # the rates' reader
+def load_rates(directory: pathlib.Path) -> dict:
+    """Each arm's search seconds in a kept rates read: the median over its cycles, with the cycles."""
+    config = json.loads((directory / "config.json").read_text(encoding="utf-8"))
+    runs = [json.loads(line) for line in (directory / "runs.jsonl").read_text(encoding="utf-8").splitlines() if line]
+    out = {}
+    for arm in config["arms"]:
+        mine = [r for r in runs if r["arm"] == arm["name"]]
+        if len(mine) != config["cycles"]:
+            raise Refused(f"{arm['name']} has {len(mine)} of {config['cycles']} cycles in {directory}.")
+        seconds = [r["search_seconds"] for r in mine]
+        middle = statistics.median(seconds)
+        out[arm["name"]] = {"family": arm["family"], "sha256": arm["sha256"], "tree": mine[0]["tree"],
+                            "cycles": seconds, "seconds": middle,
+                            "spread_percent": 100.0 * (max(seconds) - min(seconds)) / middle}
+    return out
 
+
+def command_split(args: argparse.Namespace) -> int:
     rule_data = json.loads(args.rule.read_text(encoding="utf-8"))
     check_rule(rule_data)
     attributions = {"basilisk": json.loads(args.basilisk.read_text(encoding="utf-8")),
                     "sf16": json.loads(args.sf16.read_text(encoding="utf-8"))}
     counts = {"basilisk": json.loads(args.basilisk_counts.read_text(encoding="utf-8")),
               "sf16": json.loads(args.sf16_counts.read_text(encoding="utf-8"))}
-    rates = run_c45_node.load_rates(args.rates)
+    rates = load_rates(args.rates)
     seconds = {}
     for family, arm in (("basilisk", args.basilisk_arm), ("sf16", args.sf16_arm)):
         if rates[arm]["family"] != family or counts[family]["family"] != family \

@@ -16,10 +16,13 @@ experiment by `agents/research.md`, *Experiment design*, before it runs.
 ## Measurement
 
 - Colosseum CLI is the one harness for gates, fixed matches, tunes, null
-  pairs, gauntlets and datagen, driven by `tools/colosseum.ps1` from the
-  committed run files. It has no backup runner: fastchess left on 2026-12-16,
-  and a run waits for Colosseum (PROCESS *Harness*). A registered experiment
-  names its runner and never changes it mid-way.
+  pairs, gauntlets, speed reads and datagen, driven by `tools/colosseum.py`,
+  `tools/nps.py` and `tools/datagen.py` (PROCESS *Harness*). It has no backup
+  runner: a run waits for it. A registered experiment names its runner and never
+  changes it mid-way.
+- **The tools that drive it are the same files in Basilisk and Rarog**
+  (maintainer, 2026-12-22). A fault in one is fixed with the other project, not
+  here alone, and nothing the runner can report is computed again.
 - Never measure strength or NPS on a `TEXEL` or diagnostic build. If a number
   you are not changing changes, check the binary.
 - Measure only on an idle host: check CPU use and running engine, harness or
@@ -33,14 +36,13 @@ experiment by `agents/research.md`, *Experiment design*, before it runs.
   tools, never a hand-rolled parser. Before differencing two counters, confirm
   they are in the same unit; a passing invariant does not prove comparability.
   Counter ratios are valid only at sampling stride 1.
-- An LLVM major step is a speed change even at an identical fingerprint
-  (RAR-P36 to RAR-P38).
-  - It owes a pooled NPS read, registered with about ±2.5%, before the
-    Windows pin (`.github/windows-clang-version`) moves.
-  - Patch releases owe none. CI prints them, and every build manifest
-    records the exact compiler.
-  - No compiler step, a patch included, falls between an SPRT's arms. The
-    wrapper refuses arms whose compilers differ.
+- No compiler step, not even a patch release, falls between the arms of a
+  measurement, except in a read that compares compilers. At a new LLVM major the
+  instructions of a build from each are compared (`tools/diag/code_compare.py`)
+  before the Windows pin (`.github/windows-clang-version`) moves; where they
+  differ, the ordinary no-regression speed read is made and recorded. A patch
+  release needs neither. CI prints it, and every build's sidecar records the
+  exact compiler.
 - A SQLite database is copied together with its `-wal` file, or read in place
   (RAR-M45).
 - A binary entered in a rated pool is a tagged release or carries its bench
@@ -73,23 +75,22 @@ experiment by `agents/research.md`, *Experiment design*, before it runs.
   and its index line, `docs/EXPERIMENTS.md` §11) before any games, and never
   change bounds, cap, book or adjudication after seeing games. Never shrink a
   registered run after seeing results.
-- `[0,3]` nElo is the default bracket (`sprt-default.toml`); any other
-  registered bounds are passed explicitly. Widen only for a genuinely large
-  prior and say why. A removal or simplification uses `[-5,0]`; a repair of
-  unknown sign uses a symmetric bracket. Size the cap from the drift model at
-  the expected value first.
+- `[0,3]` nElo is the default bracket; `colosseum.py sprt --bracket` names any
+  other. Widen only for a genuinely large
+  prior and say why. A removal or simplification uses `[-5,0]`. Size the cap from
+  the drift model at the expected value first.
+- A null pair is owed only after a new host or a change of its scheduler or CPU
+  topology, and the maintainer is asked first. A new version of the runner owes
+  none.
 - **Fit the gate to the change; never copy the last launcher's method or
   cap.** The registration names the question the games must answer, the
   cheapest method that answers it, and why (BAS-S32, BAS-S33):
   - a strength claim: the SPRT bracket above, its cap from the drift model
     at the expected value;
-  - a repair kept unless it harms (H1 and the cap both keep it): the only
-    question is whether it costs Elo, and its exposure bounds the answer.
-    Measure the exposure first -- how often the changed condition arises
-    in recent gate games -- and cap the `[-5,5]` SPRT where further games
-    could no longer change the decision: about 1,500 pairs (about ±6.5
-    Elo) for a change that touches under 2% of games, more only when the
-    exposure could carry a measurable effect;
+  - a repair kept unless it harms: PROCESS *Decision rules* gives its gate. Its
+    exposure is measured first -- how often the changed condition arises in
+    recent gate games -- and under 2% it takes `[-5,5]` capped at 1,500 pairs,
+    otherwise `[-10,0]` capped at 6,000;
   - a change that cannot alter a move (output, logging): no games.
 - High bounds reject small gains. That is overnight compute: budget the games,
   do not widen the bounds or poll.

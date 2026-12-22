@@ -129,27 +129,14 @@ Paths are in Rarog's repository at `015bccae`; one that starts with
 | F.0 | `analysis/gyatso_read_2026-09-26.md` | reference |
 | G.2 | `analysis/universal_binary_2026-09.md` | reference |
 
-## The shared speed positions (pinned; a local copy)
+## The shared speed positions (tracked)
 
-The 200 game positions Rarog and Manta both time themselves on, adopted from
-the cross-engine review (maintainer decision 2026-12-14) so that the three
-engines can be read on one workload: `--cohort shared` of
-`tools/cohort_read.py` and `tools/run_c45_node.py`.
-
-| Item | Value |
-|---|---|
-| Source | `tools/nps_positions_v1.jsonl` and its `.manifest.txt`, Rarog commit `91956630` (2026-11-24), on Rarog's `master`; Manta tracks the same bytes |
-| What it is | One position a game at most from Rarog's RAR-S139 games, drawn with moves weighted by thinking time; each search is limited to 186,000 nodes |
-| Local copy | `tools/results/reference/shared-cohort/`, both files. Verified by `shared-cohort.local-sha256`, which the readers check before every use |
-
-To restore the copy, from Basilisk's root (Git Bash, so the bytes stay LF):
-
-```bash
-mkdir -p tools/results/reference/shared-cohort
-for f in nps_positions_v1.jsonl nps_positions_v1.jsonl.manifest.txt; do
-  git -C <rarog> show 91956630:tools/$f > tools/results/reference/shared-cohort/$f
-done
-```
+The 200 game positions Basilisk, Rarog and Manta all time themselves on, adopted
+from the cross-engine review (maintainer decision 2026-12-14). Since 2026-12-22 they
+are the positions of the ordinary speed read and tracked here as
+`tools/nps_positions_v1.jsonl`, with their manifest (maintainer; PROCESS *Speed
+reads*). They came from Rarog commit `91956630`: at most one position a game from its
+RAR-S139 games, moves weighted by thinking time, for 186,000 nodes a search.
 
 ## Triumviratus (pinned; a local copy)
 

@@ -145,7 +145,7 @@ def main() -> int:
     parser.add_argument("--columns", default="")
     parser.add_argument("--cpu", type=int, default=2)
     parser.add_argument("--max-busy", type=float, default=10.0,
-                        help="percent; nps_read.ps1's quiet ceiling")
+                        help="percent; a speed read's quiet ceiling")
     parser.add_argument("--allow-busy", action="store_true", help="read anyway; recorded")
     args = parser.parse_args()
 

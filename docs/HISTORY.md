@@ -72,6 +72,26 @@ evaluation's fixture. CI's fifteen test cells became three, and its bench
 agreement and GCC profile jobs went, since the release workflow checks both.
 They are read at `8bc4610`.
 
+On 2026-12-22 D.5 moved the harness to colosseum-cli 0.7.0 and to Python tools
+shared with Rarog (maintainer). Gone, each with its test:
+
+| Removed | Its work now |
+|---|---|
+| `tools/colosseum.ps1`, `tools/spsa_colosseum.ps1`, `harness_common.ps1` | `tools/colosseum.py`, `tools/harness.py` |
+| the run files of `tools/colosseum/` and its README, `colosseum-smt-proto.pin.json` | constants and options of `tools/colosseum.py`; the sibling-paired placement is not offered |
+| `tools/nps_read.ps1`, `tools/diag/nps_read.py`, `tools/cohort_read.py`, `tools/nps_pool.ps1` | `tools/nps.py`, `tools/nps_pool.py` |
+| `tools/datagen.ps1`, `tools/setup_tools.ps1`, `tools/build_test.ps1` | the `.py` of the same name |
+| `tools/host_sampler.ps1`, `tools/diag/smp_read.py` (`sides`, `placement`) | `colosseum-cli stats`; sibling-free placement |
+| `tools/ponder_match.py` | `tools/colosseum.py match --ponder` |
+| `tools/diag/pgn_census.py` | the runner's report |
+| `tools/smt_read.py`, BAS-S58's reader | none |
+| the generated tune and run files of `tools/spsa_configs/colosseum/` | made for each run from `config_<name>.json` |
+| `tools/diag/test_run_d1_fit.py`, the tests of a finished launcher | none |
+
+They are read at `273acbb`. The frozen launchers `tools/run_*` that called them stay
+as records and run with the tree at the commit their ledger entry names;
+`tools/diag/pmc_probe.ps1` is one of them.
+
 ## Preserved commits
 
 Commits kept only because no tracked recipe can replace them. None is

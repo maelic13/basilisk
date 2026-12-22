@@ -12,9 +12,9 @@
     the region of its innermost engine frame (tools/diag/profile_regions.json).
     It refuses a profile whose attribution cannot be trusted.
 
-    The engine must be a `build_test.ps1 -Flavor Profile` build: the Release
+    The engine must be a `build_test.py --kind profile` build: the release
     surface plus line tables with inline records, whose code is
-    byte-identical to Release. Its manifest must be clean, match its hash and
+    byte-identical to a release build. Its sidecar must be clean, match its hash and
     bench at -ExpectBench, and its engine source must be the checkout's, so a
     stale binary is refused rather than profiled.
 
@@ -33,11 +33,11 @@
     (tools/diag/node_split.py).
     -Foreign profiles another engine built with line tables (C.4.5's
     Stockfish 16): its manifest must match its hash and carry `bench_nodes`
-    equal to -ExpectBench; the checks that are Basilisk's own (flavor, clean
+    equal to -ExpectBench; the checks that are Basilisk's own (kind, clean
     tree, engine source at HEAD) do not apply, and it implies -SamplesOnly.
 
 .EXAMPLE
-    ./tools/build_test.ps1 -Suffix head-prof -Flavor Profile
+    python tools/build_test.py head-prof --kind profile
     ./tools/profile.ps1 -Engine tools/test_engines/basilisk-head-prof-pext-profile-pgo.exe `
         -ExpectBench 8437148 -Out tools/results/profile-head
 #>
@@ -61,29 +61,32 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-. (Join-Path $PSScriptRoot '..\harness_common.ps1')
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$python = Join-Path $repoRoot '.venv\Scripts\python.exe'
+if (-not (Test-Path -LiteralPath $python -PathType Leaf)) { $python = 'python' }
 $Engine = (Resolve-Path -LiteralPath $Engine).Path
 $Out = [IO.Path]::GetFullPath($Out, (Get-Location).Path)
 
-$manifestPath = [IO.Path]::ChangeExtension($Engine, '.manifest.txt')
-if (-not (Test-Path -LiteralPath $manifestPath)) { throw "No build manifest beside $Engine." }
-$m = @{}
-foreach ($line in Get-Content -LiteralPath $manifestPath) { if ($line -match '^\s*([A-Za-z0-9_]+):\s*(.*)$') { $m[$Matches[1]] = $Matches[2].Trim() } }
-$sha = Get-HarnessSha256 $Engine
-if ($m['binary_sha256'] -ne $sha) { throw "PROVENANCE MISMATCH - $Engine hashes $sha, its manifest says $($m['binary_sha256'])." }
+$sha = (Get-FileHash -LiteralPath $Engine -Algorithm SHA256).Hash
 if ($Foreign) {
-    if ([long]$m['bench_nodes'] -ne $ExpectBench) { throw "WRONG FINGERPRINT - $Engine benched $($m['bench_nodes']), not $ExpectBench." }
+    $manifestPath = [IO.Path]::ChangeExtension($Engine, '.manifest.txt')
+    if (-not (Test-Path -LiteralPath $manifestPath)) { throw "No build manifest beside $Engine." }
+    $m = @{}
+    foreach ($line in Get-Content -LiteralPath $manifestPath) { if ($line -match '^\s*([A-Za-z0-9_]+):\s*(.*)$') { $m[$Matches[1]] = $Matches[2].Trim() } }
     $SamplesOnly = $true
 } else {
-    if ($m['flavor'] -notlike '*-profile') { throw "$Engine is a '$($m['flavor'])' build; profile a build_test.ps1 -Flavor Profile build." }
-    if ($m['dirty_diff'] -ne 'clean') { throw "DIRTY TREE - $Engine was built from uncommitted changes." }
-    if ([long]$m['bench'] -ne $ExpectBench) { throw "WRONG FINGERPRINT - $Engine benched $($m['bench']), not $ExpectBench." }
-    & git -C $repoRoot diff --quiet $m['revision'] HEAD -- src external CMakeLists.txt CMakePresets.json cmake
+    $sidecarPath = [IO.Path]::ChangeExtension($Engine, '.json')
+    if (-not (Test-Path -LiteralPath $sidecarPath)) { throw "No sidecar beside $Engine; build it with tools/build_test.py." }
+    $m = Get-Content -LiteralPath $sidecarPath -Raw | ConvertFrom-Json
+    if ($m.kind -ne 'profile') { throw "$Engine is a $($m.kind) build; profile a build_test.py --kind profile build." }
+    if ($m.git_dirty) { throw "DIRTY TREE - $Engine was built from uncommitted changes." }
+    & git -C $repoRoot diff --quiet $m.git_sha HEAD -- src external CMakeLists.txt CMakePresets.json cmake
     if ($LASTEXITCODE -ne 0 -and -not $AllowOtherSource) {
-        throw "STALE BINARY - $Engine was built at $($m['revision'].Substring(0, 10)), whose engine source differs from HEAD; rebuild it or pass -AllowOtherSource."
+        throw "STALE BINARY - $Engine was built at $($m.git_sha.Substring(0, 10)), whose engine source differs from HEAD; rebuild it or pass -AllowOtherSource."
     }
 }
+if ($m.binary_sha256 -ne $sha) { throw "PROVENANCE MISMATCH - $Engine hashes $sha, its record says $($m.binary_sha256)." }
+if ([long]$m.bench_nodes -ne $ExpectBench) { throw "WRONG FINGERPRINT - $Engine benched $($m.bench_nodes), not $ExpectBench." }
 if ($Epd -and -not (Test-Path -LiteralPath $Epd)) { throw "Cohort file not found: $Epd" }
 if (($SearchOnly -or $UciOption.Count) -and -not $Epd) { throw '-SearchOnly and -UciOption need the -Epd cohort.' }
 # One string may carry several options, `a=1;b=2`: `pwsh -File` passes no arrays.
@@ -231,13 +234,25 @@ function Get-PreferredImageBase([string]$Path) {
     [BitConverter]::ToUInt64($bytes, $pe + 24 + 24)
 }
 
-Assert-HarnessHostIdle -Allow:$AllowBusyHost | Out-Null
-$cores = @(Get-HarnessPhysicalCpus)
-$core = if ($Cpu -ge 0) { @($cores | Where-Object Cpu -EQ $Cpu) } else { @($cores[-1]) }
-if ($core.Count -ne 1) { throw "-Cpu $Cpu is not one of the physical CPUs: $($cores.Cpu -join ', ')." }
+# The shared harness judges the host and names one logical CPU of each physical core.
+$cores = & $python -c @'
+import sys
+sys.path.insert(0, sys.argv[1])
+import harness
+def main():
+    runner = harness.pinned_cli()
+    harness.assert_idle(runner, harness.load_project(), allow=sys.argv[2] == "True")
+    print(*harness.physical_cores(runner))
+    return 0
+harness.run_tool(main)
+'@ $PSScriptRoot "$([bool]$AllowBusyHost)"
+if ($LASTEXITCODE -ne 0) { throw 'The host is not ready for a profile.' }
+$cores = @("$cores".Trim().Split(' ') | ForEach-Object { [int]$_ })
+if ($Cpu -lt 0) { $Cpu = $cores[-1] }
+if ($Cpu -notin $cores) { throw "-Cpu $Cpu is not one of the physical CPUs: $($cores -join ', ')." }
 
 $cohort = if ($Epd) { "epd:$([IO.Path]::GetFileName($Epd)) nodes $Nodes" } else { "bench13 x$Repeats" }
-Write-Host "Profile$(if ($Label) { " [$Label]" }): $([IO.Path]::GetFileName($Engine)), cohort $cohort, CPU $($core[0].Cpu), every $IntervalMs ms"
+Write-Host "Profile$(if ($Label) { " [$Label]" }): $([IO.Path]::GetFileName($Engine)), cohort $cohort, CPU $Cpu, every $IntervalMs ms"
 
 $psi = [Diagnostics.ProcessStartInfo]::new($Engine)
 $psi.RedirectStandardInput = $true
@@ -246,7 +261,7 @@ $psi.UseShellExecute = $false
 $proc = [Diagnostics.Process]::Start($psi)
 $sampler = $null
 try {
-    $proc.ProcessorAffinity = [IntPtr]([int64]1 -shl $core[0].Cpu)
+    $proc.ProcessorAffinity = [IntPtr]([int64]1 -shl $Cpu)
     $proc.PriorityClass = [Diagnostics.ProcessPriorityClass]::High
     $module = $null
     for ($try = 0; $try -lt 50 -and -not $module; $try++) {
@@ -333,7 +348,7 @@ $samplesPath = Join-Path $Out 'samples.json'
     paused_ticks = $sampler.PausedTicks
     image_base = ('0x{0:x}' -f (Get-PreferredImageBase $Engine))
     interval_ms = $IntervalMs
-    cpu = $core[0].Cpu
+    cpu = $Cpu
     duration_seconds = [Math]::Round($elapsed, 2)
     nodes = $searched
     ticks = $sampler.Ticks

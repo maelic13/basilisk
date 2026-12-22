@@ -28,18 +28,85 @@ from __future__ import annotations
 import argparse
 import collections
 import json
+import math
 import pathlib
 import re
 import statistics
 import sys
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from nps_read import welch_interval  # noqa: E402
-
 COUNTERS = ("instructions", "cycles", "branch_misses")
 METRICS = ("cycles_per_node", "instructions_per_node", "branch_misses_per_node")
 NODES_LINE = re.compile(r"Nodes searched\s*:\s*(\d+)")
 PROCESS = re.compile(r"\((\s*\d+)\)\s*$")
+
+
+def _betacf(a: float, b: float, x: float) -> float:
+    # Continued fraction for the regularized incomplete beta (Lentz).
+    tiny = 1e-300
+    qab, qap, qam = a + b, a + 1.0, a - 1.0
+    c, d = 1.0, 1.0 - qab * x / qap
+    d = 1.0 / (d if abs(d) > tiny else tiny)
+    h = d
+    for m in range(1, 300):
+        m2 = 2 * m
+        aa = m * (b - m) * x / ((qam + m2) * (a + m2))
+        d = 1.0 + aa * d
+        d = 1.0 / (d if abs(d) > tiny else tiny)
+        c = 1.0 + aa / c
+        c = c if abs(c) > tiny else tiny
+        h *= d * c
+        aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2))
+        d = 1.0 + aa * d
+        d = 1.0 / (d if abs(d) > tiny else tiny)
+        c = 1.0 + aa / c
+        c = c if abs(c) > tiny else tiny
+        delta = d * c
+        h *= delta
+        if abs(delta - 1.0) < 1e-14:
+            break
+    return h
+
+
+def _betai(a: float, b: float, x: float) -> float:
+    if x <= 0.0:
+        return 0.0
+    if x >= 1.0:
+        return 1.0
+    front = math.exp(math.lgamma(a + b) - math.lgamma(a) - math.lgamma(b)
+                     + a * math.log(x) + b * math.log1p(-x))
+    if x < (a + 1.0) / (a + b + 2.0):
+        return front * _betacf(a, b, x) / a
+    return 1.0 - front * _betacf(b, a, 1.0 - x) / b
+
+
+def t_cdf(t: float, df: float) -> float:
+    tail = 0.5 * _betai(df / 2.0, 0.5, df / (df + t * t))
+    return 1.0 - tail if t >= 0 else tail
+
+
+def t_quantile(p: float, df: float) -> float:
+    lo, hi = 0.0, 1000.0
+    for _ in range(200):
+        mid = (lo + hi) / 2.0
+        if t_cdf(mid, df) < p:
+            lo = mid
+        else:
+            hi = mid
+    return (lo + hi) / 2.0
+
+
+def welch_interval(cand: list[float], base: list[float], level: float = 0.95):
+    """Delta of the means and its Welch t-interval, in percent of base's mean."""
+    mean_c, mean_b = statistics.fmean(cand), statistics.fmean(base)
+    var_c, var_b = statistics.variance(cand), statistics.variance(base)
+    se2_c, se2_b = var_c / len(cand), var_b / len(base)
+    se = math.sqrt(se2_c + se2_b)
+    delta = 100.0 * (mean_c - mean_b) / mean_b
+    if se == 0.0:
+        return delta, delta, delta, math.inf
+    df = (se2_c + se2_b) ** 2 / (se2_c ** 2 / (len(cand) - 1) + se2_b ** 2 / (len(base) - 1))
+    half = 100.0 * t_quantile(0.5 + level / 2.0, df) * se / mean_b
+    return delta, delta - half, delta + half, df
 
 
 def thread_counts(lines, pid: int) -> tuple[dict[int, list[int]], dict]:

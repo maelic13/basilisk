@@ -78,6 +78,30 @@ thread-odds game.
   nothing.
 - No run here shows a gain, and none is an acceptance.
 
+#### AMENDMENT 1 — 2026-12-22, before any game (the maintainer's decision)
+
+The harness moved to colosseum-cli 0.7.0 and the tools shared with Rarog (PLAN D.5)
+before a game was played, so the runs use it. Engines, controls, seeds, games, Hash,
+book, margin, order and every prediction stand as they were.
+
+- **The runner:** colosseum-cli 0.7.0 (`cab6d1045ca0`), through `tools/colosseum.py`. It
+  plays, scores and places games as 0.6.0 did (its own project's statement). The control
+  covers the step to it as it covered the one from 0.5.0. The launcher and its commands
+  keep their names.
+- **Substantive, the placement half of the validity rule.** The host sampler is gone,
+  and with it "four distinct cores in 90% of the four-thread seconds". The plan now
+  gives each of a game's four threads one logical CPU of a core of its own, which
+  `colosseum.py` checks before play, so threads cannot be packed on siblings. The other
+  half stands and decides: `threads` is void when R is under 3.5 in the run or in any
+  fifth. The launcher stops the queue on it, for `control` and `threads8` as well.
+- **R and the Elo of a leg are the runner's figures** (`colosseum-cli stats`), for these
+  runs and for the references. On the six imported legs it gives BAS-X41's Elo, intervals
+  and D to the last digit printed, and R 4.418 where our own reader gave 4.430 for
+  Stockfish 18's threads. The control compares two figures of the one reader.
+- **Faults:** each run is played with `--max-time-loss-percent 0`, so one time loss by
+  Basilisk voids it, as registered. For the control, the launcher refuses any fault of
+  either arm.
+
 #### RESULT — append after exposure
 
 #### PREDICTION CALIBRATION — preserve the original prediction above

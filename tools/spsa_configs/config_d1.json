@@ -1,0 +1,46 @@
+{
+    "TmOptMult": {
+        "value": 110,
+        "min_value": 50,
+        "max_value": 200,
+        "step": 9,
+        "engine_default": 100
+    },
+    "TmFallAverage": {
+        "value": 301,
+        "min_value": 0,
+        "max_value": 1500,
+        "step": 94,
+        "engine_default": 511
+    },
+    "TmFallMost": {
+        "value": 1728,
+        "min_value": 1000,
+        "max_value": 3000,
+        "step": 125
+    },
+    "TmSettleTo": {
+        "value": 1879,
+        "min_value": 900,
+        "max_value": 2900,
+        "step": 125
+    },
+    "TmChanges": {
+        "value": 223,
+        "min_value": 50,
+        "max_value": 500,
+        "step": 28
+    },
+    "TmBehind": {
+        "value": 90,
+        "min_value": 0,
+        "max_value": 100,
+        "step": 6
+    },
+    "TmDeepen": {
+        "value": 50,
+        "min_value": 20,
+        "max_value": 100,
+        "step": 5
+    }
+}
