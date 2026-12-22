@@ -186,6 +186,9 @@ B.5 input, listed here from 2026-12-07
     at node 362,368 with the winning move. Budgets of 21,000, 64,000
     and 190,000 nodes all play the eleventh's drawing move. Whether the
     winning move was already the best at those stops was not read.
+  - The most it can reach (2026-12-22, from BAS-R15's searches at `10+0.1`, one thread):
+    99 of 1,402 end inside an iteration, 7.1%, 57 at the maximum and 44 by the fail-high
+    stop, two by both. In how many of them a new best stood finished is not read.
   - First a zero-game count: how often a stop discards a finished new
     best, and how often that move is the better one.
   - It meets the fail-high stop, which plays the previous best, so it
@@ -277,6 +280,9 @@ search and board work, which the network does not replace:
 - the picker's copy of the generated list (5.2 ns);
 - the table's store, which scans its cluster again (5.5 ns against
   1.2).
+The classical head's place, for the comparison (2026-12-22): Stockfish 16 HCE searches
+1.158 times 1.13.0's nodes a second by the engines' own time (BAS-M46), and Rarog 1.066
+times (BAS-M47). Each engine counts its own nodes.
 
 ## H.5 — The Linux host: what is left of the harness
 

@@ -798,6 +798,10 @@ leaf's tag. Later phases carry only a class until they open.
     Rarog's F.6). Since 2026-11-21 the first fit is C.10.1's, on the
     classical head, so 1.12.0 already prints +1.00 as an even chance to
     win; each network gets its own constants.
+  Losses a piece up (2026-12-22, BAS-M46): the hand-crafted head lost 15 games of 2,000
+  after holding a piece, Stockfish 16 HCE 1; 15 and 6 in BAS-M36, 6 and 3 against Rarog
+  (BAS-M47). The cause is unread. The first network's conversion read counts them again: if
+  they persist, the fault is the search's or the clock's, and it is read before the fit.
 - [ ] **F.7** `[R3]` Architecture ladder, one axis at a time
   Architecture ladder: output buckets, king buckets with mirroring, then
   relation and threat inputs, one axis at a time with multiple seeds; each net
@@ -842,7 +846,10 @@ leaf's tag. Later phases carry only a class until they open.
   rules); version
   **2.0.0** (archived 11.4.c, 11.5; maintainer decision 2026-10-24);
   B.11.3's scans repeated on the candidate, with the trainer and the
-  network's provenance named (PLAN §5). Open
+  network's provenance named (PLAN §5).
+  Owed from 1.13.0, which shipped without them (maintainer, 2026-12-22): D.1's clock at
+  four threads and `3+0.03`, where its reserve binds. The 4T gate plays that control or a
+  short run beside it does, and one time loss is a defect to explain. Open
   decision for this leaf: whether releases from 2.0.0 on use integer
   versions, as Stockfish does (Stockfish 17, 18), instead of X.Y.Z.
 - [ ] **F.10** `[V]` CCRL top-100 gate
@@ -896,6 +903,9 @@ leaf's tag. Later phases carry only a class until they open.
     built for standard chess. A later decision for Chess960 would rework
     the board then (X-FEN, castling written as the king taking its rook,
     the FRC perft suite).
+  - Tablebase roots in analysis (D.3, 2026-12-22): the root keeps only its best-ranked
+    moves, so MultiPV shows no other line there, and the losing side ranks all losses
+    alike where Stockfish holds out longest. Neither changes a result.
   - An analysis build (TA-1): the second root move always searched with a
     full window, paused in quiet positions; the more direct of two clear
     wins played; the analysis search compiled as a second copy so games pay
