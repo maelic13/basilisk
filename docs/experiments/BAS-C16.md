@@ -188,3 +188,22 @@ counts are filled, the thinnest with 3,126.
   separated.
 - **Kept.** It changes what is printed and no move, the drift is small, and F.6 fits the
   constants again for the first network. README says "about".
+
+#### AMENDMENT 2 — 2026-12-22, before its fit: the constants fitted again for 1.13.0
+
+The maintainer chose the refit over keeping the drift the check above found.
+
+- **Data:** BAS-S74's tune, `tools/results/d1-tune/games.pgn` (SHA-256 `b07826eb…`), both
+  sides on D.1's clock and the released search and evaluation, 60,000 games at `3+0.03`,
+  one thread, Hash 64, no adjudication. The sides differ only by the tune's small
+  steps, so the match is even. **Fitted on games 54,001 to 60,000,** the last ones, whose
+  settings are nearest the adopted. **Held out: games 48,001 to 54,000.**
+- **Instrument:** `tools/wdl_fit.py`, both names, `--printed-with` 1.12.0's source,
+  `--min-positions 1000 --bootstrap 200`: the registered settings.
+- **Rule:** the constants ship as fitted, none moved by hand, if every band between −200
+  and +200 with 2,000 positions stays within 0.05 of its observed win and loss share, on the
+  fitted games **and on the held-out ones.** Otherwise 1.12.0's constants stay. No games:
+  output only, accepted by `bench 13` unchanged at 3,175,461 and by the tests.
+- **Exposure:** the check above, on 3,240 other games. No game of the tune was read for this.
+- **Prediction:** `a` at material 58: 131, 80% band 127 to 135; at 17: 196, band 184 to
+  208. The rule passes: 0.9. 1.12.0's constants miss it on the held-out games: 0.8.
