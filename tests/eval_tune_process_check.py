@@ -3,7 +3,7 @@
     python eval_tune_process_check.py <engine> <case>
 
 reuse   An SPSA slot plays many games in one process under different values
-        (tools/colosseum/spsa-tune.toml, engine-processes = "per-slot"). A
+        (tools/colosseum.py, --engine-processes per-slot). A
         process that searched under values A and then takes values B and
         `ucinewgame` must search as a fresh process at B: same best move, same
         score, same node count, at a fixed node budget on one thread.

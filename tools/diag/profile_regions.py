@@ -152,7 +152,7 @@ def analyse(samples: dict, chains: dict[int, list[tuple[str, str]]], regions: di
         raise ProfileRefused(
             f"only {engine_share:.1%} of samples resolve to an engine source file (minimum "
             f"{regions['min_engine_share']:.0%}): the binary has no line tables; build it with "
-            "build_test.ps1 -Flavor Profile")
+            "build_test.py --kind profile")
     total = in_module + outside
     if outside:
         region_counts["system"] += outside

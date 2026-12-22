@@ -4,12 +4,9 @@ import contextlib
 import importlib.util
 import io
 import json
-import math
 import pathlib
-import subprocess
 import sys
 import tempfile
-import tomllib
 import unittest
 from unittest import mock
 
@@ -25,6 +22,17 @@ def load(name: str, path: pathlib.Path):
 
 
 surface = load("surface", ROOT / "tools" / "generate_spsa_surface.py")
+sys.path.insert(0, str(ROOT / "tools"))
+from spsa_surface import Coordinate  # noqa: E402
+
+
+def short_of_room(parameters):
+    """The coordinates without two steps of room at their seeds: name to steps."""
+    room = {name: Coordinate(name, seed, low, high, surface.step_of(name, seed, low, high), seed).room
+            for name, seed, low, high in parameters}
+    return {name: steps for name, steps in room.items() if steps < 2}
+
+
 # The clock's surface is a finished fit's: it classes the options as they were then.
 D1_HEADER = ROOT / "tools" / "spsa_configs" / "d1_clock_options.h"
 
@@ -142,34 +150,6 @@ class SurfaceTests(unittest.TestCase):
         for arm in ({}, {"core": True}, {"b3": True}, {"b4": True}, {"b5": True}):
             self.assertFalse({item[0] for item in surface.parse_parameters(text, **arm)} & clock)
 
-    def test_b3_sweep_notes_are_checked_against_the_table(self):
-        text = (
-            "#define BASILISK_B3_PARAMS(X, F, S) \\\n"
-            "    X(t_field, Tau, 5, 0, 10) \\\n"
-            "    F(u_field, Upsilon, 3, 0, 4) \\\n"
-            "    S(s_field, Sigma, 1, 0, 1)\n"
-        )
-        notes = surface.sweep_notes(text, {"Upsilon": (0, 1, 3)}, {"Tau": (2, 9)})
-        self.assertEqual(notes, [
-            "# sweep coordinate Upsilon: 0, 1, 3 (default 3; never fitted by SPSA)",
-            "# sweep extra points Tau: 2, 9 (beside the default 5)",
-        ])
-        for coordinates, extra in (({"Tau": (0, 5)}, {}),          # an X line
-                                   ({"Sigma": (0, 1)}, {}),        # a switch
-                                   ({"Upsilon": (0, 1)}, {}),      # default missing
-                                   ({"Upsilon": (3, 5)}, {}),      # out of range
-                                   ({}, {"Upsilon": (1,)}),        # an F line
-                                   ({}, {"Tau": (5, 9)}),          # the default
-                                   ({}, {"Tau": (11,)})):          # out of range
-            with self.assertRaises(ValueError):
-                surface.sweep_notes(text, coordinates, extra)
-
-    def test_b3_tune_file_carries_the_registered_sweep(self):
-        tune = surface.B3_TUNE.read_text(encoding="utf-8")
-        self.assertIn("# sweep coordinate B3SeekMateDepth: 8, 12, 16", tune)
-        self.assertIn("# sweep coordinate B3SingNegative: 0, 1, 3", tune)
-        self.assertIn("# sweep extra points B3SingMargin: 17, 126", tune)
-
     def test_b33_surface_is_the_b3_lines_and_the_admissions(self):
         text = surface.HEADER.read_text(encoding="utf-8")
         b3 = [item[0] for item in surface.parse_parameters(text, b3=True)]
@@ -263,35 +243,6 @@ class SurfaceTests(unittest.TestCase):
     def test_parser_rejects_default_outside_range(self):
         with self.assertRaisesRegex(ValueError, "outside"):
             surface.parse_parameters("X(field, Name, 11, 0, 10)")
-
-    def test_rule7c_grades_the_perturbation_by_room(self):
-        # Two steps where the seed has the room, else the largest from one to
-        # two that stays inside the range, never under one step.
-        self.assertEqual(surface.graded_perturbation(10, 0, 100, 4), (2.0, 2.5))
-        self.assertEqual(surface.graded_perturbation(8, 0, 100, 4), (2.0, 2.0))
-        self.assertEqual(surface.graded_perturbation(6, 0, 100, 4), (1.5, 1.5))
-        self.assertEqual(surface.graded_perturbation(94, 0, 100, 4), (1.5, 1.5))
-        self.assertEqual(surface.graded_perturbation(2, 0, 100, 4), (1.0, 0.5))
-
-    def test_rule7c_tune_file_scales_c_end_by_the_graded_steps(self):
-        parameters = [("Wide", 50, 0, 100), ("Edge", 9, 0, 100), ("Tight", 1, 0, 100)]
-        tune, report = surface.render_rule7c(parameters, 6000, "test")
-        decay = 6000 ** -surface.GAMMA
-        values = {}
-        for block_text in tune.split("[[parameters]]")[1:]:
-            fields = dict(line.split(" = ", 1) for line in block_text.strip().splitlines()
-                          if " = " in line and not line.startswith("#"))
-            values[fields["name"].strip('"')] = float(fields["c_end"])
-        step = surface.perturbation(0, 100)
-        down = lambda value: math.floor(value * 1e4) / 1e4  # noqa: E731
-        self.assertAlmostEqual(values["Wide"], down(2 * step * decay))
-        self.assertAlmostEqual(values["Edge"], down(9 / step * step * decay))
-        self.assertAlmostEqual(values["Tight"], down(step * decay))
-        # The runner's c0 never exceeds the room, so no first arm is clamped.
-        self.assertLessEqual(values["Edge"] * 6000 ** surface.GAMMA, 9.0)
-        self.assertIn("N = 6000", tune)
-        self.assertEqual(len(report), 2)
-        self.assertIn("under one step of room", report[1])
 
     def test_b67_surface_reads_x_lines_and_literals(self):
         header = surface.HEADER.read_text(encoding="utf-8")
@@ -392,25 +343,15 @@ class SurfaceTests(unittest.TestCase):
         self.assertIn("TmForm", names)       # a switch
         self.assertIn("TmInstability", names)  # the root table's last line
 
-    def test_d1_files_are_current_and_carry_the_registered_values(self):
-        outputs, report, size = surface.render_d1(
-            D1_HEADER.read_text(encoding="utf-8"), surface.D1_SURFACE.read_text(encoding="utf-8"),
-            6000, surface.COLOSSEUM)
-        self.assertEqual(size, 7)
-        for path, wanted in outputs.items():
-            self.assertEqual(path.read_text(encoding="utf-8"), wanted, path.name)
-        tune = tomllib.loads(outputs[surface.COLOSSEUM / "d1.rule7c.tune.toml"])
-        self.assertEqual({p["name"]: p["c_end"] for p in tune["parameters"]},
-                         {"TmOptMult": 7.4114, "TmFallAverage": 77.4081, "TmFallMost": 102.9363,
-                          "TmSettleTo": 102.9363, "TmChanges": 23.0577, "TmBehind": 4.1174, "TmDeepen": 4.1174})
-        run = tomllib.loads(outputs[surface.COLOSSEUM / "d1.run.toml"])
-        self.assertEqual(run["extend"], "../../colosseum/spsa-tune.toml")
-        self.assertEqual(run["options"], {"tune": "d1.rule7c.tune.toml",
-                                          "option": ["Hash=64", "Threads=1", "TmForm=1", "TmFallScore=144",
-                                                     "TmFallBase=2165"]})
-        self.assertEqual(len(report), 1)
-        self.assertIn("TmBehind", report[0])
-        self.assertIn("room 1.67 steps", report[0])
+    def test_d1_files_are_the_registered_ones(self):
+        with mock.patch.object(surface, "HEADER", D1_HEADER):
+            for path, wanted in surface.render_rule7c("d1", surface.SURFACES).items():
+                self.assertEqual(path.read_text(encoding="utf-8"), wanted, path.name)
+        stated = json.loads((surface.SURFACES / "config_d1.json").read_text(encoding="utf-8"))
+        # The seeds were not the engine's defaults, so the surface says so.
+        self.assertEqual((stated["TmOptMult"]["value"], stated["TmOptMult"]["engine_default"]), (110, 100))
+        self.assertNotIn("engine_default", stated["TmDeepen"])
+        self.assertEqual(set(short_of_room(self.d1()[0])), {"TmBehind"})
 
     def test_d1_surface_refuses_each_planted_fault(self):
         cases = {
@@ -435,27 +376,20 @@ class SurfaceTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "unclassified.*TmNew"):
                 surface.d1_parameters(grown, text)
 
-    def test_d1_check_fails_on_either_stale_file(self):
-        script = str(ROOT / "tools" / "generate_spsa_surface.py")
-        with tempfile.TemporaryDirectory() as scratch:
+    def test_check_fails_on_a_stale_file(self):
+        with tempfile.TemporaryDirectory() as scratch, mock.patch.object(surface, "HEADER", D1_HEADER):
             def run(*extra):
-                arguments = ["--rule7c", "d1", "--ceiling", "60", "--output-dir", scratch, *extra]
-                with mock.patch.object(surface, "HEADER", D1_HEADER), mock.patch.object(sys, "argv", [script, *arguments]), \
-                        contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-                    return surface.main()
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                    return surface.main(["--rule7c", "d1", "--output-dir", scratch, *extra])
             self.assertEqual(run("--check"), 1)
             self.assertEqual(run(), 0)
-            self.assertEqual(run("--check"), 0)
-            for name in ("d1.rule7c.tune.toml", "d1.run.toml"):
+            for name in ("config_d1.json", "fixed_d1.json"):
                 path = pathlib.Path(scratch) / name
                 kept = path.read_text(encoding="utf-8")
                 path.write_text(kept.replace("1", "2", 1), encoding="utf-8")
                 self.assertEqual(run("--check"), 1, name)
-                path.write_text(kept, encoding="utf-8", newline="")
-            self.assertEqual(run("--check"), 0)
-        # A short ceiling never replaces the committed pair.
-        refused = subprocess.run([sys.executable, script, "--rule7c", "d1", "--ceiling", "60"], capture_output=True)
-        self.assertEqual(refused.returncode, 2)
+                path.write_text(kept, encoding="utf-8")
+                self.assertEqual(run("--check"), 0, name)
 
     def test_c6_surface_is_the_registered_53(self):
         parameters = surface.c6_parameters(surface.EVAL_STRUCTURE.read_text(encoding="utf-8"),
@@ -476,10 +410,9 @@ class SurfaceTests(unittest.TestCase):
     def test_c6_room_names_kdblockers_alone(self):
         parameters = surface.c6_parameters(surface.EVAL_STRUCTURE.read_text(encoding="utf-8"),
                                            surface.EVAL_PARAMS_HEADER.read_text(encoding="utf-8"))
-        _, report = surface.render_rule7c(parameters, 6000, "c6")
-        self.assertEqual(len(report), 1)
-        self.assertIn("EvalKdBlockers", report[0])
-        self.assertIn("under one step", report[0])
+        short = short_of_room(parameters)
+        self.assertEqual(list(short), ["EvalKdBlockers"])
+        self.assertLess(short["EvalKdBlockers"], 1)
 
     def test_c6_surface_rejects_a_seed_outside_its_range(self):
         structure = "    E(midgame_limit, EvalMidgameLimit, 20000, 9000, 16604)\n"
@@ -502,12 +435,11 @@ class SurfaceTests(unittest.TestCase):
         # and CoreLmrAlphaEvalScale).
         text = surface.HEADER.read_text(encoding="utf-8")
         parameters = surface.head_parameters(text)
-        _, report = surface.render_rule7c(parameters, 6000, "head")
+        short = short_of_room(parameters)
         self.assertEqual(len(parameters), 72)
-        self.assertEqual(len(report), 8)
-        self.assertEqual(sum("under one step" in line for line in report), 2)
-        names = {line.split(":")[0] for line in report if "under one step" in line}
-        self.assertEqual(names, {"CoreCaptFutDepthCap", "CoreLmrAlphaEvalScale"})
+        self.assertEqual(len(short), 8)
+        self.assertEqual({name for name, steps in short.items() if steps < 1},
+                         {"CoreCaptFutDepthCap", "CoreLmrAlphaEvalScale"})
 
     def test_rule7c_seeds_are_the_values_the_head_runs(self):
         # The head's seeds are its tables' lines, whose defaults the engine runs.
