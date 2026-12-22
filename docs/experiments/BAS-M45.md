@@ -101,6 +101,10 @@ book, margin, order and every prediction stand as they were.
 - **Faults:** each run is played with `--max-time-loss-percent 0`, so one time loss by
   Basilisk voids it, as registered. For the control, the launcher refuses any fault of
   either arm.
+- **Exposure by the wiring checks,** after the predictions were frozen and with none of
+  them moved: Basilisk against itself at `1+0.01`, Hash 64, four threads against one,
+  twelve games, R 4.41 (fifths 4.08 to 4.62), and a six-game null pair at four threads. No
+  time loss in either. Neither run's score was looked at.
 
 #### RESULT — append after exposure
 
