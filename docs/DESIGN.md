@@ -42,9 +42,9 @@ gate, not a failure to deliver. See `agents/research.md`, "Refutation and refusa
 - **Hand-crafted.** Frozen at the 1.10.1 evaluation through the search
   programme (Phase B, closed with 1.11.0), unfrozen for structural work and
   refits in the evaluation programme (Phase C, closed with 1.12.0), and frozen
-  again at C.9; reopened for PLAN D.4's forms and their fit only
-  (maintainer, 2026-12-16). NNUE is Phase F and does not license HCE
-  shortcuts now.
+  again at C.9. The classical stage closed with 1.13.0. The network is Phase F's;
+  this evaluation stays as its first teacher and its fallback, and only PLAN F.2.6
+  refits it.
 - **Game-result labels only.** No engine-evaluation labels in any corpus.
 - **Categorical knowledge earns its place by measurement, not by taxonomy.**
   A family term is justified by a measured local defect plus occurrence, not by
@@ -86,8 +86,8 @@ line names where it lives.
 ### Printed scores
 - **Internal units never reach a GUI, and printed ones never reach the
   search.** An evaluation prints as `100 v / a(m)` at the root's material
-  (`ScoreScale`, `src/win_rate.h`), so +100 wins half the games against an
-  equal. Mates print as moves and tablebase results as `cp 20000` less the
+  (`ScoreScale`, `src/win_rate.h`), so +100 wins about half the games against an
+  equal (BAS-C16). Mates print as moves and tablebase results as `cp 20000` less the
   distance; an evaluation is clamped below that band.
 - The constants belong to one evaluation: a change that moves its scale
   refits them (`tools/wdl_fit.py`). A tool that reads a printed score names

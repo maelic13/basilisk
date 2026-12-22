@@ -602,7 +602,7 @@ static void test_info_line_conformance() {
     const ScoreScale full(78);   // the starting material's, where 100 cp are 120 units
     begin_section("uci info: a bound follows the score");
     const std::string lower = format_info_line(full, false, 20, 31, 1, -45, "upperbound", 5, 4.0, 2, 900, {});
-    EXPECT_STR(lower, "info depth 20 seldepth 31 multipv 1 score cp -38 upperbound nodes 5 nps 1 "
+    EXPECT_STR(lower, "info depth 20 seldepth 31 multipv 1 score cp -37 upperbound nodes 5 nps 1 "
                       "hashfull 900 tbhits 2 time 4000");
     const std::string mate = format_info_line(full, false, 7, 9, 1, MATE_SCORE - 3, "lowerbound", 1, 1.0, 0, 0, {});
     EXPECT(mate.find(" score mate 2 lowerbound nodes ") != std::string::npos);
@@ -975,8 +975,8 @@ static void test_tablebase_band() {
     };
     EXPECT(printed(25000).find(" score cp 19871 nodes ") != std::string::npos);
     EXPECT(printed(-(tablebaseWinInMaxPly - 1)).find(" score cp -19871 nodes ") != std::string::npos);
-    EXPECT(printed(19871).find(" score cp 16616 nodes ") != std::string::npos);
-    EXPECT(printed(-500).find(" score cp -418 nodes ") != std::string::npos);
+    EXPECT(printed(19871).find(" score cp 16534 nodes ") != std::string::npos);
+    EXPECT(printed(-500).find(" score cp -416 nodes ") != std::string::npos);
     EXPECT(printed(MATE_SCORE - 3).find(" score mate 2 nodes ") != std::string::npos);
     end_section();
 

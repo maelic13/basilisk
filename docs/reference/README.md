@@ -78,54 +78,11 @@ document, except through an audit or import the maintainer asks for
 
 What to port from, or read as a template. "Port" means rewrite for Basilisk's
 C++ and CMake layout and qualify independently; nothing here runs as-is.
-Paths are in Rarog's repository at `015bccae`; one that starts with
-`rarog-2026-10-06/` is the rest of the path at `dcf15c51`.
+Paths are in Rarog's repository at `015bccae`. Only open leaves are listed: the
+closed ones' rows are in this file at `fdbbda4`.
 
 | Basilisk leaf | Snapshot inputs | Use |
 |---|---|---|
-| A.2.3 | `analysis/feature_inventory_2026-09-09.md` | template |
-| A.3.1 | `tools/colosseum.ps1`, `tools/harness_common.ps1`, `tools/colosseum/` (run files, README, and `colosseum.pin.json` naming `cli-v0.2.0` and its SHA-256), `tools/diag/test_colosseum_guards.ps1`, `tools/diag/colosseum_parity.py` with its test and `colosseum_parity_v1/` fixture, `tools/diag/colosseum_recount.py` with its test, `tools/setup_tools.ps1`, `tools/pgn_result.ps1` | port |
-| A.3.2 | `tools/spsa_config_to_colosseum.py`, `tools/spsa_block_rule.py`, `tools/spsa_convergence_model.py`, `tools/audit_spsa_coverage.ps1`, `tools/spsa_configs/` (worked surfaces and Colosseum tune files) | port |
-| A.3.3 | `PROCESS.md`, *Harness* section | model |
-| A.4.2 | `tools/build_test.ps1`, `tools/nps_build_pool.ps1`, `tools/nps_multibuild.ps1`, `tools/diag/feature_matrix.py` with its test | port |
-| A.5.1 | `tools/diag/fixed_budget_probe.py` with its test, `tools/diag/phase4_suite_v1.epd` | port |
-| A.5.2 | `tools/branching_profile.ps1` | port |
-| A.5.3 | `tools/diag/bench_counters.py`, `tools/diag/phase4_differential.py`, `analysis/phase4_counter_spec.md`, `refs/oracle-hybrid-diag.patch` | port |
-| A.5.4 | `refs/oracle-hybrid-ablate.patch` (applies to the same classical-Stockfish search Basilisk's `oracle/hybrid` runs), `analysis/ablation_design.md`, `analysis/ablation_results.md` | port |
-| A.5.5 | `tools/diag/conversion_audit.py` with its test, `tools/diag/export_tournament_pgn.py`, and `tools/diag/conversion_release_basilisk_1.9.3_v1.json` and `tools/diag/conversion_baseline_basilisk_v1.json`, the Basilisk readings to reproduce | port |
-| A.5.6 | `tests/canary_integrity.rs`; `analysis/search_programme_2026-09-13.md` §2.3 and §11 | model |
-| A.6 | `analysis/consolidation_2026-09-10.md`, `analysis/architecture_review_2026-09.md` | template |
-| B.0 | `analysis/search_programme_2026-09-13.md` | template of a programme investigation |
-| B.2.0 | `analysis/architecture_review_2026-09.md`, `analysis/repository_review_2026-09.md` | template |
-| B.2.1 | `analysis/b21_review_2026-09-14.md` | a review record |
-| B.2.2 | `analysis/b22_screens_2026-09-15.md`, `analysis/b22_review_2026-09-15.md`; `EXPERIMENTS.md` RAR-S74 (a categorical screen) | template |
-| B.2.3 | `analysis/b223_sweep_2026-09-15.md`; `EXPERIMENTS.md` RAR-S75, RAR-S78, RAR-S82, RAR-S83 (tune registrations) | template |
-| B.2.4 | `EXPERIMENTS.md` RAR-S73 (the two-gate registration) | template |
-| B.3 | `analysis/b3_research_2026-09-23.md` (research amendments and the implementation record), `analysis/b32_screens_2026-09-23.md`, `analysis/b33_sweep_2026-09-24.md`; `EXPERIMENTS.md` RAR-S79–RAR-S84 | template |
-| B.4 | `EXPERIMENTS.md` RAR-M19 (piece-value scale audit), `analysis/see_value_injection_2026-09-07.md` | reference |
-| B.5 | `tests/multipv.rs`, `tests/multipv_syzygy.rs`; `PLAN.md` B.2.0.2 (the MultiPV contract) | model |
-| B.8.3 | `tests/allocation_guard.rs` | port |
-| B.8.5 | `analysis/board_search_profile_2026-09-08.md`, `tools/profile_etw.ps1`, `tools/diag/board_search_profile.py`, `tools/diag/board_search_profile_etw.ps1`, `tools/diag/summarize_board_search_etw.py` | port |
-| C.0 | `analysis/hce_maturity_2026-08-25.md`, `analysis/hce_residuals_2026-09-01.md` | template |
-| C.2 | `tools/texel/`, `tools/texel-tuner/`, `tools/datagen.ps1`, `tools/diag/book_yield.py`, `tools/diag/datagen_label_audit.py`; `analysis/texel_fitting_handbook.md`, `analysis/texel_corpus_book_shape_2026-09-02.md`, `analysis/datagen_label_audit_2026-09-06.md` | port and template |
-| C.2.7 | `tools/diag/endgame_truth.py`, `endgame_floors.py`, `endgame_conversion.py`, `endgame_drawn.py`, `endgame_budget_bracket.py`, `nodes_per_move.py`, `endgame_reference_results.py`, with their tests and JSON artifacts; `analysis/endgame_truth_instrument_audit_2026-09-04.md`, `analysis/endgame_measurement_layers.md`, `analysis/endgame_budget_transfer_2026-09-05.md` | port |
-| C.5.2 | `tools/diag/endgame_occurrence.py`, `endgame_board_occurrence.py`, `endgame_ranking.py` and their JSON artifacts; `analysis/endgame_occurrence_tournament_2026-09-05.md`, `analysis/endgame_search_occurrence_2026-09-03.md`, `analysis/endgame_occurrence_split_2026-09-05.md` | port |
-| C.5.3–C.5.7 | `analysis/mate_drive_promotion_closure_2026-09-06.md`, `analysis/conversion_claims_correction_2026-09-06.md`, `analysis/endgame_refresh_2026-09-09.md` | reference |
-| D.1 | `analysis/time_forfeit_2026-09-09.md`; `PLAN.md` D.1 (the audit checklist, also quoted in Basilisk's PLAN) | reference |
-| D.2 | `tools/diag_smp_sweep.ps1`, `tools/nps_scaling.ps1`; `PLAN.md` D.2 | port |
-| B.7.1 (was D.3.1, then B.15.1) | `tools/diag/board_v2_oracle.py`, `board_v2_run.py`, `see_contract_oracle.py`, `normalized_see_compare.py`, `verify_normalized_see.py`, with their tests; `tests/data/board-v2.tsv`, `board-v2-oracle.tsv`, `see-contract-v1.tsv`, `see-repair-v1.tsv`; `tests/board_v2.rs`, `board_v2_allocations.rs`, `see_contract.rs`, `see_pins.rs`, `draw_semantics.rs`, `board_correctness.rs`, `board_differential.rs`; `analysis/board_v2_instrument_2026-09-06.md`, `analysis/see_contract_2026-09-06.md`, `analysis/see_repair_2026-09-06.md`, `analysis/draw_policy_2026-09-08.md`, `analysis/history_contracts_2026-09-08.md` | port |
-| B.9.1 | `tests/uci_process.rs`, `analysis/ponder_race_report_2026-09-26.md` | model |
-| D.3 | `analysis/tb_root_pv_2026-09-27.md` | reference |
-| A.8.2 | `rarog-2026-10-06/.github/workflows/ci.yml` | model |
-| A.8.4 | `rarog-2026-10-06/docs/PLAN.md` (the archived-phase pointers, §5) | model |
-| A.8.5 | `rarog-2026-10-06/docs/EXPERIMENTS.md`, `rarog-2026-10-06/tools/diag/check_guide.py` (index and entry agreement) | port |
-| A.8.6 | `rarog-2026-10-06/.github/workflows/release.yml`, `rarog-2026-10-06/xtask/src/release.rs`, `rarog-2026-10-06/docs/PROCESS.md` *Release*, `rarog-2026-10-06/GUIDE.md` | port |
-| A.8.7, A.8.8 | `rarog-2026-10-06/analysis/uci_info_review_2026-09-16.md` items 1–5 and 7; `rarog-2026-10-06/docs/PLAN.md` D.3 (the 2026-10-01 out-of-band fixes) | reference |
-| A.8.9 | `rarog-2026-10-06/tests/multipv.rs`, `rarog-2026-10-06/tests/multipv_syzygy.rs` | model |
-| A.8.11 | `rarog-2026-10-06/docs/PLAN.md` D.3 (`b2c98c8`, the start rule) | reference |
-| A.8.13 | `rarog-2026-10-06/analysis/tb_root_pv_2026-09-27.md`, `rarog-2026-10-06/analysis/b52_research_2026-10-01.md` | reference |
-| A.8.16 | `rarog-2026-10-06/analysis/b52_research_2026-10-01.md` (the won-endgame time sink), `rarog-2026-10-06/docs/PLAN.md` D.1 | reference |
-| A.8.19 | `analysis/uci_info_review_2026-09-16.md`, item 6 | reference |
 | F.0 | `analysis/gyatso_read_2026-09-26.md` | reference |
 | G.2 | `analysis/universal_binary_2026-09.md` | reference |
 
@@ -170,13 +127,9 @@ Paths are relative to the local copy `triumviratus/` unless they start with
 
 | Basilisk leaf | Snapshot inputs | Use |
 |---|---|---|
-| B.4, B.5, B.6.6, H.2 | `docs/development/archive/DEVELOPMENT_8.0.md` §17–§33, §41–§47 and its appendix (every search idea with its result); `docs/development/archive/DEVELOPMENT_6.0.md` (quiescence notes 9–10) | priors |
-| B.8.5 | `docs/development/archive/DEVELOPMENT_8.0.md` §2–§4, §20, §22, §27, §30, §36, §40, §48.3; `build/nps_pair.py`, `build/node_identity.py`, `build/search_counters.py` | reference |
-| B.16 | `source/prunelog.h`, `source/redlog.h`, `source/ordlog.h` (the pricing data builds), `removed/e876fa3/docs/development/8.1/SEARCH_2_REDUCTIONS.md` §2.6 and `SEARCH_3_PRUNING.md` §3.3; `docs/development/archive/DEVELOPMENT_8.0.md` §2, §32, §36, §45; `build/nps_pair.py`, `build/node_identity.py`, `build/search_counters.py` | reference |
-| B.7.1, B.7.2 | `source/search/16_tdperft.inc`, `source/movegen_legal.h`, `source/search/07_makemove.inc`, `source/see.cpp`, `source/attacks.cpp`, `source/sliders.cpp`, `source/zobrist.cpp`, `source/tt.h`; `docs/development/archive/DEVELOPMENT_8.0.md` §12, §14, §28, §40 | read, then design from Basilisk's own code |
-| C.0 | `removed/dfa5a6b/docs/project/FUTURE_DIRECTIONS.md` §1–§2 (the residual and regime studies) | template |
-| D.1, H.3 | `docs/development/archive/DEVELOPMENT_8.0.md` §23, §27, §31–§33, §43–§45; `removed/e876fa3/docs/development/8.1/TIME_MANAGEMENT.md`; `source/search/14_deepen.inc` | reference |
-| D.2 | `source/tt.h` (16-byte XOR-verified entries); `docs/development/archive/DEVELOPMENT_8.0.md` §6, §12, §47.2; `removed/e876fa3/docs/development/8.1/SEARCH_5_CORE.md` §5.3 | reference |
-| B.9.1 | `docs/development/archive/DEVELOPMENT_8.0.md` §12, §30, §44, §49; `build/uci_stress.py` | reference |
 | F.0–F.8 | `docs/networks/NETWORKS.md`; `removed/dfa5a6b/docs/networks/NETWORKS_4.2-7.0.md` (the 4.2–7.0 networks and their failures); `triumviratus-networks/recipes/07_consilium-plebis/docs/DESIGN_NEXT_NETWORK_2026-10-21.md` and `C2_SEARCH_DISTRIBUTION_2026-10-21.md`; `removed/e876fa3/docs/development/8.1/CONSILIUM_INFERENCE.md`; `removed/dfa5a6b/docs/networks/moe_experimental_grafts.md`; `triumviratus-networks/recipes/*/README.md`, `triumviratus-networks/recipes/07_consilium-plebis/` (run log, data, design documents) | reference |
 | G.2 | `docs/development/archive/DEVELOPMENT_8.0.md` §14 (Chess960), §35 (universal build), §49 (analysis build) | reference |
+| H.2 | `docs/development/archive/DEVELOPMENT_8.0.md` §17–§33, §41–§47 and its appendix (every search idea with its result); `docs/development/archive/DEVELOPMENT_6.0.md` (quiescence notes 9–10) | priors |
+| H.3 | `docs/development/archive/DEVELOPMENT_8.0.md` §23, §27, §31–§33, §43–§45; `removed/e876fa3/docs/development/8.1/TIME_MANAGEMENT.md`; `source/search/14_deepen.inc` | reference |
+| H.4 | `docs/development/archive/DEVELOPMENT_8.0.md` §2–§4, §20, §22, §27, §30, §36, §40, §48.3; `build/nps_pair.py`, `build/node_identity.py`, `build/search_counters.py` | reference |
+| H.7 | `source/tt.h` (16-byte XOR-verified entries); `docs/development/archive/DEVELOPMENT_8.0.md` §6, §12, §47.2; `removed/e876fa3/docs/development/8.1/SEARCH_5_CORE.md` §5.3 | reference |

@@ -23,6 +23,12 @@ fingerprint, platforms).
   fails when GUIDE's generated block is stale.
 - PLAN carries status. Tick a step only when finished and verified, in the
   commit that finishes it; tick the parent when its last sub-step is ticked.
+- When a phase closes, its steps' text moves word for word to
+  `docs/archive/PLAN-closed-<date>.md`, and PLAN keeps the phase's section as a
+  summary: its goal, when and with what it closed, a paragraph that links the
+  archive (GUIDE shows it), and what was accepted or closed without a change, each
+  with its deciding result. A summary stays for good; it is never cut to a table
+  row or dropped (maintainer, 2026-12-22).
 - `CHANGELOG.md`'s `[Unreleased]` is kept current. A user-visible change
   gets its entry in the commit that records it, in plain language with its
   deciding result. User-visible means playing strength, UCI options or

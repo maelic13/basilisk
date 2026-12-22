@@ -115,7 +115,7 @@ the tree at the commit its ledger entry names (HISTORY *Files removed from the t
 | `diag/winrate_fit.py` | Stockfish's win-rate model fitted to Basilisk's own games | BAS-C14 |
 | `wdl_fit.py` | The same model behind the printed score: one engine's moves, a Newton fit for each material count, the calibration in bands of the printed score, intervals over opening pairs, and a check that the engine's source holds the constants | BAS-C16; PLAN C.10.1, E.3, F.6 |
 | `diag/source_census.py` | A mechanical census of the engine source for an architecture review | B.2.0 |
-| `diag/originality_scan.py` | Shared numeric runs, scaled tables and token runs between the engine's source and a donor's (ported from Rarog) | B.11.3; C.10, E.3, F.9 |
+| `diag/originality_scan.py` | Shared numeric runs, scaled tables and token runs between the engine's source and a donor's (ported from Rarog) | every release; next F.9 |
 | `diag/uci_probe.py` | Black-box UCI probes for protocol and clock defects | A.8 |
 | `oracle/build_oracle.ps1`, `oracle/bridge-board-access.patch` | The classical-Stockfish search oracle rebuilt around a Basilisk revision's evaluation | BAS-O05, BAS-S18 |
 | `generate_spsa_surface.py` | The registered tune surfaces, `config_<name>.json`, from the engine's own tables; `--rule7c` writes one tune's | PLAN rule 7c |

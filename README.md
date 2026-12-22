@@ -185,7 +185,7 @@ cmake --build --preset release --target nopgo
 
 Every build is copied to `build/dist`, named
 `basilisk-<version>-<system>-<processor>[-<build>][-<kind>]`. The version is
-the one the engine reports: `1.12.0` for a release, `dev-<date>-<commit>` for
+the one the engine reports: `1.13.0` for a release, `dev-<date>-<commit>` for
 anything else. An Intel/AMD build names the build it holds (`base`,
 `sse41-popcnt`, `avx2`, `pext`, or `native`); the universal binary, which holds
 them all, and ARM, which has one, name none. A profile-guided release build
@@ -197,7 +197,7 @@ names no kind; anything else says what it is. For example, on a Ryzen 9 5950X:
 | `release`, `--target nopgo` | `basilisk-dev-20261029-3260134a-windows-x64-pext-nopgo.exe` |
 | `universal` | `basilisk-dev-20261029-3260134a-windows-x64.exe` |
 | `debug` | `basilisk-dev-20261029-3260134a-windows-x64-pext-debug.exe` |
-| The 1.12.0 download | `basilisk-1.12.0-windows-x64.exe` |
+| The 1.13.0 download | `basilisk-1.13.0-windows-x64.exe` |
 
 Each build's own folder, `build/<preset>`, holds its binary as `basilisk`, and
 the tests.
@@ -303,7 +303,8 @@ it come from other people's published work:
 
 - **Stockfish** (GPL-3, the Stockfish developers). Basilisk's search is a
   reimplementation of Stockfish's design: its search, transposition table,
-  histories, move ordering and time management follow Stockfish 19, and the
+  histories and move ordering follow Stockfish 19, its time management follows
+  Stockfish's development version of December 2026, and the
   move generator lists moves in Stockfish's order. Many
   search constants started from Stockfish's values; most have since been
   refitted for Basilisk, and some are still Stockfish's. The time manager's

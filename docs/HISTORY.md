@@ -719,6 +719,16 @@ included.
 | C.7.4 | C.7.6 | relational forms: fit and gate; its static screen is the new C.7.4 |
 | C.7.5 | C.7.7 | further cycles while one accepts |
 
+Closed or moved in Phases D and E on 2026-12-22 (the maintainer's decisions): the
+classical stage ends with 1.13.0. No number is reused.
+
+| Was | Now | Note |
+|---|---|---|
+| D.2 | H.7 | four threads: the open questions and inputs, for the network's search |
+| D.4, D.4.1–D.4.6 | withdrawn | the field survey's evaluation forms; the untried ideas are H.1's |
+| E.1 | closed | the attribution checkpoint, cut to two matches (BAS-M46, BAS-M47) |
+| E.2 | closed | the classical target gate, taken as met without a match at four threads |
+
 ## Completed current-roadmap work (dated records; PLAN owns IDs)
 
 - **2026-09-28 — PLAN A.1 CLOSED: document reset.** The roadmap was rewritten
@@ -785,6 +795,30 @@ included.
   3,525,148 at C.3.6's refit (`1f07c8e`), 3,781,256 at C.6's constants
   (`bb522d9`), 3,450,032 at C.8.6's search fit (`5d90d0b`) and 3,175,461
   since C.10.9's board (`07ac93c`).
+- **2026-12-22 — PLAN Phases D and E CLOSED: the classical stage and 1.13.0.** D.0 and
+  D.5 moved every game and speed read onto colosseum-cli, the last with the tools shared
+  with Rarog. D.1 replaced the clock with the one of Stockfish's master, tuned on
+  Basilisk's games: +12.2 ± 7.9 at `10+0.1` (BAS-M43). D.2 read four threads, worth 1.27
+  doublings of time against 1.54 and 1.49 for two engines with networks (BAS-M45), found
+  no cause to repair and changed nothing. D.3 repaired the tablebase root's ranking in
+  the simplest wins (BAS-R16). D.4 was withdrawn before it opened. Phase E was cut to the
+  release and two matches: +28.0 ± 9.3 over Stockfish 16 HCE (BAS-M46), and −5.0 ± 9.5
+  against Rarog's head (BAS-M47). `bench 13` stayed 3,175,461 throughout. PLAN keeps each
+  phase's summary; the steps' text is in `docs/archive/PLAN-closed-2026-12-22.md`, and Phase H's detail
+  moved to `analysis/phase_h_backlog_2026-12-22.md`.
+
+## Release record — 1.13.0
+
+| Item | Value |
+|---|---|
+| Version | **1.13.0** (2026-12-22) |
+| Scope | PLAN Phases D and E: the new clock (D.1) the shortest mates with tablebases in the simplest endings (D.3), and the printed score fitted again (BAS-C16). The search and the evaluation are 1.12.0's |
+| Bench-13 fingerprint | **3,175,461**, as 1.12.0 |
+| Strength | Over 1.12.0's clock, on one binary: BAS-S75, SPRT `[-10,0]` at `3+0.03` 1T, H1 at 1,208 games, first-crossing +13.8 ± 10.7; BAS-M43, 2,000 games at `10+0.1`, +12.2 ± 7.9. No check at four threads (maintainer): 400 games there lost none on time (BAS-M45). Against Stockfish 16 HCE, +28.0 ± 9.3 at `3+0.03` over 2,000 games (BAS-M46). Against Rarog's head `fb617de`, −5.0 ± 9.5 (BAS-M47) |
+| Qualification | The release PR's CI and candidate run, on the tree that is tagged; the correctness suite, 59 of 59, on the 5950X at `4bea00e`; the originality and licence scan (`analysis/e3_originality_2026-12-22.md`) |
+
+The release revision is the `Release 1.13.0` commit on `master`, tagged
+**`v1.13.0`**. Its assets are five archives and `SHA256SUMS`, as 1.12.0's.
 
 ## Release record — 1.12.0
 

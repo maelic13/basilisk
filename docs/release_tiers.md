@@ -1,6 +1,6 @@
 # Release binary tiers and ISA contract
 
-> **Audience: developer / maintainer** (PLAN §1, "Document audience"). This is
+> **Audience: developer / maintainer.** This is
 > the build/ISA contract behind the published assets. The *user-facing* version
 > of "which download do I pick" is the download table in `README.md`.
 
@@ -13,8 +13,9 @@ file it publishes** before any release exists: the binary must answer
 `uci`/`uciok`, name the release version, and reproduce the `bench 13` node
 count GUIDE declares, identical across the assets and across every x86 tier
 (`.github/workflows/release.yml`; the procedure is `docs/PROCESS.md`
-*Release*). Only the binaries are published; the per-build manifest is a local
-artifact, and no per-asset `*.sha256` is published.
+*Release*). Each binary ships in an archive with its licences, the README and the
+changelog, and one `SHA256SUMS` covers the five archives; the per-build manifest is a
+local artifact.
 
 **Basilisk is 64-bit-only.** No 32-bit binary is built or supported, and the
 engine will not compile for a 32-bit target (`static_assert` in `src/types.h`).

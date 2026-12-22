@@ -170,6 +170,8 @@ X is good/bad”. If conditions or artifacts are unknown, say so.
 | [BAS-M43](experiments/BAS-M43.md) | D.1: the reads beside the adopted clock, against the head's at `10+0.1` and, for time losses, at `40/1`; the runs against Stockfish 16, at 4T and at `40/10` cut. | COMPLETE 2026-12-19, amended twice: nothing holds the adoption. +12.2 ± 7.9 Elo at `10+0.1` (2,000 games), no time loss at `40/1` (1,000 games), zero faults |
 | [BAS-M44](experiments/BAS-M44.md) | The hand-crafted field with Sirius, Weiss, Lynx and Clockwork added: a GUI round robin of twelve, 20,369 games, stopped. | OBSERVATION 2026-12-19: Rarog first, Basilisk 1.12.0 second (−6.2 [−17.2, +4.2]), Stockfish 16 HCE third (Basilisk +11.3 [+0.9, +22.4]); the other nine beaten head to head |
 | [BAS-M45](experiments/BAS-M45.md) | D.2: Basilisk's four threads in its own doublings of time against Stockfish 18's and Reckless's (BAS-X41), and the new clock's time losses at four threads. | DEFICIENT 2026-12-22 at the rule's edge: D 1.27 [1.07, 1.47] against 1.54 and 1.49, a gap of −0.247 ± 0.247; G4 +141.0 ± 17.8, G2 +111.0 ± 10.8, R 4.13, no time loss; no registered cause fits. Closed the same day, the control not played and the verdict not acted on (maintainer); H.7 reads it again on the network |
+| [BAS-M46](experiments/BAS-M46.md) | 1.13.0 against Stockfish 16 HCE, 2,000 games at `3+0.03`: where the last classical release stands. | COMPLETE 2026-12-22: +28.0 ± 9.3, beaten at this control; no fault |
+| [BAS-M47](experiments/BAS-M47.md) | 1.13.0 against Rarog's head `fb617de`, 2,000 games at `3+0.03`: first or second among hand-crafted engines at this control. | COMPLETE 2026-12-22: −5.0 ± 9.5, level within the read; no fault |
 | [BAS-M24](experiments/BAS-M24.md) | C.2.10 frontier pair baseline: the refitted head against Stockfish 16 HCE, a fixed match of 3,000 games at `3+0.03`. | COMPLETE 2026-11-25: the head trails by 120.0 [111.0, 129.2] over 3,000 games, inside the predicted band; BAS-M18 read 193 on 1.11.0 |
 | [BAS-D25](experiments/BAS-D25.md) | C.5.2: where the head's games lose half points in tablebase endings (a game audit of 15,788 kept games), tree occurrence by root and the scale by ending class; zero games. | OBSERVATION, exploratory: the head discards 40 half points to Stockfish 16 HCE's 50 at `3+0.03` and 13 to 12 at `10+0.1`; 79% of its discards at one- or two-move nodes, 54% in rook endings with pawns; V6's families 3 in 254 games. 2026-12-04, maintainer: C.5.3, C.5.4 and C.5.5 (numbered after that day's renumber) closed no-change on it (candidates A and B dropped, V3 to V6 kept), retry triggers in the entry |
 | [BAS-D26](experiments/BAS-D26.md) | C.5.6: rook-ending only-move precision on BAS-E53's 841 frozen nodes at 64,000 nodes: the head beside Stockfish 16 HCE, and two throwaway arms (the mate drive shut in rook endings with pawns; the Lucena lift held under KQ-KR's score); zero games. | COMPLETE 2026-12-04, NO_CHANGE: the head and Stockfish 16 HCE each keep 156 of 161 narrow nodes (z 0.00); `drive` 155 (z −0.38), `lucena` 156; C.5.6 closed |
@@ -828,7 +830,7 @@ not accept any new feature, vector or label policy by themselves.
 | [BAS-C13](experiments/BAS-C13.md) | Tablebase PV lines restored the Stockfish way (1.10.1). | Implemented 2026-09-27; bench unchanged at 14,978,465. |
 | [BAS-C14](experiments/BAS-C14.md) | Displayed-score normalisation (A.8.19). | SUPERSEDED by BAS-C16; was NO_CHANGE by maintainer decision |
 | [BAS-C15](experiments/BAS-C15.md) | Frozen before any game, the 1.10.2 ponder-on, Threads 4 smoke run against 1.10.1. | ACCEPTED on judgement at 121 games: 1.10.2 zero failures |
-| [BAS-C16](experiments/BAS-C16.md) | C.10.1: the printed score's scale and the win rates, fitted on the frozen head's games. | ACCEPTED on BAS-S70's games; the first fit, on a match lost by 15.6 Elo, was refused |
+| [BAS-C16](experiments/BAS-C16.md) | C.10.1: the printed score's scale and the win rates, fitted on the frozen head's games. | ACCEPTED on BAS-S70's games; the first fit, on a match lost by 15.6 Elo, was refused. Fitted again for 1.13.0's clock on 2026-12-22 |
 
 ## 8. Cross-engine evidence imported from Rarog
 
@@ -947,8 +949,8 @@ and refuse; they never accept a Basilisk change.
 
 | Prior IDs | Retry condition | PLAN destination |
 |---|---|---|
-| BAS-R02, BAS-R03 | Root-confidence inputs or evaluator score scale materially change. | D.1; re-audit at F.6 |
-| BAS-P04, BAS-P05, BAS-P06 | A new profile demonstrates changed reuse, cache pressure or PGO coverage. | H.4 for the evaluation's caches, D.2 for the TT |
+| BAS-R02, BAS-R03 | Root-confidence inputs or evaluator score scale materially change. | F.6 |
+| BAS-P04, BAS-P05, BAS-P06 | A new profile demonstrates changed reuse, cache pressure or PGO coverage. | H.4 for the evaluation's caches, H.7 for the TT |
 | BAS-C05 (both encodings) | A measured strength fault at several threads traced to TT publication, OR a TT redesign that widens the slot for an independent reason. Dropped as a repair by the maintainer on 2026-12-22, on its count, so a coherent layout at no cost in speed no longer reopens it by itself. Reasoning alone does not either: both prior repairs were correct and both lost Elo. | None: kept (PLAN §2 *Known defects*) |
 | BAS-P07, BAS-X07 | Production ARM64 artifacts show missing prefetch or measured hot-state contention; isolate one valid variant per target-native A/B. | G.2 |
 | BAS-E03, BAS-E04, BAS-E06 | NNUE data/teacher experiment, not another unchanged-surface HCE constant fit; frozen teacher and holdout are available. | F.2 for teacher data; H.1 for a refit on a changed surface |

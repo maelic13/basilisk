@@ -10,11 +10,11 @@ in `docs/PROCESS.md`; where the engine stands is PLAN §1.
 
 | Item | Value |
 |---|---|
-| Released baseline | **1.12.0** on `master`, tagged `v1.12.0` (2026-12-14), `bench 13` 3,175,461 |
+| Released baseline | **1.13.0** on `master`, tagged `v1.13.0` (2026-12-22), `bench 13` 3,175,461 |
 | Bench fingerprint | **3,175,461** (`bench 13`, since C.10.9's board and its move order, kept by BAS-S71; HISTORY's Phase C record lists the earlier counts) |
 | Active experiment | None running |
 | Long job | None running |
-| Next release | **1.13.0** after E (E.3); **2.0.0** is the first NNUE release |
+| Next release | **2.0.0**, the first NNUE release (F.9) |
 
 ## Model by class
 
@@ -36,7 +36,7 @@ not measured rankings.
 
 <!-- BEGIN GENERATED FROM docs/PLAN.md by `python tools/diag/check_roadmap.py --write-guide`; edit PLAN, not this block -->
 
-**Next step:** **E.1** `[V]` Attribution checkpoint — Claude Sonnet
+**Next step:** **F.0** `[R3]` NNUE investigation — Claude Fable
 
 ### Phase A — Reset: documents, harness, instruments, baselines (EXTENDED)
 
@@ -65,17 +65,13 @@ eight-stage cluster shape), are in
 
 ### Phase D — Clock, threads, tablebases, evaluation forms
 
-- [x] **D.0** `[I1]` Colosseum CLI 0.6.0 adopted, fastchess removed
-- [x] **D.1** `[R2]` Time management
-- [x] **D.2** `[R2]` Lazy SMP quality
-- [x] **D.3** `[R2]` Tablebase policy
-- [x] **D.5** `[V]` Colosseum CLI 0.7.0 and tools shared with Rarog (ANY TIME)
+D.0–D.5 closed between 2026-12-17 and 2026-12-22; their text is in
+[`docs/archive/PLAN-closed-2026-12-22.md`](docs/archive/PLAN-closed-2026-12-22.md).
 
 ### Phase E — Classical checkpoint and release
 
-- [ ] **E.1** `[V]` Attribution checkpoint
-- [ ] **E.2** `[V]` Classical target gate
-- [ ] **E.3** `[M]` Classical release 1.13.0 after Phase E
+E.1–E.3 closed on 2026-12-22; their text, and what was left unread, are in
+[`docs/archive/PLAN-closed-2026-12-22.md`](docs/archive/PLAN-closed-2026-12-22.md).
 
 ### Phase F — NNUE (own data only)
 

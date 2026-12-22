@@ -68,14 +68,14 @@ static void test_scale() {
 
     // From the constants by hand, outside the engine.
     begin_section("score scale: values worked out from the constants");
-    EXPECT_EQ(ScoreScale(58).to_cp(138), 100);
-    EXPECT_EQ(ScoreScale(58).to_cp(-45), -33);
-    EXPECT_EQ(ScoreScale(17).to_cp(250), 110);
-    EXPECT_EQ(ScoreScale(40).to_cp(-500), -355);
+    EXPECT_EQ(ScoreScale(58).to_cp(132), 100);
+    EXPECT_EQ(ScoreScale(58).to_cp(-45), -34);
+    EXPECT_EQ(ScoreScale(17).to_cp(250), 122);
+    EXPECT_EQ(ScoreScale(40).to_cp(-500), -360);
     EXPECT_EQ(ScoreScale(78).to_cp(31), 26);
-    EXPECT_STR(triple(ScoreScale(58).rates(31)), "150 789 61");
-    EXPECT_STR(triple(ScoreScale(17).rates(250)), "590 409 1");
-    EXPECT_STR(triple(ScoreScale(78).rates(-45)), "122 588 290");
+    EXPECT_STR(triple(ScoreScale(58).rates(31)), "154 786 60");
+    EXPECT_STR(triple(ScoreScale(17).rates(250)), "687 313 0");
+    EXPECT_STR(triple(ScoreScale(78).rates(-45)), "121 591 288");
     end_section();
 
     begin_section("score scale: the root's material sets it, both sides counted");
@@ -131,11 +131,11 @@ static void test_field() {
                                 {make_move(E2, E4)});
     };
     begin_section("wdl field: after the score and its bound, only when asked for");
-    EXPECT_STR(line(false, 31, {}), "info depth 9 seldepth 14 multipv 1 score cp 22 nodes 1000 nps 2000 "
+    EXPECT_STR(line(false, 31, {}), "info depth 9 seldepth 14 multipv 1 score cp 24 nodes 1000 nps 2000 "
                                     "hashfull 7 tbhits 0 time 500 pv e2e4");
-    EXPECT_STR(line(true, 31, {}), "info depth 9 seldepth 14 multipv 1 score cp 22 wdl 150 789 61 "
+    EXPECT_STR(line(true, 31, {}), "info depth 9 seldepth 14 multipv 1 score cp 24 wdl 154 786 60 "
                                    "nodes 1000 nps 2000 hashfull 7 tbhits 0 time 500 pv e2e4");
-    EXPECT(line(true, 31, "lowerbound").find(" score cp 22 lowerbound wdl 150 789 61 nodes ")
+    EXPECT(line(true, 31, "lowerbound").find(" score cp 24 lowerbound wdl 154 786 60 nodes ")
            != std::string::npos);
     EXPECT(line(false, 31, "lowerbound").find("wdl") == std::string::npos);
     end_section();

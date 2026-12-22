@@ -686,7 +686,7 @@ void test_malformed_input_survival() {
     }
 }
 
-// 1.10.1: under a clock the final line is extended once (Engine), within
+// Under a clock the final tablebase line is extended once (Engine), within
 // half the Move Overhead, re-sent as its own info line (no seldepth) and the
 // ponder move taken from it. With Move Overhead 0 the box is already spent.
 void test_final_tablebase_pv() {

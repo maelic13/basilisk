@@ -171,3 +171,70 @@ counts are filled, the thinnest with 3,126.
   shown or not.
 - Disposition: ACCEPTED. The constants ship in `src/win_rate.cpp`;
   `tools/wdl_fit.py --check` finds them equal to the fit.
+
+#### CHECKED ON 1.13.0'S CLOCK — 2026-12-22, for the release: kept, with a known drift
+
+`tools/wdl_fit.py --check` on 3,240 self-play games at `3+0.03` with D.1's clock on one side
+(BAS-S73's and BAS-S75's, 307,342 positions; `tools/results/e-wdl/`). Zero new games.
+
+- **The shipped constants miss the rule's 0.05 in two bands,** on the losing side: from −100
+  to −75, 0.492 observed against 0.432 predicted, and from −125 to −100, 0.624 against
+  0.569. Every other band holds; the winning side's worst miss is 0.036.
+- **What moved.** The score that wins half the games fell from 138 to 132 [127, 137] units
+  in the middlegame, and from 227 to 197 [183, 209] with 17 points of material left. So a
+  printed +1.00 now wins about 53% of such games in the middlegame and 64% late on. A
+  score is turned into a win more often than it was. The likely causes came after the
+  first fit: the faster board, and a clock that keeps more time for the end. They were not
+  separated.
+- **Kept.** It changes what is printed and no move, the drift is small, and F.6 fits the
+  constants again for the first network. README says "about".
+
+#### AMENDMENT 2 — 2026-12-22, before its fit: the constants fitted again for 1.13.0
+
+The maintainer chose the refit over keeping the drift the check above found.
+
+- **Data:** BAS-S74's tune, `tools/results/d1-tune/games.pgn` (SHA-256 `b07826eb…`), both
+  sides on D.1's clock and the released search and evaluation, 60,000 games at `3+0.03`,
+  one thread, Hash 64, no adjudication. The sides differ only by the tune's small
+  steps, so the match is even. **Fitted on games 54,001 to 60,000,** the last ones, whose
+  settings are nearest the adopted. **Held out: games 48,001 to 54,000.**
+- **Instrument:** `tools/wdl_fit.py`, both names, `--printed-with` 1.12.0's source,
+  `--min-positions 1000 --bootstrap 200`: the registered settings.
+- **Rule:** the constants ship as fitted, none moved by hand, if every band between −200
+  and +200 with 2,000 positions stays within 0.05 of its observed win and loss share, on the
+  fitted games **and on the held-out ones.** Otherwise 1.12.0's constants stay. No games:
+  output only, accepted by `bench 13` unchanged at 3,175,461 and by the tests.
+- **Exposure:** the check above, on 3,240 other games. No game of the tune was read for this.
+- **Prediction:** `a` at material 58: 131, 80% band 127 to 135; at 17: 196, band 184 to
+  208. The rule passes: 0.9. 1.12.0's constants miss it on the held-out games: 0.8.
+
+#### RESULT OF AMENDMENT 2 — 2026-12-22: the rule passes, 1.13.0 ships new constants
+
+`tools/results/e-wdl/` (`fit-113.json`): 6,000 games, 564,066 positions fitted; left out
+49,246 mates, 23,188 known wins and 136,473 positions outside the material range. All 62
+material counts are filled, the thinnest with 3,394.
+
+- `a`: −202.16901416, 600.00020543, −600.21695619, 333.95331420; `b`: 1.69818078,
+  60.20256309, −78.31405839, 75.56071356, highest power first.
+
+  | Material | 17 | 30 | 45 | 58 | 70 | 78 |
+  |---|---:|---:|---:|---:|---:|---:|
+  | `a`, the units +1.00 stands for | 204.5 | 156.0 | 135.0 | 131.6 | 128.1 | 120.2 |
+  | 95% interval | 193.7–213.8 | 151.4–160.5 | 131.6–138.7 | 126.6–135.2 | 123.2–131.8 | 114.0–125.6 |
+  | 1.12.0's `a` | 226.5 | 160.2 | 137.5 | 138.1 | 134.0 | 119.6 |
+  | Games 1.12.0's +1.00 wins, by this fit | 59% | 52% | 51% | 53% | 52% | 50% |
+
+- **On the fitted games** the worst miss is 0.046, the loss share from −75 to −50. **On the
+  6,000 held-out games** it is 0.035 (the win share next to zero), and 0.027 on the losing
+  side.
+- **1.12.0's constants pass the rule on the held-out games too,** worst 0.045. So the check
+  above overstated the drift: its games had the old clock on one side. What is left is
+  small and one-sided, a few percent in most positions and more in late endings. The new
+  constants fit better there (mean log loss 0.52253 against 0.52286).
+- **Output only:** `bench 13` 3,175,461, the same nodes at every position, and the suite
+  passes with the expected lines worked out by hand.
+- **For the readers:** a game played before this release prints 1.12.0's scale. Its scores
+  are turned back with `v1.12.0`'s `src/win_rate.cpp` (`tools/diag/score_unit.py`).
+- Prediction: `a` at 58 131 (band 127 to 135), hit; at 17 196 (184 to 208), hit; the rule
+  passes (0.9), hit; 1.12.0's constants miss it on the held-out games (0.8), **missed**.
+- Disposition: ACCEPTED. The constants ship in 1.13.0; F.6 fits them for each network.

@@ -8,8 +8,8 @@
 // -v, with a and b cubics in the material, highest power first. Fitted on
 // Basilisk's own games by tools/wdl_fit.py, whose --check compares them with a
 // fit.
-static constexpr double kWinRateA[4] = {-344.69988689, 977.21149533, -913.33160462, 418.89711849};
-static constexpr double kWinRateB[4] = {-23.55823663, 125.29100992, -133.34028715, 93.31633172};
+static constexpr double kWinRateA[4] = {-202.16901416, 600.00020543, -600.21695619, 333.95331420};
+static constexpr double kWinRateB[4] = {1.69818078, 60.20256309, -78.31405839, 75.56071356};
 
 // The fit has no data outside this range, where a cubic would run away.
 static constexpr int kMaterialMin    = 17;
