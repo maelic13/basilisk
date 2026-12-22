@@ -104,6 +104,9 @@ with its reason.
   any Windows-only call (CPU affinity, process times, `.exe` names) behind
   one function that says so and picks the other platform's form or refuses
   plainly (maintainer, 2026-11-12).
+- The tools `docs/PROCESS.md`, *Harness*, lists as shared are the same files in
+  Rarog: change one only together with it, name no engine in one, and put what is
+  Basilisk's own in `tools/project.json` (maintainer, 2026-12-22).
 - No new PowerShell tools. The existing ones are maintained where they are;
   a command may still be started from PowerShell, and a fix to an existing
   `.ps1` stays in PowerShell rather than forcing a rewrite.

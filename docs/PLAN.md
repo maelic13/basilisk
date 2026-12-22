@@ -242,8 +242,8 @@ roadmap.
    prediction. Brackets:
    - `[0,3]` nElo is the default;
    - a large prior uses `[0,10]` and says why;
-   - a removal or simplification uses `[-5,0]` (`colosseum.ps1 -Bracket removal`);
-   - an unknown-sign repair uses a symmetric bracket.
+   - a removal or simplification uses `[-5,0]`;
+   - a repair follows PROCESS *Decision rules*.
 
    Never change a gate after seeing games. Accepting H1 is a decision, not
    an effect size: report the estimate and interval beside the verdict.
@@ -251,12 +251,11 @@ roadmap.
    evidence audit before a third is built.
 7. **Every strength A/B runs with adjudication off**, at `3+0.03`, 1T,
    Hash 64, paired UHO (`tools/books/UHO_Lichess_4852_v1.epd`), normalized
-   Elo, pinned physical cores, 14 concurrent games (15 slots for a tune),
+   Elo, pinned physical cores, 15 concurrent games on the 5950X,
    tablebases off, unless the registration states otherwise and why.
    Multi-thread Colosseum gates allocate one shared physical core per engine
    thread in each non-ponder game, one logical CPU per physical core
-   (sibling-free: an SMT sibling packs the threads, BAS-X41), and calibrate
-   a null pair first.
+   (sibling-free: an SMT sibling packs the threads, BAS-X41).
 
    7b. **A cluster may be fitted before its gate, with an argument.** Rarog's
    first cluster read +65.09 ± 23.26 unfitted and +138.60 ± 30.66 fitted
@@ -670,7 +669,6 @@ leaf's tag. Later phases carry only a class until they open.
 | D.4.4 | RESEARCH | I2 | Opens only on a cluster D.4.3 admits |
 | D.4.5 | RESEARCH | R2 | Opens on D.4.4's build |
 | D.4.6 | RESEARCH | V | Opens on D.4.5's acceptance |
-| D.5 | RESEARCH | V | Added 2026-12-17 (maintainer). Waits for colosseum-cli's steps 23 to 25, probably 0.7.0; the current reads stay until then |
 
 ## Phase D — Clock, threads, tablebases, evaluation forms
 
@@ -1344,43 +1342,31 @@ leaf's tag. Later phases carry only a class until they open.
       both arms. Then BAS-M36's recipe against Stockfish 16 HCE, the
       aim's meter, which accepts nothing. The maintainer runs the games.
 
-- [ ] **D.5** `[V]` Speed reads on colosseum-cli (ANY TIME) — after its steps 23–25
-  Added 2026-12-17 (maintainer). The reads D.0 kept outside the runner move
-  onto it once it can serve them all, probably with 0.7.0. Until then they
-  stay as they are, and every speed read in between uses the current
-  method.
-  - **Waits for** these steps of the runner's plan:
-    - step 24, more than two NPS arms;
-    - step 25, a read on a loaded host with process CPU time;
-    - step 23, busy cores per engine.
-
-    Step 26, raised priority, is not needed (maintainer).
-  - **Moves:**
-    - **The pooled NPS read** (`nps_read.ps1`, `nps_pool.ps1`,
-      `diag/nps_read.py`) moves onto `colosseum-cli nps`: pooled builds,
-      the bench positions, a fixed node count. Its gain, no-regression and
-      extend decision is kept over the runner's JSON, as `spsa_read.py`
-      keeps its verdict over `spsa read`.
-    - **The loaded cohort read** (`cohort_read.py`) moves onto step 25.
-    - **The host sampler** and `smp_read.py placement` move onto step 23.
-    - **The three-engine rates** move onto step 24.
-  - **Qualifies** by reading both methods on the same pools:
-    - a null read, one pool on both arms, inside its intervals;
-    - on the next real speed read, the runner's ratio and verdict against
-      `bench`'s, inside the reads' intervals.
-
-    Where they disagree, the bench read stays and the difference goes to
-    the runner's maintainer as a request with its numbers. The first
-    suspect is the runner's timing from outside the engine (the command to
-    `bestmove`). The reads wait for an idle PC the maintainer grants.
-  - **Adopts** the colosseum-cli release that carries those steps, with
-    D.0's checks: the two digests, the guard suite, a dry run of every mode
-    and the live smokes.
-  - **Not in it:** the ponder referee (`ponder_match.py`), which waits on
-    the runner's requests P1 and P2.
-  - **Closes** when the moved reads pass their tests and that
-    qualification, and the tools they replace are removed with a HISTORY
-    note.
+- [x] **D.5** `[V]` Colosseum CLI 0.7.0 and tools shared with Rarog (ANY TIME)
+  Added 2026-12-17 (maintainer) as the speed reads' move onto the runner once
+  0.7.0 served them, and widened by them on 2026-12-22: adopt 0.7.0, remove
+  every script and calculation of our own that it replaces, and use the same
+  tools and rules as Rarog.
+  - **The runner:** `v0.7.0` (`cab6d1045ca0`), pinned for Windows, Linux and
+    macOS. It plays, scores and places games as 0.6.0 did, so the adoption owes
+    the digests, the tools' tests and their dry runs, and no game (maintainer).
+  - **Shared with Rarog,** the same files in both: PROCESS *Harness* lists them.
+    They are Python, for Windows and Linux. What is Basilisk's own is
+    `tools/project.json`, `tools/build_test.py` and the surfaces'
+    `tools/generate_spsa_surface.py`.
+  - **Removed:** the PowerShell harness and its run files, the `bench` and cohort
+    speed readers, the host sampler, the ponder referee, the gauntlet census,
+    the recount after every run and the generated tune files (HISTORY *Files
+    removed from the tree*).
+  - **The loaded read** was held against `cohort_read.py` on one pair of pools:
+    BAS-P73. The ordinary read's method and rule are the ones both projects
+    agreed; no null of our own and no `bench` read beside it were taken
+    (maintainer).
+  - **Rules made one with Rarog's,** all in PROCESS: speed reads, faults,
+    repairs, compiler updates and null pairs.
+  - **Open, no leaf's work yet:** the four builds of a pool are usually one
+    program (PROCESS *Speed reads*), and on Linux they are likely the same bytes,
+    which the runner refuses.
 
 ## Phase E — Classical checkpoint and release
 
@@ -2044,42 +2030,30 @@ already repairing or a form it must choose anyway, and says so.
   - the picker's copy of the generated list (5.2 ns);
   - the table's store, which scans its cluster again (5.5 ns against
     1.2).
-- [ ] **H.5** `[I2]` Harness rewritten in Python for a Linux host
+- [ ] **H.5** `[I2]` The Linux host: what is left of the harness
   Added 2026-11-12 at the maintainer's request, so that development can
   move to Linux, or run on a second Linux host, when the maintainer
-  decides; the move itself is not scheduled. PowerShell 7 runs on Linux,
-  but the harness is bound to Windows in places (survey 2026-11-12): the
-  `host_sampler.ps1` reads `typeperf`, `nps_read.ps1` reads Windows
-  counters and priority classes, the Colosseum pin names only a Windows
-  asset, and the live
-  scripts default to backslash paths, `.exe` names and the `D:/chess`
-  tablebase path. The engine already builds and passes CI on Linux.
-  - Python, already most of `tools/`, with `psutil` for affinity, host
-    load and priority on both systems. One script per change, not a
-    wholesale rewrite: the shared guards (`harness_common.ps1`) first,
-    then `colosseum.ps1`, `build_test.ps1`, the NPS tools,
-    `setup_tools.ps1`, `datagen.ps1` and `spsa_colosseum.ps1`. Since D.0
-    the idle-host reading is the runner's `host-load`, which runs on both. The historical `run_*.ps1` scripts are not
-    ported.
-  - A port replaces its script only after parity: on fixed synthetic
-    inputs covering the pass and fail case of every guard, old and new
-    accept and refuse the same runs, and a dry-run preflight agrees on
-    Windows and Linux. The `.ps1` is deleted in the commit that switches
-    its callers.
-  - Linux acceptance: a Linux build reproduces the bench fingerprint, the
-    byte-hash fixtures pass in a Linux checkout, and Colosseum's Linux
-    release is pinned beside the Windows one with its own SHA-256.
-  - Ports are tested in WSL2 for function: parity, dry runs, process
-    handling. WSL2 is not a measurement host, because its virtual CPUs
-    float over the host's cores, so placement checks and speed reads
-    need native Linux.
+  decides; the move itself is not scheduled. D.5 rewrote the harness in
+  Python on 2026-12-22, and the engine already builds and passes CI on
+  Linux. What is left:
+  - `tools/profile.ps1` samples through the Windows API, and
+    `tools/oracle/build_oracle.ps1` builds the oracle. The historical
+    `run_*.ps1` scripts are not ported.
+  - Linux acceptance: `tools/build_test.py` reproduces the bench fingerprint
+    there, the byte-hash fixtures pass in a Linux checkout, and the shared
+    tools' dry runs pass with Basilisk's builds.
+  - A pool's builds are likely the same bytes on Linux, and the runner refuses
+    equal files in one arm, so a speed read there needs a way to state
+    replicates (D.5).
+  - WSL2 tests function: dry runs, process handling. It is not a measurement
+    host, because its virtual CPUs float over the host's cores, so placement
+    checks and speed reads need native Linux.
   - Windows-only opponents (Rybka and the other old gauntlet `.exe`
     engines) under Wine are Colosseum's to support, not Basilisk's.
     H.5 only reads those opponents' fault rate and time losses at
     `3+0.03` before a Linux gauntlet is trusted.
-  - Speed reads and NPS baselines become specific to host and OS: both
-    arms of a read or a gate run on one host under one OS, and the build
-    manifest records the OS.
+  - Speed reads become specific to host and OS: both arms of a read or a
+    gate run on one host under one OS.
 - [ ] **H.6** `[R2]` Donor-form re-reads, both arms refitted
   Added 2026-11-13 at the maintainer's request: every place the search
   still keeps a form that is not the donor's is checked against `sf_19`
