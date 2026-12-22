@@ -140,4 +140,52 @@ No game had been played. `--run games` now plays two runs, about 2 h 10 min:
 
 #### RESULT — append after exposure
 
+2026-12-22, 13:58 to 16:07, maintainer-run, `threads` stopped once at 134 games and resumed.
+Both runs are whole: 400 and 1,000 games, no fault, no time loss (`games.jsonl`: `d2-threads`
+`061948E6…`, `d2-odds` `4CF5F2DA…`). The pentanomials and Elo were counted again from the games.
+
+| | G4, four threads | G2, twice the time | D |
+|---|---:|---:|---:|
+| **Basilisk** | **+141.0 ± 17.8** | **+111.0 ± 10.8** | **1.27 [1.07, 1.47]** |
+| Stockfish 18 (BAS-X41) | +134.1 ± 8.7 | +86.9 ± 9.9 | 1.54 [1.34, 1.75] |
+| Reckless (BAS-X41) | +128.6 ± 8.9 | +86.2 ± 9.8 | 1.49 [1.29, 1.69] |
+
+- **Valid:** R 4.13, by fifths 4.11 to 4.18. The two sides of `odds` ran at the same speed
+  (0.997).
+- **DEFICIENT, by the registered rule and at its edge.** D less the references' mean is
+  −0.2473 ± 0.2470: the upper bound is −0.0003. Half a point more for the four threads
+  in one pair puts it at +0.01. The verdict stands as registered, and carries no more weight than z = −1.96 does.
+- **No games are added to firm it up.** The rule fixed the number of games, and playing on
+  after a look at the edge would make a different rule.
+- **What the gap is made of.** Basilisk's four threads win no less Elo than the references'.
+  Its D is low because it gains more from *time*: +111 against +87. The defect, if real,
+  is Elo that a second doubling would bring and four threads do not.
+- **No registered cause fits.** *Speed* needs R under 4.0. BAS-R15 had already excluded
+  *repeated work* and *results that do not help*. No helper design follows from this read.
+- **Depth, not registered as a decision.** Without mate scores, four threads add 3.1 plies
+  and twice the time 3.3. For Stockfish 18 it is 2.4 and 3.2, for Reckless 1.6 and 2.5. So
+  Basilisk's threads buy the most depth of the three and the least of what a doubling is
+  worth. The references' threads buy something besides depth, as BAS-R15 (a) also showed.
+- **Not seen by the rule.** In the imported `odds` legs the side with twice the time also
+  ran faster, by 8.1% (Stockfish 18) and 4.9% (Reckless); Basilisk's did not. That raises the
+  references' G2 and lowers their D, so it does not explain the gap.
+- **Load from outside the run** passed 5% of a slot in some part of 94 and 516 games. Split
+  on that, the pairs give G4 137 and 148, G2 121 and 107, each inside the other's error.
+- **`safety`'s part played here:** four threads lost no game on time in 400.
+- **Next, as registered:** `control` is due and must pass before the verdict is acted on. It
+  tests the references on this host and cannot make the margin wider. If it passes, D.2
+  takes a research amendment that names a cause first. If it fails, the references' legs
+  are played again before D is compared.
+- Disposition: `threads` and `odds` COMPLETE; the entry stays open for `control`.
+
 #### PREDICTION CALIBRATION — preserve the original prediction above
+
+- NOT DEFICIENT (0.75): missed, by the smallest margin the rule can show.
+- G4, +112 to +152: hit. G2, +80 to +106: missed, +111. D, 1.20 to 1.64: hit, low in it.
+  R, 3.8 to 4.4: hit.
+- Depth at four threads, +0.3 to +1.6 plies and below Stockfish 18's: missed twice, +3.1
+  against +2.4.
+- No time loss (0.95): hit. The control: not played yet.
+- **What was wrong:** the depth prior was Rarog's again (+0.5 plies), as in BAS-R15. And G2
+  was taken near the references', without a reason to expect Basilisk to gain no more from
+  time than they do.

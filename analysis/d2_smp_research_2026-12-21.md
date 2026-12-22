@@ -122,6 +122,10 @@ and BAS-C05.
 
 ## 6. What each outcome leads to
 
+*2026-12-22:* BAS-M45 read DEFICIENT at the edge (−0.247 ± 0.247) with R 4.13, and
+BAS-R15 excludes the two causes after speed. So item 2 below names no arm: after the
+control, a research amendment has to find the cause.
+
 1. **NOT DEFICIENT** (predicted). Helper diversity, shared histories and voting
    close `NO_CHANGE` with D as their retry trigger. Then the table.
 2. **DEFICIENT.** The causes are taken in this order, because each explains the

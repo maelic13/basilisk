@@ -661,7 +661,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| D.2 | RESEARCH | R2 | Reads registered 2026-12-21, moved to colosseum-cli 0.7.0 on 2026-12-22, BAS-R15 complete: the helpers shrink the main thread's tree by 30%, and the pool's choice by label needs a change. BAS-M45 (two hours) is playing |
+| D.2 | RESEARCH | R2 | Reads registered 2026-12-21, moved to colosseum-cli 0.7.0 on 2026-12-22, BAS-R15 complete: the helpers shrink the main thread's tree by 30%, and the pool's choice by label needs a change. BAS-M45 reads DEFICIENT at the rule's edge (−0.247 ± 0.247 doublings) with none of the registered causes: its control is due (40 min, maintainer), then a research amendment |
 | D.3 | RESEARCH | R2 | Not started |
 | D.4.1 | RESEARCH | R3 | Added 2026-12-16 (maintainer). Not started. Zero games and no engine code, so the maintainer may start it out of its order |
 | D.4.2 | RESEARCH | I2 | Opens on D.4.1's handoff |
@@ -1106,6 +1106,13 @@ leaf's tag. Later phases carry only a class until they open.
     (PROCESS *Harness*, 2026-12-22), not the `[0,5]` below;
   - the control is played only after DEFICIENT, and the clock's four-thread check at
     `3+0.03` moved to E.3 (BAS-M45, amendment 2).
+
+  **Read 2026-12-22:** BAS-M45 is DEFICIENT by 0.0003 of a doubling: D 1.27 against
+  1.54 and 1.49. Four threads win as much Elo as the references' do; twice the time
+  wins more (+111 against +87). R is 4.13 and BAS-R15 excluded the other two causes,
+  so no arm of the packet's §3 is named and none is built. In order: the control
+  (`--run control`), then a research amendment that names a cause, or finds none
+  worth its gate. The table's layout does not wait on either.
   From D.1 (2026-12-19; BAS-M43, amendment 1): the new clock's 4T
   zero-forfeit check is this leaf's, read on its first 4T games.
   Self-relative scaling before any design: each engine against itself at
