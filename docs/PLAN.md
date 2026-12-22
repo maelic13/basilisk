@@ -1947,8 +1947,12 @@ already repairing or a form it must choose anyway, and says so.
     - *Its exposure:* about 5% of searches at four threads would play another move
       (52.4% of them, at the 9.4% rate at which a helper that is chosen now differs).
     - *Its gate:* PROCESS's repair rule 3, SPRT `[-10,0]` at four threads, about 3,000
-      pairs at a true zero and 6,000 at the cap. It may be taken before Phase E on the
-      maintainer's word.
+      pairs at a true zero and 6,000 at the cap.
+    - *Not needed before the network (read 2026-12-22):* the helper passed over led by
+      one or two plies in 676 of the 734 searches, and no loss is measured. Rarog
+      has no such fault (read at `fb617de`): its threads hold a depth together, and
+      they vote by move and score, with no depth in the vote. So this leaf first
+      chooses between the repair, one hold for all threads, and that vote.
     - The 41 positions where the pool played another move than the main thread's are
       labelled by a reference before any other rule of choice is proposed.
   - **BAS-C05's repair is dropped** (maintainer, 2026-12-22; *Known defects*), and is
