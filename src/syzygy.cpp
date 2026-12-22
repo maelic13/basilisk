@@ -231,6 +231,17 @@ bool allows_threefold(Board& board, Move move) {
     return draw;
 }
 
+// Whether mate is the only way to reset the fifty-move counter while winning: no
+// pawns, and three men, or four with minor pieces only. The distance to a
+// reset (DTZ) is then the distance to mate.
+bool dtz_counts_to_mate(const Board& board) {
+    const int men = popcount(board.all_pieces());
+    auto on_board = [&board](PieceType type) {
+        return (board.piece_bb(WHITE, type) | board.piece_bb(BLACK, type)) != 0;
+    };
+    return !on_board(PAWN) && (men == 3 || (men == 4 && !on_board(ROOK) && !on_board(QUEEN)));
+}
+
 std::vector<Syzygy::RootMoveInfo> collect_root_moves(const Board& board,
                                                      const TbRootMoves& moves,
                                                      bool used_dtz,
@@ -457,12 +468,14 @@ std::vector<RootMoveInfo> probe_root_moves(const Board& board, bool use_rule50,
     const auto moves_storage = std::make_unique<TbRootMoves>();
     TbRootMoves& moves = *moves_storage;
     if (rank_dtz) {
-        // Once the game has repeated, wins rank by DTZ, so that the search
-        // makes progress and does not choose another repetition.
+        // Wins rank by DTZ once the game has repeated, so that the search makes
+        // progress and does not choose another repetition, and where DTZ leads
+        // straight to mate. Otherwise every clean win ranks the same.
+        const bool by_distance = board.has_repeated() || dtz_counts_to_mate(board);
         const int dtz_ok = tb_probe_root_dtz(pos.white, pos.black, pos.kings, pos.queens,
                                              pos.rooks, pos.bishops, pos.knights,
                                              pos.pawns, rule50, 0, pos.ep, pos.turn,
-                                             board.has_repeated(), use_rule50, &moves);
+                                             by_distance, use_rule50, &moves);
         if (dtz_ok) {
             auto out = collect_root_moves(board, moves, true, preferred_move, use_rule50);
             if (!out.empty())
