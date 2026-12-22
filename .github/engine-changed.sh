@@ -8,7 +8,7 @@ if [ "${GITHUB_EVENT_NAME:-}" = pull_request ]; then
   files="$(git diff --name-only HEAD^1 HEAD)"
   echo "$files" >&2
   documents='^(docs|analysis|agents)/|^[^/]+\.md$|^tools/(diag|colosseum|spsa_configs)/|^tools/[^/]+\.(py|ps1|md|json|jsonl|epd|txt)$'
-  used='^tools/diag/(suite_v2\.epd|verify_isa\.py|check_universal\.py)$'
+  used='^tools/(game_cohort_v1\.epd|diag/(suite_v2\.epd|verify_isa\.py|check_universal\.py))$'
   if ! grep -qvE "$documents" <<<"$files" && ! grep -qE "$used" <<<"$files"; then
     engine=false
   fi
