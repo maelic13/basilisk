@@ -484,7 +484,7 @@ head misjudges pawn races statically, and no defect shows (BAS-O28).
 |---|---|
 | None, kept | B.9.3's V5, KBN-K's known win (C.5.5): an override that states a win, false in 0.69% of quiet positions, where the bare king forks or traps a minor. Kept as an exception above: no static narrowing is exact, the known win drives the conversion, and 42 of 42 KBN-K games were won (BAS-D25). Retry trigger: a KBN-K game lost to a fork or trap in any gate's conversion read. V3, V4 and V6 stood in this row until 2026-12-04. They are gaps, discounts that claim no verdict, and C.5.4 decided them: not built, each with its retry trigger |
 | D.1 | A-47 the fail-high stop's hole: a window that never returns is never checked (`analysis/b5_failhigh_stop_2026-10-25.md` §2.3); A-46 reserve arithmetic; A-45 no sub-second horizon (both kept by B.9.4) |
-| D.3 | A-59 the tablebase root's DTZ ranking; A-57 cold root reads on the clock, a known limitation (both kept by B.9.4) |
+| None, a limitation | A-57 cold root reads on the clock (B.9.4, D.3): the tables needed are known only after `go`, and the donor pays the same. Move Overhead is the remedy |
 | None, kept | BAS-C05, the TT key and payload published separately: a reader can take another position's entry. At most 2 matched reads in 280 million did, where 21,000 met an ordinary collision of the 16-bit key, and both repairs cost speed (3.91% and 1.22%). Retry trigger: a new entry format wanted for another reason, or a strength fault at several threads traced to it |
 | H.7 | The pool's choice of answer, which compares iteration labels and not searched depths; A-46's join before `bestmove` and DRIVER-15, a join behind a table read, a known limitation (kept by B.9.4) |
 
@@ -666,9 +666,15 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| D.3 | RESEARCH | R2 | Not started; short, zero games unless a defect is found (maintainer, 2026-12-22) |
+| E.1 | RESEARCH | V | Not started. Registers the release head's reads, today's Rarog among them |
+| E.2 | RESEARCH | V | Opens after E.1 |
+| E.3 | RESEARCH | M | Opens after E.2 |
 
 ## Phase D — Clock, threads, tablebases, evaluation forms
+
+**Closed 2026-12-22** with D.3; E.1 is next. It brought the new clock (D.1) and a
+tablebase repair (D.3). The threads (D.2) and the survey's evaluation forms (D.4) closed
+without a change.
 
 - [x] **D.0** `[I1]` Colosseum CLI 0.6.0 adopted, fastchess removed
   Added 2026-12-16 (maintainer): D.1's tune waits for 0.6.0's overlapped
@@ -1105,48 +1111,34 @@ leaf's tag. Later phases carry only a class until they open.
     `3+0.03` is E.3's.
   - **BAS-C05 is counted:** at most 2 reads mixed two positions where 11,000 met an
     ordinary key collision (the entry's *Counted*). It stays accepted.
-- [ ] **D.3** `[R2]` Tablebase policy
-  Short by the maintainer's word (2026-12-22): zero games unless a defect is found.
-  Rarog puts perfect play in tablebase endings at no more than +4.4 Elo (RAR-E80).
-  *Read in the code the same day* (PROTO-9, PROTO-14): the root, the search and the PV
-  extension all take the smaller of `SyzygyProbeLimit` and the loaded size, and
-  `SyzygyProbeDepth` gates only the largest size probed, as in the donor. One
-  difference is left to decide: with the limit above the loaded size the donor drops the
-  depth gate altogether. It shows only when the option is set above its default of 1.
-  It was D.4 until 2026-11-05, when the lifecycle step D.3.2 moved to B.9.
-  Probe depth and limits, WDL and DTZ in conversion, interaction with C.5's
-  recognizers; the root and PV lines already follow Stockfish (BAS-C13), and
-  in-search probing does from A.8.14.
-  Rarog audit inputs (2026-10-24, `analysis/rarog_audit_2026-10-24.md`; IDs
-  are its items):
-  - DTZ ranking (A-59). The cold root reads on the clock (A-57) and the
-    root ranking that ignores the game's repetitions (A-58, which cost
-    BAS-S39's game 4965 a clean tablebase win; `tools/results/a1134-tb-gate/`)
-    are B.9.1's since 2026-11-05, repairs before the release.
-  - Code audit 2026-10-27 (S11): A.13.4 moves the in-search WDL probe
-    after the TT probe and cutoff, the donor's order; probe depth and
-    limits stay here.
-  - To read against Basilisk (2026-11-11, `analysis/rarog_import_2026-11-11.md`;
-    Rarog's PROTO-9 and PROTO-14, found in itself): whether the PV
-    extension and the root gate on the loaded tables' size or on
-    `SyzygyProbeLimit`; whether `SyzygyProbeDepth` gates every probe
-    where the donor gates only the largest loaded size.
-  - Added 2026-11-18 (maintainer): **Stockfish's probing code as an
-    option, not a plan.**
-    - Fathom stays the prober while it works. Fathom is the MIT-licensed
-      standalone form of Ronald de Man's code, from which Stockfish's
-      `tbprobe.cpp` also grew.
-    - It is replaced only if this leaf measures a reason:
-      - a probe cost that shows in NPS or time to depth with tables
-        loaded;
-      - or Fathom causing thread or integration defects again, after
-        B.9's repairs (its `exit()` on a failed map, non-ASCII paths, its
-        root buffer).
-    - The replacement would port `sf_16`'s or `sf_19`'s `tbprobe.cpp`
-      (GPL-3) onto Basilisk's board, under Stockfish's existing
-      attribution, with B.9.3's hard-verdict tests and the truth cohort as
-      its correctness bar.
-    - It removes only Fathom's MIT notice: the GPL text ships regardless.
+- [x] **D.3** `[R2]` Tablebase policy
+  **Closed 2026-12-22** with one repair (`7d3f7d3`) and no game (BAS-R16). It was D.4
+  until 2026-11-05.
+  - **A-59 is repaired.** Where mate is the only way to reset the fifty-move counter
+    (no pawns; three men, or four with minor pieces only), clean wins rank by DTZ, as in
+    `sf_19`. B.9.4 had kept the old ranking as Stockfish's own form, which it is not.
+    Every such win was already converted, only by a longer way: up to 38 plies over
+    the shortest mate, now none, or one from DTZ's rounding.
+  - **No game gate** (PROCESS, *A repair*, rule 1). Without tables the code is not
+    reached and `bench 13` is exact. With them the move is one of the clean wins that
+    already ranked best, so no result can change. E.1's read with tables plays it.
+  - **A-57 stays a known limitation:** the cold read of the root's tables counts on the
+    clock. `sf_19` has the same: its time check guards the printed line, not the root.
+  - **Probe depth and limits stay.** The limit is the smaller of the option and the
+    loaded size everywhere. `SyzygyProbeDepth` gates the largest loaded size; `sf_19`
+    ignores that option while `SyzygyProbeLimit` is above the loaded size, as it is by
+    default with six-man tables. Basilisk obeys it. At the default depth of 1 the two
+    are the same. A change in the number of reads has not shown in games: 70% fewer
+    read +0.3 ± 3.2 (BAS-S39).
+  - **The recognizers and the tables do not collide.** Every hard verdict is an
+    evaluation, below the tablebase band by a static assertion, and a table's answer
+    ends the node before the evaluation is used.
+  - **Fathom stays.** Warm reads take 13 to 25% of the time in endings of seven to twelve
+    men, none in a middlegame, and the search went deeper with tables than without in
+    all five. The cost is reading and unpacking the tables' blocks, which any prober of
+    this format does. No thread or integration defect has come up since B.9. The retry
+    triggers are the ones set on 2026-11-18: a probe cost that loses depth, or such a
+    defect.
 - **D.4, the hand-crafted field survey's evaluation forms, was withdrawn on 2026-12-22**
   before it opened (maintainer), with its sub-steps D.4.1 to D.4.6.
   `analysis/hce_survey_placement_2026-12-16.md` keeps its text and placements. Rarog

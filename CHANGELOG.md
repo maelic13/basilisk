@@ -26,6 +26,14 @@ and next step).
   size). It used no more time overall and lost no game on time, at 40 moves in
   one second included.
 
+### Fixed
+
+- **With tablebases, the simplest wins are now mated by the shortest way.** With
+  king and queen, king and rook, two bishops, or bishop and knight against a bare
+  king, Basilisk always won but could wander, up to 19 moves longer than needed
+  in our tests. In analysis with several lines, these endings now show only the
+  fastest wins. Play without tablebases is unchanged.
+
 ## [1.12.0] - 2026-12-14
 
 The evaluation's release. Basilisk now judges positions with a new evaluation,

@@ -36,7 +36,7 @@ not measured rankings.
 
 <!-- BEGIN GENERATED FROM docs/PLAN.md by `python tools/diag/check_roadmap.py --write-guide`; edit PLAN, not this block -->
 
-**Next step:** **D.3** `[R2]` Tablebase policy — Claude Opus
+**Next step:** **E.1** `[V]` Attribution checkpoint — Claude Sonnet
 
 ### Phase A — Reset: documents, harness, instruments, baselines (EXTENDED)
 
@@ -68,7 +68,7 @@ eight-stage cluster shape), are in
 - [x] **D.0** `[I1]` Colosseum CLI 0.6.0 adopted, fastchess removed
 - [x] **D.1** `[R2]` Time management
 - [x] **D.2** `[R2]` Lazy SMP quality
-- [ ] **D.3** `[R2]` Tablebase policy
+- [x] **D.3** `[R2]` Tablebase policy
 - [x] **D.5** `[V]` Colosseum CLI 0.7.0 and tools shared with Rarog (ANY TIME)
 
 ### Phase E — Classical checkpoint and release

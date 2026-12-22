@@ -708,6 +708,7 @@ bench 967,078 as the unpatched oracle) and the official Stockfish 19
 | [BAS-R13](experiments/BAS-R13.md) | C.10.7: the even share's gate, SPRT `[0,3]` at `40/3` on fastchess. | H0 at 2,882 pairs, −10.1 ± 4.7 Elo; the old share's early spending is worth keeping |
 | [BAS-R14](experiments/BAS-R14.md) | D.1: the wall-clock overhead read again, on the engine with the new clock. | COMPLETE 2026-12-19: the slowest trial costs 1.76 ms against a reserve of 20; every median under 1 ms, four threads 0.23 to 0.31 ms faster than BAS-R08 |
 | [BAS-R15](experiments/BAS-R15.md) | D.2: what four threads do to the main thread without games: time to depth against Stockfish 18's, its tree and hit rate, and the pool's choice of answer. | COMPLETE 2026-12-22: four threads reach a depth 1.48 [1.27, 1.73] times as fast, Stockfish 18's 0.92; the main thread's tree 0.70 of its own alone; the pool passes over a deeper helper by its label in 52% of searches |
+| [BAS-R16](experiments/BAS-R16.md) | D.3: what the root's tablebase ranking costs in simple wins, and what the probes cost the search; zero games. | OBSERVATION 2026-12-22, exploratory: mates ran up to 38 plies over the shortest, now none beyond DTZ's rounding (A-59 repaired); warm reads take 13 to 25% of the time in endings and cost no depth |
 
 ## 5. Evaluation and data experiments
 
