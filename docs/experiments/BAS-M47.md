@@ -49,4 +49,25 @@ hand-crafted engines at this control**
 
 #### RESULT — append after exposure
 
+2026-12-22, 18:32 to 18:52, maintainer-run in one piece (`tools/results/e-rarog/`,
+`games.pgn` `DC620F3D…`): 2,000 games on BAS-M46's 1,000 openings, no fault, no time
+loss. The pentanomial and the Elo were counted again from the games and agree.
+
+- **1.13.0 less Rarog's head: −5.0 ± 9.5 Elo** [−14.6, +4.5], −8.1 ± 15.2 nElo,
+  552-867-581, pentanomial [32, 266, 445, 213, 44]. **Level within the read,** by the
+  registered rule: neither is called first.
+- It agrees with the two engines' reads against Stockfish 16 HCE: +28.0 ± 9.3 for Basilisk
+  (BAS-M46), +28.6 ± 6.4 for Rarog before its last speed pass (RAR-M99).
+- **Speeds:** Rarog searches 1.066 times Basilisk's nodes a second by the engines' own
+  time, level over the fifths (1.064 to 1.068). Each counts its own nodes.
+- **The standing endgame audit:** no family flagged; 28 half points discarded by
+  Basilisk, 36 by Rarog. A piece up, Basilisk throws 45 games (39 draws, 6 losses), Rarog
+  59 (56 and 3).
+- **What would settle it:** a true gap of 5 Elo needs about 7,500 games for an interval
+  clear of zero. Not planned.
+
 #### PREDICTION CALIBRATION — preserve the original prediction above
+
+- −10, 80% band −21 to +1: hit, 5 above the point. The interval holding 0 (0.47): hit;
+  wholly below (0.52): missed. No fault (0.96): hit.
+- Disposition: COMPLETE.

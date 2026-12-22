@@ -33,6 +33,8 @@ correction.
   Stockfish's time manager.
 - **The tablebase repair** (`src/syzygy.cpp`, `dtz_counts_to_mate`) states a rule of the
   tables that Stockfish and Rarog state too, in its own words.
+- **After the scan** only the win-rate model's eight constants changed (BAS-C16), fitted on
+  Basilisk's own games.
 - **Licences:** `LICENSE` and `external/` are unchanged since 1.12.0. This is not legal
   advice.
 

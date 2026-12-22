@@ -26,8 +26,9 @@ stages (maintainer decision 2026-09-28).
      threads that is inferred and not played.
    - The aim beyond them was first place among hand-crafted engines. The target,
      Stockfish 16 with `Use NNUE=false`, is beaten at `3+0.03` by 28.0 ± 9.3 (BAS-M46). It
-     led by 193 when Phase C opened. Rarog is the other rival (BAS-M47). A full claim
-     would need both at `10+0.1` and four threads too, and one match against
+     led by 193 when Phase C opened. Rarog, the other rival, is level: −5.0 ± 9.5
+     (BAS-M47). So first place at this control is between the two and not settled. A
+     full claim would need both at `10+0.1` and four threads too, and one match against
      `SF_classical`. The stage closes without it.
    - No strength work on the hand-crafted evaluation is planned but F.2.6's refit on the
      network's data.
@@ -47,7 +48,7 @@ figure read on 1.12.0 or its frozen head still describes it, but for the clock.
 | Fingerprint | `bench 13` 3,175,461, as 1.12.0 | GUIDE |
 | Over 1.12.0 | +13.8 ± 10.7 at `3+0.03`, a first-crossing estimate; +12.2 ± 7.9 at `10+0.1`; four threads unread | BAS-S75, BAS-M43 |
 | Against Stockfish 16 HCE | +28.0 ± 9.3 at `3+0.03`; `10+0.1` and four threads unread | BAS-M46 |
-| Against Rarog's head | at `3+0.03` | BAS-M47 |
+| Against Rarog's head `fb617de` | −5.0 ± 9.5 at `3+0.03`: level within 2,000 games | BAS-M47 |
 | The hand-crafted field, `3+0.03` | 1.12.0 second of twelve at 3616, with Stockfish 16 HCE held at 3605; nine beaten head to head | BAS-M44 |
 | Evaluation, inside one search | 27.7 ± 8.0 behind Stockfish 16's classical one at equal nodes | BAS-O27 |
 | Four threads | 4.13 times one thread's speed, worth 1.27 [1.07, 1.47] doublings of time | BAS-M45 |
@@ -550,11 +551,12 @@ E.1–E.3 closed on 2026-12-22; their text, and what was left unread, are in
 [`docs/archive/PLAN-closed-2026-12-22.md`](archive/PLAN-closed-2026-12-22.md).
 
 - **E.1, the checkpoint,** became two matches of 2,000 games at `3+0.03`: **+28.0 ± 9.3**
-  over Stockfish 16 HCE (BAS-M46), and Rarog's head (BAS-M47).
+  over Stockfish 16 HCE (BAS-M46), and −5.0 ± 9.5, level, against Rarog's head (BAS-M47).
 - **E.2, the four targets,** is taken as met: each beaten by 390 Elo or more at one thread
   (BAS-M38), and by inference at four, where no match was played.
 - **E.3 released 1.13.0** on D.1's reads over 1.12.0, without a check at four threads
-  (maintainer). `bench 13` is 3,175,461.
+  (maintainer), with the printed score fitted again for the new clock (BAS-C16).
+  `bench 13` is 3,175,461.
 
 ## Phase F — NNUE (own data only)
 

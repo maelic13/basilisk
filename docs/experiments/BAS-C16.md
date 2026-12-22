@@ -207,3 +207,34 @@ The maintainer chose the refit over keeping the drift the check above found.
 - **Exposure:** the check above, on 3,240 other games. No game of the tune was read for this.
 - **Prediction:** `a` at material 58: 131, 80% band 127 to 135; at 17: 196, band 184 to
   208. The rule passes: 0.9. 1.12.0's constants miss it on the held-out games: 0.8.
+
+#### RESULT OF AMENDMENT 2 — 2026-12-22: the rule passes, 1.13.0 ships new constants
+
+`tools/results/e-wdl/` (`fit-113.json`): 6,000 games, 564,066 positions fitted; left out
+49,246 mates, 23,188 known wins and 136,473 positions outside the material range. All 62
+material counts are filled, the thinnest with 3,394.
+
+- `a`: −202.16901416, 600.00020543, −600.21695619, 333.95331420; `b`: 1.69818078,
+  60.20256309, −78.31405839, 75.56071356, highest power first.
+
+  | Material | 17 | 30 | 45 | 58 | 70 | 78 |
+  |---|---:|---:|---:|---:|---:|---:|
+  | `a`, the units +1.00 stands for | 204.5 | 156.0 | 135.0 | 131.6 | 128.1 | 120.2 |
+  | 95% interval | 193.7–213.8 | 151.4–160.5 | 131.6–138.7 | 126.6–135.2 | 123.2–131.8 | 114.0–125.6 |
+  | 1.12.0's `a` | 226.5 | 160.2 | 137.5 | 138.1 | 134.0 | 119.6 |
+  | Games 1.12.0's +1.00 wins, by this fit | 59% | 52% | 51% | 53% | 52% | 50% |
+
+- **On the fitted games** the worst miss is 0.046, the loss share from −75 to −50. **On the
+  6,000 held-out games** it is 0.035 (the win share next to zero), and 0.027 on the losing
+  side.
+- **1.12.0's constants pass the rule on the held-out games too,** worst 0.045. So the check
+  above overstated the drift: its games had the old clock on one side. What is left is
+  small and one-sided, a few percent in most positions and more in late endings. The new
+  constants fit better there (mean log loss 0.52253 against 0.52286).
+- **Output only:** `bench 13` 3,175,461, the same nodes at every position, and the suite
+  passes with the expected lines worked out by hand.
+- **For the readers:** a game played before this release prints 1.12.0's scale. Its scores
+  are turned back with `v1.12.0`'s `src/win_rate.cpp` (`tools/diag/score_unit.py`).
+- Prediction: `a` at 58 131 (band 127 to 135), hit; at 17 196 (184 to 208), hit; the rule
+  passes (0.9), hit; 1.12.0's constants miss it on the held-out games (0.8), **missed**.
+- Disposition: ACCEPTED. The constants ship in 1.13.0; F.6 fits them for each network.

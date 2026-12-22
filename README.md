@@ -96,8 +96,8 @@ Cutechess, ChessBase/Fritz, Banksia and others.
 | `SyzygyProbeLimit` | `7` | Largest tablebase to probe. `0` disables probing. |
 | `Syzygy50MoveRule` | `true` | Whether tablebase results respect the fifty-move rule. |
 
-A score of `cp 100` (+1.00 in most GUIs) means about an even chance of winning
-the game, at any stage of it. The scale was fitted on fast games between two
+A score of `cp 100` (+1.00 in most GUIs) means an even chance of winning the
+game, at any stage of it. The scale was fitted on fast games between two
 nearly equal versions of Basilisk, so it describes a game against an opponent
 of equal strength. The search does not use it.
 

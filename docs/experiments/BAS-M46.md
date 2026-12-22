@@ -79,4 +79,7 @@ were counted again from the games and agree.
   BAS-M36 had shown less. The board's and the clock's gains carried whole: −15.6 with
   +11.9 and about +13 makes +9, and the read is some 19 above even that, with ±12 of the two
   reads' own error.
+- The released build differs from this one in the printed score alone (BAS-C16, amendment
+  2): the same nodes at every `bench 13` position. This run's scores, and BAS-M47's, are on
+  1.12.0's scale.
 - Disposition: COMPLETE.

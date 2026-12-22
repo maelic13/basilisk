@@ -41,6 +41,9 @@ thread (2,000 games).
   very little is left. It uses no more time overall, and lost no game on time in
   1,000 games at 40 moves in one second, 2,000 at `10+0.1` and 400 with four
   threads. Its gain with several threads was not measured.
+- **Displayed scores are a little larger,** usually by up to 5% and by about 10% in
+  late endings, so that +1.00 is again an even chance of winning. The scale was
+  fitted again on 6,000 games with the new clock. No move changes.
 
 ### Fixed
 
@@ -52,9 +55,6 @@ thread (2,000 games).
 
 ### Known limitations
 
-- **+1.00 is a little more than an even chance.** The scale was fitted before the
-  new clock, and Basilisk now wins about 53% of its fast games from that score in
-  the middlegame, and more in late endings.
 - **As in 1.12.0:** the first search after loading tablebases can be slow on a
   slow disk; with several threads the engine answers only once every thread has
   stopped; and the evaluation misjudges some rare endings, which a short search

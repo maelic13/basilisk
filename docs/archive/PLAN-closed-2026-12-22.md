@@ -705,8 +705,8 @@ what 1.12.0's checkpoint measured still describes the head.
   (BAS-M43). The four-thread check is skipped (maintainer), and with it the new clock's
   read at `3+0.03` on four threads: 400 games at `10+0.1` lost none on time (BAS-M45). The
   next four-thread gate reads it. The originality scan is
-  `analysis/e3_originality_2026-12-22.md`; the printed score's constants are checked and
-  kept (BAS-C16).
+  `analysis/e3_originality_2026-12-22.md`; the printed score's constants are
+  fitted again (BAS-C16).
 
 **The text as it stood before:**
 
