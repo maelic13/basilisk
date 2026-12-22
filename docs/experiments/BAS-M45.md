@@ -111,6 +111,33 @@ book, margin, order and every prediction stand as they were.
   read; it now says void only for R under 3.5. At eight threads that bound is weak, since
   threads packed on siblings would still read about 5; `threads8` decides nothing.
 
+#### AMENDMENT 2 — 2026-12-22, before any game (the maintainer's decision): two hours
+
+Five hours kept the maintainer from their PC for runs that could not change the decision.
+No game had been played. `--run games` now plays two runs, about 2 h 10 min:
+
+| Run | Was | Now |
+|---|---:|---:|
+| `threads` | 1,000 games | **400** |
+| `odds` | 1,000 games | 1,000 |
+| `control` | 200 games, first | only after DEFICIENT |
+| `safety` | 400 games | not played here |
+
+- **`threads` is cut, and not `odds`,** because the time-odds leg carries most of D's
+  error. The half-width of the verdict goes from ±0.23 to about ±0.26. A true gap of 0.3
+  is found with probability 0.62 (it was 0.72), one of 0.4 with 0.86 (0.93), one of
+  0.2 with 0.33 (0.40). These use the predicted G4 and G2.
+- **`control` waits.** `threads`'s own R shows the placement and the speed on this host.
+  What it cannot show is a change in the references' own score, which matters only to a
+  verdict that would start work. After DEFICIENT it is played, and must pass, before
+  the verdict is acted on. Under NOT DEFICIENT it is not played, and the record says so.
+- **`safety` moves to the release** (PLAN E.3), whose four-thread run plays `3+0.03`.
+  Until then the clock's check at four threads is `threads`: any time loss in its 400
+  games is still a defect. BAS-R14's slowest trial cost 1.76 ms of a 50 ms reserve.
+- A run may be stopped and resumed by the same command as often as wanted. The PC is
+  not otherwise used while it plays.
+- The verdict's rule, the void rule, controls, seeds and predictions stand.
+
 #### RESULT — append after exposure
 
 #### PREDICTION CALIBRATION — preserve the original prediction above

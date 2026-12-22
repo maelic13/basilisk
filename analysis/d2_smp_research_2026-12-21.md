@@ -114,6 +114,8 @@ differences to be negative; the mean uses the same games and sees more:
 
 The half-width is ±0.24. Doubling Basilisk's legs to 2,000 games would make it
 ±0.20 for four more hours, because the references' error stays: not worth it.
+*2026-12-22:* BAS-M45's amendment 2 cuts the threads leg to 400 games, ±0.26, and
+plays the control only after DEFICIENT; a gap of 0.3 is then found with 0.62.
 
 Three things are defects whatever D reads: a time loss at four threads, a fault,
 and BAS-C05.

@@ -28,6 +28,10 @@ class LauncherTest(unittest.TestCase):
             self.assertEqual(command[command.index("--hash") + 1], "256")
             self.assertIn(launcher.REVISION, command)
 
+    def test_the_games_queue_is_the_two_legs_the_verdict_needs(self):
+        self.assertEqual([(name, launcher.MATCHES[name][1]) for name in launcher.QUEUES["games"]],
+                         [("threads", 400), ("odds", 1000)])
+
     def test_a_single_time_loss_voids_every_match(self):
         for name in launcher.MATCHES:
             command = launcher.match_command(name, False)

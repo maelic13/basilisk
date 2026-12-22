@@ -13,10 +13,12 @@ sibling-free.
                             at a fixed depth: one thread, then four, four times
                     replay  games of BAS-M43 searched again at their own clocks
                             with four threads and with one
-  --run games     BAS-M45: control, threads, odds and safety, in this order
+  --run games     BAS-M45: threads, then odds, about two hours
   --run <one>     one of the runs above by its name
-  --run threads8  BAS-M45's eight-thread leg, one game at a time; held until the
-                  four-thread verdict asks for it
+  --run control   Stockfish 18's own leg again: only after DEFICIENT, before the
+                  verdict is acted on
+  --run safety, --run threads8
+                  BAS-M45's clock check and eight-thread leg, held (amendment 2)
 
 The runner gives every thread a core of its own. After each run its readers
 print, the thread speedup by fifths among them; after the last leg, the verdict. A finished run is never
@@ -69,12 +71,12 @@ LTC = ["--tc", "10+0.1", "--hash", str(HASH)]
 # Each match: its mode, games, the names of its sides, and its arguments.
 MATCHES = {
     "control": ("match", 200, ("1T", "4T"), [*LTC, "--threads-b", "4", "--seed", "40151"]),
-    "threads": ("match", 1000, ("1T", "4T"), [*LTC, "--threads-b", "4", "--seed", "40152"]),
+    "threads": ("match", 400, ("1T", "4T"), [*LTC, "--threads-b", "4", "--seed", "40152"]),
     "odds": ("match", 1000, ("1T", "1T twice the time"), [*LTC, "--tc-b", "20+0.2", "--seed", "40153"]),
     "safety": ("calibrate", 400, (), ["--tc", "3+0.03", "--hash", "64", "--threads", "4", "--seed", "40154"]),
     "threads8": ("match", 300, ("1T", "8T"), [*LTC, "--threads-b", "8", "--seed", "40155"]),
 }
-QUEUES = {"zero": ("ttd", "tree", "replay"), "games": ("control", "threads", "odds", "safety")}
+QUEUES = {"zero": ("ttd", "tree", "replay"), "games": ("threads", "odds")}
 
 
 class Failed(Exception):

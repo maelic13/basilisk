@@ -661,7 +661,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| D.2 | RESEARCH | R2 | Reads registered 2026-12-21, moved to colosseum-cli 0.7.0 on 2026-12-22, none taken: BAS-R15 (no games), then BAS-M45 (about five hours); the maintainer runs both |
+| D.2 | RESEARCH | R2 | Reads registered 2026-12-21, moved to colosseum-cli 0.7.0 on 2026-12-22, none taken: BAS-R15 (no games), then BAS-M45 (cut to about two hours by its amendment 2); the maintainer runs both |
 | D.3 | RESEARCH | R2 | Not started |
 | D.4.1 | RESEARCH | R3 | Added 2026-12-16 (maintainer). Not started. Zero games and no engine code, so the maintainer may start it out of its order |
 | D.4.2 | RESEARCH | I2 | Opens on D.4.1's handoff |
@@ -1103,7 +1103,9 @@ leaf's tag. Later phases carry only a class until they open.
   - the pool compares iteration labels, and D.1's clock lets the main thread's
     run past the depth it searched. BAS-R15 (c) counts how often that decides;
   - a gate, if one is ever due, owes no null pair and takes `[0,3]` or `[0,10]`
-    (PROCESS *Harness*, 2026-12-22), not the `[0,5]` below.
+    (PROCESS *Harness*, 2026-12-22), not the `[0,5]` below;
+  - the control is played only after DEFICIENT, and the clock's four-thread check at
+    `3+0.03` moved to E.3 (BAS-M45, amendment 2).
   From D.1 (2026-12-19; BAS-M43, amendment 1): the new clock's 4T
   zero-forfeit check is this leaf's, read on its first 4T games.
   Self-relative scaling before any design: each engine against itself at
@@ -1431,6 +1433,9 @@ leaf's tag. Later phases carry only a class until they open.
   changelog, CTest and sanitizers, target-native ISA checks, reproducible PGO
   assets, prior-release STC, LTC and 4T gates, cut through A.8.6's flow on
   maintainer instruction. (E.3.1 moved to A.8.6 on 2026-10-06.)
+  From D.2 (2026-12-22; BAS-M45, amendment 2): the 4T run plays `3+0.03`, where
+  the clock's reserve binds, and one time loss by the candidate is a defect to
+  explain before the release.
   Rarog audit inputs (2026-10-24, `analysis/rarog_audit_2026-10-24.md`; IDs
   are its items):
   - Originality and licence disclosure before the cut (D-69; Rarog's E.3.0):
