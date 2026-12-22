@@ -113,7 +113,7 @@ inline const std::filesystem::path& syzygy_fixture_path() {
 }
 
 inline const std::filesystem::path& kpk_fixture_path() {
-    static SyzygyFixtureDirectory fixture{{"KPvK.rtbw", 7824}};
+    static SyzygyFixtureDirectory fixture{{"KPvK.rtbw", 7824}, {"KPvK.rtbz", 4176}};
     return fixture.path;
 }
 

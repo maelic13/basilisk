@@ -144,6 +144,20 @@ class SearchRow(unittest.TestCase):
         self.assertEqual(row["optimum"], 75)
         self.assertNotIn("factors", replay_games.parse_row([depth(1, "e2e4"), KV, TM], 1.0))
 
+    def test_the_pools_choice_is_read_against_the_main_threads_own_line(self):
+        # The main thread labels its last iteration 12 and searched 10; helper
+        # t2 completed 13 and its move is played, on the pool's own line after
+        # the main thread's counters.
+        lines = [depth(11, "e2e4"), "info string tm iter depth=11 searched=11 score=1 total_ms=9.0",
+                 depth(12, "e2e4"), "info string tm iter depth=12 searched=10 score=1 total_ms=9.0",
+                 KV, TM,
+                 "info string diag pool depths main=12 t1=10 t2=13 t3=11  (diagnostic only: +/-2 iterations)",
+                 depth(13, "d2d4"), "bestmove d2d4 ponder d7d5"]
+        row = replay_games.parse_row(lines, 1.0)
+        self.assertEqual((row["move"], row["main_move"]), ("d2d4", "e2e4"))
+        self.assertEqual((row["main_depth"], row["main_searched"]), (12, 10))
+        self.assertEqual(row["thread_depths"], [12, 10, 13, 11])
+
     def test_a_missing_counter_or_tm_line_stops_the_read(self):
         with self.assertRaisesRegex(SystemExit, "root_effort_lo"):
             replay_games.parse_row([depth(1, "e2e4"), KV.replace("root_effort_lo=5 ", ""), TM], 1.0)

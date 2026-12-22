@@ -11,6 +11,9 @@ words, so that no leaf depends on the Rarog repository; sets Basilisk's own
 evidence beside each finding; and places each one with its cheapest kill
 read, its prior and its gate. Zero games, no engine change.
 
+*2026-12-22:* D.4 was withdrawn before it opened (maintainer), on Rarog's results with
+most of these forms. PLAN's D.4 note gives them, and H.1 holds the ideas nobody tried.
+
 ## 1. Recommendation
 
 Place the survey's evaluation forms in one new cluster, **D.4**, after D.3

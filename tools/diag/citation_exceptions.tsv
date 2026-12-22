@@ -173,3 +173,5 @@ cab6d1045ca0	external	Colosseum CLI: the released v0.7.0, pinned in tools/coloss
 8a246f9	external	Rarog: the head at which the pruned clock gates were read (BAS-M43, amendment 1)
 0ba0402	external	Rarog: the rebuilt engine that played the hand-crafted field (BAS-M44)
 132f42b	external	Rarog: the head at which its record of that field was read (BAS-M44)
+8205843d	external	Rarog: the live head read for D.2's cited SMP records (RAR-R29 to RAR-R33, RAR-M83)
+fb617de	external	Rarog: the live head read for D.2's and D.4's closing (RAR-M97, RAR-E80 to RAR-E89)

@@ -24,6 +24,9 @@ backup runner (PROCESS *Harness*).
 | `spsa_theta_audit.py` | *Shared.* The fitted constants a tune's analysis owes a line: full-step movers, rails, reversals | after every tune, before its bake |
 | `run_c45_node.py` | C.4.5's Stockfish 16 instruments, frozen: `build-sf16`, `counts`, and the `rates` that `diag/node_split.py` reads. Two engines on one workload are `colosseum-cli nps` | BAS-P69 |
 | `diag/replay_compare.py` | Two runs of one pair over the same openings compared opening by opening, with nElo and the decision-speed ratio | BAS-S58 |
+| `diag/smp_read.py` | D.2's readers of multi-thread runs: the thread speedup by fifths and the leg's validity (`speed`), four threads in doublings of time (`scaling`), a reference control (`control`), the main thread's tree (`tree`), the pool's choice (`result`) | PLAN D.2; BAS-R15, BAS-M45 |
+| `diag/time_to_depth.py` | Time and nodes to a fixed depth, arm against arm, an arm being an engine at a thread count: a process a trial, arms in turn, paired by position, with a null arm | PLAN D.2, BAS-R15 |
+| `run_d2_reads.py` | D.2's frozen launcher: the reads without games (`--run zero`) and the scaling legs, control and clock check (`--run games`), each followed by its reader | PLAN D.2, BAS-R15, BAS-M45 |
 | `diag/colosseum_recount.py` | A run's paired sample counted from its PGN. No run is recounted since D.5; the tables of closed experiments read it | `diag/c*_table.py` |
 | `diag/export_tournament_pgn.py` | One Colosseum desktop tournament exported to a PGN archive, the database read in place | desktop-app pool reads (BAS-M11) |
 | `diag/tb_gate_audit.py` | A tablebase-enabled gate audited from its PGN | BAS-S19 |

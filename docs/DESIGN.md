@@ -127,7 +127,8 @@ line names where it lives.
   8-byte payload (`score16|eval16|move16|depth8|flag_age8`) (`src/tt.h`).
 - **The key and the payload are two separate publications, and that incoherence
   is a known defect, not a harmless race** (BAS-C05, decided 2026-09-07; a
-  defect to repair since 2026-10-26, owned by PLAN D.2).
+  defect since 2026-10-26, kept by the maintainer on 2026-12-22 on its count: at most 2 reads
+  mixed two positions where some 11,000 met a collision of the 16-bit key).
   Under SMP a reader can match its key against one store and consume the
   score/depth/bound of another position's store. Nothing downstream catches it:
   `negamax` (`src/search_kernel_core.cpp`) returns `tt_score` as the node
