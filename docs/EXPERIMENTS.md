@@ -707,7 +707,7 @@ bench 967,078 as the unpatched oracle) and the official Stockfish 19
 | [BAS-R12](experiments/BAS-R12.md) | C.10.7: the even share's profile and time losses at `40/1` and `40/10`. | No time loss; at `40/10` 1.00 to 0.83 of the even share through the period, ends a median 94 ms; BAS-R13 runs |
 | [BAS-R13](experiments/BAS-R13.md) | C.10.7: the even share's gate, SPRT `[0,3]` at `40/3` on fastchess. | H0 at 2,882 pairs, −10.1 ± 4.7 Elo; the old share's early spending is worth keeping |
 | [BAS-R14](experiments/BAS-R14.md) | D.1: the wall-clock overhead read again, on the engine with the new clock. | COMPLETE 2026-12-19: the slowest trial costs 1.76 ms against a reserve of 20; every median under 1 ms, four threads 0.23 to 0.31 ms faster than BAS-R08 |
-| [BAS-R15](experiments/BAS-R15.md) | D.2: what four threads do to the main thread without games: time to depth against Stockfish 18's, its tree and hit rate, and the pool's choice of answer. | REGISTERED 2026-12-21, not run |
+| [BAS-R15](experiments/BAS-R15.md) | D.2: what four threads do to the main thread without games: time to depth against Stockfish 18's, its tree and hit rate, and the pool's choice of answer. | COMPLETE 2026-12-22: four threads reach a depth 1.48 [1.27, 1.73] times as fast, Stockfish 18's 0.92; the main thread's tree 0.70 of its own alone; the pool passes over a deeper helper by its label in 52% of searches |
 
 ## 5. Evaluation and data experiments
 

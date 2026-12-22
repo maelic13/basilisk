@@ -661,7 +661,7 @@ leaf's tag. Later phases carry only a class until they open.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| D.2 | RESEARCH | R2 | Reads registered 2026-12-21, moved to colosseum-cli 0.7.0 on 2026-12-22, none taken: BAS-R15 (no games), then BAS-M45 (cut to about two hours by its amendment 2); the maintainer runs both |
+| D.2 | RESEARCH | R2 | Reads registered 2026-12-21, moved to colosseum-cli 0.7.0 on 2026-12-22, BAS-R15 complete: the helpers shrink the main thread's tree by 30%, and the pool's choice by label needs a change. BAS-M45 (two hours) is playing |
 | D.3 | RESEARCH | R2 | Not started |
 | D.4.1 | RESEARCH | R3 | Added 2026-12-16 (maintainer). Not started. Zero games and no engine code, so the maintainer may start it out of its order |
 | D.4.2 | RESEARCH | I2 | Opens on D.4.1's handoff |

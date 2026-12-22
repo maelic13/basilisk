@@ -84,4 +84,55 @@ of 0.6.0. No part is played or timed by the runner. Everything else stands.
 
 #### RESULT — append after exposure
 
+2026-12-22, 13:38 to 13:58, maintainer-run. All three parts are whole and passed the
+host check at both ends: 1,060 trials (`d2-ttd/trials.jsonl`, `180CF8CB…`), five reports of
+106 positions (`d2-tree`), 1,402 searches at each thread count (`d2-replay`, `2C536960…` and
+`579267F9…`). Every figure was computed again from the archives.
+
+| (a) Time to a fixed depth | Speedup | Nodes |
+|---|---:|---:|
+| Null, four threads against four | 1.086 [0.982, 1.200] | 0.92 [0.83, 1.02] |
+| Basilisk, four against one | **1.48 [1.27, 1.73]** | 2.67 [2.27, 3.14] |
+| Stockfish 18, four against one | **0.92 [0.79, 1.07]** | 4.55 [3.91, 5.29] |
+
+| (b) The main thread at depth 17 | Four threads against one |
+|---|---:|
+| Its tree | **0.70 [0.64, 0.78]** |
+| Its hit rate, points | +7.1 [+6.2, +8.0] |
+
+| (c) The answer, on game positions | Share of 1,402 searches |
+|---|---:|
+| Another move than the main thread's played | **2.9% [2.2, 3.9]** |
+| A helper's label deeper than the main thread's | 20.5% [18.4, 22.7] |
+| A deeper helper passed over for the label alone | **52.4% [49.7, 55.0]** |
+| The table one search fills, median and 90th percentile | 3.0%, 8.8% |
+
+- **The instrument holds:** the null's interval contains 1. It reaches 1.20, so the read
+  tells speedups apart only when they differ by about a fifth. These do.
+- **Two of the three causes are excluded** before BAS-M45 asks for one. *Repeated work*
+  needs a speedup below Stockfish 18's; it is above it. *Results that do not help* needs a
+  tree that does not shrink; it shrinks by 30%. If BAS-M45 reads DEFICIENT, only *speed*
+  is left of the registered causes, and a deficit with R at 4 or more would have none.
+- **It is not a verdict.** Stockfish 18 gains no time to a fixed depth here and is one of
+  the two good scalers of BAS-X41: its extra threads buy something else than depth. Time
+  to depth does not measure what four threads are worth (packet §4).
+- **The answer's choice, both rules met.** Another move is played in 2% of searches or
+  more, so those 41 positions are labelled by a reference before another rule is
+  proposed. The label alone passed over a deeper helper in half of all searches, so
+  comparing the searched depths is prepared as a change. How often the *move* would
+  differ is not known, and the pool's diagnostic line has to name each thread's move first.
+- One search fills under a third of a 256 MiB table nine times in ten. TP-1's lost
+  entries would cost nothing at this control and table.
+- Disposition: COMPLETE.
+
 #### PREDICTION CALIBRATION — preserve the original prediction above
+
+- (a) The null holds 1: hit; inside ±10%: missed, 1.20. Basilisk's speedup, 0.9 to 1.6:
+  hit. Its nodes, 3.0 to 4.2: missed, 2.67. Stockfish 18's speedup, 1.2 to 2.4: missed,
+  0.92. Basilisk below Stockfish 18 (0.75): missed, the other way round.
+- (b) The tree, 0.85 to 1.15: missed, 0.70. The hit rate, 3 to 8 points: hit.
+- (c) Another move, 1.5 to 8%: hit. A deeper helper's label, 5 to 25%: hit. The label
+  alone, 6 to 30%: missed, 52%, as the wiring smoke had warned. The fill: the 90th
+  percentile hit; the median, 10%, missed at 3%.
+- **What was wrong:** the prior was Rarog's, whose helpers did not shrink its main
+  thread's tree. Basilisk's do.
