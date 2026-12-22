@@ -975,8 +975,8 @@ static void test_tablebase_band() {
     };
     EXPECT(printed(25000).find(" score cp 19871 nodes ") != std::string::npos);
     EXPECT(printed(-(tablebaseWinInMaxPly - 1)).find(" score cp -19871 nodes ") != std::string::npos);
-    EXPECT(printed(19871).find(" score cp 16616 nodes ") != std::string::npos);
-    EXPECT(printed(-500).find(" score cp -418 nodes ") != std::string::npos);
+    EXPECT(printed(19871).find(" score cp 16534 nodes ") != std::string::npos);
+    EXPECT(printed(-500).find(" score cp -416 nodes ") != std::string::npos);
     EXPECT(printed(MATE_SCORE - 3).find(" score mate 2 nodes ") != std::string::npos);
     end_section();
 

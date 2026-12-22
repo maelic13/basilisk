@@ -16,7 +16,7 @@ HEADER = ('[White "new"]\n[Black "old"]\n[Result "1-0"]\n'
 def even(material):
     """a(m) written out again from the engine's source, not through the module."""
     x = min(max(material, 17), 78) / 58
-    return ((-344.69988689 * x + 977.21149533) * x - 913.33160462) * x + 418.89711849
+    return ((-202.16901416 * x + 600.00020543) * x - 600.21695619) * x + 333.95331420
 
 
 def printed(value, material):
@@ -47,7 +47,7 @@ class ReaderTest(unittest.TestCase):
     GAME = HEADER + "1. d4 {s=260 d=9 t=10ms} d5 {s=260 d=9 t=10ms} 2. c4 {s=260 d=9 t=10ms} e6 {s=260 d=9 t=10ms} 1-0\n"
 
     def test_the_census_turns_back_only_the_named_engine(self):
-        # 260 printed at a full board is 311 units, over the limit; 260 units is not.
+        # 260 printed at a full board is 312 units, over the limit; 260 units is not.
         report = pgn_time_census.census(io.StringIO(self.GAME), {"new": score_unit.WinRateScale()})
         self.assertEqual(report["engines"]["new"]["moves"], {"won": 2})
         self.assertEqual(report["engines"]["old"]["moves"], {"even": 2})

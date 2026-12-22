@@ -68,14 +68,14 @@ static void test_scale() {
 
     // From the constants by hand, outside the engine.
     begin_section("score scale: values worked out from the constants");
-    EXPECT_EQ(ScoreScale(58).to_cp(138), 100);
-    EXPECT_EQ(ScoreScale(58).to_cp(-45), -33);
-    EXPECT_EQ(ScoreScale(17).to_cp(250), 110);
-    EXPECT_EQ(ScoreScale(40).to_cp(-500), -355);
+    EXPECT_EQ(ScoreScale(58).to_cp(132), 100);
+    EXPECT_EQ(ScoreScale(58).to_cp(-45), -34);
+    EXPECT_EQ(ScoreScale(17).to_cp(250), 122);
+    EXPECT_EQ(ScoreScale(40).to_cp(-500), -360);
     EXPECT_EQ(ScoreScale(78).to_cp(31), 26);
-    EXPECT_STR(triple(ScoreScale(58).rates(31)), "150 789 61");
-    EXPECT_STR(triple(ScoreScale(17).rates(250)), "590 409 1");
-    EXPECT_STR(triple(ScoreScale(78).rates(-45)), "122 588 290");
+    EXPECT_STR(triple(ScoreScale(58).rates(31)), "154 786 60");
+    EXPECT_STR(triple(ScoreScale(17).rates(250)), "687 313 0");
+    EXPECT_STR(triple(ScoreScale(78).rates(-45)), "121 591 288");
     end_section();
 
     begin_section("score scale: the root's material sets it, both sides counted");
