@@ -86,7 +86,7 @@ removed.
    placement and read 0.58% slower (BAS-P20); with it every function starts
    on a cache line in any link.
 
-Local builds and every measurement stay single-tier (`build_test.ps1` builds
+Local builds and every measurement stay single-tier (`build_test.py` builds
 the pext tier with the release's portable codegen). The `release` preset
 builds the building CPU's tier with these same fixed flags; `NATIVE=ON`
 compiles `-march=native` instead, which read 1.0% slower than the pext tier

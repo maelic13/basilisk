@@ -40,7 +40,7 @@ knobs with curvature; C.6 decides whether the evaluation gets one.
 |---|---|---|
 | The Beast position pool | `A:/Chess/Beast/data/txt/positions.txt` | Read only. Never write, move or "clean" it, and ask the maintainer before reading the `A:` drive. Its FENs carry no source-game ids, so related starts cannot be proved independent (`audit_starts.py` reports what can be measured). |
 | Start books | `tools/texel/data/*.epd` (ignored) | Built by `sample_fens.py`; cited by SHA-256 (the datagen manifest records it), never by path alone. |
-| Self-play PGNs | `tools/texel/data/<set>.pgn` (ignored) | Each has `<set>.pgn.manifest.txt` from `datagen.ps1`: engine and book hashes, nodes, seed, natural terminations only. |
+| Self-play PGNs | `tools/results/<set>/games.pgn` (ignored) | Each has `games.manifest.json` from `datagen.py`: engine and book hashes, nodes, seed, natural terminations only. The sets up to 2026-12 are `tools/texel/data/<set>.pgn` with a text manifest. |
 | Corpora | `tools/texel/data/<set>/` (ignored) | `train.csv`, `validation.csv`, `test.csv`, `manifest.json`, under the row contract. Never edited after publication. |
 | Fit runs | `tools/results/fit-<name>/` (ignored) | One directory per run, never reused. |
 | Tablebases | `D:/chess/tablebases/syzygy3456` | Read only by `relabel.py`, whose corpora name the label contract `basilisk-texel-labels-syzygy-v1` (§3). |
@@ -68,9 +68,9 @@ extended by naming what it now accepts.
 | Step | Command | Notes |
 |---|---|---|
 | Book | `python tools/texel/sample_fens.py <pool> --out tools/texel/data/<book>.epd --count N` | Five equal phase reservoirs; `--exclude-pgn` for a disjoint extension. |
-| Games | `pwsh tools/datagen.ps1 -Suffix <head> -Rounds N -Nodes 8000 -Book <book>.epd -BookFormat epd -OutputPgn tools/texel/data/<set>.pgn -Seed S` | One game per opening: identical engines at fixed nodes replay a game exactly. The maintainer runs it. |
-| Size | `python tools/texel/extract.py <set>.pgn --out-dir X --preflight-games 20000` | Rows per game, by split and phase. |
-| Extract | `python tools/texel/extract_parallel.py <set>.pgn --out-dir tools/texel/data/<set> --jobs 16 --target-train 3500000` | Byte-identical to `extract.py`. `--audit-only` checks the quotas without publishing. |
+| Games | `python tools/datagen.py <engine> --bench N --book <book>.epd --seed S --games N --dir tools/results/<set>` | One game per opening: identical engines at fixed nodes replay a game exactly. The maintainer runs it. |
+| Size | `python tools/texel/extract.py tools/results/<set>/games.pgn --out-dir X --preflight-games 20000` | Rows per game, by split and phase. |
+| Extract | `python tools/texel/extract_parallel.py tools/results/<set>/games.pgn --out-dir tools/texel/data/<set> --jobs 16 --target-train 3500000` | Byte-identical to `extract.py`. `--audit-only` checks the quotas without publishing. |
 | Surface | `python tools/texel/surface.py check --tuner <basilisk-texel>` | `fit.py` also runs `rank`, which derives the corpus's manifest. |
 | Fit | `python tools/texel/fit.py --corpus tools/texel/data/<set> --out tools/results/fit-<name> --expect-bench <seed bench>` | From a clean tree. Writes the baked header and its diff into the run directory and restores the tree. |
 | Bake | `python tools/texel/bake.py <run>/04-polish.txt --allow-pst` | Only after the run is reviewed, from a clean tree; the run's `eval_params.h` is the same result. |

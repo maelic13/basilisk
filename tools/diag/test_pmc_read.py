@@ -130,5 +130,19 @@ class AnalyseTest(unittest.TestCase):
                 pmc_read.analyse(d)
 
 
+class IntervalTests(unittest.TestCase):
+    def test_t_quantiles_match_tables(self):
+        for df, value in ((1, 12.7062), (6, 2.4469), (1e6, 1.9600)):
+            self.assertAlmostEqual(pmc_read.t_quantile(0.975, df), value, places=3)
+
+    def test_welch_interval_by_hand(self):
+        delta, lower, upper, df = pmc_read.welch_interval([101.0, 103.0, 102.0], [100.0, 99.0, 101.0])
+        self.assertAlmostEqual(delta, 2.0)
+        self.assertAlmostEqual(df, 4.0)
+        half = pmc_read.t_quantile(0.975, 4.0) * (2.0 / 3.0) ** 0.5
+        self.assertAlmostEqual(lower, 2.0 - half, places=6)
+        self.assertAlmostEqual(upper, 2.0 + half, places=6)
+
+
 if __name__ == "__main__":
     unittest.main()

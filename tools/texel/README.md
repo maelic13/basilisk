@@ -1,7 +1,7 @@
 # Texel tuning data pipeline
 
 ```
-Beast FEN pool ──sample_fens.py──▶ <book>.epd ──datagen.ps1──▶ selfplay.pgn ──extract[_parallel].py──▶ train/validation/test + manifest.json ──fit.py──▶ a run: vectors, the baked header, run.json
+Beast FEN pool ──sample_fens.py──▶ <book>.epd ──datagen.py──▶ games.pgn ──extract[_parallel].py──▶ train/validation/test + manifest.json ──fit.py──▶ a run: vectors, the baked header, run.json
 ```
 
 The labels are **Basilisk self-play game results** (WDL, white-perspective
@@ -17,27 +17,27 @@ exact and pawn-structure-family concentration without pretending otherwise.
 Self-play between two **identical** engines at a fixed node limit is
 **deterministic** — a given start position always produces the same game. So
 the number of *distinct* games is capped by the number of *distinct openings in
-the book*, **not** by `-Rounds`. Running many rounds over a small book just
-replays the same games. `datagen.ps1` deliberately plays **one game per
-opening**: swapping the A/B identities of identical engines would reproduce
+the book*. A longer run over a small book would only
+replay the same games. `datagen.py` plays **one game per
+opening** and refuses a book with fewer or repeated ones: swapping the A/B identities of identical engines would reproduce
 the same moves and label exactly, so the extractor would discard the repeat.
 
 - ❌ `SuperGM_4mvs.pgn` (~2.7k openings): 300k rounds → **1.5k distinct games**,
-  ~31k unique positions. Useless for tuning. (`datagen.ps1` now warns on this.)
+  ~31k unique positions. Useless for tuning.
 - ✅ `beast_seed.epd` (100k+ sampled FENs): each opening → a distinct game →
   millions of diverse positions.
 
 To add variety beyond the book size, run extra passes at a **different
-`-Nodes`** value (same opening + different node budget → a different
+`--nodes`** value (same opening + different node budget → a different
 deterministic game). `extract_parallel.py` dedups by FEN across all passes.
-To extend at the same node budget, use `sample_fens.py --exclude-pgn <old.pgn>`
-to build a disjoint opening book, then make an intentional registered append.
+To extend at the same node budget, play the next segment of the same book
+(`--start`), or use `sample_fens.py --exclude-pgn <old.pgn>` for a disjoint book.
 
 ## Commands
 
 ```powershell
 # 0. Build the current head as the datagen engine.
-./tools/build_test.ps1 -Suffix <head>
+python tools/build_test.py <head>
 
 # 1. Sample a diverse EPD start book from the Beast pool (read-only source).
 #    Five equal material-phase reservoirs are the default. Use
@@ -51,11 +51,11 @@ python tools/texel/sample_fens.py tools/texel/data/beast_seed_2m.epd `
     --out tools/texel/data/<extension>.epd --count 400000 --seed 43 `
     --no-validate --exclude-pgn tools/texel/data/<existing>.pgn
 
-# 2. Self-play from the book. datagen refuses an existing output by default,
-#    records the random seed, and writes <set>.pgn.manifest.txt.
-./tools/datagen.ps1 -Suffix <head> -Rounds 600000 -Nodes 8000 `
-    -Book tools/texel/data/<book>.epd -BookFormat epd `
-    -OutputPgn tools/texel/data/<set>.pgn -Seed 42
+# 2. Self-play from the book, into a run directory: games.pgn and, once every check
+#    passed, games.manifest.json.
+python tools/datagen.py tools/test_engines/basilisk-<head>-pext-pgo.exe --bench <bench> `
+    --book tools/texel/data/<book>.epd --seed 42 --games 600000 --nodes 8000 `
+    --dir tools/results/<set>
 
 # 3. Extract, under the row contract basilisk-texel-rows-v1. Only games that
 #    ended by the rules are labelled, every rejection is counted, and the run
@@ -63,7 +63,7 @@ python tools/texel/sample_fens.py tools/texel/data/beast_seed_2m.epd `
 #    the start's hash and published together with manifest.json, never over an
 #    existing directory's files. Beast starts use --skip-start 0: the supplied
 #    FEN itself is a valid labelled position. 3.5M means exactly 700k per phase.
-python tools/texel/extract_parallel.py tools/texel/data/<set>.pgn `
+python tools/texel/extract_parallel.py tools/results/<set>/games.pgn `
     --out-dir tools/texel/data/<set> --jobs 16 `
     --skip-start 0 --max-per-phase-per-game 8 --target-train 3500000
 
@@ -77,7 +77,7 @@ python tools/texel/claim_test.py claim tools/texel/data/<set> `
     --candidate <vector hash> --purpose "<what the test read decides>"
 
 # Fast header-only start-source/correlation proxy audit.
-python tools/texel/audit_starts.py tools/texel/data/<set>.pgn
+python tools/texel/audit_starts.py tools/results/<set>/games.pgn
 ```
 
 ## Tools
@@ -85,7 +85,7 @@ python tools/texel/audit_starts.py tools/texel/data/<set>.pgn
 | Tool | Role |
 |------|------|
 | `sample_fens.py` | Streams the Beast pool into five equal phase reservoirs, validates and dedups the selected EPDs; `--exclude-pgn` makes extension books disjoint from prior starts. |
-| `datagen.ps1` (in `tools/`) | Fixed-node, seeded self-play from the book → fresh PGN + provenance manifest. Refuses accidental append, book wrap and an unregistered binary; fails a run with any fault or a short game count, and hashes the realised opening sequence. |
+| `datagen.py` (in `tools/`) | Fixed-node, seeded self-play from the book on colosseum-cli, one game an opening, with a manifest of the engine, book, runner and output. Refuses an unregistered engine and a book with repeated openings; fails a run with any fault, a short game count or a search over its node budget. |
 | `extract.py` | The row contract, `basilisk-texel-rows-v1`, and its sequential extractor, plus `--preflight-games`. Rows are `fen,result,game_id,start_id,ply,phase` under a schema line. Only rules endings are labelled, with rejections counted by reason. There are three splits by start, five exact phase reservoirs, quiet filtering and global dedup, and the three files and `manifest.json` are published together, never overwritten. |
 | `extract_parallel.py` | The production multi-process extractor under the same contract, byte-identical to `extract.py` on the same inputs; `--audit-only` reports the accounting and quotas without publishing. |
 | `relabel.py` | Corpus B (PLAN C.2.4): a rows-v1 corpus relabelled row by row by Syzygy under the label contract `basilisk-texel-labels-syzygy-v1`. Each row of six men or fewer with no castling right takes the tablebase verdict under its own rule-50 clock, in Stockfish's form; every other column and row is A's. `build` publishes B or nothing and then runs `check`. `check` proves the identity with A and re-probes a sample. `games` measures whole-game adjudication without building it. |
