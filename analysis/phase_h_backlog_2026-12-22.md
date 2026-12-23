@@ -271,7 +271,8 @@ Added 2026-12-03 (C.4.5's close,
 `analysis/c45_node_split_2026-12-02.md` §14.3; the maintainer's
 decision: the classical pass is not reopened for them): four exact
 candidates, each over the 0.5% line on the classical node and read
-again on the network head's profile before any is built. They are
+again on the network head's profile before any is built (superseded
+2026-12-23, maintainer: E2.4 reads them on the classical head). They are
 search and board work, which the network does not replace:
 - the check test worked out per move (13.4 ns a node, a ceiling of
   about 7). C.4.2's D1 and B.7.5 are priors against it;
@@ -366,6 +367,7 @@ read again on the network head, by D.2's method and references
 (`tools/run_d2_reads.py`, `tools/diag/smp_read.py scaling`; BAS-M45), the
 control of Stockfish 18 first. Nothing is designed until a deficit is read there
 and a cause is found.
+- **Moved to E2.2 (2026-12-23, maintainer):** the next item, with the 41 positions.
 - **The pool's choice of answer** compares iteration labels. Since D.1's clock the
   main thread repeats a depth under a new label, so its label can pass the depth it
   searched; a deeper helper was passed over for that alone in 52.4% of 1,402
