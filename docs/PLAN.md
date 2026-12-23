@@ -10,7 +10,8 @@ steps and older roadmaps are in `docs/archive/` (§6), and HISTORY's number map
 resolves every retired identifier.
 
 The method is Rarog's, a sibling engine whose search was rebuilt cluster by cluster in
-a donor's shape; Basilisk's donor is Stockfish. Phases are lettered (A–H), and a step
+a donor's shape; Basilisk's donor is Stockfish. Phases are lettered (A–H, with E2
+put between E and F on 2026-12-23), and a step
 that is the same step as Rarog's carries the same identifier. **The plan depends on no
 later state of the Rarog repository:** what it uses is pinned
 ([docs/reference/README.md](reference/README.md)) and imported into the ledger.
@@ -31,7 +32,8 @@ stages (maintainer decision 2026-09-28).
      full claim would need both at `10+0.1` and four threads too, and one match against
      `SF_classical`. The stage closes without it.
    - No strength work on the hand-crafted evaluation is planned but F.2.6's refit on the
-     network's data.
+     network's data. Phase E2 works on the threads, the board, the speed and the donors'
+     constants first (maintainer, 2026-12-23).
 2. **NNUE stage.** Train networks on Basilisk's own data only, then reach the
    **CCRL top 100**, and later the top 50.
 
@@ -558,10 +560,144 @@ E.1–E.3 closed on 2026-12-22; their text, and what was left unread, are in
   (maintainer), with the printed score fitted again for the new clock (BAS-C16).
   `bench 13` is 3,175,461.
 
+## Phase E2 — Threads, board, speed and Basilisk's own constants
+
+**Goal** (maintainer, 2026-12-23): before the network, finish what Phases C to E left
+unread in the parts a network keeps: the threads, the board, the speed, and the constants
+that are still a donor's.
+
+**Rules.**
+
+- **No strength is given up to be different** (maintainer, 2026-12-23). A donor's idea
+  that measures best is used and credited in README. A constant or a form is replaced
+  where ours is as strong or stronger, and never only because it is a donor's.
+- **Small gains may be taken here.** Phase H's rule holds back mechanisms worth about
+  5 Elo or less. The four subjects above are exempt by this decision, and nothing else is.
+- **The network replaces the hand-crafted evaluation,** so work that only that evaluation
+  would keep is not started here.
+- Each step opens with its reads, and its handoff names its sub-steps or closes it
+  `NO_CHANGE`. Whether the phase ends in a classical release is decided at its close.
+
+### Active workflow register
+
+One row per open leaf of the current phase. The checker requires every open
+leaf of the current phase to have a row, and each row's class to match the
+leaf's tag. Later phases carry only a class until they open; Phase F's rows
+were written before this phase was put in front of it, and stay.
+
+| Leaf | Workflow state | Class | Current decision |
+|---|---|---|---|
+| E2.1 | RESEARCH | I1 | Next. What to skip and where macOS runs are counted below; the maintainer confirms the macOS choice |
+| E2.2 | RESEARCH | R2 | The label fault is known and sized; the choice between three rules opens it |
+| E2.3 | RESEARCH | R2 | Zero games: a profile and an audit of repeated work |
+| E2.4 | RESEARCH | I2 | Opens on E2.3's profile |
+| E2.5 | RESEARCH | R2 | The inventory first; no fit before it is agreed |
+| F.0 | RESEARCH | R3 | Not started: a programme investigation, zero games and no engine code |
+| F.1 | RESEARCH | I2 | Its board contract is fixed; the rest opens on F.0's handoff |
+| F.2.3 | RESEARCH | I2 | Opens on F.0's handoff |
+| F.2.4 | RESEARCH | I2 | Opens after F.2.3 |
+| F.2.5 | RESEARCH | V | Opens on F.2.4's learning curve |
+| F.2.6 | RESEARCH | V | Opens on F.2.5's corpus |
+| F.5 | RESEARCH | I2 | Opens after F.2.3 |
+| F.6 | RESEARCH | V | Opens on F.2.5 and F.5 |
+| F.7 | RESEARCH | R3 | Opens on F.6's baseline |
+| F.8 | RESEARCH | V | Opens on F.7 |
+| F.9 | RESEARCH | M | The 2.0.0 release |
+| F.10 | RESEARCH | V | After F.9, by CCRL's own testing |
+
+### Steps
+
+- [ ] **E2.1** `[I1]` CI: run only what a change can break
+  A pull request that changes only documents or tools already skips the engine's jobs
+  (`.github/engine-changed.sh`). What is left, counted on 2026-12-23:
+  - **The skip list misses files that no build reads.** PR 55 changed `logo/basilisk.png`
+    alone and ran every engine job and all six release builds. Rarog's release workflow
+    names the paths a binary is built from instead, so an unknown file skips it. That form
+    is the one to weigh, with a test that no file the build reads is left out.
+  - **macOS is the wait, not the work.** An engine pull request takes two macOS machines,
+    one for `Tests (macOS)` and one for the release candidate. Each works one to four
+    minutes. On 1.13.0's they waited 72 and 141 minutes for a machine, and the second held
+    back the tier checks and the final one.
+  - **To choose:** one macOS machine a pull request that builds, tests and benches; or none,
+    with macOS run by hand and at every tag. The first keeps a macOS fault out of `master`.
+    A tag always builds and benches macOS.
+  - Whether each remaining job still answers a question no other does, by the time it takes.
+  Done when a change of documents, tools or pictures runs no engine job, an engine change
+  takes at most one macOS machine, and a planted fault still fails the check it belongs to.
+- [ ] **E2.2** `[R2]` Four threads: the answer's choice and its depth
+  D.2 closed without a change and left this to H.7, on the network. It comes here
+  (maintainer, 2026-12-23); H.7 keeps the read on the network's search.
+  - **The fault.** The pool compares iteration labels, and since D.1's clock a label can
+    pass the depth searched. A deeper helper was passed over for the label alone in 52.4%
+    of 1,402 searches (BAS-R15). No loss is measured, and one or two plies is the usual gap.
+  - **First, without games:** the pool's diagnostic line names each thread's move, so that
+    the rules can be compared on the same searches; the 41 positions where the pool played
+    another move than the main thread's are labelled by a reference, as BAS-R15 requires.
+  - **The choice of three:** compare searched depths; one held depth for all threads; or a
+    vote by move and score with no depth in it, which is Stockfish's and Rarog's rule.
+  - **Its gate** at four threads. The first is a repair, SPRT `[-10,0]`, about 3,000 pairs
+    at a true zero. The other two alter a mechanism and are registered as such.
+  - **What four threads are worth:** 1.27 [1.07, 1.47] doublings against 1.54 and 1.49 for
+    two engines with networks (BAS-M45). Its control was not played, so its verdict was not
+    acted on. The control is played (200 games, about 40 minutes) before the scaling is
+    read again with the choice repaired. Shared histories open only on a deficit that stays.
+- [ ] **E2.3** `[R2]` The board against what the search asks of it
+  C.10's board was timed on Basilisk's own recorded search and is the fastest of the five
+  read there (`analysis/c108_new_board_2026-12-13.md` §2), and it gave the engine +9.20%
+  (BAS-P72). So its operations are measured. What was not read is whether the engine asks
+  for the right things: which facts the search, the picker, the exchange test and the
+  evaluation each work out again.
+  - **The model** is Rarog's card for its own board (`analysis/e158_board_2026-12-13.md` at
+    `8d2b679`, read for this step at the maintainer's request). It listed five suspected
+    repeats and confirmed all five in the source. Its board then read +17.19% in its
+    engine, and 1.02 to 1.04 times Basilisk's time a node on the same recorded search,
+    which its record calls no clear difference (RAR-P80). Its design is its own search's:
+    a prior here, not a form to copy.
+  - **The reads:** a profile of the head's PGO build grouped by who asks; the calls a node
+    of each board query, by caller; every fact computed twice in one node, first the pins
+    (the generator, the exchange test, the evaluation), the check squares, the child's key
+    and the non-pawn material.
+  - **The answer** is a list of repeats with their cost, for E2.4, or that the split is
+    right. The board is not written again unless the list calls for it.
+- [ ] **E2.4** `[I2]` Speed: the same tree in less time
+  Behaviour-neutral: `bench 13` does not move, and the pooled read accepts each part
+  (PROCESS *Build, bench and NPS*).
+  - **From E2.3,** its list, dearest first.
+  - **The four exact candidates C.4.5 left to H.4:** the exchange test (19.5 ns a node
+    against Stockfish 16's 13.8), the check test, the picker's copy of the list and the
+    table's store, which scans its cluster again. They are work a network keeps, so they
+    are read now on the classical head; H.4 reads again only what the network makes hot.
+  - **Not here:** the hand-crafted evaluation's own arithmetic.
+  - An item under 0.5% of the profile is not built.
+- [ ] **E2.5** `[R2]` The donors' constants: which stay, and why
+  Every number the engine plays by that is still a donor's, and for each whether a value of
+  our own is as strong. Known on 2026-12-23, to be counted again by the inventory:
+  - **Search:** 31 of the 118 kernel literals that began at Stockfish 19's value, some
+    converted to our units, still hold it (`src/kernel_literals.h` against
+    `analysis/b67_kernel_literals.md`, *Screened*). The other 87 moved by a median of 4.9%.
+    Most of the 31 are depths, counts and gates.
+  - **Tables unchanged:** the LMR history divisors, the history-consistency multipliers and
+    the piece values inside the histories (`analysis/b113_originality_2026-11-18.md` §2).
+  - **Clock:** the budget's constants (`analysis/e3_originality_2026-12-22.md` §2).
+  - **Evaluation:** 102 weights at 1.12.0 and the fixed numbers of
+    `tools/diag/rb_structure_constants.tsv` that C.6 did not tune. The network retires them.
+    They are counted here and left to F.2.6's refit unless the maintainer says otherwise.
+  The research sorts them before any run:
+  - *no choice in it:* a rule of chess, a unit, a table's shape. It stays and is said so;
+  - *derived:* a formula or a measurement of Basilisk's own can replace the number;
+  - *fitted:* it responds, so it joins one tune, gated as a whole against the head;
+  - *flat:* no reading tells it from its neighbours. It takes our own rounded value only if
+    the tree and a no-loss gate allow it, all such values together.
+  - **Priors:** B.6.7's joint fit moved most literals by less than half a step, which is
+    noise about the donor's value (`analysis/b67_kernel_literals.md`, *Fitted by B.6.7*).
+    Expect little gain. A constant that reads worse in every other form stays, credited.
+  - F.6 fits the search again for the network. What the network's scale would move anyway
+    waits for it; the inventory names those.
+
 ## Phase F — NNUE (own data only)
 
 **Rules.** Networks train only on data generated by Basilisk's classical head
-and later its NNUE heads. The first is 1.13.0. Stockfish is the runtime donor. The trainer
+and later its NNUE heads. The first is the head Phase E2 leaves. Stockfish is the runtime donor. The trainer
 (`D:/code/net_trainer`, whose `.mnn` format is the cross-engine contract,
 against Bullet) is chosen at F.0. The architecture ladder is ours. The
 classical evaluation stays in the tree as the datagen baseline and the
@@ -583,27 +719,6 @@ slice and sizes the corpus (F.2.4) before the corpus is generated
 (F.2.5); the first nets are judged in games only once inference runs at
 speed (F.5, F.6). F.2.1, F.2.2, F.3 and F.4 are retired numbers
 (HISTORY's number map).
-
-### Active workflow register
-
-One row per open leaf of the current phase. The checker requires every open
-leaf of the current phase to have a row, and each row's class to match the
-leaf's tag. Later phases carry only a class until they open.
-
-| Leaf | Workflow state | Class | Current decision |
-|---|---|---|---|
-| F.0 | RESEARCH | R3 | Next. Not started: a programme investigation, zero games and no engine code |
-| F.1 | RESEARCH | I2 | Its board contract is fixed; the rest opens on F.0's handoff |
-| F.2.3 | RESEARCH | I2 | Opens on F.0's handoff |
-| F.2.4 | RESEARCH | I2 | Opens after F.2.3 |
-| F.2.5 | RESEARCH | V | Opens on F.2.4's learning curve |
-| F.2.6 | RESEARCH | V | Opens on F.2.5's corpus |
-| F.5 | RESEARCH | I2 | Opens after F.2.3 |
-| F.6 | RESEARCH | V | Opens on F.2.5 and F.5 |
-| F.7 | RESEARCH | R3 | Opens on F.6's baseline |
-| F.8 | RESEARCH | V | Opens on F.7 |
-| F.9 | RESEARCH | M | The 2.0.0 release |
-| F.10 | RESEARCH | V | After F.9, by CCRL's own testing |
 
 ### Steps
 
@@ -955,7 +1070,8 @@ leaf opens; a new finding for a leaf goes there, dated.
   pair, each measured at the control it acts at and tuned against another engine.
 - [ ] **H.4** `[R2]` Throughput at an identical tree on the network head
   A profile of the network head first; the board, SEE, picker and table leads that did
-  not pay on the classical one are read again where it moved the cost.
+  not pay on the classical one are read again where it moved the cost. E2.4 takes the four exact
+  candidates first.
 - [ ] **H.5** `[I2]` The Linux host: what is left of the harness
   Not scheduled: when the maintainer moves development, or adds a second host.
 - [ ] **H.6** `[R2]` Donor-form re-reads, both arms refitted
@@ -964,8 +1080,8 @@ leaf opens; a new finding for a leaf goes there, dated.
 - [ ] **H.7** `[R2]` Four threads again, on the network's search
   Four threads were worth 1.27 [1.07, 1.47] doublings of Basilisk's own time, against 1.54
   and 1.49 for two engines with networks (BAS-M45). It starts with that read again on the
-  network head. Nothing is designed before a deficit and its cause are found. It holds the
-  pool's choice of answer, which compares iteration labels, and the table's next layout.
+  network head. Nothing is designed before a deficit and its cause are found. The pool's
+  choice of answer went to E2.2; the table's next layout stays here.
 
 ## 4. Measurement protocols
 
@@ -992,7 +1108,7 @@ adjudication never change after games are seen.
 - Releases follow each programme (maintainer decision 2026-10-24): **1.13.0**
   closed the classical stage, and the next is **2.0.0**, the first NNUE release
   (F.9). Between them nothing is released unless a correctness repair forces a
-  patch, or F.2.6's refit wins.
+  patch, F.2.6's refit wins, or the maintainer releases what Phase E2 gained.
 - **The number** follows what changes. A patch (`X.Y.Z+1`) is a repair to a release and
   nothing else; a change to how the engine plays takes the next minor version.
 - A classical release requires an accepted SPRT over the previous release at

@@ -296,10 +296,18 @@ MIT-licensed Fathom library under [external/fathom/LICENSE](external/fathom/LICE
 
 ---
 
+## How Basilisk Is Developed
+
+Basilisk is developed with substantial help from AI coding assistants. The
+author directs the work and decides what is kept, and every strength claim is
+tested in games.
+
+---
+
 ## Acknowledgements
 
-Basilisk is written independently, in its own structure, but several parts of
-it come from other people's published work:
+Basilisk's code was written for Basilisk, but much of its design comes from
+other people's published work:
 
 - **Stockfish** (GPL-3, the Stockfish developers). Basilisk's search is a
   reimplementation of Stockfish's design: its search, transposition table,
@@ -313,10 +321,11 @@ it come from other people's published work:
   Stockfish's, as does the technique for mating a lone king with a queen or
   a rook, with its tables. The scale of printed scores is Stockfish's
   win-rate model, with constants fitted on Basilisk's own games. A few small
-  utility routines stay close to Stockfish's code. The evaluation is built in
-  the form of classical Stockfish's (`9587eeeb`). Its weights started from
-  Stockfish's and were refitted on Basilisk's own games
-  (`src/eval_rb_params.h`), which left a few of them unchanged. The fixed
+  utility routines stay close to Stockfish's code. The evaluation is a
+  reimplementation of classical Stockfish's (`9587eeeb`): it follows that
+  evaluation's terms closely. Its weights started from Stockfish's and were
+  refitted on Basilisk's own games (`src/eval_rb_params.h`), which left a few of
+  them unchanged. The fixed
   numbers of that form, such as the piece values that count material, were
   partly retuned in games, and the rest are Stockfish's;
   [tools/diag/rb_structure_constants.tsv](tools/diag/rb_structure_constants.tsv)
