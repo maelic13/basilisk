@@ -68,6 +68,20 @@ Stockfish 16 HCE at `10+0.1`, `40+0.4` and four threads, and `SF_classical`**
 D:\code\rarog\.venv\Scripts\python.exe D:\code\rarog\local\analysis\artifacts\e11-gate-2026-12-23\run_night.py
 ```
 
+The launcher only runs these five, one line each, from this repository:
+
+```powershell
+.venv\Scripts\python.exe tools/colosseum.py match tools/test_engines/basilisk-1.13.0-pext-pgo.exe tools/test_engines/basilisk-1.12.0-c2318-pext-pgo.exe --bench-a 3175461 --name-a basilisk1130 --bench-b 3175461 --name-b v1120 --games 1500 --book D:/code/rarog/tools/books/endgame_cohort_v1.epd --option SyzygyPath=D:/chess/tablebases/syzygy3456 --max-time-loss-percent 0 --seed 2026122301 --dir tools/results/m48-tables
+.venv\Scripts\python.exe tools/colosseum.py match tools/test_engines/basilisk-1.13.0-pext-pgo.exe D:/chess/engines/stockfish/stockfish-classical-9587eeeb-x64-bmi2-pgo.exe --bench-a 3175461 --name-a basilisk1130 --foreign-b 3A3995C5EA5200138026350B212B263CD15E87B8458A5F40A46C83914402EC50 --name-b sfclassical --option-b "Move Overhead=10" --hash 128 --games 2000 --seed 2026122304 --dir tools/results/m48-sfclassical
+.venv\Scripts\python.exe tools/colosseum.py match tools/test_engines/basilisk-1.13.0-pext-pgo.exe D:/chess/engines/stockfish-16-x64-bmi2-classical-pgo.exe --bench-a 3175461 --name-a basilisk1130 --foreign-b 041396A4B14EC25BAE0B57F90E917A17E7FCEB1FBBAB80859EE2EC3774D25442 --name-b sf16hce --option-b "Use NNUE=false" --option-b "Move Overhead=10" --hash 128 --tc 10+0.1 --games 1000 --seed 2026121815 --dir tools/results/m48-sf16-10
+.venv\Scripts\python.exe tools/colosseum.py match tools/test_engines/basilisk-1.13.0-pext-pgo.exe D:/chess/engines/stockfish-16-x64-bmi2-classical-pgo.exe --bench-a 3175461 --name-a basilisk1130 --foreign-b 041396A4B14EC25BAE0B57F90E917A17E7FCEB1FBBAB80859EE2EC3774D25442 --name-b sf16hce --option-b "Use NNUE=false" --option-b "Move Overhead=10" --hash 128 --threads 4 --games 2000 --seed 2026122302 --dir tools/results/m48-sf16-4t
+.venv\Scripts\python.exe tools/colosseum.py match tools/test_engines/basilisk-1.13.0-pext-pgo.exe D:/chess/engines/stockfish-16-x64-bmi2-classical-pgo.exe --bench-a 3175461 --name-a basilisk1130 --foreign-b 041396A4B14EC25BAE0B57F90E917A17E7FCEB1FBBAB80859EE2EC3774D25442 --name-b sf16hce --option-b "Use NNUE=false" --option-b "Move Overhead=10" --hash 128 --tc 40+0.4 --games 1000 --seed 2026122303 --dir tools/results/m48-sf16-40
+```
+
+- Read 1's cohort has SHA-256 `D23A51CD01CC3ADE…` and its judge is Rarog's file at its commit
+  `0ba0402`. This repository's own `tools/diag/tb_gate_audit.py conversion` counts the
+  conversions a second time.
+
 #### PRE-REGISTERED PREDICTION — frozen 2026-12-23, before any game
 
 | Read | Elo, 80% band | Interval above 0 |
