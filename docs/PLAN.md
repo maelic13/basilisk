@@ -800,6 +800,19 @@ were written before this phase was put in front of it, and stay.
     the evaluation, it reads 68.1% with Stockfish 16's (RAR-M102, read at `8d2b679`).
   - **Not known:** how many of the search's steps have the donor's conditions and formulas. The
     scans compare text and cannot see that.
+  - **0. The instruments are Rarog's, copied and not written again** (maintainer, 2026-12-23),
+    from its commit `8d2b679`:
+    - `tools/similarity.py`, the move test, with `tools/similarity_positions_v1.jsonl` and its
+      manifest, `tools/similarity_panel.json` and `tools/diag/test_similarity.py`. The script and
+      the positions join the files that are the same in both projects (PROCESS *Harness*). The
+      panel is each project's own, and here Basilisk's head is the engine asked about;
+    - the move test's method and its two recorded faults (`analysis/similarity_test_2026-12-22.md`,
+      RAR-M102): what is read is the panel's own comparison, not the community's 60% line;
+    - the rule of the source count (`analysis/port_literalness_2026-12-22.md`), done by readers and
+      not by a script;
+    - `tools/diag/originality_scan.py` is here already.
+    Qualified by its tests and by one read of 1.13.0 that gives RAR-M102's figures again. The
+    move test takes about ten minutes of an idle host, and is read before and after any change.
   - **1. The count,** zero games: the main search, quiescence, the picker, the histories, the table,
     the threads and the clock beside the donor's, step by step: the same conditions and formula,
     the same idea in another form, or Basilisk's own; and the constants equal to the donor's. Two
