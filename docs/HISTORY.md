@@ -368,6 +368,10 @@ search-board perft (TB-1) to B.6.3; C.7.1's drawn-overclaim instrument and
 Syzygy vetoes (C-133, C-142) are built in B.9.3 and read again in C.2.7;
 G.2's printed-score calibration (TA-2) to F.6.
 
+Dropped on 2026-12-23 (maintainer): H.6, the donor-form re-reads, retired for good and not
+reused. Its text is in `analysis/phase_h_backlog_2026-12-22.md`; E2.12 took its place with
+the opposite aim.
+
 Renumbered in B.7 on 2026-11-14 (maintainer decision, after
 `analysis/b7_frontier_review_2026-11-14.md`): the board's instruments come
 before its rebuild, and a second round of candidates before its gate. The

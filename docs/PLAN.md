@@ -803,7 +803,10 @@ were written before this phase was put in front of it, and stay.
   - **1. The count,** zero games: the main search, quiescence, the picker, the histories, the table,
     the threads and the clock beside the donor's, step by step: the same conditions and formula,
     the same idea in another form, or Basilisk's own; and the constants equal to the donor's. Two
-    independent readers, by one written rule.
+    independent readers, by one written rule. It is the rule of Rarog's count, so that the two
+    engines compare: there 22 of the main search's 24 steps, 9 of quiescence's 10 and 120 of 285
+    constants are the donor's (`analysis/port_literalness_2026-12-22.md` at `8d2b679`). The search's
+    known departures (`analysis/b66_reconciliation_2026-11-12.md` §3) are its start, not its answer.
   - **2. The line,** set by the maintainer on that count, before any change: what must be Basilisk's
     own for README to say so. It covers what the network keeps, so the evaluation is counted and
     not rewritten.
@@ -1202,6 +1205,9 @@ already repairing or a form it must choose anyway, and says so.
 `analysis/phase_h_backlog_2026-12-22.md`,** one section a leaf. Read the section when the
 leaf opens; a new finding for a leaf goes there, dated.
 
+*H.6, the donor-form re-reads, was dropped on 2026-12-23* (maintainer): it could only bring
+the search nearer to Stockfish's, against E2.12's aim. Its number is retired.
+
 - [ ] **H.1** `[R2]` Refinement backlog triage
   Opens when F.10 and G.3 have closed, or earlier by maintainer decision once two
   consecutive programme steps have each read under +5 Elo. It re-ranks H.2 and H.3
@@ -1222,11 +1228,6 @@ leaf opens; a new finding for a leaf goes there, dated.
   candidates first.
 - [ ] **H.5** `[I2]` The Linux host: what is left of the harness
   Not scheduled: when the maintainer moves development, or adds a second host.
-- [ ] **H.6** `[R2]` Donor-form re-reads, both arms refitted
-  Last in the phase: every place the search still differs from the donor, each read with
-  both arms refitted, so that no departure stays a choice nobody measured fairly.
-  *Reconsidered at E2.12* (2026-12-23): this step can only bring the search nearer to the donor.
-  E2.12 says which rows are still read, and why.
 - [ ] **H.7** `[R2]` Four threads again, on the network's search
   Four threads were worth 1.27 [1.07, 1.47] doublings of Basilisk's own time, against 1.54
   and 1.49 for two engines with networks (BAS-M45). It starts with that read again on the

@@ -154,7 +154,7 @@ B.3.4 input (maintainer decision 2026-11-04):
   - Until then Basilisk's forms stay, since they work.
 B.6.6 input (2026-11-05): a departures row that reads under +5 there is
 not cleared by a run on one fitted arm; it waits for the fair re-read
-with both arms refitted, which is H.6's since 2026-11-13, as are the
+with both arms refitted, which was H.6's until it was dropped on 2026-12-23, as were the
 B.3.4 forms above.
 B.4.3 input (2026-11-06, `analysis/b43_cluster3_research_2026-11-06.md`,
 research amendment 1 §4):
@@ -311,7 +311,11 @@ Linux. What is left:
 - Speed reads become specific to host and OS: both arms of a read or a
   gate run on one host under one OS.
 
-## H.6 — Donor-form re-reads, both arms refitted
+## H.6 — Donor-form re-reads, both arms refitted — DROPPED 2026-12-23
+
+Dropped by the maintainer: it could only bring the search nearer to Stockfish's, against
+E2.12's aim. Basilisk's forms stay. The text below is kept as the record of the departures
+and what was read of them; nothing here is work.
 
 Added 2026-11-13 at the maintainer's request: every place the search
 still keeps a form that is not the donor's is checked against `sf_19`

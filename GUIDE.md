@@ -118,7 +118,6 @@ E.1–E.3 closed on 2026-12-22; their text, and what was left unread, are in
 - [ ] **H.3** `[I2]` Time-management refinements at their own control
 - [ ] **H.4** `[R2]` Throughput at an identical tree on the network head
 - [ ] **H.5** `[I2]` The Linux host: what is left of the harness
-- [ ] **H.6** `[R2]` Donor-form re-reads, both arms refitted
 - [ ] **H.7** `[R2]` Four threads again, on the network's search
 
 <!-- END GENERATED -->
