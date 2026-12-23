@@ -17,9 +17,10 @@ import tempfile
 from pathlib import Path
 
 # Leaf identifiers are either lettered (`A.1`, `B.2.0.1`, the current roadmap)
-# or numeric (`6.6.a`, the retired roadmaps kept under docs/archive/).
+# or numeric (`6.6.a`, the retired roadmaps kept under docs/archive/). A phase put
+# between two others takes a digit: `E2.1` comes after every `E` and before `F`.
 ITEM = re.compile(
-    r"^\s*- \[(?P<state>[ x])\] \*\*(?P<id>(?:[A-Z]|\d+)(?:\.\d+)*(?:\.[a-z])?)\*\*\s+"
+    r"^\s*- \[(?P<state>[ x])\] \*\*(?P<id>(?:[A-Z]\d?|\d+)(?:\.\d+)*(?:\.[a-z])?)\*\*\s+"
     r"(?P<rest>.*)$"
 )
 # A leaf that was completed and later invalidated is reopened deliberately, and
@@ -64,7 +65,7 @@ RETRY_MAP_HEADING = "## 9. "
 MARKDOWN_LINK = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
 REGISTER_HEADING = "active workflow register"
 REGISTER_ROW = re.compile(
-    r"^\|\s*(?P<id>[A-Z](?:\.\d+)+)\s*\|\s*`?(?P<state>[A-Z_]+)`?\s*\|"
+    r"^\|\s*(?P<id>[A-Z]\d?(?:\.\d+)+)\s*\|\s*`?(?P<state>[A-Z_]+)`?\s*\|"
     r"\s*`?(?P<cls>R3|R2|I2|I1|M|V)`?\s*\|"
 )
 FINGERPRINT = re.compile(r"\*\*(\d{1,3}(?:,\d{3})+)\*\*")
@@ -84,7 +85,7 @@ CHANGELOG_FINGERPRINT = re.compile(
 CHANGELOG_SECTION = re.compile(r"^## \[([^\]]+)\]", re.M)
 # A title is the step's name in GUIDE's overview, not its description.
 TITLE_MAX = 64
-PHASE_HEADING = re.compile(r"^## (Phase [A-Z]\b.*)$")
+PHASE_HEADING = re.compile(r"^## (Phase [A-Z]\d?\b.*)$")
 # A phase's closed steps moved to the archive leave a summary paragraph that
 # links the archive file; GUIDE shows it where the steps were.
 ARCHIVE_SUMMARY_LINK = "](archive/PLAN-closed-"
@@ -378,10 +379,10 @@ def validate_local_links(paths: list[Path]) -> None:
                     raise ValueError(f"{path}:{number}: broken local link {raw_target}")
 
 
-def sort_key(identifier: str) -> tuple[tuple[int, int], ...]:
+def sort_key(identifier: str) -> tuple[tuple[int, int, int], ...]:
     parts = []
     for part in identifier.split("."):
-        parts.append((0, int(part)) if part.isdigit() else (1, ord(part)))
+        parts.append((0, int(part), 0) if part.isdigit() else (1, ord(part[0]), int(part[1:] or 0)))
     return tuple(parts)
 
 
@@ -720,6 +721,31 @@ def self_test() -> None:
         (root / "PLAN.md").write_text(lettered.format(marker=""), encoding="utf-8")
         expect_failure(
             "an undeclared out-of-order completion",
+            lambda: validate_order(checklist(root / "PLAN.md")),
+        )
+
+        # A phase between two others: read, ordered, registered and shown like any.
+        between = (
+            "## Phase E — Release\n"
+            "- [x] **E.10** `[M]` Closed\n"
+            "## Phase E2 — Added between\n"
+            "- [ ] **E2.1** `[I1]` Open\n"
+            "## Phase F — Later\n"
+            "- [ ] **F.0** `[R3]` Later\n"
+            "### Active workflow register\n\n"
+            "| E2.1 | RESEARCH | I1 |\n"
+        )
+        (root / "PLAN.md").write_text(between, encoding="utf-8")
+        plan = checklist(root / "PLAN.md")
+        validate_order(plan)
+        validate_register(plan, register_rows(root / "PLAN.md"))
+        if ordered_open_leaves(plan) != ["E2.1", "F.0"]:
+            raise AssertionError(f"a phase between two others is misordered: {ordered_open_leaves(plan)}")
+        if "### Phase E2 — Added between" not in render_guide_block(root / "PLAN.md", plan, {}):
+            raise AssertionError("a phase between two others is not shown")
+        (root / "PLAN.md").write_text(between.replace("[ ] **F.0**", "[x] **F.0**"), encoding="utf-8")
+        expect_failure(
+            "a later phase's completion before a phase between two others",
             lambda: validate_order(checklist(root / "PLAN.md")),
         )
 

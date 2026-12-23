@@ -36,7 +36,7 @@ not measured rankings.
 
 <!-- BEGIN GENERATED FROM docs/PLAN.md by `python tools/diag/check_roadmap.py --write-guide`; edit PLAN, not this block -->
 
-**Next step:** **F.0** `[R3]` NNUE investigation — Claude Fable
+**Next step:** **E2.1** `[I1]` CI: run only what a change can break — Claude Sonnet
 
 ### Phase A — Reset: documents, harness, instruments, baselines (EXTENDED)
 
@@ -72,6 +72,14 @@ D.0–D.5 closed between 2026-12-17 and 2026-12-22; their text is in
 
 E.1–E.3 closed on 2026-12-22; their text, and what was left unread, are in
 [`docs/archive/PLAN-closed-2026-12-22.md`](docs/archive/PLAN-closed-2026-12-22.md).
+
+### Phase E2 — Threads, board, speed and Basilisk's own constants
+
+- [ ] **E2.1** `[I1]` CI: run only what a change can break
+- [ ] **E2.2** `[R2]` Four threads: the answer's choice and its depth
+- [ ] **E2.3** `[R2]` The board against what the search asks of it
+- [ ] **E2.4** `[I2]` Speed: the same tree in less time
+- [ ] **E2.5** `[R2]` The donors' constants: which stay, and why
 
 ### Phase F — NNUE (own data only)
 

@@ -37,7 +37,7 @@ ENGINES = re.compile(
     r"crafty|fruit|glaurung|critter|koivisto|weiss|lynx|clockwork|sirius|obsidian|viridithas|leela|lc0|"
     r"rofchade|pesto|whitebox|beast|fishtest|sf_?1[0-9])(?![a-z])", re.I)
 PLACES = re.compile(
-    r"\b(?:BAS|RAR|ADR)-[A-Z]?\d+|(?<![\w.])[A-H]\.\d+(?:\.\d+)*\b|\b[Pp]hase [A-H]\b|\bCluster \d|\b[Ss]tep \d|"
+    r"\b(?:BAS|RAR|ADR)-[A-Z]?\d+|(?<![\w.])(?:[A-H]|E2)\.\d+(?:\.\d+)*\b|\b[Pp]hase (?:[A-H]|E2)\b|\bCluster \d|\b[Ss]tep \d|"
     r"\b(?:GUIDE|EXPERIMENTS|PROCESS|HISTORY|AGENTS|PLAN|DESIGN)\b|\bmaintainer|\b(?:docs|analysis|agents)/")
 ORIGIN = re.compile(
     r"\bdonor|\bthe port\b|\bported\b|\breference(?:'s)? (?:search|engine|build|evaluation|form|clear)\b|"
