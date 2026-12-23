@@ -565,7 +565,9 @@ E.1–E.3 closed on 2026-12-22; their text, and what was left unread, are in
 **Goal** (maintainer, 2026-12-23): before the network, finish what Phases C to E left
 unread in the parts a network keeps: the threads, the board, the speed, and the constants
 that are still a donor's. Added the same day (maintainer): the tests 1.13.0 was released
-without, and three questions they or its games leave open (E2.6 to E2.9).
+without and three questions they or its games leave open (E2.6 to E2.9), what Phase D left
+unbuilt (E2.10, E2.11), how far Basilisk stands from its donor (E2.12), and D.4's evaluation
+ideas as an option (E2.13).
 
 **Rules.**
 
@@ -575,7 +577,7 @@ without, and three questions they or its games leave open (E2.6 to E2.9).
 - **Small gains may be taken here.** Phase H's rule holds back mechanisms worth about
   5 Elo or less. The four subjects above are exempt by this decision, and nothing else is.
 - **The network replaces the hand-crafted evaluation,** so work that only that evaluation
-  would keep is not started here.
+  would keep is not started here. E2.13 is the one exception, and the maintainer opens it.
 - Each step opens with its reads, and its handoff names its sub-steps or closes it
   `NO_CHANGE`. Whether the phase ends in a classical release is decided at its close.
 
@@ -597,6 +599,10 @@ were written before this phase was put in front of it, and stay.
 | E2.7 | RESEARCH | R2 | Opens on E2.6's games at `10+0.1` and `40+0.4` |
 | E2.8 | RESEARCH | R2 | Zero games: the lost games are stored |
 | E2.9 | RESEARCH | V | One match of 25 minutes, to be registered |
+| E2.10 | RESEARCH | R2 | After E2.2, which changes the same threads |
+| E2.11 | RESEARCH | R2 | Zero games first: the tree under a full table |
+| E2.12 | RESEARCH | R3 | Zero games: the count against the donor, then the maintainer's line |
+| E2.13 | RESEARCH | R3 | Optional and last; opened by the maintainer alone |
 | F.0 | RESEARCH | R3 | Not started: a programme investigation, zero games and no engine code |
 | F.1 | RESEARCH | I2 | Its board contract is fixed; the rest opens on F.0's handoff |
 | F.2.3 | RESEARCH | I2 | Opens on F.0's handoff |
@@ -645,7 +651,8 @@ were written before this phase was put in front of it, and stay.
   - **What four threads are worth:** 1.27 [1.07, 1.47] doublings against 1.54 and 1.49 for
     two engines with networks (BAS-M45). Its control was not played, so its verdict was not
     acted on. The control is played (200 games, about 40 minutes) before the scaling is
-    read again with the choice repaired. Shared histories open only on a deficit that stays.
+    read again with the choice repaired. Shared correction tables are E2.10's, whatever this
+    reads; shared pawn and continuation histories open only on a deficit that stays.
 - [ ] **E2.3** `[R2]` The board against what the search asks of it
   C.10's board was timed on Basilisk's own recorded search and is the fastest of the five
   read there (`analysis/c108_new_board_2026-12-13.md` §2), and it gave the engine +9.20%
@@ -672,6 +679,9 @@ were written before this phase was put in front of it, and stay.
     against Stockfish 16's 13.8), the check test, the picker's copy of the list and the
     table's store, which scans its cluster again. They are work a network keeps, so they
     are read now on the classical head; H.4 reads again only what the network makes hot.
+  - **The table's prefetch at the pick:** today it is asked for inside the make, once the
+    child's key is known (`src/search_worker.h`). Asked for where the move is picked, before the pruning rules, it gave Rarog a further +1.12%
+    (`analysis/rarog_import_2026-11-21.md` §2.3). A memory item, read by PROCESS's rule for one.
   - **Then a wide pass** (maintainer, 2026-12-23): many small neutral candidates anywhere in
     the code a network keeps, each tried as a throwaway and kept only by the pooled read,
     beyond what the profile's list names. The prior is Rarog's night of 61 candidates, of
@@ -746,6 +756,90 @@ were written before this phase was put in front of it, and stay.
   without: 2,000 games at `3+0.03`, about 25 minutes, registered first.
   - The interval below 0: the probing costs more than it gives, and the probe depth is opened.
     Otherwise it stays as it is.
+  - **Beside it, the losing side's order.** At a tablebase root every lost move ranks alike, where
+    the donor ranks them by distance (BAS-R16). Lost moves rank by the longest DTZ, so that an
+    opponent without tables has the most to do. The result by the tables is the same, so it owes
+    its tests and no gate; it lands after the match, whose two sides are one build.
+- [ ] **E2.10** `[R2]` Correction tables shared between threads
+  Each thread learns alone where the evaluation errs. Stockfish and Rarog let all threads learn
+  into one set. D.2 left this until a scaling deficit was confirmed, and its read cannot see a gap
+  of this size: it leaves 0.2 doublings, about 19 Elo at four threads, unseen two times in three.
+  So it is built and gated on its own (maintainer, 2026-12-23).
+  - **Prior:** Rarog's gate at four threads and `3+0.03` took H1 at 2,468 games, 648-1291-529,
+    about +17 Elo as a first-crossing estimate, on the search it has since replaced; it cost 0.4%
+    of speed at one thread (RAR-S141, RAR-P68, read at `8d2b679`).
+  - **The form** is this step's to choose: which of the pawn, minor-piece, non-pawn and
+    continuation corrections are shared, and whether the tables grow with the threads. Relaxed
+    loads and stores, so an update may be lost and never torn. Correction alone: sharing pawn and
+    continuation histories is a later question (RAR-R06).
+  - **Acceptance:** `bench 13` exact at one thread, the no-regression speed read, the thread
+    sanitizer clean, then an SPRT at four threads; `[0,3]` or `[0,10]` is chosen at the
+    registration from the length each expects.
+- [ ] **E2.11** `[R2]` The hash table when it is full
+  Basilisk's rules for what the table keeps differ from the donor's in four places, and no record
+  says why (`analysis/b64_engine_audit_2026-11-12.md` §6): an old entry ages by 2 a search against
+  the donor's 64; a declined store drops its move; no bonus for a PV entry; nothing stored at a node
+  without moves. No game has read them, because no gate fills the table: one search at `3+0.03` and
+  four threads fills 3% of 256 MB (BAS-R15). At 40 moves in 15 minutes one search visits about two
+  to three times what 256 MB holds (an estimate from the engine's speed), so a rating list sees
+  what our gates do not.
+  - **First, without games:** the evictions of a current entry beside a stale one, and the tree at a
+    fixed depth, for each rule at Hash 1 to 64, over game sequences so that the table ages.
+  - **Then,** if a rule shrinks the tree under pressure: the rules that do, as one change, in games
+    at Hash 1 and `10+0.1`, about four and a half visited positions an entry, and a no-harm gate at
+    the usual Hash 64.
+  - A new entry layout is not opened here (BAS-C05, H.7).
+- [ ] **E2.12** `[R3]` How much of Basilisk is its own
+  **The aim** (maintainer, 2026-12-23): Basilisk is an engine of its own that uses ideas from
+  Stockfish, and is not fairly called a copy, a clone or a reimplementation of it. README says
+  "reimplementation" today, of the search and of the evaluation.
+  - **Known:** the scans find no long run of shared code
+    (`analysis/e3_originality_2026-12-22.md`). At 100 ms a move Basilisk agrees with Stockfish 10,
+    11, 16 hand-crafted and 19 on 61.3, 59.8, 62.3 and 57.1% of 2,000 positions, where unrelated
+    engines average 58.9% with a deviation of 2.5: not singled out. At depth 1, which shows mostly
+    the evaluation, it reads 68.1% with Stockfish 16's (RAR-M102, read at `8d2b679`).
+  - **Not known:** how many of the search's steps have the donor's conditions and formulas. The
+    scans compare text and cannot see that.
+  - **1. The count,** zero games: the main search, quiescence, the picker, the histories, the table,
+    the threads and the clock beside the donor's, step by step: the same conditions and formula,
+    the same idea in another form, or Basilisk's own; and the constants equal to the donor's. Two
+    independent readers, by one written rule.
+  - **2. The line,** set by the maintainer on that count, before any change: what must be Basilisk's
+    own for README to say so. It covers what the network keeps, so the evaluation is counted and
+    not rewritten.
+  - **3. The changes** the line asks for, designed together as one cluster in forms of Basilisk's
+    own and never another engine's: fitted by one tune, gated once. By this phase's rule they cost
+    no strength; a budget for a loss is the maintainer's to give. The clock is the first candidate:
+    it is the donor's whole, with thirteen of its constants.
+  - **4. The network** is planned here in the same light, for F.0: Phase F names Stockfish as the
+    runtime's donor. The data, the training and the shape are Basilisk's; which parts of the
+    runtime are designed here is named.
+  - **5. README** then states what is Basilisk's and what came from whom. Every borrowed idea stays
+    credited, whatever the count reads. The maintainer decides the wording.
+  - E2.5's constants are counted here and not treated twice: a refitted number stays inside the
+    donor's form, so constants alone do not reach the aim.
+- [ ] **E2.13** `[R3]` D.4's evaluation ideas (optional)
+  Last in the phase, and only on the maintainer's word: worth it if Basilisk ends a little behind
+  Rarog. D.4 was withdrawn before it opened; its forms, sources and kill reads are in
+  `analysis/hce_survey_placement_2026-12-16.md`. The network retires whatever is won here, except
+  that a better evaluation also plays better training games.
+  - **Which ideas.** Untried by either engine: pins and discovered-check blockers by type in king
+    danger, threats priced by the side to move, a fully fitted imbalance table, a second mobility
+    for rooks and queens. Read by Rarog without a gain, and taken only with a reason why Basilisk
+    differs: the bounded king-danger curve, threats by attacker, victim and defence, the relational
+    tables (RAR-E81, RAR-E85, RAR-E88).
+  - **1. The card and the kill reads,** zero games, in the tools alone: each idea's gain on held-out
+    positions against a line frozen first. None passes: the step closes `NO_CHANGE`.
+  - **2. Build** what passed, together, behind one switch, `bench 13` exact with it off; its cost in
+    speed; its values fitted on Basilisk's own games; an independent review.
+  - **3. The direction read:** 2,000 games at `3+0.03` against the head, search untouched. The
+    interval wholly below 0 ends it. A read near level goes on, because the search was fitted to the
+    old evaluation.
+  - **4. The search's tune, only if it can matter:** the curvature sweep first (rule 8), over the
+    margins that compare with the evaluation. Flat: no tune. Otherwise one SPSA by rule 7c.
+  - **5. The gate:** the whole, tuned or not, against the head: SPRT `[0,3]` at `3+0.03`, then a
+    no-harm read at `10+0.1`. Accepted or removed whole.
+  - **Prior:** +4 Elo, 80% band −1 to +10, as D.4's packet has it, and lower since Rarog's results.
 
 ## Phase F — NNUE (own data only)
 
@@ -1131,6 +1225,8 @@ leaf opens; a new finding for a leaf goes there, dated.
 - [ ] **H.6** `[R2]` Donor-form re-reads, both arms refitted
   Last in the phase: every place the search still differs from the donor, each read with
   both arms refitted, so that no departure stays a choice nobody measured fairly.
+  *Reconsidered at E2.12* (2026-12-23): this step can only bring the search nearer to the donor.
+  E2.12 says which rows are still read, and why.
 - [ ] **H.7** `[R2]` Four threads again, on the network's search
   Four threads were worth 1.27 [1.07, 1.47] doublings of Basilisk's own time, against 1.54
   and 1.49 for two engines with networks (BAS-M45). It starts with that read again on the

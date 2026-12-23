@@ -84,6 +84,10 @@ E.1–E.3 closed on 2026-12-22; their text, and what was left unread, are in
 - [ ] **E2.7** `[R2]` The clock at long controls
 - [ ] **E2.8** `[R2]` Games lost a piece up
 - [ ] **E2.9** `[V]` What tablebases are worth in games
+- [ ] **E2.10** `[R2]` Correction tables shared between threads
+- [ ] **E2.11** `[R2]` The hash table when it is full
+- [ ] **E2.12** `[R3]` How much of Basilisk is its own
+- [ ] **E2.13** `[R3]` D.4's evaluation ideas (optional)
 
 ### Phase F — NNUE (own data only)
 
