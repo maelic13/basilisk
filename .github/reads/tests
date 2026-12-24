@@ -1,0 +1,12 @@
+CMakeLists.txt
+CMakePresets.json
+.gitattributes
+cmake/
+external/
+src/
+tests/
+tools/diag/suite_v2.epd
+tools/game_cohort_v1.epd
+.github/reads/
+.github/what-changed.sh
+.github/workflows/ci.yml

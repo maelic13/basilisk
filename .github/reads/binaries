@@ -1,0 +1,15 @@
+CMakeLists.txt
+CMakePresets.json
+.gitattributes
+cmake/
+external/
+src/
+tests/
+tools/diag/check_universal.py
+tools/diag/verify_isa.py
+.github/reads/
+.github/release-cells.json
+.github/what-changed.sh
+.github/windows-clang-version
+.github/workflows/release.yml
+.github/xcode-version

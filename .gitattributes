@@ -10,3 +10,6 @@ tools/diag/*_cohort_v*.epd -text
 tools/*_cohort_v*.epd -text
 tools/nps_positions_v*.jsonl* -text
 tools/diag/*_cohort_v*.manifest.json -text
+# Read by bash on every CI system, Windows included.
+.github/what-changed.sh text eol=lf
+.github/reads/* text eol=lf

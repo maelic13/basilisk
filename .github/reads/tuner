@@ -1,0 +1,11 @@
+pyproject.toml
+tools/diag/family_screen.py
+tools/diag/test_family_screen.py
+tools/run_tool_tests.py
+tools/texel/*.cpp
+tools/texel/*.csv
+tools/texel/*.py
+tools/texel/*.tsv
+.github/reads/
+.github/what-changed.sh
+.github/workflows/ci.yml
