@@ -27,10 +27,10 @@ stages (maintainer decision 2026-09-28).
      threads that is inferred and not played.
    - The aim beyond them was first place among hand-crafted engines. The target,
      Stockfish 16 with `Use NNUE=false`, is beaten at `3+0.03` by 28.0 ± 9.3 (BAS-M46). It
-     led by 193 when Phase C opened. Rarog, the other rival, is level: −5.0 ± 9.5
-     (BAS-M47). So first place at this control is between the two and not settled. A
-     full claim would need both at `10+0.1` and four threads too, and one match against
-     `SF_classical`. The stage closes without it.
+     led by 193 when Phase C opened. Since 2026-12-24 it is beaten at `10+0.1`, at
+     `40+0.4` and on four threads too, and so is `SF_classical` (BAS-M48). Rarog, the
+     other rival, is ahead by 10.0 ± 3.0 at `3+0.03` over 20,000 games (RAR-M103).
+     **So Basilisk is second among hand-crafted engines.**
    - No strength work on the hand-crafted evaluation is planned but F.2.6's refit on the
      network's data. Phase E2 works on the threads, the board, the speed and the donors'
      constants first (maintainer, 2026-12-23).
@@ -49,12 +49,14 @@ figure read on 1.12.0 or its frozen head still describes it, but for the clock.
 |---|---|---|
 | Fingerprint | `bench 13` 3,175,461, as 1.12.0 | GUIDE |
 | Over 1.12.0 | +13.8 ± 10.7 at `3+0.03`, a first-crossing estimate; +12.2 ± 7.9 at `10+0.1`; four threads unread | BAS-S75, BAS-M43 |
-| Against Stockfish 16 HCE | +28.0 ± 9.3 at `3+0.03`; `10+0.1` and four threads unread | BAS-M46 |
-| Against Rarog's head `fb617de` | −5.0 ± 9.5 at `3+0.03`: level within 2,000 games | BAS-M47 |
+| Against Stockfish 16 HCE | +28.0 ± 9.3 at `3+0.03`; +18.4 ± 12.5 at `10+0.1`; +19.1 ± 12.0 at `40+0.4`; +12.9 ± 8.9 on four threads | BAS-M46, BAS-M48 |
+| Against `SF_classical` | +54.3 ± 10.0 at `3+0.03` | BAS-M48 |
+| Against Rarog's head | −10.0 ± 3.0 at `3+0.03`, 20,000 games; before it −5.0 ± 9.5 in 2,000 | RAR-M103, BAS-M47 |
+| Won endings with tablebases | 456 of 456 converted, no fault or time loss | BAS-M48 |
 | The hand-crafted field, `3+0.03` | 1.12.0 second of twelve at 3616, with Stockfish 16 HCE held at 3605; nine beaten head to head | BAS-M44 |
 | Evaluation, inside one search | 27.7 ± 8.0 behind Stockfish 16's classical one at equal nodes | BAS-O27 |
 | Four threads | 4.13 times one thread's speed, worth 1.27 [1.07, 1.47] doublings of time | BAS-M45 |
-| The clock | no loss on time in 1,000 games at `40/1`, 2,000 at `10+0.1`, 400 at four threads; the slowest answer cost 1.76 ms of a 20 ms reserve | BAS-M43, BAS-M45, BAS-R14 |
+| The clock | no loss on time in 1,000 games at `40/1`, 2,000 at `10+0.1`, 1,000 at `40+0.4`, 2,400 at four threads; the slowest answer cost 1.76 ms of a 20 ms reserve | BAS-M43, BAS-M45, BAS-M48, BAS-R14 |
 | A piece up | 15.9 draws and 2.1 losses per 1,000 games in that field | BAS-M44 |
 
 Where the stage started, its Elo budget and how each band missed are in
@@ -595,7 +597,6 @@ were written before this phase was put in front of it, and stay.
 | E2.3 | RESEARCH | R2 | Zero games: a profile and an audit of repeated work |
 | E2.4 | RESEARCH | I2 | Opens on E2.3's profile |
 | E2.5 | RESEARCH | R2 | The inventory first; no fit before it is agreed |
-| E2.6 | GAME_GATE | V | BAS-M48, registered 2026-12-23; the maintainer's run, one night |
 | E2.7 | RESEARCH | R2 | Opens on E2.6's games at `10+0.1` and `40+0.4` |
 | E2.8 | RESEARCH | R2 | Zero games: the lost games are stored |
 | E2.9 | RESEARCH | V | One match of 25 minutes, to be registered |
@@ -651,7 +652,9 @@ were written before this phase was put in front of it, and stay.
   - **What four threads are worth:** 1.27 [1.07, 1.47] doublings against 1.54 and 1.49 for
     two engines with networks (BAS-M45). Its control was not played, so its verdict was not
     acted on. The control is played (200 games, about 40 minutes) before the scaling is
-    read again with the choice repaired. Shared correction tables are E2.10's, whatever this
+    read again with the choice repaired. *Read in play since* (BAS-M48): the lead over
+    Stockfish 16 HCE is 28.0 ± 9.3 on one thread and 12.9 ± 8.9 on four, where Rarog's does not
+    shrink, and Basilisk's speed on four threads is not the reason. Shared correction tables are E2.10's, whatever this
     reads; shared pawn and continuation histories open only on a deficit that stays.
 - [ ] **E2.3** `[R2]` The board against what the search asks of it
   C.10's board was timed on Basilisk's own recorded search and is the fastest of the five
@@ -713,7 +716,13 @@ were written before this phase was put in front of it, and stay.
     Expect little gain. A constant that reads worse in every other form stays, credited.
   - F.6 fits the search again for the network. What the network's scale would move anyway
     waits for it; the inventory names those.
-- [ ] **E2.6** `[V]` The tests 1.13.0 was released without
+- [x] **E2.6** `[V]` The tests 1.13.0 was released without (ANY TIME)
+  **Closed 2026-12-24** (BAS-M48): all five met. The tablebase check passed, and Stockfish 16
+  HCE is beaten by 18.4 ± 12.5 at `10+0.1`, 19.1 ± 12.0 at `40+0.4` and 12.9 ± 8.9 on four
+  threads, `SF_classical` by 54.3 ± 10.0. No fault or time loss, so no repair opens. Rarog leads
+  Basilisk by 10.0 ± 3.0 over 20,000 games at `3+0.03` (RAR-M103), and against Stockfish 16 HCE
+  it does 36 ± 16 better at `40+0.4` and 42 ± 12 better on four threads. E2.2, E2.7 and E2.10
+  hold those two gaps.
   Phase E was cut to two matches at `3+0.03`. The five that Rarog's release has to pass and
   1.13.0 skipped are registered as BAS-M48: won endings with tablebases, `SF_classical`, and
   Stockfish 16 HCE at `10+0.1`, at `40+0.4` and on four threads.
@@ -728,6 +737,9 @@ were written before this phase was put in front of it, and stay.
   D.1's clock was tuned at `3+0.03` and has been read no higher than `10+0.1`, where 4.4% of its
   moves took half the clock or more against 1.3% for the clock before it (BAS-M43). The rating
   lists play far slower. The long-clock probe D.1 listed (A-47) was run only on the old clock.
+  In play the lead over Stockfish 16 HCE does not grow with time, +28.0, +18.4 and +19.1 from
+  `3+0.03` to `40+0.4`, where Rarog's reads +28.6, +37.3 and +55.0 (BAS-M48). Whether the clock
+  has a part in that is this step's question.
   - **The games:** BAS-M48's at `10+0.1` and `40+0.4`: how often a move takes its whole maximum,
     in what positions, and what those games scored against like ones.
   - **Single searches:** `won_battery.py` on the 1.13.0 build at `60000+600` and `180000+2000`,
@@ -1127,8 +1139,8 @@ speed (F.5, F.6). F.2.1, F.2.2, F.3 and F.4 are retired numbers
   network's provenance named (PLAN §5).
   Owed from 1.13.0, which shipped without them (maintainer, 2026-12-22): D.1's clock at
   four threads and `3+0.03`, where its reserve binds. The 4T gate plays that control or a
-  short run beside it does, and one time loss is a defect to explain. *Registered
-  2026-12-23* on 1.13.0 itself (E2.6, BAS-M48's read 4), which settles it if clean. Open
+  short run beside it does, and one time loss is a defect to explain. *Settled
+  2026-12-24* on 1.13.0 itself: 2,000 games, none lost on time (BAS-M48's read 4). Open
   decision for this leaf: whether releases from 2.0.0 on use integer
   versions, as Stockfish does (Stockfish 17, 18), instead of X.Y.Z.
 - [ ] **F.10** `[V]` CCRL top-100 gate

@@ -121,3 +121,66 @@ The launcher only runs these five, one line each, from this repository:
   stand at `3+0.03`.
 
 #### RESULT — append after exposure
+
+2026-12-23, 23:31, to 2026-12-24, 04:47, maintainer-run in one piece: 7,500 games, every
+one with a normal end, no fault and no loss on time by any engine.
+
+**Read 1 passes.** 1.13.0 converted 456 of 456 clean tablebase wins, all 20,534 of its
+moves came from a tablebase root, its longest took 484 ms and its lowest clock was 652 ms.
+`tb_gate_audit.py conversion`, by its own definition of a clean win, counts 902 games over
+both sides and 902 converted. The way 1.13.0 ranks tablebase wins at the root is sound in
+play.
+
+| Read | Opponent, control | W / D / L | Elo | Verdict |
+|---|---|---|---:|---|
+| 2 | `SF_classical`, `3+0.03` | 746 / 818 / 436 | **+54.3 ± 10.0** | beaten |
+| 3 | Stockfish 16 HCE, `10+0.1` | 315 / 423 / 262 | **+18.4 ± 12.5** | beaten |
+| 4 | Stockfish 16 HCE, `3+0.03`, four threads | 589 / 896 / 515 | **+12.9 ± 8.9** | beaten |
+| 5 | Stockfish 16 HCE, `40+0.4` | 293 / 469 / 238 | **+19.1 ± 12.0** | beaten |
+
+- **By the registered rule, Basilisk is above Stockfish 16 HCE from `3+0.03` to `40+0.4`
+  and on four threads.**
+- **Read 4 closes what BAS-M45 left owed:** D.1's clock lost no game on time in 2,000 at
+  four threads and `3+0.03`.
+
+**Beside Rarog,** which played the same opponents, controls and seeds:
+
+| Opponent, control | Basilisk 1.13.0 | Rarog | Rarog's lead |
+|---|---:|---:|---:|
+| `SF_classical`, `3+0.03` | +54.3 ± 10.0 | +74.8 ± 9.5 (RAR-M103) | 20 ± 14 |
+| Stockfish 16 HCE, `3+0.03` | +28.0 ± 9.3 (BAS-M46) | +28.6 ± 6.4 (RAR-M99) | 1 ± 11 |
+| Stockfish 16 HCE, `10+0.1` | +18.4 ± 12.5 | +37.3 ± 11.2 (RAR-M99) | 19 ± 17 |
+| Stockfish 16 HCE, `40+0.4` | +19.1 ± 12.0 | +55.0 ± 10.8 (RAR-M103) | **36 ± 16** |
+| Stockfish 16 HCE, four threads | +12.9 ± 8.9 | +55.0 ± 8.6 (RAR-M103) | **42 ± 12** |
+| Head to head, `3+0.03`, 20,000 games | | | **10.0 ± 3.0** (RAR-M103, read 6) |
+
+RAR-M99's two figures are from before Rarog's last 5% of speed. The leads against a
+common opponent are differences of two matches and not a match: the two engines have not
+met at the longer controls or on four threads.
+
+- **Four threads do not help Basilisk as they help the others.** Its lead over Stockfish 16
+  HCE falls from +28.0 to +12.9, by 15 ± 13. *Not the speed:* on four threads Stockfish
+  searches 1.17 times Basilisk's nodes a second, on one thread 1.20 to 1.24. What the threads
+  do with each other's work is left, which is E2.2's and E2.10's; untested.
+- **More time does not widen the lead,** as it seems to for Rarog. The clock (E2.7) is one
+  possible cause, the search's or the evaluation's gain from depth another; untested.
+
+Under `tools/results/`, `games.pgn`'s SHA-256 beginning: `m48-tables` 663f34f89738485e,
+`m48-sfclassical` 5f0110a82f34b8b5, `m48-sf16-10` e62f04d5fccbdb82, `m48-sf16-4t`
+caa13ae9b442e72c, `m48-sf16-40` 3f3f5a771b7e2c09.
+
+#### PREDICTION CALIBRATION — preserve the original prediction above
+
+| Read | Predicted, 80% band | Read | |
+|---|---|---:|---|
+| 2 | +27 [+10, +44] | +54.3 | miss, above |
+| 3 | +33 [+16, +50] | +18.4 | hit, low in the band |
+| 4 | +40 [+20, +60] | +12.9 | miss, below |
+| 5 | +40 [+20, +60] | +19.1 | miss, just below |
+
+- Every interval above 0 (0.95, 0.97, 0.97, 0.97), read 1 (0.95) and no fault or time loss
+  (0.92): hits.
+- *The assumption that failed:* that Basilisk's lead moves with threads and time as Rarog's
+  does, the two being level at `3+0.03` on one thread. BAS-M45's lower scaling was the
+  warning, and only 15 Elo were taken off for it, where 42 were due.
+- Disposition: COMPLETE.
