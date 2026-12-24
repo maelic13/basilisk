@@ -544,9 +544,10 @@ UCI option on one binary without a rebuild.
 - What CI asks is written at the head of `.github/workflows/ci.yml`: the tests
   on three systems, the sanitizers, the other builds, and the documents and
   tools. The release workflow builds, checks and benches the shipped binaries
-  of all platforms on the same pull request, so CI benches nothing. Both skip
-  the engine's jobs when only documents and scripts changed
-  (`.github/engine-changed.sh`).
+  of all platforms on the same pull request, so CI benches nothing. Both run
+  only the jobs that read a changed file (`.github/what-changed.sh`). The files
+  are listed in `.github/reads`, and a job checks out only its own lists: a new
+  file that a build, test or check reads is added there, or the job fails.
 - `bench 13` is the fingerprint: 40 positions, single-threaded, identical on
   every platform. `bench 13 1 N` is for multi-thread speed only.
 - `python tools/build_test.py <suffix>` builds a release-equivalent PEXT+PGO engine
