@@ -36,7 +36,7 @@ not measured rankings.
 
 <!-- BEGIN GENERATED FROM docs/PLAN.md by `python tools/diag/check_roadmap.py --write-guide`; edit PLAN, not this block -->
 
-**Next step:** **E2.1** `[I1]` CI: run only what a change can break — Claude Sonnet
+**Next step:** **E2.2** `[R2]` Four threads: the answer's choice and its depth — Claude Opus
 
 ### Phase A — Reset: documents, harness, instruments, baselines (EXTENDED)
 
@@ -75,7 +75,7 @@ E.1–E.3 closed on 2026-12-22; their text, and what was left unread, are in
 
 ### Phase E2 — Threads, board, speed and Basilisk's own constants
 
-- [ ] **E2.1** `[I1]` CI: run only what a change can break
+- [x] **E2.1** `[I1]` CI: run only what a change can break
 - [ ] **E2.2** `[R2]` Four threads: the answer's choice and its depth
 - [ ] **E2.3** `[R2]` The board against what the search asks of it
 - [ ] **E2.4** `[I2]` Speed: the same tree in less time
