@@ -594,8 +594,7 @@ were written before this phase was put in front of it, and stay.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| E2.1 | LOCAL_QUALIFIED | I1 | Next. Its own pull request's run passed; the run of a documents-only change is the last read |
-| E2.2 | RESEARCH | R2 | The label fault is known and sized; the choice between three rules opens it |
+| E2.2 | RESEARCH | R2 | Next. The label fault is known and sized; the choice between three rules opens it |
 | E2.3 | RESEARCH | R2 | Zero games: a profile and an audit of repeated work |
 | E2.4 | RESEARCH | I2 | Opens on E2.3's profile |
 | E2.5 | RESEARCH | R2 | The inventory first; no fit before it is agreed |
@@ -621,7 +620,9 @@ were written before this phase was put in front of it, and stay.
 
 ### Steps
 
-- [ ] **E2.1** `[I1]` CI: run only what a change can break
+- [x] **E2.1** `[I1]` CI: run only what a change can break
+  **Closed 2026-12-25:** all three conditions met, the first two on GitHub (the last two
+  points below) and the planted faults here.
   A pull request that changes only documents or tools already skips the engine's jobs
   (`.github/engine-changed.sh`). What is left, counted on 2026-12-23:
   - **The skip list misses files that no build reads.** PR 55 changed `logo/basilisk.png`
@@ -649,6 +650,10 @@ were written before this phase was put in front of it, and stay.
     lists): every group ran and all 19 jobs passed. Both tier checks had finished by 09:58
     UTC; the macOS release build got its machine at 11:31, and only the final check, which
     needs all five binaries, waited for it.
+  - **A change of documents alone** (pull request 58, this file): `tests`, `tuner` and
+    `binaries` all read unchanged, and no test, sanitizer, build or tier job started. The
+    five jobs left passed, the longest in 68 seconds. Pictures, tools and the tools that
+    drive the tuner are read by `tools/diag/test_what_changed.py` alone.
   Done when a change of documents, tools or pictures runs no engine job but the tuner's for
   the tools that drive it, the tier checks do not wait for macOS, and a planted fault still
   fails the check it belongs to.
