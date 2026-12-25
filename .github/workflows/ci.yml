@@ -9,6 +9,9 @@
 # The released binaries are built, checked and benched on every platform by
 # release.yml, on the same pull request, so nothing here benches. A push to
 # master runs nothing: it only ever lands a pull request that passed.
+#
+# A pull request runs only the jobs that read a file it changes
+# (.github/what-changed.sh).
 
 name: CI
 
@@ -31,14 +34,15 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     outputs:
-      engine: ${{ steps.diff.outputs.engine }}
+      tests: ${{ steps.diff.outputs.tests }}
+      tuner: ${{ steps.diff.outputs.tuner }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 2
           persist-credentials: false
       - id: diff
-        run: bash .github/engine-changed.sh | tee -a "$GITHUB_OUTPUT"
+        run: bash .github/what-changed.sh | tee -a "$GITHUB_OUTPUT"
 
   # Optimised, with the assertions and the library's bounds checks on. Windows
   # runs the PEXT tier; Linux the x86-64 baseline with GCC, so both compilers
@@ -46,7 +50,7 @@ jobs:
   test:
     name: Tests (${{ matrix.name }})
     needs: changes
-    if: needs.changes.outputs.engine == 'true'
+    if: needs.changes.outputs.tests == 'true'
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
     strategy:
@@ -63,6 +67,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - name: Keep only the files these jobs are listed to read
+        shell: bash
+        run: bash .github/what-changed.sh keep tests
       - name: Clang, CMake and Ninja (Windows)
         if: matrix.name == 'Windows'
         timeout-minutes: 10
@@ -88,7 +95,7 @@ jobs:
   sanitize:
     name: Sanitizers (${{ matrix.name }})
     needs: changes
-    if: needs.changes.outputs.engine == 'true'
+    if: needs.changes.outputs.tests == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     strategy:
@@ -106,6 +113,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - run: bash .github/what-changed.sh keep tests
       - &clang
         name: Clang 22, preinstalled with CMake and Ninja
         run: |
@@ -123,22 +131,25 @@ jobs:
   flavours:
     name: Other builds
     needs: changes
-    if: needs.changes.outputs.engine == 'true'
+    if: needs.changes.outputs.tests == 'true' || needs.changes.outputs.tuner == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - run: bash .github/what-changed.sh keep tests tuner
       - *clang
       # The options a tune moves, the caches that must follow them, and the
       # tests whose counters a release build compiles out.
       - name: Tune build
+        if: needs.changes.outputs.tests == 'true'
         run: |
           cmake --preset check -B build/tune -DPORTABLE_BUILD=ON -DUSE_PEXT=ON -DCOMP=clang -DTUNE=ON
           cmake --build build/tune --target basilisk test_uci_protocol test_eval_tune test_search test_b3_proof test_b4_qsearch test_b5_root
           ctest --test-dir build/tune -j "$(nproc)" -R "test_uci_protocol|eval_tune|test_search$|test_b[345]" --output-on-failure --no-tests=error
       - name: Diagnostic build
+        if: needs.changes.outputs.tests == 'true'
         run: |
           cmake --preset check -B build/diag -DPORTABLE_BUILD=ON -DUSE_PEXT=ON -DCOMP=clang -DDIAGNOSTIC=ON
           cmake --build build/diag --target basilisk test_uci_protocol test_b3_proof test_b4_qsearch test_b5_root test_stack_unwind
@@ -162,8 +173,9 @@ jobs:
           BASILISK_TEXEL: ${{ github.workspace }}/build/texel/basilisk-texel
         run: >
           "$RUNNER_TEMP/venv/bin/python" tools/run_tool_tests.py
-          test_fit test_k_phase test_piece_values test_surface test_extract test_family_screen test_endgame_contract
+          test_fit test_k_phase test_piece_values test_surface test_family_screen
       - name: Contradictory options are refused
+        if: needs.changes.outputs.tests == 'true'
         run: |
           for options in "-DUSE_PEXT=ON -DUSE_AVX2=ON" "-DTUNE=ON -DDIAGNOSTIC=ON"; do
             if cmake --preset check -B build/refused $options; then
@@ -200,8 +212,8 @@ jobs:
           "$RUNNER_TEMP/venv/bin/python" tools/run_tool_tests.py
 
   # The one check master requires of this workflow. A skipped job reads as
-  # passing to GitHub, so this one always runs, and accepts a skip only where
-  # no engine file changed.
+  # passing to GitHub, so this one always runs, and accepts a skip only of a job
+  # whose files did not change.
   complete:
     name: CI complete
     needs: [changes, test, sanitize, flavours, documents]
@@ -211,13 +223,22 @@ jobs:
     steps:
       - name: Every job succeeded
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
-          ENGINE: ${{ needs.changes.outputs.engine }}
+          TESTS: ${{ needs.changes.outputs.tests }}
+          TUNER: ${{ needs.changes.outputs.tuner }}
+          RESULTS: >-
+            changes=${{ needs.changes.result }}
+            test=${{ needs.test.result }}
+            sanitize=${{ needs.sanitize.result }}
+            flavours=${{ needs.flavours.result }}
+            documents=${{ needs.documents.result }}
         run: |
-          echo "engine changed: $ENGINE; results: $RESULTS"
+          echo "changed: tests=$TESTS tuner=$TUNER; results: $RESULTS"
+          accepted=
+          if [ "$TESTS" = false ]; then accepted="test=skipped sanitize=skipped"; fi
+          if [ "$TESTS $TUNER" = "false false" ]; then accepted="$accepted flavours=skipped"; fi
           for result in $RESULTS; do
-            [ "$result" = success ] && continue
-            [ "$result" = skipped ] && [ "$ENGINE" = false ] && continue
-            echo "::error::a job did not succeed"
+            case " $accepted " in *" $result "*) continue ;; esac
+            [ "${result#*=}" = success ] && continue
+            echo "::error::a job did not succeed: $result"
             exit 1
           done

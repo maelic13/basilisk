@@ -9,7 +9,8 @@ run-name: ${{ github.ref_type == 'tag' && github.ref_name || format('release can
 # publish. A failed run leaves nothing behind: delete the tag, fix, tag again.
 #
 # A pull request into master runs the same build and checks, so a green one is
-# releasable. One that changes nothing the binaries are built from skips them.
+# releasable. One that changes nothing the binaries are built from or checked
+# with skips them (.github/what-changed.sh).
 # A manual run is the rehearsal, on any ref.
 
 on:
@@ -39,8 +40,9 @@ jobs:
       mode: ${{ steps.meta.outputs.mode }}
       version: ${{ steps.meta.outputs.version }}
       expected_nodes: ${{ steps.meta.outputs.expected_nodes }}
-      engine: ${{ steps.diff.outputs.engine }}
+      binaries: ${{ steps.diff.outputs.binaries }}
       cells: ${{ steps.cells.outputs.cells }}
+      macos: ${{ steps.cells.outputs.macos }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -50,14 +52,16 @@ jobs:
 
       - name: What changed
         id: diff
-        run: bash .github/engine-changed.sh | tee -a "$GITHUB_OUTPUT"
+        run: bash .github/what-changed.sh | tee -a "$GITHUB_OUTPUT"
 
       # A cell marked "pull_request": false runs for a tag or by hand only.
       - name: The systems to build for
         id: cells
         run: |
-          echo "cells=$(jq -c --arg event "$GITHUB_EVENT_NAME" \
-            'map(select($event != "pull_request" or .pull_request != false))' .github/release-cells.json)" >> "$GITHUB_OUTPUT"
+          cells="$(jq -c --arg event "$GITHUB_EVENT_NAME" \
+            'map(select($event != "pull_request" or .pull_request != false))' .github/release-cells.json)"
+          echo "cells=$(jq -c 'map(select(.os_name != "macos"))' <<<"$cells")" >> "$GITHUB_OUTPUT"
+          echo "macos=$(jq -c 'map(select(.os_name == "macos"))' <<<"$cells")" >> "$GITHUB_OUTPUT"
 
       - name: Validate
         id: meta
@@ -100,7 +104,7 @@ jobs:
   build:
     name: Build ${{ matrix.os_name }} ${{ matrix.arch }}${{ matrix.asset_suffix }}
     needs: prepare
-    if: needs.prepare.outputs.engine == 'true'
+    if: needs.prepare.outputs.binaries == 'true'
     runs-on: ${{ matrix.runner }}
     # An x86-64 cell builds four PGO tiers.
     timeout-minutes: 80
@@ -111,7 +115,7 @@ jobs:
         # two systems, checked as the assets are and never published.
         include: ${{ fromJSON(needs.prepare.outputs.cells) }}
 
-    steps:
+    steps: &build_steps
       - name: Configure Git line endings (Windows)
         if: runner.os == 'Windows'
         run: git config --global core.autocrlf input
@@ -120,6 +124,10 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
+
+      - name: Keep only the files these jobs are listed to read
+        shell: bash
+        run: bash .github/what-changed.sh keep binaries
 
       # The assets do not depend on the build machine: Linux links statically and
       # macOS targets 13.3, the first whose C++ library has what std::format
@@ -399,6 +407,20 @@ jobs:
           if-no-files-found: error
           retention-days: 7  # a hand-over to the later jobs; a release keeps its own copy
 
+  # The same steps on macOS, whose machines can take hours to come: the tier
+  # selection, which reads only the other binaries, does not wait for it.
+  build-macos:
+    name: Build ${{ matrix.os_name }} ${{ matrix.arch }}${{ matrix.asset_suffix }}
+    needs: prepare
+    if: needs.prepare.outputs.binaries == 'true'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.prepare.outputs.macos) }}
+    steps: *build_steps
+
   # ---- The universal binary's tier selection, under Intel SDE ---------------
   # SDE emulates older and newer Intel CPUs on the runner: each must start the
   # tier the dispatch rule gives it and reproduce the fingerprint there
@@ -406,7 +428,7 @@ jobs:
   select:
     name: Tier selection under SDE (${{ matrix.os_name }})
     needs: [prepare, build]
-    if: needs.prepare.outputs.engine == 'true'
+    if: needs.prepare.outputs.binaries == 'true'
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     strategy:
@@ -424,6 +446,10 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
+
+      - name: Keep only the files these jobs are listed to read
+        shell: bash
+        run: bash .github/what-changed.sh keep binaries
 
       - name: Download the asset
         uses: actions/download-artifact@v7
@@ -450,7 +476,7 @@ jobs:
   # ---- The complete matrix: five assets, one fingerprint ---------------------
   collect:
     name: Verify the complete matrix
-    needs: [prepare, build, select]
+    needs: [prepare, build, build-macos, select]
     # The one check master requires of this workflow. A skipped job reads as
     # passing to GitHub, so this one always runs, and accepts a skip only where
     # nothing the binaries are built from changed.
@@ -467,18 +493,18 @@ jobs:
       - name: Every build succeeded
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
-          ENGINE: ${{ needs.prepare.outputs.engine }}
+          BINARIES: ${{ needs.prepare.outputs.binaries }}
         run: |
-          echo "engine changed: $ENGINE; results: $RESULTS"
+          echo "binaries changed: $BINARIES; results: $RESULTS"
           for result in $RESULTS; do
             [ "$result" = success ] && continue
-            [ "$result" = skipped ] && [ "$ENGINE" = false ] && continue
+            [ "$result" = skipped ] && [ "$BINARIES" = false ] && continue
             echo "::error::a job did not succeed"
             exit 1
           done
 
       - name: Download the assets
-        if: needs.prepare.outputs.engine == 'true'
+        if: needs.prepare.outputs.binaries == 'true'
         # v7, not v8, which no longer unzips.
         uses: actions/download-artifact@v7
         with:
@@ -487,7 +513,7 @@ jobs:
           path: bundle
 
       - name: Five assets, one fingerprint
-        if: needs.prepare.outputs.engine == 'true'
+        if: needs.prepare.outputs.binaries == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -510,7 +536,7 @@ jobs:
       # changelog: .zip for Windows, .tar.gz, which keeps the executable bit, for
       # Linux and macOS.
       - name: Package the archives
-        if: needs.prepare.outputs.engine == 'true'
+        if: needs.prepare.outputs.binaries == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -542,7 +568,7 @@ jobs:
           ls -la
 
       - name: Keep the bundle
-        if: needs.prepare.outputs.engine == 'true'
+        if: needs.prepare.outputs.binaries == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: basilisk-${{ needs.prepare.outputs.mode }}-${{ github.sha }}

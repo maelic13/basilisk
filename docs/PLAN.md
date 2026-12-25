@@ -594,7 +594,7 @@ were written before this phase was put in front of it, and stay.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| E2.1 | RESEARCH | I1 | Next. What to skip and where macOS runs are counted below; the maintainer confirms the macOS choice |
+| E2.1 | LOCAL_QUALIFIED | I1 | Next. Built and checked here; closes on its own pull request's run on GitHub |
 | E2.2 | RESEARCH | R2 | The label fault is known and sized; the choice between three rules opens it |
 | E2.3 | RESEARCH | R2 | Zero games: a profile and an audit of repeated work |
 | E2.4 | RESEARCH | I2 | Opens on E2.3's profile |
@@ -632,12 +632,22 @@ were written before this phase was put in front of it, and stay.
     one for `Tests (macOS)` and one for the release candidate. Each works one to four
     minutes. On 1.13.0's they waited 72 and 141 minutes for a machine, and the second held
     back the tier checks and the final one.
-  - **To choose:** one macOS machine a pull request that builds, tests and benches; or none,
-    with macOS run by hand and at every tag. The first keeps a macOS fault out of `master`.
-    A tag always builds and benches macOS.
+  - **Two macOS machines stay** (maintainer, 2026-12-24): the tests belong to CI and the
+    release build to Release, so neither moves into the other. The macOS release build is
+    now a job of its own, so the tier checks no longer wait for it; the final check, which
+    needs all five binaries, still does.
   - Whether each remaining job still answers a question no other does, by the time it takes.
-  Done when a change of documents, tools or pictures runs no engine job, an engine change
-  takes at most one macOS machine, and a planted fault still fails the check it belongs to.
+  - **Built 2026-12-24.** `.github/reads` lists the files each group of jobs reads (tests,
+    tuner, binaries), and a pull request runs only the groups it touches. Each job checks
+    out only its own lists, so a file left off them fails that job. A tool that drives the
+    tuner runs the tuner's checks alone. Two tool tests that need no tuner left that job;
+    `Documents and tools` runs them.
+  - **Checked here:** the `check`, tune, diagnostic, tuner and universal builds pass from
+    their listed files alone, the last at `bench 13` 3,175,461; taking `suite_v2.epd` or
+    `game_cohort_v1.epd` off its list fails the test that reads it.
+  Done when a change of documents, tools or pictures runs no engine job but the tuner's for
+  the tools that drive it, the tier checks do not wait for macOS, and a planted fault still
+  fails the check it belongs to.
 - [ ] **E2.2** `[R2]` Four threads: the answer's choice and its depth
   D.2 closed without a change and left this to H.7, on the network. It comes here
   (maintainer, 2026-12-23); H.7 keeps the read on the network's search.
