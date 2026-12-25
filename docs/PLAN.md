@@ -716,6 +716,19 @@ were written before this phase was put in front of it, and stay.
     Expect little gain. A constant that reads worse in every other form stays, credited.
   - F.6 fits the search again for the network. What the network's scale would move anyway
     waits for it; the inventory names those.
+  - **A lead for the tune, not planned** (2026-12-25; Ratchet HCE at `960c64f`, its results page
+    only, an idea and no value, sent by Rarog's session on the maintainer's word): the search's
+    constants fitted on games at two controls in one tune, so that a value good only at the
+    short clock is not kept. There: 60,000 games at `8+0.08` and 21,900 at `40+0.4` over 81 and
+    then 84 directions, read +21.4 ± 6.6 and +9.3 ± 4.6 Elo at `60+0.6` counted in nodes, each
+    against its head before. No arm was tuned at one control, so nothing shows that the second
+    clock made the gain. Here B.6.7's fit was gated at `3+0.03` alone (+28.2 ± 7.9, BAS-S62) and
+    never read longer; Rarog's read alike at both, +29.3 ± 4.9 and +30.7 ± 7.6 at `10+0.1`
+    (RAR-S150, read at `8d2b679`). The shared runner tunes at one control and rule 7c's test is
+    written for one, so it needs a tool agreed with Rarog and a stop rule of its own, and its
+    long share is about 60 hours by BAS-M48's 2 h 45 a thousand games at `40+0.4`.
+    *Trigger:* this step's tune reading resolved lower at `10+0.1` than at `3+0.03`, which asks
+    its gate for a read at `10+0.1`; the handoff decides that. Until then nothing is registered.
 - [x] **E2.6** `[V]` The tests 1.13.0 was released without (ANY TIME)
   **Closed 2026-12-24** (BAS-M48): all five met. The tablebase check passed, and Stockfish 16
   HCE is beaten by 18.4 ± 12.5 at `10+0.1`, 19.1 ± 12.0 at `40+0.4` and 12.9 ± 8.9 on four
@@ -747,6 +760,10 @@ were written before this phase was put in front of it, and stay.
   - **Priors:** Rarog plays the same clock with its own constants. One won ending there still
     thinks 146 s at `180+2`, and in 29,648 games such a think never cost a win (RAR-R56). Its
     repair, a stop on a fail high, lost 10.4 ± 8.1 Elo (RAR-R47; both read at `8d2b679`).
+  - **A second explanation, held by E2.5:** the search's constants were fitted at `3+0.03` and
+    never read longer (BAS-S62). Against it: Rarog's were fitted at the same control (RAR-S149,
+    read at `8d2b679`) and its lead grows. E2.5 carries the lead and its trigger; this step
+    reads the clock alone.
   - No match of its own. It closes `NO_CHANGE` unless long thinks lose time or points; the rule
     is frozen before the games are read.
 - [ ] **E2.8** `[R2]` Games lost a piece up
@@ -856,6 +873,19 @@ were written before this phase was put in front of it, and stay.
     for rooks and queens. Read by Rarog without a gain, and taken only with a reason why Basilisk
     differs: the bounded king-danger curve, threats by attacker, victim and defence, the relational
     tables (RAR-E81, RAR-E85, RAR-E88).
+  - **A lead, already read here in a near form** (2026-12-25; Ratchet HCE at `960c64f`,
+    GPL-3.0-or-later, its results page only, sent by Rarog's session on the maintainer's word):
+    square tables split by whether the opponent still has a queen. An idea only: no table, value
+    or layout of that engine. Its author's figure orders reads and accepts nothing: +18.5 ± 7.0
+    Elo in 2,984 games at `24+0.24`, at an SPRT's stop, for the split together with a refit of
+    its pawn-pair tables, the split's share not separated, and on tables bucketed by the king's
+    square, which C.7.2's boundary refuses here. Basilisk has built the near form: C.7's
+    `PSQT_QUEENLESS`, the squares of pawn, knight, bishop, rook and king with no queen on the
+    board, passed its static screen at three times its line (BAS-O26), and with pawn-pair tables
+    among the five admitted it read +1.5 ± 3.1 Elo in 16,000 games at a cost of 2.07% in nodes a
+    second, not kept (BAS-E72). So it is not on the untried list. New is only the side, the
+    opponent's queen in place of both; the card may read that against `PSQT_QUEENLESS` on the
+    same rows, and without a gain over it nothing is built.
   - **1. The card and the kill reads,** zero games, in the tools alone: each idea's gain on held-out
     positions against a line frozen first. None passes: the step closes `NO_CHANGE`.
   - **2. Build** what passed, together, behind one switch, `bench 13` exact with it off; its cost in
