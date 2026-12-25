@@ -29,7 +29,8 @@ stages (maintainer decision 2026-09-28).
      Stockfish 16 with `Use NNUE=false`, is beaten at `3+0.03` by 28.0 ± 9.3 (BAS-M46). It
      led by 193 when Phase C opened. Since 2026-12-24 it is beaten at `10+0.1`, at
      `40+0.4` and on four threads too, and so is `SF_classical` (BAS-M48). Rarog, the
-     other rival, is ahead by 10.0 ± 3.0 at `3+0.03` over 20,000 games (RAR-M103).
+     other rival, is ahead by 10.0 ± 3.0 at `3+0.03` over 20,000 games (RAR-M103), and a
+     round robin of twelve repeats both places (BAS-M49).
      **So Basilisk is second among hand-crafted engines.**
    - No strength work on the hand-crafted evaluation is planned but F.2.6's refit on the
      network's data. Phase E2 works on the threads, the board, the speed and the donors'
@@ -53,11 +54,12 @@ figure read on 1.12.0 or its frozen head still describes it, but for the clock.
 | Against `SF_classical` | +54.3 ± 10.0 at `3+0.03` | BAS-M48 |
 | Against Rarog's head | −10.0 ± 3.0 at `3+0.03`, 20,000 games; before it −5.0 ± 9.5 in 2,000 | RAR-M103, BAS-M47 |
 | Won endings with tablebases | 456 of 456 converted, no fault or time loss | BAS-M48 |
-| The hand-crafted field, `3+0.03` | 1.12.0 second of twelve at 3616, with Stockfish 16 HCE held at 3605; nine beaten head to head | BAS-M44 |
+| The hand-crafted field, `3+0.03` | second of the ten hand-crafted in a field of twelve: 10.5 [2.3, 17.6] behind Rarog 2.9.0, 26.2 [19.0, 33.4] ahead of Stockfish 16 HCE, the other seven beaten head to head; 1.12.0 stood in the same place | BAS-M49, BAS-M44 |
+| The first networks, `3+0.03` | Dragon 1 is 39.8 [32.7, 46.7] above 1.13.0 and Stockfish 12 100.5 [93.2, 107.8], in that field | BAS-M49 |
 | Evaluation, inside one search | 27.7 ± 8.0 behind Stockfish 16's classical one at equal nodes | BAS-O27 |
 | Four threads | 4.13 times one thread's speed, worth 1.27 [1.07, 1.47] doublings of time | BAS-M45 |
 | The clock | no loss on time in 1,000 games at `40/1`, 2,000 at `10+0.1`, 1,000 at `40+0.4`, 2,400 at four threads; the slowest answer cost 1.76 ms of a 20 ms reserve | BAS-M43, BAS-M45, BAS-M48, BAS-R14 |
-| A piece up | 15.9 draws and 2.1 losses per 1,000 games in that field | BAS-M44 |
+| A piece up | 17.6 draws and 4.0 losses per 1,000 games in that field; 15.9 and 2.1 for 1.12.0 in the field without the networks | BAS-M49, BAS-M44 |
 
 Where the stage started, its Elo budget and how each band missed are in
 [`docs/archive/PLAN-closed-2026-12-22.md`](archive/PLAN-closed-2026-12-22.md).
@@ -726,6 +728,19 @@ were written before this phase was put in front of it, and stay.
     Expect little gain. A constant that reads worse in every other form stays, credited.
   - F.6 fits the search again for the network. What the network's scale would move anyway
     waits for it; the inventory names those.
+  - **A lead for the tune, not planned** (2026-12-25; Ratchet HCE at `960c64f`, its results page
+    only, an idea and no value, sent by Rarog's session on the maintainer's word): the search's
+    constants fitted on games at two controls in one tune, so that a value good only at the
+    short clock is not kept. There: 60,000 games at `8+0.08` and 21,900 at `40+0.4` over 81 and
+    then 84 directions, read +21.4 ± 6.6 and +9.3 ± 4.6 Elo at `60+0.6` counted in nodes, each
+    against its head before. No arm was tuned at one control, so nothing shows that the second
+    clock made the gain. Here B.6.7's fit was gated at `3+0.03` alone (+28.2 ± 7.9, BAS-S62) and
+    never read longer; Rarog's read alike at both, +29.3 ± 4.9 and +30.7 ± 7.6 at `10+0.1`
+    (RAR-S150, read at `8d2b679`). The shared runner tunes at one control and rule 7c's test is
+    written for one, so it needs a tool agreed with Rarog and a stop rule of its own, and its
+    long share is about 60 hours by BAS-M48's 2 h 45 a thousand games at `40+0.4`.
+    *Trigger:* this step's tune reading resolved lower at `10+0.1` than at `3+0.03`, which asks
+    its gate for a read at `10+0.1`; the handoff decides that. Until then nothing is registered.
 - [x] **E2.6** `[V]` The tests 1.13.0 was released without (ANY TIME)
   **Closed 2026-12-24** (BAS-M48): all five met. The tablebase check passed, and Stockfish 16
   HCE is beaten by 18.4 ± 12.5 at `10+0.1`, 19.1 ± 12.0 at `40+0.4` and 12.9 ± 8.9 on four
@@ -757,6 +772,10 @@ were written before this phase was put in front of it, and stay.
   - **Priors:** Rarog plays the same clock with its own constants. One won ending there still
     thinks 146 s at `180+2`, and in 29,648 games such a think never cost a win (RAR-R56). Its
     repair, a stop on a fail high, lost 10.4 ± 8.1 Elo (RAR-R47; both read at `8d2b679`).
+  - **A second explanation, held by E2.5:** the search's constants were fitted at `3+0.03` and
+    never read longer (BAS-S62). Against it: Rarog's were fitted at the same control (RAR-S149,
+    read at `8d2b679`) and its lead grows. E2.5 carries the lead and its trigger; this step
+    reads the clock alone.
   - No match of its own. It closes `NO_CHANGE` unless long thinks lose time or points; the rule
     is frozen before the games are read.
 - [ ] **E2.8** `[R2]` Games lost a piece up
@@ -866,6 +885,19 @@ were written before this phase was put in front of it, and stay.
     for rooks and queens. Read by Rarog without a gain, and taken only with a reason why Basilisk
     differs: the bounded king-danger curve, threats by attacker, victim and defence, the relational
     tables (RAR-E81, RAR-E85, RAR-E88).
+  - **A lead, already read here in a near form** (2026-12-25; Ratchet HCE at `960c64f`,
+    GPL-3.0-or-later, its results page only, sent by Rarog's session on the maintainer's word):
+    square tables split by whether the opponent still has a queen. An idea only: no table, value
+    or layout of that engine. Its author's figure orders reads and accepts nothing: +18.5 ± 7.0
+    Elo in 2,984 games at `24+0.24`, at an SPRT's stop, for the split together with a refit of
+    its pawn-pair tables, the split's share not separated, and on tables bucketed by the king's
+    square, which C.7.2's boundary refuses here. Basilisk has built the near form: C.7's
+    `PSQT_QUEENLESS`, the squares of pawn, knight, bishop, rook and king with no queen on the
+    board, passed its static screen at three times its line (BAS-O26), and with pawn-pair tables
+    among the five admitted it read +1.5 ± 3.1 Elo in 16,000 games at a cost of 2.07% in nodes a
+    second, not kept (BAS-E72). So it is not on the untried list. New is only the side, the
+    opponent's queen in place of both; the card may read that against `PSQT_QUEENLESS` on the
+    same rows, and without a gain over it nothing is built.
   - **1. The card and the kill reads,** zero games, in the tools alone: each idea's gain on held-out
     positions against a line frozen first. None passes: the step closes `NO_CHANGE`.
   - **2. Build** what passed, together, behind one switch, `bench 13` exact with it off; its cost in
