@@ -29,7 +29,8 @@ stages (maintainer decision 2026-09-28).
      Stockfish 16 with `Use NNUE=false`, is beaten at `3+0.03` by 28.0 ± 9.3 (BAS-M46). It
      led by 193 when Phase C opened. Since 2026-12-24 it is beaten at `10+0.1`, at
      `40+0.4` and on four threads too, and so is `SF_classical` (BAS-M48). Rarog, the
-     other rival, is ahead by 10.0 ± 3.0 at `3+0.03` over 20,000 games (RAR-M103).
+     other rival, is ahead by 10.0 ± 3.0 at `3+0.03` over 20,000 games (RAR-M103), and a
+     round robin of twelve repeats both places (BAS-M49).
      **So Basilisk is second among hand-crafted engines.**
    - No strength work on the hand-crafted evaluation is planned but F.2.6's refit on the
      network's data. Phase E2 works on the threads, the board, the speed and the donors'
@@ -53,11 +54,12 @@ figure read on 1.12.0 or its frozen head still describes it, but for the clock.
 | Against `SF_classical` | +54.3 ± 10.0 at `3+0.03` | BAS-M48 |
 | Against Rarog's head | −10.0 ± 3.0 at `3+0.03`, 20,000 games; before it −5.0 ± 9.5 in 2,000 | RAR-M103, BAS-M47 |
 | Won endings with tablebases | 456 of 456 converted, no fault or time loss | BAS-M48 |
-| The hand-crafted field, `3+0.03` | 1.12.0 second of twelve at 3616, with Stockfish 16 HCE held at 3605; nine beaten head to head | BAS-M44 |
+| The hand-crafted field, `3+0.03` | second of the ten hand-crafted in a field of twelve: 10.5 [2.3, 17.6] behind Rarog 2.9.0, 26.2 [19.0, 33.4] ahead of Stockfish 16 HCE, the other seven beaten head to head; 1.12.0 stood in the same place | BAS-M49, BAS-M44 |
+| The first networks, `3+0.03` | Dragon 1 is 39.8 [32.7, 46.7] above 1.13.0 and Stockfish 12 100.5 [93.2, 107.8], in that field | BAS-M49 |
 | Evaluation, inside one search | 27.7 ± 8.0 behind Stockfish 16's classical one at equal nodes | BAS-O27 |
 | Four threads | 4.13 times one thread's speed, worth 1.27 [1.07, 1.47] doublings of time | BAS-M45 |
 | The clock | no loss on time in 1,000 games at `40/1`, 2,000 at `10+0.1`, 1,000 at `40+0.4`, 2,400 at four threads; the slowest answer cost 1.76 ms of a 20 ms reserve | BAS-M43, BAS-M45, BAS-M48, BAS-R14 |
-| A piece up | 15.9 draws and 2.1 losses per 1,000 games in that field | BAS-M44 |
+| A piece up | 17.6 draws and 4.0 losses per 1,000 games in that field; 15.9 and 2.1 for 1.12.0 in the field without the networks | BAS-M49, BAS-M44 |
 
 Where the stage started, its Elo budget and how each band missed are in
 [`docs/archive/PLAN-closed-2026-12-22.md`](archive/PLAN-closed-2026-12-22.md).
