@@ -12,8 +12,8 @@ in `docs/PROCESS.md`; where the engine stands is PLAN §1.
 |---|---|
 | Released baseline | **1.13.0** on `master`, tagged `v1.13.0` (2026-12-22), `bench 13` 3,175,461 |
 | Bench fingerprint | **3,175,461** (`bench 13`, since C.10.9's board and its move order, kept by BAS-S71; HISTORY's Phase C record lists the earlier counts) |
-| Active experiment | None running |
-| Long job | None running |
+| Active experiment | None. The last, BAS-M48 (E2.6), is complete: Stockfish 16 HCE beaten at every control read |
+| Long job | None |
 | Next release | **2.0.0**, the first NNUE release (F.9) |
 
 ## Model by class
@@ -80,6 +80,14 @@ E.1–E.3 closed on 2026-12-22; their text, and what was left unread, are in
 - [ ] **E2.3** `[R2]` The board against what the search asks of it
 - [ ] **E2.4** `[I2]` Speed: the same tree in less time
 - [ ] **E2.5** `[R2]` The donors' constants: which stay, and why
+- [x] **E2.6** `[V]` The tests 1.13.0 was released without (ANY TIME)
+- [ ] **E2.7** `[R2]` The clock at long controls
+- [ ] **E2.8** `[R2]` Games lost a piece up
+- [ ] **E2.9** `[V]` What tablebases are worth in games
+- [ ] **E2.10** `[R2]` Correction tables shared between threads
+- [ ] **E2.11** `[R2]` The hash table when it is full
+- [ ] **E2.12** `[R3]` How much of Basilisk is its own
+- [ ] **E2.13** `[R3]` D.4's evaluation ideas (optional)
 
 ### Phase F — NNUE (own data only)
 
@@ -110,7 +118,6 @@ E.1–E.3 closed on 2026-12-22; their text, and what was left unread, are in
 - [ ] **H.3** `[I2]` Time-management refinements at their own control
 - [ ] **H.4** `[R2]` Throughput at an identical tree on the network head
 - [ ] **H.5** `[I2]` The Linux host: what is left of the harness
-- [ ] **H.6** `[R2]` Donor-form re-reads, both arms refitted
 - [ ] **H.7** `[R2]` Four threads again, on the network's search
 
 <!-- END GENERATED -->

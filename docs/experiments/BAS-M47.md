@@ -65,6 +65,9 @@ loss. The pentanomial and the Elo were counted again from the games and agree.
   59 (56 and 3).
 - **What would settle it:** a true gap of 5 Elo needs about 7,500 games for an interval
   clear of zero. Not planned.
+- *Added 2026-12-24:* Rarog's project played it, 20,000 games on Rarog's head of
+  2026-12-23 (RAR-M103, read 6): **1.13.0 stands −10.0 ± 3.0,** 5,439-8,546-6,015. Rarog is
+  first of the two at `3+0.03`.
 
 #### PREDICTION CALIBRATION — preserve the original prediction above
 

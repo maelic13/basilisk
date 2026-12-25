@@ -27,10 +27,11 @@ stages (maintainer decision 2026-09-28).
      threads that is inferred and not played.
    - The aim beyond them was first place among hand-crafted engines. The target,
      Stockfish 16 with `Use NNUE=false`, is beaten at `3+0.03` by 28.0 ± 9.3 (BAS-M46). It
-     led by 193 when Phase C opened. Rarog, the other rival, is level: −5.0 ± 9.5
-     (BAS-M47). So first place at this control is between the two and not settled. A
-     full claim would need both at `10+0.1` and four threads too, and one match against
-     `SF_classical`. The stage closes without it.
+     led by 193 when Phase C opened. Since 2026-12-24 it is beaten at `10+0.1`, at
+     `40+0.4` and on four threads too, and so is `SF_classical` (BAS-M48). Rarog, the
+     other rival, is ahead by 10.0 ± 3.0 at `3+0.03` over 20,000 games (RAR-M103), and a
+     round robin of twelve repeats both places (BAS-M49).
+     **So Basilisk is second among hand-crafted engines.**
    - No strength work on the hand-crafted evaluation is planned but F.2.6's refit on the
      network's data. Phase E2 works on the threads, the board, the speed and the donors'
      constants first (maintainer, 2026-12-23).
@@ -49,13 +50,16 @@ figure read on 1.12.0 or its frozen head still describes it, but for the clock.
 |---|---|---|
 | Fingerprint | `bench 13` 3,175,461, as 1.12.0 | GUIDE |
 | Over 1.12.0 | +13.8 ± 10.7 at `3+0.03`, a first-crossing estimate; +12.2 ± 7.9 at `10+0.1`; four threads unread | BAS-S75, BAS-M43 |
-| Against Stockfish 16 HCE | +28.0 ± 9.3 at `3+0.03`; `10+0.1` and four threads unread | BAS-M46 |
-| Against Rarog's head `fb617de` | −5.0 ± 9.5 at `3+0.03`: level within 2,000 games | BAS-M47 |
-| The hand-crafted field, `3+0.03` | 1.12.0 second of twelve at 3616, with Stockfish 16 HCE held at 3605; nine beaten head to head | BAS-M44 |
+| Against Stockfish 16 HCE | +28.0 ± 9.3 at `3+0.03`; +18.4 ± 12.5 at `10+0.1`; +19.1 ± 12.0 at `40+0.4`; +12.9 ± 8.9 on four threads | BAS-M46, BAS-M48 |
+| Against `SF_classical` | +54.3 ± 10.0 at `3+0.03` | BAS-M48 |
+| Against Rarog's head | −10.0 ± 3.0 at `3+0.03`, 20,000 games; before it −5.0 ± 9.5 in 2,000 | RAR-M103, BAS-M47 |
+| Won endings with tablebases | 456 of 456 converted, no fault or time loss | BAS-M48 |
+| The hand-crafted field, `3+0.03` | second of the ten hand-crafted in a field of twelve: 10.5 [2.3, 17.6] behind Rarog 2.9.0, 26.2 [19.0, 33.4] ahead of Stockfish 16 HCE, the other seven beaten head to head; 1.12.0 stood in the same place | BAS-M49, BAS-M44 |
+| The first networks, `3+0.03` | Dragon 1 is 39.8 [32.7, 46.7] above 1.13.0 and Stockfish 12 100.5 [93.2, 107.8], in that field | BAS-M49 |
 | Evaluation, inside one search | 27.7 ± 8.0 behind Stockfish 16's classical one at equal nodes | BAS-O27 |
 | Four threads | 4.13 times one thread's speed, worth 1.27 [1.07, 1.47] doublings of time | BAS-M45 |
-| The clock | no loss on time in 1,000 games at `40/1`, 2,000 at `10+0.1`, 400 at four threads; the slowest answer cost 1.76 ms of a 20 ms reserve | BAS-M43, BAS-M45, BAS-R14 |
-| A piece up | 15.9 draws and 2.1 losses per 1,000 games in that field | BAS-M44 |
+| The clock | no loss on time in 1,000 games at `40/1`, 2,000 at `10+0.1`, 1,000 at `40+0.4`, 2,400 at four threads; the slowest answer cost 1.76 ms of a 20 ms reserve | BAS-M43, BAS-M45, BAS-M48, BAS-R14 |
+| A piece up | 17.6 draws and 4.0 losses per 1,000 games in that field; 15.9 and 2.1 for 1.12.0 in the field without the networks | BAS-M49, BAS-M44 |
 
 Where the stage started, its Elo budget and how each band missed are in
 [`docs/archive/PLAN-closed-2026-12-22.md`](archive/PLAN-closed-2026-12-22.md).
@@ -564,7 +568,10 @@ E.1–E.3 closed on 2026-12-22; their text, and what was left unread, are in
 
 **Goal** (maintainer, 2026-12-23): before the network, finish what Phases C to E left
 unread in the parts a network keeps: the threads, the board, the speed, and the constants
-that are still a donor's.
+that are still a donor's. Added the same day (maintainer): the tests 1.13.0 was released
+without and three questions they or its games leave open (E2.6 to E2.9), what Phase D left
+unbuilt (E2.10, E2.11), how far Basilisk stands from its donor (E2.12), and D.4's evaluation
+ideas as an option (E2.13).
 
 **Rules.**
 
@@ -574,7 +581,7 @@ that are still a donor's.
 - **Small gains may be taken here.** Phase H's rule holds back mechanisms worth about
   5 Elo or less. The four subjects above are exempt by this decision, and nothing else is.
 - **The network replaces the hand-crafted evaluation,** so work that only that evaluation
-  would keep is not started here.
+  would keep is not started here. E2.13 is the one exception, and the maintainer opens it.
 - Each step opens with its reads, and its handoff names its sub-steps or closes it
   `NO_CHANGE`. Whether the phase ends in a classical release is decided at its close.
 
@@ -592,6 +599,13 @@ were written before this phase was put in front of it, and stay.
 | E2.3 | RESEARCH | R2 | Zero games: a profile and an audit of repeated work |
 | E2.4 | RESEARCH | I2 | Opens on E2.3's profile |
 | E2.5 | RESEARCH | R2 | The inventory first; no fit before it is agreed |
+| E2.7 | RESEARCH | R2 | Opens on E2.6's games at `10+0.1` and `40+0.4` |
+| E2.8 | RESEARCH | R2 | Zero games: the lost games are stored |
+| E2.9 | RESEARCH | V | One match of 25 minutes, to be registered |
+| E2.10 | RESEARCH | R2 | After E2.2, which changes the same threads |
+| E2.11 | RESEARCH | R2 | Zero games first: the tree under a full table |
+| E2.12 | RESEARCH | R3 | Zero games: the count against the donor, then the maintainer's line |
+| E2.13 | RESEARCH | R3 | Optional and last; opened by the maintainer alone |
 | F.0 | RESEARCH | R3 | Not started: a programme investigation, zero games and no engine code |
 | F.1 | RESEARCH | I2 | Its board contract is fixed; the rest opens on F.0's handoff |
 | F.2.3 | RESEARCH | I2 | Opens on F.0's handoff |
@@ -640,7 +654,10 @@ were written before this phase was put in front of it, and stay.
   - **What four threads are worth:** 1.27 [1.07, 1.47] doublings against 1.54 and 1.49 for
     two engines with networks (BAS-M45). Its control was not played, so its verdict was not
     acted on. The control is played (200 games, about 40 minutes) before the scaling is
-    read again with the choice repaired. Shared histories open only on a deficit that stays.
+    read again with the choice repaired. *Read in play since* (BAS-M48): the lead over
+    Stockfish 16 HCE is 28.0 ± 9.3 on one thread and 12.9 ± 8.9 on four, where Rarog's does not
+    shrink, and Basilisk's speed on four threads is not the reason. Shared correction tables are E2.10's, whatever this
+    reads; shared pawn and continuation histories open only on a deficit that stays.
 - [ ] **E2.3** `[R2]` The board against what the search asks of it
   C.10's board was timed on Basilisk's own recorded search and is the fastest of the five
   read there (`analysis/c108_new_board_2026-12-13.md` §2), and it gave the engine +9.20%
@@ -667,8 +684,16 @@ were written before this phase was put in front of it, and stay.
     against Stockfish 16's 13.8), the check test, the picker's copy of the list and the
     table's store, which scans its cluster again. They are work a network keeps, so they
     are read now on the classical head; H.4 reads again only what the network makes hot.
+  - **The table's prefetch at the pick:** today it is asked for inside the make, once the
+    child's key is known (`src/search_worker.h`). Asked for where the move is picked, before the pruning rules, it gave Rarog a further +1.12%
+    (`analysis/rarog_import_2026-11-21.md` §2.3). A memory item, read by PROCESS's rule for one.
+  - **Then a wide pass** (maintainer, 2026-12-23): many small neutral candidates anywhere in
+    the code a network keeps, each tried as a throwaway and kept only by the pooled read,
+    beyond what the profile's list names. The prior is Rarog's night of 61 candidates, of
+    which three were kept, for +5.01% (RAR-P83, read at `8d2b679`). Part of that was in its
+    evaluation, so less is expected here.
   - **Not here:** the hand-crafted evaluation's own arithmetic.
-  - An item under 0.5% of the profile is not built.
+  - An item of the list under 0.5% of the profile is not built.
 - [ ] **E2.5** `[R2]` The donors' constants: which stay, and why
   Every number the engine plays by that is still a donor's, and for each whether a value of
   our own is as strong. Known on 2026-12-23, to be counted again by the inventory:
@@ -693,6 +718,188 @@ were written before this phase was put in front of it, and stay.
     Expect little gain. A constant that reads worse in every other form stays, credited.
   - F.6 fits the search again for the network. What the network's scale would move anyway
     waits for it; the inventory names those.
+  - **A lead for the tune, not planned** (2026-12-25; Ratchet HCE at `960c64f`, its results page
+    only, an idea and no value, sent by Rarog's session on the maintainer's word): the search's
+    constants fitted on games at two controls in one tune, so that a value good only at the
+    short clock is not kept. There: 60,000 games at `8+0.08` and 21,900 at `40+0.4` over 81 and
+    then 84 directions, read +21.4 ± 6.6 and +9.3 ± 4.6 Elo at `60+0.6` counted in nodes, each
+    against its head before. No arm was tuned at one control, so nothing shows that the second
+    clock made the gain. Here B.6.7's fit was gated at `3+0.03` alone (+28.2 ± 7.9, BAS-S62) and
+    never read longer; Rarog's read alike at both, +29.3 ± 4.9 and +30.7 ± 7.6 at `10+0.1`
+    (RAR-S150, read at `8d2b679`). The shared runner tunes at one control and rule 7c's test is
+    written for one, so it needs a tool agreed with Rarog and a stop rule of its own, and its
+    long share is about 60 hours by BAS-M48's 2 h 45 a thousand games at `40+0.4`.
+    *Trigger:* this step's tune reading resolved lower at `10+0.1` than at `3+0.03`, which asks
+    its gate for a read at `10+0.1`; the handoff decides that. Until then nothing is registered.
+- [x] **E2.6** `[V]` The tests 1.13.0 was released without (ANY TIME)
+  **Closed 2026-12-24** (BAS-M48): all five met. The tablebase check passed, and Stockfish 16
+  HCE is beaten by 18.4 ± 12.5 at `10+0.1`, 19.1 ± 12.0 at `40+0.4` and 12.9 ± 8.9 on four
+  threads, `SF_classical` by 54.3 ± 10.0. No fault or time loss, so no repair opens. Rarog leads
+  Basilisk by 10.0 ± 3.0 over 20,000 games at `3+0.03` (RAR-M103), and against Stockfish 16 HCE
+  it does 36 ± 16 better at `40+0.4` and 42 ± 12 better on four threads. E2.2, E2.7 and E2.10
+  hold those two gaps.
+  Phase E was cut to two matches at `3+0.03`. The five that Rarog's release has to pass and
+  1.13.0 skipped are registered as BAS-M48: won endings with tablebases, `SF_classical`, and
+  Stockfish 16 HCE at `10+0.1`, at `40+0.4` and on four threads.
+  - The four-thread read is also D.1's clock at `3+0.03` with four threads, owed at F.9.
+  - The match against Rarog that follows them is Rarog's (RAR-M103). Its result is entered
+    beside BAS-M47's.
+  - *Not played, with the reason:* 1.12.0 and the four targets on four threads (waived by the
+    maintainer, and no decision waits for them); the older heads and the source counts.
+  Done when the five are read by their rules and §1's table carries them. A fault, a time
+  loss or an unconverted win opens its own repair before the phase closes.
+- [ ] **E2.7** `[R2]` The clock at long controls
+  D.1's clock was tuned at `3+0.03` and has been read no higher than `10+0.1`, where 4.4% of its
+  moves took half the clock or more against 1.3% for the clock before it (BAS-M43). The rating
+  lists play far slower. The long-clock probe D.1 listed (A-47) was run only on the old clock.
+  In play the lead over Stockfish 16 HCE does not grow with time, +28.0, +18.4 and +19.1 from
+  `3+0.03` to `40+0.4`, where Rarog's reads +28.6, +37.3 and +55.0 (BAS-M48). Whether the clock
+  has a part in that is this step's question.
+  - **The games:** BAS-M48's at `10+0.1` and `40+0.4`: how often a move takes its whole maximum,
+    in what positions, and what those games scored against like ones.
+  - **Single searches:** `won_battery.py` on the 1.13.0 build at `60000+600` and `180000+2000`,
+    and the same positions at 40 moves in 15 minutes.
+  - **Priors:** Rarog plays the same clock with its own constants. One won ending there still
+    thinks 146 s at `180+2`, and in 29,648 games such a think never cost a win (RAR-R56). Its
+    repair, a stop on a fail high, lost 10.4 ± 8.1 Elo (RAR-R47; both read at `8d2b679`).
+  - **A second explanation, held by E2.5:** the search's constants were fitted at `3+0.03` and
+    never read longer (BAS-S62). Against it: Rarog's were fitted at the same control (RAR-S149,
+    read at `8d2b679`) and its lead grows. E2.5 carries the lead and its trigger; this step
+    reads the clock alone.
+  - No match of its own. It closes `NO_CHANGE` unless long thinks lose time or points; the rule
+    is frozen before the games are read.
+- [ ] **E2.8** `[R2]` Games lost a piece up
+  Against Stockfish 16 HCE at `3+0.03` Basilisk lost 15 of 2,000 games after holding a piece for
+  twelve plies (BAS-M46). Rarog lost 9 of 4,000 there and Stockfish 1 of 2,000, by the same
+  `conversion_audit.py`, counted 2026-12-23 (Rarog's on RAR-M99's games). Few games, and the head
+  before the new clock lost 15 of 3,000 (BAS-M36). F.6 was to look again under the network; the
+  cause is read first, since the search and the clock stay.
+  - **Each lost game of BAS-M46, BAS-M47 and BAS-M48:** the move where the game turned, by a
+    reference engine; the score, depth and time Basilisk had there; the same position searched
+    longer.
+  - **Sorted into** the evaluation (the piece was never worth what it claimed), the search (more
+    depth finds the move), the clock (no time left) or a sound sacrifice by the opponent.
+  - An evaluation cause goes to F.6 as it stands. A search or clock cause becomes a repair here,
+    with its own gate.
+- [ ] **E2.9** `[V]` What tablebases are worth in games
+  Table reads take 13 to 25% of the time in endings of seven to twelve men (BAS-R16), and D.3 kept
+  the probing as it is without a game. One build against itself, with the 3- to 6-man tables and
+  without: 2,000 games at `3+0.03`, about 25 minutes, registered first.
+  - The interval below 0: the probing costs more than it gives, and the probe depth is opened.
+    Otherwise it stays as it is.
+  - **Beside it, the losing side's order.** At a tablebase root every lost move ranks alike, where
+    the donor ranks them by distance (BAS-R16). Lost moves rank by the longest DTZ, so that an
+    opponent without tables has the most to do. The result by the tables is the same, so it owes
+    its tests and no gate; it lands after the match, whose two sides are one build.
+- [ ] **E2.10** `[R2]` Correction tables shared between threads
+  Each thread learns alone where the evaluation errs. Stockfish and Rarog let all threads learn
+  into one set. D.2 left this until a scaling deficit was confirmed, and its read cannot see a gap
+  of this size: it leaves 0.2 doublings, about 19 Elo at four threads, unseen two times in three.
+  So it is built and gated on its own (maintainer, 2026-12-23).
+  - **Prior:** Rarog's gate at four threads and `3+0.03` took H1 at 2,468 games, 648-1291-529,
+    about +17 Elo as a first-crossing estimate, on the search it has since replaced; it cost 0.4%
+    of speed at one thread (RAR-S141, RAR-P68, read at `8d2b679`).
+  - **The form** is this step's to choose: which of the pawn, minor-piece, non-pawn and
+    continuation corrections are shared, and whether the tables grow with the threads. Relaxed
+    loads and stores, so an update may be lost and never torn. Correction alone: sharing pawn and
+    continuation histories is a later question (RAR-R06).
+  - **Acceptance:** `bench 13` exact at one thread, the no-regression speed read, the thread
+    sanitizer clean, then an SPRT at four threads; `[0,3]` or `[0,10]` is chosen at the
+    registration from the length each expects.
+- [ ] **E2.11** `[R2]` The hash table when it is full
+  Basilisk's rules for what the table keeps differ from the donor's in four places, and no record
+  says why (`analysis/b64_engine_audit_2026-11-12.md` §6): an old entry ages by 2 a search against
+  the donor's 64; a declined store drops its move; no bonus for a PV entry; nothing stored at a node
+  without moves. No game has read them, because no gate fills the table: one search at `3+0.03` and
+  four threads fills 3% of 256 MB (BAS-R15). At 40 moves in 15 minutes one search visits about two
+  to three times what 256 MB holds (an estimate from the engine's speed), so a rating list sees
+  what our gates do not.
+  - **First, without games:** the evictions of a current entry beside a stale one, and the tree at a
+    fixed depth, for each rule at Hash 1 to 64, over game sequences so that the table ages.
+  - **Then,** if a rule shrinks the tree under pressure: the rules that do, as one change, in games
+    at Hash 1 and `10+0.1`, about four and a half visited positions an entry, and a no-harm gate at
+    the usual Hash 64.
+  - A new entry layout is not opened here (BAS-C05, H.7).
+- [ ] **E2.12** `[R3]` How much of Basilisk is its own
+  **The aim** (maintainer, 2026-12-23): Basilisk is an engine of its own that uses ideas from
+  Stockfish, and is not fairly called a copy, a clone or a reimplementation of it. README says
+  "reimplementation" today, of the search and of the evaluation.
+  - **Known:** the scans find no long run of shared code
+    (`analysis/e3_originality_2026-12-22.md`). At 100 ms a move Basilisk agrees with Stockfish 10,
+    11, 16 hand-crafted and 19 on 61.3, 59.8, 62.3 and 57.1% of 2,000 positions, where unrelated
+    engines average 58.9% with a deviation of 2.5: not singled out. At depth 1, which shows mostly
+    the evaluation, it reads 68.1% with Stockfish 16's (RAR-M102, read at `8d2b679`).
+  - **Not known:** how many of the search's steps have the donor's conditions and formulas. The
+    scans compare text and cannot see that.
+  - **0. The instruments are Rarog's, copied and not written again** (maintainer, 2026-12-23),
+    from its commit `8d2b679`:
+    - `tools/similarity.py`, the move test, with `tools/similarity_positions_v1.jsonl` and its
+      manifest, `tools/similarity_panel.json` and `tools/diag/test_similarity.py`. The script and
+      the positions join the files that are the same in both projects (PROCESS *Harness*). The
+      panel is each project's own, and here Basilisk's head is the engine asked about;
+    - the move test's method and its two recorded faults (`analysis/similarity_test_2026-12-22.md`,
+      RAR-M102): what is read is the panel's own comparison, not the community's 60% line;
+    - the rule of the source count (`analysis/port_literalness_2026-12-22.md`), done by readers and
+      not by a script;
+    - `tools/diag/originality_scan.py` is here already.
+    Qualified by its tests and by one read of 1.13.0 that gives RAR-M102's figures again. The
+    move test takes about ten minutes of an idle host, and is read before and after any change.
+  - **1. The count,** zero games: the main search, quiescence, the picker, the histories, the table,
+    the threads and the clock beside the donor's, step by step: the same conditions and formula,
+    the same idea in another form, or Basilisk's own; and the constants equal to the donor's. Two
+    independent readers, by one written rule. It is the rule of Rarog's count, so that the two
+    engines compare: there 22 of the main search's 24 steps, 9 of quiescence's 10 and 120 of 285
+    constants are the donor's (`analysis/port_literalness_2026-12-22.md` at `8d2b679`). The search's
+    known departures (`analysis/b66_reconciliation_2026-11-12.md` §3) are its start, not its answer.
+  - **2. The line,** set by the maintainer on that count, before any change: what must be Basilisk's
+    own for README to say so. It covers what the network keeps, so the evaluation is counted and
+    not rewritten.
+  - **3. The changes** the line asks for, designed together as one cluster in forms of Basilisk's
+    own and never another engine's: fitted by one tune, gated once. By this phase's rule they cost
+    no strength; a budget for a loss is the maintainer's to give. The clock is the first candidate:
+    it is the donor's whole, with thirteen of its constants.
+  - **4. The network** is planned here in the same light, for F.0: Phase F names Stockfish as the
+    runtime's donor. The data, the training and the shape are Basilisk's; which parts of the
+    runtime are designed here is named.
+  - **5. README** then states what is Basilisk's and what came from whom. Every borrowed idea stays
+    credited, whatever the count reads. The maintainer decides the wording.
+  - E2.5's constants are counted here and not treated twice: a refitted number stays inside the
+    donor's form, so constants alone do not reach the aim.
+- [ ] **E2.13** `[R3]` D.4's evaluation ideas (optional)
+  Last in the phase, and only on the maintainer's word: worth it if Basilisk ends a little behind
+  Rarog. D.4 was withdrawn before it opened; its forms, sources and kill reads are in
+  `analysis/hce_survey_placement_2026-12-16.md`. The network retires whatever is won here, except
+  that a better evaluation also plays better training games.
+  - **Which ideas.** Untried by either engine: pins and discovered-check blockers by type in king
+    danger, threats priced by the side to move, a fully fitted imbalance table, a second mobility
+    for rooks and queens. Read by Rarog without a gain, and taken only with a reason why Basilisk
+    differs: the bounded king-danger curve, threats by attacker, victim and defence, the relational
+    tables (RAR-E81, RAR-E85, RAR-E88).
+  - **A lead, already read here in a near form** (2026-12-25; Ratchet HCE at `960c64f`,
+    GPL-3.0-or-later, its results page only, sent by Rarog's session on the maintainer's word):
+    square tables split by whether the opponent still has a queen. An idea only: no table, value
+    or layout of that engine. Its author's figure orders reads and accepts nothing: +18.5 ± 7.0
+    Elo in 2,984 games at `24+0.24`, at an SPRT's stop, for the split together with a refit of
+    its pawn-pair tables, the split's share not separated, and on tables bucketed by the king's
+    square, which C.7.2's boundary refuses here. Basilisk has built the near form: C.7's
+    `PSQT_QUEENLESS`, the squares of pawn, knight, bishop, rook and king with no queen on the
+    board, passed its static screen at three times its line (BAS-O26), and with pawn-pair tables
+    among the five admitted it read +1.5 ± 3.1 Elo in 16,000 games at a cost of 2.07% in nodes a
+    second, not kept (BAS-E72). So it is not on the untried list. New is only the side, the
+    opponent's queen in place of both; the card may read that against `PSQT_QUEENLESS` on the
+    same rows, and without a gain over it nothing is built.
+  - **1. The card and the kill reads,** zero games, in the tools alone: each idea's gain on held-out
+    positions against a line frozen first. None passes: the step closes `NO_CHANGE`.
+  - **2. Build** what passed, together, behind one switch, `bench 13` exact with it off; its cost in
+    speed; its values fitted on Basilisk's own games; an independent review.
+  - **3. The direction read:** 2,000 games at `3+0.03` against the head, search untouched. The
+    interval wholly below 0 ends it. A read near level goes on, because the search was fitted to the
+    old evaluation.
+  - **4. The search's tune, only if it can matter:** the curvature sweep first (rule 8), over the
+    margins that compare with the evaluation. Flat: no tune. Otherwise one SPSA by rule 7c.
+  - **5. The gate:** the whole, tuned or not, against the head: SPRT `[0,3]` at `3+0.03`, then a
+    no-harm read at `10+0.1`. Accepted or removed whole.
+  - **Prior:** +4 Elo, 80% band −1 to +10, as D.4's packet has it, and lower since Rarog's results.
 
 ## Phase F — NNUE (own data only)
 
@@ -915,7 +1122,7 @@ speed (F.5, F.6). F.2.1, F.2.2, F.3 and F.4 are retired numbers
     win; each network gets its own constants.
   Losses a piece up (2026-12-22, BAS-M46): the hand-crafted head lost 15 games of 2,000
   after holding a piece, Stockfish 16 HCE 1; 15 and 6 in BAS-M36, 6 and 3 against Rarog
-  (BAS-M47). The cause is unread. The first network's conversion read counts them again: if
+  (BAS-M47). E2.8 reads the cause. The first network's conversion read counts them again: if
   they persist, the fault is the search's or the clock's, and it is read before the fit.
 - [ ] **F.7** `[R3]` Architecture ladder, one axis at a time
   Architecture ladder: output buckets, king buckets with mirroring, then
@@ -964,7 +1171,8 @@ speed (F.5, F.6). F.2.1, F.2.2, F.3 and F.4 are retired numbers
   network's provenance named (PLAN §5).
   Owed from 1.13.0, which shipped without them (maintainer, 2026-12-22): D.1's clock at
   four threads and `3+0.03`, where its reserve binds. The 4T gate plays that control or a
-  short run beside it does, and one time loss is a defect to explain. Open
+  short run beside it does, and one time loss is a defect to explain. *Settled
+  2026-12-24* on 1.13.0 itself: 2,000 games, none lost on time (BAS-M48's read 4). Open
   decision for this leaf: whether releases from 2.0.0 on use integer
   versions, as Stockfish does (Stockfish 17, 18), instead of X.Y.Z.
 - [ ] **F.10** `[V]` CCRL top-100 gate
@@ -1054,6 +1262,9 @@ already repairing or a form it must choose anyway, and says so.
 `analysis/phase_h_backlog_2026-12-22.md`,** one section a leaf. Read the section when the
 leaf opens; a new finding for a leaf goes there, dated.
 
+*H.6, the donor-form re-reads, was dropped on 2026-12-23* (maintainer): it could only bring
+the search nearer to Stockfish's, against E2.12's aim. Its number is retired.
+
 - [ ] **H.1** `[R2]` Refinement backlog triage
   Opens when F.10 and G.3 have closed, or earlier by maintainer decision once two
   consecutive programme steps have each read under +5 Elo. It re-ranks H.2 and H.3
@@ -1074,9 +1285,6 @@ leaf opens; a new finding for a leaf goes there, dated.
   candidates first.
 - [ ] **H.5** `[I2]` The Linux host: what is left of the harness
   Not scheduled: when the maintainer moves development, or adds a second host.
-- [ ] **H.6** `[R2]` Donor-form re-reads, both arms refitted
-  Last in the phase: every place the search still differs from the donor, each read with
-  both arms refitted, so that no departure stays a choice nobody measured fairly.
 - [ ] **H.7** `[R2]` Four threads again, on the network's search
   Four threads were worth 1.27 [1.07, 1.47] doublings of Basilisk's own time, against 1.54
   and 1.49 for two engines with networks (BAS-M45). It starts with that read again on the
