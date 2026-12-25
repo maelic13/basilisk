@@ -594,7 +594,7 @@ were written before this phase was put in front of it, and stay.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| E2.1 | LOCAL_QUALIFIED | I1 | Next. Built and checked here; closes on its own pull request's run on GitHub |
+| E2.1 | LOCAL_QUALIFIED | I1 | Next. Its own pull request's run passed; the run of a documents-only change is the last read |
 | E2.2 | RESEARCH | R2 | The label fault is known and sized; the choice between three rules opens it |
 | E2.3 | RESEARCH | R2 | Zero games: a profile and an audit of repeated work |
 | E2.4 | RESEARCH | I2 | Opens on E2.3's profile |
@@ -645,6 +645,10 @@ were written before this phase was put in front of it, and stay.
   - **Checked here:** the `check`, tune, diagnostic, tuner and universal builds pass from
     their listed files alone, the last at `bench 13` 3,175,461; taking `suite_v2.epd` or
     `game_cohort_v1.epd` off its list fails the test that reads it.
+  - **On GitHub, 2026-12-25** (pull request 57, which changed the workflows and all three
+    lists): every group ran and all 19 jobs passed. Both tier checks had finished by 09:58
+    UTC; the macOS release build got its machine at 11:31, and only the final check, which
+    needs all five binaries, waited for it.
   Done when a change of documents, tools or pictures runs no engine job but the tuner's for
   the tools that drive it, the tier checks do not wait for macOS, and a planted fault still
   fails the check it belongs to.
