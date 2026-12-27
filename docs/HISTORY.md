@@ -811,6 +811,19 @@ classical stage ends with 1.13.0. No number is reused.
   phase's summary; the steps' text is in `docs/archive/PLAN-closed-2026-12-22.md`, and Phase H's detail
   moved to `analysis/phase_h_backlog_2026-12-22.md`.
 
+## Release record — 1.13.1
+
+| Item | Value |
+|---|---|
+| Version | **1.13.1** (2026-12-27) |
+| Scope | The Linux ARM64 download built on musl as a static position-independent program, so that Android runs it, asked for in Rarog's issue 40. No engine source changed but the version |
+| Bench-13 fingerprint | **3,175,461**, as 1.13.0 |
+| Strength | 1.13.0's; no games. Speed of the new download against 1.13.0's: −1.56% (BAS-P74) |
+| Qualification | On the Snapdragon laptop in WSL2, built natively in Alpine 3.21.10: the correctness suite, 58 of 58, and the strength suite, 2 of 2; the ARM64 instruction-set contract; every system call of four sessions on the lists of Android 10, 12, 14, 16 and the current one. Not tried on a phone. Then the release PR's CI and candidate run, on the tree that is tagged. The originality scan is 1.13.0's, since no engine code changed |
+
+The release revision is the `Release 1.13.1` commit on `master`, tagged
+**`v1.13.1`**. Its assets are five archives and `SHA256SUMS`, as 1.13.0's.
+
 ## Release record — 1.13.0
 
 | Item | Value |

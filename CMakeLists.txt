@@ -57,7 +57,7 @@ endif()
 
 set(COMP "${_basilisk_compiler}" CACHE STRING "Compiler selection: auto, clang, gcc or llvm" FORCE)
 
-project(basilisk VERSION 1.13.0 LANGUAGES CXX)
+project(basilisk VERSION 1.13.1 LANGUAGES CXX)
 
 if(MSVC)
     message(FATAL_ERROR "MSVC is not supported; build with Clang or GCC")
@@ -1310,13 +1310,26 @@ endif()
 
 # ---- Static runtime
 # -------------------------------------------------------------
-# On by default on MinGW, so that the binary runs outside its shell.
+# On by default on MinGW, so that the binary runs outside its shell. On musl
+# the program is position-independent as well: that build is the one Android
+# runs, and Android's loader accepts no other kind.
 if(STATIC_RUNTIME)
     if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        set(_basilisk_static_link -static)
+        execute_process(COMMAND "${CMAKE_CXX_COMPILER}" -dumpmachine
+            OUTPUT_VARIABLE _basilisk_target_triple
+            OUTPUT_STRIP_TRAILING_WHITESPACE
+            COMMAND_ERROR_IS_FATAL ANY)
+        if(_basilisk_target_triple MATCHES "-musl$" AND NOT BASILISK_UNIVERSAL AND NOT BASILISK_UNIVERSAL_TIER)
+            set(_basilisk_static_link -static-pie)
+            foreach(_tgt IN LISTS _ISA_TARGETS)
+                target_compile_options(${_tgt} PRIVATE -fPIE)
+            endforeach()
+        endif()
         foreach(_tgt IN LISTS _ALL_TARGETS)
-            target_link_options(${_tgt} PRIVATE -static)
+            target_link_options(${_tgt} PRIVATE ${_basilisk_static_link})
         endforeach()
-        message(STATUS "Static runtime linking enabled (-static)")
+        message(STATUS "Static runtime linking enabled (${_basilisk_static_link})")
     endif()
 endif()
 

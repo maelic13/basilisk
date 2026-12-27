@@ -14,6 +14,32 @@ and next step).
 
 ## [Unreleased]
 
+## [1.13.1] - 2026-12-27
+
+A small release for Android. The Linux download for ARM processors is now built so
+that Android allows it to run. Basilisk plays exactly as 1.13.0 does, so the `bench`
+fingerprint is still **3,175,461**, and on any other system there is no reason to
+upgrade.
+
+### Highlights
+
+- **The Linux on ARM download is now made for Android as well,** for chess apps that
+  accept your own engine files.
+
+### Changed
+
+- **The Linux on ARM download.** Android ends any app that makes a system call it does
+  not allow, and the C library in the old download made three of them. The new one has
+  another C library, musl, that makes none. The same change let our other engine, Rarog,
+  run on a phone. Basilisk was tested on ARM Linux, and its system calls were checked
+  against the lists of Android 10, 12, 14 and 16, but it has not been tried on a phone
+  yet. It searches about 1.6% fewer positions per second than the old download, which
+  is worth 3 Elo or so.
+
+### Known limitations
+
+- **As in 1.13.0,** which has the same engine.
+
 ## [1.13.0] - 2026-12-22
 
 The clock's release. Basilisk now shares out its thinking time in a new way,
