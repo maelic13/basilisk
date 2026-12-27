@@ -50,13 +50,17 @@ the one for your computer; each archive holds the program, its licences, this RE
 | Windows, Intel or AMD processor | `basilisk-{version}-windows-x64.zip` |
 | Linux, Intel or AMD processor | `basilisk-{version}-linux-x64.tar.gz` |
 | Windows on ARM | `basilisk-{version}-windows-arm64.zip` |
-| Linux on ARM | `basilisk-{version}-linux-arm64.tar.gz` |
+| Linux on ARM, and Android | `basilisk-{version}-linux-arm64.tar.gz` |
 | Mac with Apple silicon | `basilisk-{version}-macos-arm64.tar.gz` |
 
 **One download for every Intel or AMD processor.** It contains builds for
 several processor generations and, when it starts, runs the fastest one your
 processor supports, so there is nothing to choose. Every build plays exactly
 the same moves; only the speed differs.
+
+**On Android,** add the program from the Linux on ARM download to a chess app
+that accepts your own engine files. The device must run 64-bit Android. Releases
+before 1.13.1 do not start there.
 
 Upgrading from 1.10 or earlier? Those releases had separate `-avx2` and `-pext`
 downloads beside the plain `x86_64` one; from 1.11 the single `x64` download
@@ -185,7 +189,7 @@ cmake --build --preset release --target nopgo
 
 Every build is copied to `build/dist`, named
 `basilisk-<version>-<system>-<processor>[-<build>][-<kind>]`. The version is
-the one the engine reports: `1.13.0` for a release, `dev-<date>-<commit>` for
+the one the engine reports: `1.13.1` for a release, `dev-<date>-<commit>` for
 anything else. An Intel/AMD build names the build it holds (`base`,
 `sse41-popcnt`, `avx2`, `pext`, or `native`); the universal binary, which holds
 them all, and ARM, which has one, name none. A profile-guided release build
@@ -197,7 +201,7 @@ names no kind; anything else says what it is. For example, on a Ryzen 9 5950X:
 | `release`, `--target nopgo` | `basilisk-dev-20261029-3260134a-windows-x64-pext-nopgo.exe` |
 | `universal` | `basilisk-dev-20261029-3260134a-windows-x64.exe` |
 | `debug` | `basilisk-dev-20261029-3260134a-windows-x64-pext-debug.exe` |
-| The 1.13.0 download | `basilisk-1.13.0-windows-x64.exe` |
+| The 1.13.1 download | `basilisk-1.13.1-windows-x64.exe` |
 
 Each build's own folder, `build/<preset>`, holds its binary as `basilisk`, and
 the tests.

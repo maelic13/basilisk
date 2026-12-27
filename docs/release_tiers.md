@@ -5,7 +5,8 @@
 > of "which download do I pick" is the download table in `README.md`.
 
 Basilisk ships five assets: one x86-64 binary each for Windows and Linux, and
-one ARM64 binary each for Linux, Windows and macOS. Every asset is built
+one ARM64 binary each for Linux, Windows and macOS. The Linux ARM64 one runs on
+Android too (`docs/PROCESS.md`, *Build, bench and NPS*). Every asset is built
 **PGO** (profile-guided: instrument → train on the bench suite → merge →
 optimised link) from the exact tagged revision with production flags (`TUNE`
 off, `PORTABLE_BUILD=ON`), and the release workflow **smoke-tests the exact

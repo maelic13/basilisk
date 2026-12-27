@@ -43,6 +43,9 @@ top 100, established by CCRL's own testing after a public release.
 
 ### Where we stand (1.13.0)
 
+1.13.1 (2026-12-27) is the same engine, with a Linux ARM64 download that Android runs, so
+every figure here is its too.
+
 The baseline the network has to beat. 1.13.0 has 1.12.0's search and evaluation, so a
 figure read on 1.12.0 or its frozen head still describes it, but for the clock.
 
@@ -1336,8 +1339,10 @@ adjudication never change after games are seen.
   closed the classical stage, and the next is **2.0.0**, the first NNUE release
   (F.9). Between them nothing is released unless a correctness repair forces a
   patch, F.2.6's refit wins, or the maintainer releases what Phase E2 gained.
-- **The number** follows what changes. A patch (`X.Y.Z+1`) is a repair to a release and
-  nothing else; a change to how the engine plays takes the next minor version.
+  **1.13.1** (maintainer, 2026-12-27) is a patch at a tester's request: the Linux ARM64
+  download moved to musl, so that Android runs it (BAS-P74).
+- **The number** follows what changes. A patch (`X.Y.Z+1`) is a repair to a release or to
+  its builds and nothing else; a change to how the engine plays takes the next minor version.
 - A classical release requires an accepted SPRT over the previous release at
   `3+0.03` 1T, and `10+0.1` and 4T direction checks whose 95% intervals
   exclude a loss. 1.13.0 was licensed by its clock's own reads and without the 4T

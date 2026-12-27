@@ -812,7 +812,7 @@ not accept any new feature, vector or label policy by themselves.
 | [BAS-P71](experiments/BAS-P71.md) | C.10.11: the new board in the engine, pooled-PGO NPS against the old one. | COMPLETE: ACCEPT, +12.27% [+11.68, +12.86] (2.812M against 2.505M), the trees differing; about +9% at an identical tree |
 | [BAS-P72](experiments/BAS-P72.md) | C.10.11: the new board on one tree, under load on the game cohort and alone on `bench`. | COMPLETE: ACCEPT, +7.16% [+6.79, +7.52] under load, +9.20% [+8.98, +9.42] alone |
 | [BAS-P73](experiments/BAS-P73.md) | D.5: the loaded speed read of colosseum-cli 0.7.0 against the cohort reader it replaces, large pages on against off. | COMPLETE: ACCEPTED by the maintainer, +2.72% against +2.77%, then +2.69% against +2.55%; recorded after the reads |
-| [BAS-P74](experiments/BAS-P74.md) | The Linux ARM64 download on musl, which Android can run, against the published one on glibc: speed. | REGISTERED 2026-12-27 |
+| [BAS-P74](experiments/BAS-P74.md) | The Linux ARM64 download on musl, which Android can run, against the published one on glibc: speed. | COMPLETE 2026-12-27: −1.56%, inside the −3% limit; musl alone ships |
 
 ## 7. Correctness and protocol lessons
 

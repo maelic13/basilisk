@@ -536,6 +536,21 @@ UCI option on one binary without a rebuild.
     the static binary carries the C++ library, and `ubuntu-26.04`'s
     `libstdc++.a` holds AVX2 code outside any runtime dispatch, which the
     portable ISA check rejects. 24.04's is built for the baseline CPU.
+  - **The Linux ARM64 binary is built on Alpine,** whose C library is musl, so that
+    Android runs it (BAS-P74). Android ends an app's process at a system call outside its
+    list, and glibc makes three (`set_robust_list`, `rseq`, and `clone3` up to Android 14).
+    - The container's image is pinned in `.github/release-cells.json`. Alpine 3.21 is
+      the release whose own compiler is Clang 19, the Linux x64 build's major. It is past
+      its support and its packages no longer change. The image moves when that major does.
+    - `STATIC_RUNTIME=ON` with a musl compiler links a static position-independent
+      program, the only kind Android's loader accepts.
+    - The release workflow traces the asset's system calls and fails on one that is not on
+      its list. A new call is looked up in bionic's `SECCOMP_*.TXT` and `SYSCALLS.TXT`
+      first.
+    - The Linux x64 binary stays on glibc: Rarog lost 1.9% of its speed there on musl
+      (RAR-P84), and Android on x64 is rare.
+    - To build it by hand on ARM64 Linux, run the workflow's commands in that container;
+      on another processor the PGO training would need an emulator.
 - CTest runs two kinds of test, both on the `check` preset: optimised, with the
   assertions and the standard library's bounds checks on and no link-time
   optimisation. `ctest --preset check` is the correctness suite, about ten

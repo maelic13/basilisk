@@ -10,7 +10,7 @@ in `docs/PROCESS.md`; where the engine stands is PLAN §1.
 
 | Item | Value |
 |---|---|
-| Released baseline | **1.13.0** on `master`, tagged `v1.13.0` (2026-12-22), `bench 13` 3,175,461 |
+| Released baseline | **1.13.1** on `master`, tagged `v1.13.1` (2026-12-27), `bench 13` 3,175,461; 1.13.0's engine, with a Linux ARM64 build that Android runs |
 | Bench fingerprint | **3,175,461** (`bench 13`, since C.10.9's board and its move order, kept by BAS-S71; HISTORY's Phase C record lists the earlier counts) |
 | Active experiment | None. The last, BAS-M48 (E2.6), is complete: Stockfish 16 HCE beaten at every control read |
 | Long job | None |
