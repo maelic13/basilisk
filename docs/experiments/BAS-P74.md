@@ -40,3 +40,36 @@ speed Android costs**
 
 **−1.3%**, 90% interval −3.0% to +0.5%; P(−3.0% or better) 0.95. Rarog lost 1.35% on this
 host by the same change, and its cause was not found.
+
+#### RESULT — 2026-12-27
+
+| Read | Difference | The cycles |
+|---|---|---|
+| glibc against itself | **−0.19%** | −0.33%, −0.04% |
+| musl against glibc | **−1.56%** | −1.03%, −1.65%, −1.48%, −1.69% |
+
+- The instrument is good and the loss is inside the limit, so by the rule **the Linux
+  ARM64 download is the musl build alone**. No search differs in any arm or between them.
+- 2.781M nodes a second against 2.825M. By BAS-P01's rule, about 2 Elo per 1%, that is
+  about 3 Elo.
+- **Limits.** One build an arm, so the runner gives no interval and the C library cannot be
+  told from the compiler's build, the program's form or code placement. Both arms sped up
+  by about 3% over the four cycles, together. The host outside the run was at most 2.4%
+  busy, by a check that sees only WSL.
+- The runner counts every search as short of its nodes. Basilisk prints its last count at
+  the last finished depth, and both arms search the same trees, so the ratio stands.
+- The workflow's own commands, run again in the same container, gave the candidate byte for
+  byte.
+
+**System calls.** Four traced sessions (four threads, a changed Hash, large pages on and
+off, tablebases, `bench` and a refused position) against bionic's lists: musl makes none
+that Android 10, 12, 14, 16 or the current version refuses.
+
+**Calibration.** Predicted −1.3% [−3.0%, +0.5%]: right in sign and size. It agrees with
+Rarog's −1.35% on this host. The cause is still not known.
+
+**Retry:** when a musl release changes its allocator or memory routines, or when the image
+moves to another compiler.
+
+The binaries, the raw reads, the traces and bionic's lists are in `tools/results/bas-p74/`
+on the laptop.

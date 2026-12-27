@@ -135,13 +135,31 @@ jobs:
       # C++ library, and the next image's holds AVX2 code outside any dispatch,
       # which the instruction-set check rejects. Its own Clang is too old, so
       # Clang 19 is downloaded and cached.
+      #
+      # Linux ARM64 is built in a container of Alpine, whose C library is musl,
+      # so that Android runs it too: Android ends a program that makes a system
+      # call outside its list, and glibc makes three such calls. This Alpine
+      # release has the same compiler major, Clang 19. $IN runs a command there.
+      - name: Start the container and install its tools (Linux ARM64)
+        timeout-minutes: 10
+        if: matrix.container
+        run: |
+          docker run --detach --name build --volume "$PWD:$PWD" --workdir "$PWD" \
+            --user "$(id -u):$(id -g)" --env HOME=/tmp \
+            --env PATH=/usr/lib/llvm19/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+            '${{ matrix.container }}' sleep infinity
+          docker exec --user 0 build apk add --no-progress \
+            clang19 llvm19 llvm19-linker-tools compiler-rt g++ cmake samurai git python3 strace
+          docker exec build clang++ --version
+          echo "IN=docker exec build" >> "$GITHUB_ENV"
+
       - name: Image version (Linux)
         id: image
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && !matrix.container
         run: echo "version=$ImageVersion" >> "$GITHUB_OUTPUT"
 
       - name: Cache Clang packages (Linux)
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && !matrix.container
         uses: actions/cache@v6
         with:
           path: ~/apt-debs
@@ -150,7 +168,7 @@ jobs:
 
       - name: Install Clang 19 and its LLVM tools (Linux)
         timeout-minutes: 10
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && !matrix.container
         run: |
           mkdir -p ~/apt-debs
           sudo cp ~/apt-debs/*.deb /var/cache/apt/archives/ 2>/dev/null || true
@@ -230,9 +248,9 @@ jobs:
         run: |
           static=OFF
           [ "$RUNNER_OS" = Linux ] && static=ON
-          cmake --preset ${{ matrix.preset }} -DPORTABLE_BUILD=ON -DCOMP=${{ matrix.compiler }} \
+          $IN cmake --preset ${{ matrix.preset }} -DPORTABLE_BUILD=ON -DCOMP=${{ matrix.compiler }} \
             -DSTATIC_RUNTIME=$static
-          cmake --build --preset ${{ matrix.preset }} --target ${{ matrix.target }}
+          $IN cmake --build --preset ${{ matrix.preset }} --target ${{ matrix.target }}
 
       - name: Configure and build PGO (Windows)
         if: runner.os == 'Windows'
@@ -271,6 +289,9 @@ jobs:
             if readelf -l "$binary" | grep -q INTERP; then
               echo "FAIL: the Linux binary is dynamically linked"; readelf -d "$binary" | grep NEEDED; exit 1
             fi
+            if [ -n "$IN" ] && ! readelf -h "$binary" | grep "Type: *DYN" > /dev/null; then
+              echo "FAIL: not position-independent, which Android's loader requires"; exit 1
+            fi
           else
             file "$binary"
             archs=$(lipo -archs "$binary")
@@ -280,23 +301,44 @@ jobs:
             [ "$minos" = 13.3 ] || { echo "FAIL: minimum macOS is '$minos', not 13.3"; exit 1; }
           fi
 
+      # The calls Android's filter for apps allows in every version from 10 on
+      # (bionic's SECCOMP_*.TXT and SYSCALLS.TXT), of those the engine makes. A
+      # new one is looked up there before it joins the list.
+      - name: Verify Android allows every system call (Linux ARM64)
+        if: matrix.container
+        shell: bash
+        run: |
+          set -euo pipefail
+          allowed="brk clock_gettime clone close execve exit exit_group fcntl fstat futex getdents64
+            madvise mmap mprotect munmap nanosleep newfstatat openat read rt_sigaction rt_sigprocmask
+            set_tid_address sysinfo write"
+          printf '%s\n' "setoption name Threads value 4" "setoption name Hash value 128" \
+            "setoption name SyzygyPath value $PWD/tests" "bench 9 1 4" "go depth 12" quit > calls.in
+          $IN sh -c "strace -f -o calls.txt './${{ steps.asset.outputs.path }}' < calls.in" | tail -n 1
+          used=$(sed -E 's/^[0-9]+ +//' calls.txt | grep -oE '^[a-z_0-9]+\(' | tr -d '(' | sort -u)
+          grep -qxE 'clone3?' <<<"$used" || { echo "FAIL: the trace holds no thread's start"; exit 1; }
+          refused=$(grep -vxF -f <(tr -s ' \n' '\n' <<<"$allowed" | sed '/^$/d') <<<"$used" || true)
+          echo "system calls:" $used
+          [ -z "$refused" ] || { echo "FAIL: not known to be allowed on Android:" $refused; exit 1; }
+
       # The ARM64 contract: the TT prefetch must compile to prfm, and nothing
       # beyond baseline ARMv8 with NEON may appear (tools/diag/verify_isa.py).
       - name: Verify ARM64 ISA contract on the release binary (Linux / macOS)
         if: matrix.arch == 'aarch64' && matrix.os_name != 'windows'
         shell: bash
         run: |
-          objdump=$(command -v llvm-objdump || command -v objdump || true)
-          python=$(command -v python3 || command -v python || true)
+          objdump=$($IN sh -c 'command -v llvm-objdump || command -v objdump' || true)
+          python=$($IN sh -c 'command -v python3 || command -v python' || true)
           [ -n "$objdump" ] || { echo "FAIL: no objdump found"; exit 1; }
           [ -n "$python" ] || { echo "FAIL: python not found"; exit 1; }
-          # The static Linux binary carries the C runtime; its own archives are
-          # exempt, as a dynamic build would load them (verify_isa.py).
+          # The static Linux binary carries GCC's unwinder, which reads SVE state
+          # only for an SVE frame, so its archive is exempt (verify_isa.py). musl
+          # has no variants for newer CPUs and is held to the contract.
           runtime=()
           if [ "$RUNNER_OS" = Linux ]; then
-            for a in libc.a libm.a libgcc.a libgcc_eh.a; do runtime+=(--runtime-archive "$(clang++ -print-file-name=$a)"); done
+            runtime+=(--runtime-archive "$($IN clang++ -print-file-name=libgcc_eh.a)")
           fi
-          "$python" tools/diag/verify_isa.py --tier arm64 --binary "${{ steps.asset.outputs.path }}" \
+          $IN "$python" tools/diag/verify_isa.py --tier arm64 --binary "${{ steps.asset.outputs.path }}" \
             --objdump "$objdump" "${runtime[@]}"
 
       - name: Verify ARM64 ISA contract on the release binary (Windows)
